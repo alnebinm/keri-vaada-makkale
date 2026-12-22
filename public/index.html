@@ -1369,8 +1369,17 @@ async function api(path, body){
   return j;
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
-function leave(){
+function leave(notifyServer=true){
   // Works in every phase (lobby/gameplay/winner), host or player.
+  const sess = me;
+  if(notifyServer && sess && sess.code){
+    // Best effort: tell the server so the player is removed from the room
+    // (host leave keeps the room). Never block or delay the UI on this.
+    try{
+      fetch('/api/leave',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+        body:JSON.stringify({code:sess.code,playerId:sess.playerId,hostToken:sess.hostToken})}).catch(()=>{});
+    }catch(e){}
+  }
   sessionGen++; // invalidate any in-flight poll/action so it cannot pull us back in
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
   try{ localStorage.removeItem('kvm'); }catch(e){}
@@ -1725,8 +1734,7 @@ function teamCard(t, compact=false){
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div>
-    <div class="swapleft">Padam maattam baakki: ${state.swapsLeft[t]}</div></div>`;
+    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
 }
 
 function scoreChips(activeTeam){
@@ -2139,7 +2147,7 @@ async function poll(){
     if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ lastSig=sig; render(); }
     showReactions(); effects();
   }catch(e){
-    if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(); }
+    if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(false); }
   }
 }
 setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000);
