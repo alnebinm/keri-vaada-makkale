@@ -279,7 +279,9 @@ async function api(path, body) {
 
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
-  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('കേറി വാടാ'), 'homepage serves game with Nebin Brode Lounge badge');
+  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('Chayayum kaliyum free!'), 'homepage serves game with Nebin Brode Lounge badge');
+  ok(home.includes('id="entryScreen"') && home.includes('id="entryBtn"'), 'entry voice screen present');
+  ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
