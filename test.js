@@ -903,6 +903,15 @@ async function api(path, body) {
   ok(home.includes('Mallu Imposter') && home.includes('data-homegame') && home.includes('data-game')
      && home.includes('Clue paranjhu') && home.includes('data-impvote') && home.includes('data-impguess'),
      'Mallu Imposter chooser + clue/vote/guess UI present');
+  ok(home.includes('gameCardsHtml') && home.includes('class="gamecards"')
+     && home.includes('gamecard ${cls}') && home.includes('gc-check')
+     && home.includes("url('/kerala-bg.webp') center 32%/cover")
+     && home.includes('4+ kalikkar · 2-4 team') && home.includes('clue paranjhu pidikku'),
+     'game cards picker: illustrated cards, players needed, selected ring/check');
+  ok(/\.seg\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(92px,1fr\)\)/.test(home)
+     && home.includes('.chip{min-width:0;white-space:normal')
+     && /@media \(max-width:720px\)\{[^}]*\.gamecards\{grid-template-columns:minmax\(0,1fr\)\}/.test(home),
+     'segmented controls wrap as grid (no pill overflow); game cards stack on phone');
 
   const impCreated = await api('/api/create', { gameType: 'imposter' });
   const impCode = impCreated.json.code, impHost = impCreated.json.hostToken;
