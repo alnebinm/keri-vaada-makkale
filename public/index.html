@@ -2664,6 +2664,22 @@ html{scroll-padding-bottom:132px}
   .wrap.phase-home .hostcard .gamecard .gc-title{font-size:16.5px}
   .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12px}
 }
+
+/* ===== Character grid: no name labels v12 (NEBIN: characters name
+   venda, remove all names) =====
+   Photo-only cards: name label removed from markup, avatar circle
+   enlarged to fill the card. Grid columns/alignment and the player
+   nickname entry (NINTE PERU) are unchanged. */
+.charbtn .cname{display:none!important}
+.chargrid .charbtn{display:flex;align-items:center;justify-content:center;
+  padding:6px;min-height:0}
+.chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;
+  aspect-ratio:1/1;margin:0 auto}
+@media (max-width:899px){
+  body[data-phase="home"] .charbtn{padding:5px;min-height:0}
+  body[data-phase="home"] .charbtn .av{width:100%;height:auto;
+    aspect-ratio:1/1}
+}
 </style>
 
 </head>
@@ -2717,12 +2733,12 @@ let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sess
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
-/* New character set uploaded by NEBIN (34 caricatures, face-cropped
-   sprite sheet avatars-new.webp, 5x7). To swap sets later: replace the
+/* New character set uploaded by NEBIN (37 caricatures, face-cropped
+   sprite sheet avatars-new.webp, 5x8). To swap sets later: replace the
    sheet, CHARACTERS entries, and CHARACTER_NAMES in worker.js+server.js.
    Character is optional: join = nickname (required) + character OR
    selfie/photo upload OR default initial avatar. */
-const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp',cols:5,rows:7}};
+const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp',cols:5,rows:8}};
 const CHARACTERS = [
   {id:'thengakkaran',name:'Thengakkaran',tab:'new',sheet:'new',color:'#0e7490',dial:'Thengakkaran!'},
   {id:'gafoor-ka-dosth',name:'Gafoor Ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoorka dosth!'},
@@ -2757,6 +2773,9 @@ const CHARACTERS = [
   {id:'chuvanna-chechi',name:'Chuvanna Chechi',tab:'new',sheet:'new',color:'#991b1b',dial:'Chuvanna Chechi!'},
   {id:'violet-chechi',name:'Violet Chechi',tab:'new',sheet:'new',color:'#a21caf',dial:'Violet Chechi!'},
   {id:'churuli-chechi',name:'Churuli Chechi',tab:'new',sheet:'new',color:'#b45309',dial:'Churuli Chechi!'},
+  {id:'alari-annan',name:'Alari Annan',tab:'new',sheet:'new',color:'#78350f',dial:'Alari Annan!'},
+  {id:'yodha-annan',name:'Yodha Annan',tab:'new',sheet:'new',color:'#92400e',dial:'Yodha Annan!'},
+  {id:'vella-saree-ammachi',name:'Vella Saree Ammachi',tab:'new',sheet:'new',color:'#a16207',dial:'Vella Saree Ammachi!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 /* Join = nickname (required) + optional selfie/photo upload.
@@ -3348,9 +3367,8 @@ function renderHome(err, unlockCode=false){
           <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" value="${esc(joinDraft.name)}">
         </div>
         <div class="chargrid" role="group" aria-label="Character choose cheyyu (optional)">
-          ${CHARACTERS.map(c=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
-            <span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>
-            <span class="cname">${c.name}</span></button>`).join('')}
+          ${CHARACTERS.map((c,i)=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-label="Avatar ${i+1} choose cheyyu" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
+            <span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span></button>`).join('')}
         </div>
         <div class="avtabs" role="group" aria-label="Avatar photo (optional)">
           <label class="avtab ${uploadedAvatar?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
