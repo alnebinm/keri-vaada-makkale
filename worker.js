@@ -594,6 +594,7 @@ function normalizeMini(room){
   if(!m.scores || typeof m.scores!=='object') m.scores={};
   if(!Array.isArray(m.used)) m.used=[];
   if(!m.votes || typeof m.votes!=='object') m.votes={};
+  if(!m.voteTimes || typeof m.voteTimes!=='object') m.voteTimes={};
   if(m.round==null) m.round=0;
   if(m.actorIndex==null) m.actorIndex=0;
   return m;
@@ -611,7 +612,7 @@ function setupMiniRound(room){
   if(!idxs.length){ m.used=[]; idxs=pool.map((_,i)=>i); }
   const idx=pick(idxs); m.used.push(idx);
   const item=pool[idx];
-  m.votes={}; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
+  m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
   m.secretWord=null; m.speakerTruth=null; m.actorId=null;
   if(room.gameType==='oruvakkil' || room.gameType==='kallankatha'){
     const order=impShuffle(room.players.map(p=>p.id));
@@ -620,11 +621,11 @@ function setupMiniRound(room){
   if(['dialogue','emoji','paattu'].includes(room.gameType)){
     const s=miniShuffleOptions(item);
     m.prompt=item.q; m.options=s.options; m.answer=s.answer;
-    room.phase='mini-question'; room.deadline=Date.now()+45000;
+    room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
     room.commentary=MINI_LABELS[room.gameType]+'! Phone-il answer thiranjedukku.';
   } else if(room.gameType==='thallu'){
     m.prompt=item.q; m.options=['Sathyam ✅','Thallu 😂']; m.answer=item.truth?0:1;
-    room.phase='mini-question'; room.deadline=Date.now()+45000;
+    room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
     room.commentary='Thallu Master! Sathyam aano, thallu aano?';
   } else if(room.gameType==='oruvakkil'){
     m.secretWord=item;
@@ -636,7 +637,7 @@ function setupMiniRound(room){
   } else if(room.gameType==='kallankatha'){
     m.prompt=item; m.speakerTruth=Math.random()<0.5;
     m.options=['Sathyam ✅','Kallam 😈']; m.answer=m.speakerTruth?0:1;
-    room.phase='mini-vote'; room.deadline=Date.now()+60000;
+    room.phase='mini-vote'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+60000;
     room.commentary='Kallan Katha! Speaker parayunnathu sathyam aano kallam aano?';
   }
   room.lastActivity=Date.now();
@@ -661,9 +662,25 @@ function miniReveal(room){
   if(!['mini-question','mini-vote','mini-clue'].includes(room.phase)) return;
   const points={};
   const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; m.scores[id]=(m.scores[id]||0)+n; } };
-  let correctCount=0;
-  for(const [pid,choice] of Object.entries(m.votes)){
-    if(choice===m.answer){ add(pid,10); correctCount++; }
+  // Speed scoring: 10-point pool split among correct answers by speed
+  // rank (server timestamps) — fastest gets the biggest share.
+  const correctIds=Object.entries(m.votes)
+    .filter(([pid,choice])=>choice===m.answer && room.players.some(p=>p.id===pid))
+    .sort((a,b)=>(m.voteTimes[a[0]]||Infinity)-(m.voteTimes[b[0]]||Infinity))
+    .map(([pid])=>pid);
+  const correctCount=correctIds.length;
+  const speedRank={}; const answerMs={};
+  if(correctCount){
+    const n=correctCount, weights=correctIds.map((_,i)=>n-i);
+    const totalW=weights.reduce((x,y)=>x+y,0);
+    const shares=weights.map(w=>10*w/totalW);
+    const pts=shares.map(x=>Math.floor(x));
+    let left=10-pts.reduce((x,y)=>x+y,0);
+    const byFrac=shares.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+    for(let k=0;k<left;k++) pts[byFrac[k%byFrac.length][1]]++;
+    correctIds.forEach((pid,i)=>{ speedRank[pid]=i+1;
+      answerMs[pid]=m.questionStartedAt&&m.voteTimes[pid]?Math.max(0,m.voteTimes[pid]-m.questionStartedAt):null;
+      if(pts[i]>0) add(pid,pts[i]); else points[pid]=points[pid]||0; });
   }
   if(room.gameType==='oruvakkil' && correctCount>0) add(m.actorId,5);
   if(room.gameType==='kallankatha'){
@@ -675,7 +692,8 @@ function miniReveal(room){
   m.reveal={ answer:m.answer, answerText:m.options?m.options[m.answer]:null,
     secretWord:room.gameType==='oruvakkil'?m.secretWord:null,
     speakerTruth:room.gameType==='kallankatha'?m.speakerTruth:null,
-    actorId:m.actorId, clue:m.clue, votes:{...m.votes}, points, correctCount };
+    actorId:m.actorId, clue:m.clue, votes:{...m.votes}, points, correctCount,
+    speedRank, answerMs, fastestId:correctIds[0]||null };
   room.phase='mini-reveal'; room.deadline=null;
   room.commentary=correctCount?'Adipoli! Correct answer kitti!':'Aarkkum kittiyilla makkale!';
   room.lastActivity=Date.now();
@@ -685,7 +703,7 @@ function miniAnswer(room, player, choice){
   if(!['mini-question','mini-vote'].includes(room.phase)) return;
   if(!miniVoters(room).some(p=>p.id===player.id)) return;
   if(!Number.isInteger(choice) || !m.options || choice<0 || choice>=m.options.length) return;
-  m.votes[player.id]=choice;
+  m.votes[player.id]=choice; m.voteTimes[player.id]=Date.now();
   if(miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
   room.lastActivity=Date.now();
 }
@@ -697,7 +715,7 @@ function miniClue(room, player, clue){
   // Clue cannot be the secret word itself.
   if(clean.toLowerCase()===String(m.secretWord).toLowerCase()) return;
   m.clue=clean;
-  room.phase='mini-question'; room.deadline=Date.now()+45000;
+  room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
   room.commentary='Clue: '+clean+' — enthaanu word?';
   room.lastActivity=Date.now();
 }
@@ -719,7 +737,7 @@ function miniDeadline(room, now){
 }
 function miniRemovePlayer(room, playerId){
   const m=normalizeMini(room);
-  delete m.votes[playerId];
+  delete m.votes[playerId]; delete m.voteTimes[playerId];
   if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
   else if(['mini-question','mini-vote'].includes(room.phase) && miniVoters(room).length
       && miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);

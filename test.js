@@ -1421,6 +1421,10 @@ async function api(path, body) {
   ok(['Dialogue Master','Thallu Master','Emoji Padam','Oru Vakkil','Reverse Paattu','Kallan Katha']
      .every(n=>home.includes(n)), 'home game cards: all 6 mini games');
   ok(!home.includes('Pazhamchollu') && !home.includes('pazhamchollu'), 'Pazhamchollu deleted from home/lobby');
+  const miniData = require('./mini-games');
+  ok(miniData.dialogue.length === 30 && miniData.dialogue.every(d=>d.options.length===4 && d.options[d.a] && /^".*"$/.test(d.q)),
+     'Dialogue Master pool: 30 famous dialogues, 4 movie options each');
+  ok(home.includes('Ee dialogue ethu movie?'), 'Dialogue Master UI asks Ee dialogue ethu movie?');
   ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
      'client mini screens wired');
   for (const gt of ['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha']) {
@@ -1474,6 +1478,31 @@ async function api(path, body) {
        gt + ' punishment queue is lowest score');
     st = (await api('/api/host', { code, hostToken: host, action: 'restart' })).json;
     ok(st.phase === 'lobby' && st.gameType === gt && !st.punishment, gt + ' restart lobby game kept');
+  }
+
+  // ---- Mini speed scoring: 10-point pool split by answer speed ----
+  {
+    const cr = await api('/api/create', { gameType: 'dialogue' });
+    const code = cr.json.code, host = cr.json.hostToken, pls = [];
+    for (const nm of ['Fast1','Fast2','Fast3','Wrong1']) {
+      const j = await api('/api/join', { code, name: nm });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'dialogue', miniRounds: 3 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const item = miniData.dialogue.find(d=>d.q===st.mini.prompt);
+    const correctIdx = st.mini.options.indexOf(item.options[item.a]);
+    const wrongIdx = st.mini.options.findIndex((_,i)=>i!==correctIdx);
+    const sleep = ms => new Promise(r=>setTimeout(r,ms));
+    for (let i=0;i<3;i++){ st=(await api('/api/act',{code,playerId:pls[i].id,action:'miniAnswer',choice:correctIdx})).json; await sleep(60); }
+    st=(await api('/api/act',{code,playerId:pls[3].id,action:'miniAnswer',choice:wrongIdx})).json;
+    const r=st.mini.reveal;
+    ok(st.phase==='mini-reveal' && r.correctCount===3 && r.fastestId===pls[0].id,
+       'speed scoring: fastest correct identified');
+    ok(r.points[pls[0].id]===5 && r.points[pls[1].id]===3 && r.points[pls[2].id]===2 && !r.points[pls[3].id],
+       'speed scoring: 10 pool split 5/3/2 by speed rank ('+JSON.stringify(r.points)+')');
+    ok(r.speedRank[pls[0].id]===1 && r.speedRank[pls[2].id]===3 && r.answerMs[pls[0].id] < r.answerMs[pls[2].id],
+       'speed scoring: server timestamps rank + answerMs');
   }
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
