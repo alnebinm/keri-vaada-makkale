@@ -1085,6 +1085,8 @@ const api = {
     if (body.playerId) {
       const existing = room.players.find(p => p.id === body.playerId);
       if (existing) {
+        const av = sanitizeAvatar(body.avatar);
+        if (av) existing.avatar = av;
         touchPlayer(room, existing.id);
         return send(res, 200, { code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
       }
@@ -1092,6 +1094,8 @@ const api = {
       if (snap && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
         if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
         const player = snap.player;
+        const av = sanitizeAvatar(body.avatar);
+        if (av) player.avatar = av;
         player.name = joinPlayerName(room, { name: player.name }, player.avatar);
         player.lastSeen = Date.now(); room.lastActivity = Date.now();
         room.players.push(player);

@@ -1151,6 +1151,8 @@ export class GameDO {
       if (body.playerId) {
         const existing = room.players.find(p => p.id === body.playerId);
         if (existing) {
+          const av = sanitizeAvatar(body.avatar);
+          if (av) existing.avatar = av; // rejoin heals pre-deploy whitelist rejection; name/team preserved
           this.touchPlayer(room, existing.id);
           return json({ code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
         }
@@ -1158,6 +1160,8 @@ export class GameDO {
         if (snap && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
           if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
           const player = snap.player;
+          const av = sanitizeAvatar(body.avatar);
+          if (av) player.avatar = av;
           player.name = joinPlayerName(room, { name: player.name }, player.avatar);
           player.lastSeen = Date.now(); room.lastActivity = Date.now();
           room.players.push(player);

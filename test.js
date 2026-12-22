@@ -578,6 +578,17 @@ async function api(path, body) {
     ok(stP.players.length === 6
        && stP.players.find(p => p.id === stale[0].playerId)?.connected === true,
        'reconnect: player back live, no duplicate');
+    // Pre-deploy join (avatar rejected -> P fallback) heals on rejoin.
+    const heal = await api('/api/join', { code: codeP, playerId: stale[0].playerId, name: 'Changed', avatar: { type: 'character', id: 'pathivratha' } });
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    const healed = stP.players.find(p => p.id === stale[0].playerId);
+    ok(heal.json.reconnected === true && healed.avatar?.id === 'pathivratha'
+       && healed.name === 'PP-braanthu' && healed.team === 1,
+       'reconnect avatar heal: Pathivratha icon, name/team preserved');
+    const badHeal = await api('/api/join', { code: codeP, playerId: stale[0].playerId, avatar: { type: 'character', id: 'bogus' } });
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(stP.players.find(p => p.id === stale[0].playerId)?.avatar?.id === 'pathivratha',
+       'reconnect invalid avatar: existing icon kept');
     // Only Kadakk Purathu exits: silent stale[1] leaves explicitly.
     const lvP = await api('/api/leave', { code: codeP, playerId: stale[1].playerId });
     stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
@@ -812,7 +823,7 @@ async function api(path, body) {
   ok(home.includes('showAwardPops') && home.includes('awardpop') && home.includes('markedAwards'),
      'award popup banner for TV + phones, marked awards in winner section');
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
-     && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId})"),
+     && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined})"),
      'client stores playerId+code and reconnects to same team');
   ok(home.includes('setInterval(()=>{ if(!testPunishment && me && !deepJoinPending) poll(); }, 1000)'),
      'client heartbeat poll every 1s');
