@@ -436,20 +436,24 @@ async function api(path, body) {
   const NEW_IDS = ['thengakkaran','gafoor-ka-dosth','thrivikraman-pideli','ramanan','braanthu',
     'violet-annan','moythootty','pipe-saab','kittunni','rdp-annan','chain-annan','mundu-annan','kuda-annan',
     'manja-annan','orange-annan','police-annan','chuvappu-annan','pink-annan','chair-annan','neela-annan','meesha-annan','pacha-annan','thoppi-annan','aadu-annan','penkutty','kannada-saab',
-    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi'];
-  // room cap is 20 players, so split the 39 avatars across two rooms
+    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi'];
+  // room cap is 20 players, so split the 43 avatars across three rooms
   const c5c = await api('/api/create');
   for (const id of NEW_IDS.slice(0, 19))
     await api('/api/join', { code: c5.json.code, avatar: { type: 'character', id } });
-  for (const id of NEW_IDS.slice(19))
+  for (const id of NEW_IDS.slice(19, 39))
     await api('/api/join', { code: c5c.json.code, avatar: { type: 'character', id } });
+  const c5d = await api('/api/create');
+  for (const id of NEW_IDS.slice(39))
+    await api('/api/join', { code: c5d.json.code, avatar: { type: 'character', id } });
   const st5a = (await api('/api/state', { code: c5.json.code, hostToken: c5.json.hostToken })).json;
   const st5b2 = (await api('/api/state', { code: c5c.json.code, hostToken: c5c.json.hostToken })).json;
-  const st5 = { players: [...st5a.players, ...st5b2.players] };
+  const st5d = (await api('/api/state', { code: c5d.json.code, hostToken: c5d.json.hostToken })).json;
+  const st5 = { players: [...st5a.players, ...st5b2.players, ...st5d.players] };
   ok(st5.players.map(p=>p.avatar?.id).join(',') === NEW_IDS.join(','),
-     'all 39 new character avatars accepted');
+     'all 43 new character avatars accepted');
   ok(st5.players.map(p=>p.name).join('|') ===
-     'Thengakkaran|Gafoor Ka Dosth|Thrivikraman Pideli|Ramanan|Braanthu|Violet Annan|Moythootty|Pipe Saab|Kittunni|RDP Annan|Chain Annan|Mundu Annan|Kuda Annan|Manja Annan|Orange Annan|Police Annan|Chuvappu Annan|Pink Annan|Chair Annan|Neela Annan|Meesha Annan|Pacha Annan|Thoppi Annan|Aadu Annan|Penkutty|Kannada Saab|Raktha Kannu|Iruttu Yakshi|Vampire Chechi|Karthumbi|Chembarathi Annan|Chuvanna Chechi|Violet Chechi|Churuli Chechi|Alari Annan|Yodha Annan|Vella Saree Ammachi|Rani Chechi|Manja Kannada Chechi',
+     'Thengakkaran|Gafoor Ka Dosth|Thrivikraman Pideli|Ramanan|Braanthu|Violet Annan|Moythootty|Pipe Saab|Kittunni|RDP Annan|Chain Annan|Mundu Annan|Kuda Annan|Manja Annan|Orange Annan|Police Annan|Chuvappu Annan|Pink Annan|Chair Annan|Neela Annan|Meesha Annan|Pacha Annan|Thoppi Annan|Aadu Annan|Penkutty|Kannada Saab|Raktha Kannu|Iruttu Yakshi|Vampire Chechi|Karthumbi|Chembarathi Annan|Chuvanna Chechi|Violet Chechi|Churuli Chechi|Alari Annan|Yodha Annan|Vella Saree Ammachi|Rani Chechi|Manja Kannada Chechi|Delulu|Clara|Tessa|Vella Shirt Chechi',
      'new character names derived when no nickname given');
   // custom upload avatar type accepted (normalized to selfie)
   const c5b = await api('/api/create');
@@ -875,11 +879,11 @@ async function api(path, body) {
      'join: in-place name paint, selfie + custom photo upload optional');
   ok(['Thengakkaran','Gafoor Ka Dosth','Thrivikraman Pideli','Ramanan','Braanthu',
       'Violet Annan','Moythootty','Pipe Saab','Kittunni','RDP Annan','Chain Annan',
-      'Mundu Annan','Kuda Annan','Manja Annan','Orange Annan','Police Annan','Chuvappu Annan','Pink Annan','Chair Annan','Neela Annan','Meesha Annan','Pacha Annan','Thoppi Annan','Aadu Annan','Penkutty','Kannada Saab','Raktha Kannu','Iruttu Yakshi','Vampire Chechi','Karthumbi','Chembarathi Annan','Chuvanna Chechi','Violet Chechi','Churuli Chechi','Alari Annan','Yodha Annan','Vella Saree Ammachi','Rani Chechi','Manja Kannada Chechi'].every(nm => home.includes(nm))
+      'Mundu Annan','Kuda Annan','Manja Annan','Orange Annan','Police Annan','Chuvappu Annan','Pink Annan','Chair Annan','Neela Annan','Meesha Annan','Pacha Annan','Thoppi Annan','Aadu Annan','Penkutty','Kannada Saab','Raktha Kannu','Iruttu Yakshi','Vampire Chechi','Karthumbi','Chembarathi Annan','Chuvanna Chechi','Violet Chechi','Churuli Chechi','Alari Annan','Yodha Annan','Vella Saree Ammachi','Rani Chechi','Manja Kannada Chechi','Delulu','Clara','Tessa','Vella Shirt Chechi'].every(nm => home.includes(nm))
      && !home.includes('Movie Stars') && !home.includes('Kerala Classics')
      && !home.includes('Sethurama Iyer') && !home.includes('Nagavalli'),
-     'new 39-character roster present, old set deleted');
-  ok(home.includes('/avatars-new.webp?v=39-zoomout') && !home.includes('/avatars-movie.webp')
+     'new 43-character roster present, old set deleted');
+  ok(home.includes('/avatars-new.webp?v=43-zoomout') && !home.includes('/avatars-movie.webp')
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
      'new avatar sprite sheet wired, old sheets gone');
@@ -894,7 +898,7 @@ async function api(path, body) {
   ok(home.includes('Avatar sprite fix v13')
      && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
      && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
-     && home.includes("img:'/avatars-new.webp?v=39-zoomout',cols:5,rows:8"),
+     && home.includes("img:'/avatars-new.webp?v=43-zoomout',cols:5,rows:9"),
      'avatar sprite v13: versioned sheet URL (no stale-sheet split faces), square-locked circles');
   ok(home.includes("url('/kerala-bg.webp')")
      && home.includes('body[data-phase="home"]::before')

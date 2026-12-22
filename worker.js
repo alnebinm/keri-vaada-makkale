@@ -315,6 +315,7 @@ const CHARACTER_NAMES = {
   'pacha-annan':'Pacha Annan', 'thoppi-annan':'Thoppi Annan', 'aadu-annan':'Aadu Annan', 'penkutty':'Penkutty',
   'kannada-saab':'Kannada Saab',
   'raktha-kannu':'Raktha Kannu', 'iruttu-yakshi':'Iruttu Yakshi', 'vampire-chechi':'Vampire Chechi', 'karthumbi':'Karthumbi', 'chembarathi-annan':'Chembarathi Annan', 'chuvanna-chechi':'Chuvanna Chechi', 'violet-chechi':'Violet Chechi', 'churuli-chechi':'Churuli Chechi', 'alari-annan':'Alari Annan', 'yodha-annan':'Yodha Annan', 'vella-saree-ammachi':'Vella Saree Ammachi', 'rani-chechi':'Rani Chechi', 'manja-kannada-chechi':'Manja Kannada Chechi',
+  'delulu':'Delulu', 'clara':'Clara', 'tessa':'Tessa', 'vella-shirt-chechi':'Vella Shirt Chechi',
 };
 const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
