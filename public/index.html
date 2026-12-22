@@ -1844,6 +1844,19 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
   .stickercard{display:none}
   .phase-lobby .lobbyactions .btn{min-height:38px}
 }
+/* ===== QR visibility fix: TV force-dark must not wash modules out =====
+   Pure-black modules on pure-white, opted out of forced colours, light
+   scheme pinned on the container, and a scannable minimum size. */
+.qrbox{background:#ffffff!important;color-scheme:light;forced-color-adjust:none}
+.qrbox svg{color-scheme:light;forced-color-adjust:none;background:#ffffff!important}
+.qrbox svg rect{fill:#ffffff!important;forced-color-adjust:none}
+.qrbox svg path{fill:#000000!important;forced-color-adjust:none}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby .qrbox svg{width:clamp(104px,17vh,150px)}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .qrbox svg{width:clamp(88px,16vh,104px)}
+}
 </style>
 
 </head>
@@ -2744,7 +2757,7 @@ function qrSvg(text){
       d+=`M${x} ${y}h${w}v1h-${w}z`; x+=w;
     }
   }
-  return `<svg viewBox="-4 -4 ${size+8} ${size+8}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to join the game"><rect x="-4" y="-4" width="${size+8}" height="${size+8}" fill="#fff"/><path d="${d}" fill="#0d0f1a"/></svg>`;
+  return `<svg viewBox="-4 -4 ${size+8} ${size+8}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to join the game" shape-rendering="crispEdges" style="color-scheme:light;forced-color-adjust:none;background:#ffffff"><rect x="-4" y="-4" width="${size+8}" height="${size+8}" fill="#ffffff" style="fill:#ffffff;forced-color-adjust:none"/><path d="${d}" fill="#000000" style="fill:#000000;forced-color-adjust:none"/></svg>`;
 }
 // QR-GEN-END
 const JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/';
