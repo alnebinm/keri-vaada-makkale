@@ -790,6 +790,23 @@ async function api(path, body) {
      && home.includes('Movie Stars') && home.includes('Kerala Classics')
      && home.includes('data-avtab') && home.includes('joinbar'),
      'phone join: Party-yil keru + Playing as + avatar tabs + sticky join');
+  ok(home.includes('Join page clean redesign') && home.includes('>ROOM CODE</label>')
+     && home.indexOf('Party-yil keru!') < home.indexOf('>ROOM CODE</label>')
+     && home.indexOf('>ROOM CODE</label>') < home.indexOf('Playing as', home.indexOf('Party-yil keru!'))
+     && home.indexOf('Movie Stars') < home.indexOf('Kerala Classics')
+     && home.indexOf('Kerala Classics') < home.indexOf('📸 Selfie')
+     && home.includes('.chargrid,.choices.deepjoin .chargrid{grid-template-columns:repeat(3,minmax(0,1fr))')
+     && home.includes('.charbtn .av{width:min(22vw,94px);height:min(22vw,94px)')
+     && home.includes('.playingas .av{width:100px;height:100px')
+     && home.includes('.joinbar{bottom:calc(8px')
+     && !home.includes('NICKNAME') && !home.includes('What do friends call you?'),
+     'join redesign: title/ROOM CODE/Playing as/tabs order, 3-col large painted cards, sticky join, no nickname');
+  ok(home.includes("location.replace('/?home=1')")
+     && home.includes("new URLSearchParams(location.search).get('home')==='1'")
+     && home.includes("localStorage.removeItem('kvmReconnect')")
+     && home.includes("sessionStorage.removeItem('kvmAvatarSession')")
+     && home.includes('pollQueued=false'),
+     'TV Kadakk Purathu: clear session/local/reconnect, stop polling, hard navigate /?home=1');
   ok(home.includes('Math.floor(Math.random()*CHARACTERS.length)')
      && home.includes("sessionStorage.getItem('kvmAvatarSession')")
      && home.includes("localStorage.removeItem('kvmAvatar')")
@@ -930,7 +947,7 @@ async function api(path, body) {
      && home.includes("document.addEventListener('pointerup'")
      && home.includes("document.activeElement.id==='leaveBtn'")
      && home.includes('.topbar{z-index:80}') && home.includes('focusId')
-     && home.includes('location.replace(location.pathname)')
+     && home.includes("location.replace('/?home=1')") && home.includes('forceHome')
      && home.includes('syncSpyMusic') && home.includes('Original light spy background')
      && home.includes("me.role==='host'") && home.includes('lastClueKey'),
      'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
