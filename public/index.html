@@ -2390,6 +2390,85 @@ html{scroll-padding-bottom:132px}
     border-radius:14px;font-size:19px}
   body[data-phase="home"] .foot{margin-top:10px;font-size:13px}
 }
+
+/* ===== Punishment overlap v10 (NEBIN photo: Veendum kalikku overlaps
+   wheel spin button, cannot play) =====
+   Active punishment = punishment ONLY. Winner/words/restart are not
+   rendered until punishment done (JS), and restart is never sticky/
+   absolute here, at ANY TV zoom/width. One screen, spin/next visible. */
+.phase-finished .commentary,.phase-imp-finished .commentary,
+.phase-mini-finished .commentary,
+.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}
+.punishscreen{display:flex;flex-direction:column;align-items:center;
+  min-height:0;overflow:hidden}
+.punishscreen .wheelwrap{flex:1;min-height:0;width:100%;
+  justify-content:center}
+.punishscreen .restartwrap{position:static!important;bottom:auto!important;
+  margin-top:auto;flex:none;width:100%;display:flex;justify-content:center;
+  padding-top:6px;z-index:auto}
+.punishscreen #restartBtn{position:static!important;min-height:40px;
+  max-width:400px;width:100%;font-size:16px;padding:8px 18px}
+.punishscreen #punishBtn,.punishscreen .punishactions,
+.punishscreen .punishnextbtn{position:static!important;flex:none}
+@media (orientation:landscape){
+  .wrap.phase-finished,.wrap.phase-imp-finished,.wrap.phase-mini-finished{
+    height:100dvh;max-height:100dvh;overflow:hidden}
+  .phase-imp-finished .impwrap,.phase-mini-finished .miniwrap{
+    flex:1;min-height:0;overflow:hidden}
+  .punishscreen{flex:1;width:100%;gap:.45vh;padding:.8vh 2vw;margin:0}
+  .punishscreen .wheelwrap{gap:.5vh;margin:0}
+  .punishscreen .loserlbl{font-size:clamp(19px,3.6vh,30px);line-height:1.1}
+  .punishscreen .loserspill{font-size:clamp(13px,2.2vh,17px);padding:3px 14px}
+  .punishscreen .punishqueue{gap:5px}
+  .punishscreen .pqchip{font-size:13px;padding:2px 10px 2px 3px}
+  .punishscreen .pqchip .av{width:24px;height:24px}
+  .punishscreen .wheelwrap>p.muted{font-size:13.5px;line-height:1.25}
+  .punishscreen .stepsummary{font-size:13.5px;padding:3px 14px}
+  .punishscreen .stepback{min-height:32px;font-size:13.5px;padding:4px 16px}
+  .punishscreen .punishperson{flex-direction:row;gap:8px;font-size:17px}
+  .punishscreen .punishperson .av{width:38px;height:38px}
+  .punishscreen .wheelstage{width:min(300px,38vh,34vw);flex:none}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{
+    width:min(190px,24vh,22vw)}
+  .punishscreen .tdcards,.punishscreen .stepcards{
+    max-width:560px;gap:10px;flex:none}
+  .punishscreen .tdcard,.punishscreen .stepcard{
+    min-height:clamp(72px,16vh,118px);padding:1vh 1vw}
+  .punishscreen .tdcard .tdicon,.punishscreen .stepcard .sicon{
+    font-size:clamp(26px,5vh,40px)}
+  .punishscreen .tdcard .tdname{font-size:clamp(20px,3.8vh,30px)}
+  .punishscreen .stepcard .sname{font-size:clamp(18px,3.4vh,27px)}
+  .punishscreen .punishcard{padding:1vh 1.6vw;max-width:640px;flex:none}
+  .punishscreen .punishcard .ptask{font-size:clamp(17px,3.4vh,26px);
+    line-height:1.25;margin:4px 0 2px}
+  .punishscreen .punishlist{display:none}
+  .punishscreen #punishBtn{min-height:48px;max-width:480px;width:100%}
+  .punishscreen .punishactions{flex-direction:row;align-items:center;
+    justify-content:center;gap:8px}
+  .punishscreen .punishnextbtn{min-height:48px;
+    font-size:clamp(17px,3vh,22px)!important;padding:10px 22px!important}
+  /* Done: winner + words return compact above the done card */
+  .punishscreen.punish-done>.loserspill{font-size:clamp(14px,2.4vh,19px);
+    padding:4px 16px;flex:none}
+  .punishscreen.punish-done .impwords{display:flex;flex-wrap:wrap;
+    align-items:center;justify-content:center;gap:5px;max-width:100%;
+    margin:2px 0;flex:none}
+  .punishscreen.punish-done .impwords .lbl{font-size:13px}
+  .punishscreen.punish-done .impwords .impwordrow{display:inline-block;
+    margin:0;padding:3px 12px;border-radius:999px;
+    font-size:clamp(12.5px,2vh,16px)}
+}
+@media (orientation:landscape) and (max-height:620px){
+  .punishscreen{gap:.3vh;padding:.6vh 1.6vw}
+  .punishscreen .loserlbl{font-size:19px}
+  .punishscreen .wheelstage{width:min(240px,34vh,30vw)}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{
+    width:min(150px,21vh,18vw)}
+  .punishscreen .tdcard,.punishscreen .stepcard{min-height:64px}
+  .punishscreen .punishperson .av{width:32px;height:32px}
+  .punishscreen #punishBtn,.punishscreen .punishnextbtn{min-height:44px}
+  .punishscreen #restartBtn{min-height:36px;font-size:15px}
+}
 </style>
 
 </head>
@@ -3560,11 +3639,11 @@ function render(){
   if(state.phase==='finished' && state.punishmentOpen){
     // Punishment FULL separate screen only (testing): no winner/scores.
     ensurePunishmentClip(isHost);
-    h += `<div class="card punishscreen">
+    h += `<div class="card punishscreen ${punishScreenClass()}">
       ${!state.punishmentReady
         ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
         : punishmentHtml(isHost)}
-      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':''}
+      ${punishRestartHtml(isHost)}
     </div>`;
   } else if(state.phase==='finished'){
     ensurePunishmentClip(isHost);
@@ -3697,8 +3776,8 @@ function miniHtml(isHost){
   }
   if(state.phase==='mini-finished'){
     const mw=(m.scores||[])[0];
-    h+=`<div class="card punishscreen">${mw?`<div class="loserspill">🏆 ${esc(mw.name)} jayichu! · ${mw.score} point</div>`:''}${punishmentHtml(isHost)}
-      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
+    h+=`<div class="card punishscreen ${punishScreenClass()}">${punishmentDone()&&mw?`<div class="loserspill">🏆 ${esc(mw.name)} jayichu! · ${mw.score} point</div>`:''}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
       </div>`;
   }
   if(!isHost && state.phase!=='mini-finished') h+=stickerCard();
@@ -3778,11 +3857,11 @@ function imposterHtml(isHost){
   }
   if(state.phase==='imp-finished'){
     const iw=(im.scores||[])[0];
-    h+=`<div class="card punishscreen">
-      ${iw?`<div class="loserspill">🏆 ${esc(iw.name)} jayichu! · ${iw.score} point</div>`:''}
-      ${impWordsHtml(im)}
+    h+=`<div class="card punishscreen ${punishScreenClass()}">
+      ${punishmentDone()&&iw?`<div class="loserspill">🏆 ${esc(iw.name)} jayichu! · ${iw.score} point</div>`:''}
+      ${punishmentDone()?impWordsHtml(im):''}
       ${punishmentHtml(isHost)}
-      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
+      ${punishRestartHtml(isHost)}
       </div>`;
   }
   if(!isHost && !['imp-finished','imp-reveal'].includes(state.phase)) h+=stickerCard();
@@ -3792,6 +3871,18 @@ function imposterHtml(isHost){
 function loserTeamIdx(){
   const tc=teamCount(), low=Math.min(...state.scores.slice(0,tc));
   return state.scores.map((v,i)=>v===low?i:-1).filter(i=>i>=0);
+}
+function punishmentDone(){
+  const p=state.punishment;
+  if(!p) return false;
+  const q=Array.isArray(p.queue)?p.queue:[];
+  return !!p.done || (q.length>0 && (p.currentIndex||0)>=q.length);
+}
+function punishScreenClass(){ return punishmentDone()?'punish-done':'punish-active'; }
+function punishRestartHtml(isHost){
+  if(!punishmentDone()) return '';
+  return isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>'
+    :'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>';
 }
 function punishmentHtml(isHost){
   const p = state.punishment;
