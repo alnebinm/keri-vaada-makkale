@@ -436,8 +436,8 @@ async function api(path, body) {
   const NEW_IDS = ['thengakkaran','gafoor-ka-dosth','thrivikraman-pideli','ramanan','braanthu',
     'violet-annan','moythootty','pipe-saab','kittunni','rdp-annan','chain-annan','mundu-annan','kuda-annan',
     'manja-annan','orange-annan','police-annan','chuvappu-annan','pink-annan','chair-annan','neela-annan','meesha-annan','pacha-annan','thoppi-annan','aadu-annan','penkutty','kannada-saab',
-    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi','dude','saathaan-xavier','sarbath-shameer','baasanthi','aayisha','moidooty-haaji','kulapulli-leela'];
-  // room cap is 20 players, so split the 50 avatars across three rooms
+    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi','dude','saathaan-xavier','sarbath-shameer','baasanthi','aayisha','moidooty-haaji','kulapulli-leela','pathivratha','indumathi'];
+  // room cap is 20 players, so split the 52 avatars across three rooms
   const c5c = await api('/api/create');
   for (const [i, id] of NEW_IDS.slice(0, 19).entries())
     await api('/api/join', { code: c5.json.code, name: 'Player' + (i + 1), avatar: { type: 'character', id } });
@@ -451,10 +451,10 @@ async function api(path, body) {
   const st5d = (await api('/api/state', { code: c5d.json.code, hostToken: c5d.json.hostToken })).json;
   const st5 = { players: [...st5a.players, ...st5b2.players, ...st5d.players] };
   ok(st5.players.map(p=>p.avatar?.id).join(',') === NEW_IDS.join(','),
-     'all 50 new character avatars accepted (incl. Baasanthi, Aayisha, Moidooty Haaji, Kulapulli Leela)');
+     'all 52 new character avatars accepted (incl. Baasanthi, Aayisha, Moidooty Haaji, Kulapulli Leela, Pathivratha, Indumathi)');
   ok(st5.players.map(p=>p.name).join('|') ===
-     Array.from({length:50},(_,i)=>'Player'+(i+1)).join('|'),
-     'entered player names shown for all 50 avatars');
+     Array.from({length:52},(_,i)=>'Player'+(i+1)).join('|'),
+     'entered player names shown for all 52 avatars');
   // custom upload avatar type accepted (normalized to selfie)
   const c5b = await api('/api/create');
   const jUp = await api('/api/join', { code: c5b.json.code, name: 'Uploader', avatar: { type: 'upload', dataUrl: SELFIE } });
@@ -878,12 +878,12 @@ async function api(path, body) {
       'Aadu thoma','Kunjiraman','Thalathil Dineshan','Daasan','Dashamoolam Damu','Arakkal Abu',
       'Shaji Pappan','Naagavalli','Poland','Neeli','Ganga','Rosy','Kaarthumbi','Dasappettan',
       'Maya Mohini','Gunda Binu','Kaalakeyan','Bahubali','Aanapaara Ammachi','Sivagaami Devi',
-      'UDC Kumari','Delulu','Thangamma','Clara','Tessa','Dude','Saathaan Xavier','Sarbath Shameer','Baasanthi','Aayisha','Moidooty Haaji','Kulapulli Leela'].every(nm => home.includes(nm))
+      'UDC Kumari','Delulu','Thangamma','Clara','Tessa','Dude','Saathaan Xavier','Sarbath Shameer','Baasanthi','Aayisha','Moidooty Haaji','Kulapulli Leela','Pathivratha','Indumathi'].every(nm => home.includes(nm))
      && ['violet-annan','pipe-saab','kittunni','chuvanna-chechi'].every(id => home.includes("id:'"+id+"',name:''"))
      && !home.includes('Thengakkaran') && !home.includes('Movie Stars')
      && !home.includes('Sethurama Iyer') && !home.includes('Nagavalli'),
-     '50-character roster with NEBIN names, 4 PLAYER (name empty), old names gone');
-  ok(home.includes('/avatars-new.webp?v=50-names') && !home.includes('/avatars-movie.webp')
+     '52-character roster with NEBIN names, 4 PLAYER (name empty), old names gone');
+  ok(home.includes('/avatars-new.webp?v=52-names') && !home.includes('/avatars-movie.webp')
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
      'new avatar sprite sheet wired, old sheets gone');
@@ -913,7 +913,7 @@ async function api(path, body) {
   ok(home.includes('Avatar sprite fix v13')
      && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
      && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
-     && home.includes("img:'/avatars-new.webp?v=50-names',cols:5,rows:10"),
+     && home.includes("img:'/avatars-new.webp?v=52-names',cols:5,rows:11"),
      'avatar sprite v13: versioned sheet URL (no stale-sheet split faces), square-locked circles');
   ok(home.includes("url('/kerala-bg.webp')")
      && home.includes('body[data-phase="home"]::before')
