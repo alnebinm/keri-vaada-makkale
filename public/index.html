@@ -2371,6 +2371,20 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
+  const KNOWN_PHASES=['lobby','ready','acting','steal','reveal','finished',
+    'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished'];
+  if(!KNOWN_PHASES.includes(state.phase)){
+    // Stale cached client meeting a newer game phase: never blank.
+    h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
+      <p>Page refresh cheythaal kali kaanam.</p>
+      <button class="btn" onclick="location.reload()">Refresh cheyyu 🔄</button></div>`;
+    try{
+      if(sessionStorage.getItem('kvmStaleReload')!==state.phase){
+        sessionStorage.setItem('kvmStaleReload',state.phase);
+        setTimeout(()=>location.reload(),600);
+      }
+    }catch(e){}
+  }
   if(isHost && state.gameType!=='imposter') h += awardPanelHtml();
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
@@ -2782,7 +2796,7 @@ async function pollOnce(){
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
     const sig = JSON.stringify({...state,serverNow:0});
-    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ lastSig=sig; render(); }
+    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; }
     showReactions(); effects();
   }catch(e){
     if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(false); }
