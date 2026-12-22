@@ -68,6 +68,14 @@ const malayalam = F([
 "Aram + Aram = Kinnaram|1985|Mohanlal","Mazha Peyyunnu Maddalam Kottunnu|1986|Mohanlal","Sanmanassullavarkku Samadhanam|1986|Mohanlal",
 "Gandhinagar 2nd Street|1986|Mohanlal","Nadodikattu|1987|Mohanlal","Pattanapravesham|1988|Mohanlal",
 "Chithram|1988|Mohanlal","Vadakkunokkiyantram|1989|Sreenivasan",
+// Famous Malayalam 1990-2000 chosen by NEBIN (skips excluded, deduped)
+"Yodha|1992|Mohanlal","Devasuram|1993|Mohanlal","Aaraam Thampuran|1997|Mohanlal",
+"Ustaad|1999|Mohanlal","Pathram|1999|Suresh Gopi","Aakasha Ganga|1999|Divya Unni",
+"Valliettan|2000|Mammootty","Kottaram Veettile Apputtan|1998|Jayaram","Sreekrishnapurathe Nakshathrathilakkam|1998|Innocent",
+"Mayilpeelikkavu|1998|Kunchacko Boban","Summer in Bethlehem|1998|Suresh Gopi","Harikrishnans|1998|Mohanlal",
+"Kannezhuthi Pottum Thottu|1999|Manju Warrier","Veendum Chila Veettukaryangal|1999|Jayaram","Megham|1999|Mammootty",
+"Olympian Anthony Adam|1999|Mohanlal","Friends|1999|Jayaram","Niram|1999|Kunchacko Boban",
+"The Car|1997|Jayaram",
 ]);
 
 const tamil = F([
