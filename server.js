@@ -1039,7 +1039,7 @@ const CHARACTER_NAMES = {
   'pacha-annan':'Dashamoolam Damu', 'thoppi-annan':'Arakkal Abu', 'aadu-annan':'Shaji Pappan', 'penkutty':'Naagavalli',
   'kannada-saab':'Poland',
   'raktha-kannu':'Neeli', 'iruttu-yakshi':'Ganga', 'vampire-chechi':'Rosy', 'karthumbi':'Kaarthumbi', 'chembarathi-annan':'Dasappettan', 'chuvanna-chechi':'', 'violet-chechi':'Maya Mohini', 'churuli-chechi':'Gunda Binu', 'alari-annan':'Kaalakeyan', 'yodha-annan':'Bahubali', 'vella-saree-ammachi':'Aanapaara Ammachi', 'rani-chechi':'Sivagaami Devi', 'manja-kannada-chechi':'UDC Kumari',
-  'delulu':'Delulu', 'clara':'Thangamma', 'tessa':'Clara', 'vella-shirt-chechi':'Tessa', 'dude':'Dude', 'saathaan-xavier':'Saathaan Xavier', 'sarbath-shameer':'Sarbath Shameer', 'baasanthi':'Baasanthi',
+  'delulu':'Delulu', 'clara':'Thangamma', 'tessa':'Clara', 'vella-shirt-chechi':'Tessa', 'dude':'Dude', 'saathaan-xavier':'Saathaan Xavier', 'sarbath-shameer':'Sarbath Shameer', 'baasanthi':'Baasanthi', 'aayisha':'Aayisha', 'moidooty-haaji':'Moidooty Haaji', 'kulapulli-leela':'Kulapulli Leela',
 };
 const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
