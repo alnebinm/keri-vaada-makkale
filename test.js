@@ -883,6 +883,14 @@ async function api(path, body) {
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
      'new avatar sprite sheet wired, old sheets gone');
+  ok(!home.includes('class="cname"') && !home.includes('${c.name}</span></button>')
+     && home.includes('Character grid: no name labels v12')
+     && home.includes('.charbtn .cname{display:none!important}')
+     && home.includes('aria-label="Avatar ${i+1} choose cheyyu"')
+     && home.includes('.chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;')
+     && home.includes('body[data-phase="home"] .charbtn .av{width:100%;height:auto;')
+     && home.includes('id="joinName"') && home.includes('NINTE PERU *'),
+     'character grid: no name labels, avatar circles fill cards, nickname entry kept');
   ok(home.includes("url('/kerala-bg.webp')")
      && home.includes('body[data-phase="home"]::before')
      && home.includes('body[data-phase="home"] .bgart{display:none}')
