@@ -766,10 +766,7 @@ input::placeholder{color:#b3a08c}
   box-shadow:0 2px 8px rgba(146,90,20,.10)}
 .livedot{width:11px;height:11px;border-radius:50%;flex:none;background:#22c55e;
   box-shadow:0 0 0 3px rgba(34,197,94,.25)}
-.livedot.off{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.20)}
-.player.offline{opacity:.45;filter:grayscale(.8)}
-.stripav{display:inline-flex}.stripav.offline{opacity:.4;filter:grayscale(.9)}
-.offline-note{color:#dc2626;font-weight:800}
+.stripav{display:inline-flex}
 .team .swapleft{color:#8a5a00;font-weight:600}
 .seg{background:#fff3e2;border:2px solid var(--border)}
 .chip{color:#75665a}
@@ -1173,6 +1170,13 @@ body[data-phase="home"] .joincard{
   border-radius:999px;padding:5px 12px 5px 6px;font-weight:700;cursor:pointer;color:var(--text)}
 .awardplayer.on{background:#3b1d8f;color:#fff;border-color:#3b1d8f}
 .awardgive{width:100%;margin-top:14px}
+.scorebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.scorebtn{border:2px solid var(--border);background:#fff7ec;color:var(--text);border-radius:14px;
+  padding:10px 4px;font-size:17px;font-weight:800;cursor:pointer}
+.scorebtn.plus{background:#e8f9ee;border-color:#86dcab;color:#137333}
+.scorebtn.minus{background:#fff0f6;border-color:#ffb3cd;color:#c2185b}
+.scorebtn:active{transform:scale(.96)}
+.scorediv{border-top:2px dashed var(--border);margin:16px 0 4px}
 .awardpop{position:fixed;left:50%;top:16vh;transform:translateX(-50%);z-index:70;pointer-events:none;
   background:linear-gradient(135deg,#3b1d8f,#c2185b);color:#fff;border-radius:24px;padding:20px 34px;
   text-align:center;box-shadow:0 22px 60px rgba(43,33,24,.45);animation:awardpop 4.2s ease forwards;max-width:92vw}
@@ -1981,13 +1985,13 @@ function teamCard(t, compact=false){
   const players = state.players.filter(p=>p.team===t);
   if(compact){
     return `<div class="team team${t} compact">
-      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2><span class="stripavs">${players.map(p=>`<span class="stripav${p.connected?'':' offline'}" title="${esc(p.name)}${p.connected?'':' (connection illa)'}">${avatarHtml(p)}</span>`).join('')}</span></div>
+      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2><span class="stripavs">${players.map(p=>`<span class="stripav" title="${esc(p.name)}">${avatarHtml(p)}</span>`).join('')}</span></div>
       <div class="score">${state.scores[t]}</div></div>`;
   }
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player${p.connected?'':' offline'}" title="${p.connected?'Live':'Connection illa'}"><span class="livedot${p.connected?'':' off'}"></span>${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
+    <div class="players">${players.length?players.map(p=>`<span class="player" title="Live"><span class="livedot"></span>${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
 }
 
 function scoreChips(activeTeam){
@@ -2050,7 +2054,7 @@ function render(){
       ${scoreChips(state.phase==='steal' ? stealTeamNow : state.currentTeam)}
       <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double point</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${state.phase==='steal' ? TEAM_NAMES[stealTeamNow]+' chance' : TEAM_NAMES[state.currentTeam]+' abhinayikkunnu'}</div>
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
-      <div class="actorname">${esc(state.actorName||'')}${actorPlayer()&&!actorPlayer().connected?' <span class="offline-note">🔴 connection illa</span>':''}</div></div>`;
+      <div class="actorname">${esc(state.actorName||'')}</div></div>`;
     if(state.phase==='ready'){
       h += isActor
         ? `<div class="secretcard">
@@ -2311,16 +2315,25 @@ function punishmentHtml(isHost){
 const AWARD_PRESETS = ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'];
 let awardPanelOpen = false;
 let awardSel = { playerId:null, award:'Best Actor', points:0 };
+let scoreSelTeam = 0;
 function awardPanelHtml(){
   if(!state.players.length) return '';
   if(!awardSel.playerId || !state.players.some(p=>p.id===awardSel.playerId))
     awardSel.playerId = state.players[0].id;
-  let h = `<button type="button" class="awardfab" id="awardFabBtn">🏆 Award kodukku</button>`;
+  if(scoreSelTeam>=teamCount()) scoreSelTeam = 0;
+  let h = `<button type="button" class="awardfab" id="awardFabBtn">✏️ Point mark cheyyu</button>`;
   if(awardPanelOpen){
     h += `<div class="awardpanel" id="awardPanel">
+      <h3>✏️ Point mark cheyyu</h3>
+      <p class="muted" style="font-weight:600;margin:0 0 6px">Point miss aayo? Team choose cheythu point add / kurakku.</p>
+      <div class="seg">${[...Array(teamCount()).keys()].map(t=>
+        `<button type="button" class="chip ${scoreSelTeam===t?'on':''}" data-scoreteam="${t}">${TEAM_NAMES[t]} · ${state.scores[t]}</button>`).join('')}</div>
+      <div class="scorebtns">${[10,5,2,-2,-5,-10].map(d=>
+        `<button type="button" class="scorebtn ${d>0?'plus':'minus'}" data-scoredelta="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
+      <div class="scorediv"></div>
       <h3>🏆 Aarkku award?</h3>
       <div class="awardplayers">${state.players.map(pl=>
-        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot${pl.connected?'':' off'}"></span>${avatarHtml(pl)}${esc(pl.name)}</button>`).join('')}</div>
+        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot"></span>${avatarHtml(pl)}${esc(pl.name)}</button>`).join('')}</div>
       <h3>Enthu award?</h3>
       <div class="seg">${AWARD_PRESETS.map(a=>
         `<button type="button" class="chip ${awardSel.award===a?'on':''}" data-awardname="${esc(a)}">${esc(a)}</button>`).join('')}</div>
@@ -2386,6 +2399,9 @@ function bind(){
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
   const sc=$('#stickerCard'); if(sc) sc.addEventListener('toggle',()=>{ stickersOpen=sc.open; });
   on('#awardFabBtn',()=>{ awardPanelOpen=!awardPanelOpen; render(); });
+  document.querySelectorAll('[data-scoreteam]').forEach(b=>b.onclick=()=>{ scoreSelTeam=+b.dataset.scoreteam; render(); });
+  document.querySelectorAll('[data-scoredelta]').forEach(b=>b.onclick=()=>{
+    hostAction('scoreAdjust',{team:scoreSelTeam,delta:+b.dataset.scoredelta}); });
   document.querySelectorAll('[data-awardplayer]').forEach(b=>b.onclick=()=>{ awardSel.playerId=b.dataset.awardplayer; render(); });
   document.querySelectorAll('[data-awardname]').forEach(b=>b.onclick=()=>{ awardSel.award=b.dataset.awardname; render(); });
   document.querySelectorAll('[data-awardpoints]').forEach(b=>b.onclick=()=>{ awardSel.points=+b.dataset.awardpoints; render(); });
