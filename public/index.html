@@ -2680,6 +2680,21 @@ html{scroll-padding-bottom:132px}
   body[data-phase="home"] .charbtn .av{width:100%;height:auto;
     aspect-ratio:1/1}
 }
+
+/* ===== Avatar sprite fix v13 (NEBIN photo: faces split/disfigured) =====
+   Root cause: sheet served max-age=3600 under one URL while rows grew
+   3->8, so phones paired a STALE cached sheet with NEW row math and
+   each circle showed parts of two faces. Fix: versioned sheet URL
+   (?v=39-5x8, bump whenever sheet changes) + square-locked circles.
+   Images themselves untouched, original aspect, face centred. */
+.av-sprite{aspect-ratio:1/1;background-origin:border-box;
+  background-clip:border-box}
+body[data-phase="home"] .chargrid .charbtn{min-height:0}
+body[data-phase="home"] .chargrid .charbtn .av{flex:none;
+  width:100%;height:auto;aspect-ratio:1/1}
+@media (min-width:900px){
+  body[data-phase="home"] .chargrid .charbtn .av{width:min(100%,132px)}
+}
 </style>
 
 </head>
@@ -2733,12 +2748,12 @@ let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sess
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
-/* New character set uploaded by NEBIN (37 caricatures, face-cropped
+/* New character set uploaded by NEBIN (39 caricatures, face-cropped
    sprite sheet avatars-new.webp, 5x8). To swap sets later: replace the
    sheet, CHARACTERS entries, and CHARACTER_NAMES in worker.js+server.js.
    Character is optional: join = nickname (required) + character OR
    selfie/photo upload OR default initial avatar. */
-const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp',cols:5,rows:8}};
+const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp?v=39-5x8',cols:5,rows:8}};
 const CHARACTERS = [
   {id:'thengakkaran',name:'Thengakkaran',tab:'new',sheet:'new',color:'#0e7490',dial:'Thengakkaran!'},
   {id:'gafoor-ka-dosth',name:'Gafoor Ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoorka dosth!'},
@@ -2776,6 +2791,8 @@ const CHARACTERS = [
   {id:'alari-annan',name:'Alari Annan',tab:'new',sheet:'new',color:'#78350f',dial:'Alari Annan!'},
   {id:'yodha-annan',name:'Yodha Annan',tab:'new',sheet:'new',color:'#92400e',dial:'Yodha Annan!'},
   {id:'vella-saree-ammachi',name:'Vella Saree Ammachi',tab:'new',sheet:'new',color:'#a16207',dial:'Vella Saree Ammachi!'},
+  {id:'rani-chechi',name:'Rani Chechi',tab:'new',sheet:'new',color:'#991b1b',dial:'Rani Chechi!'},
+  {id:'manja-kannada-chechi',name:'Manja Kannada Chechi',tab:'new',sheet:'new',color:'#ca8a04',dial:'Manja Kannada Chechi!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 /* Join = nickname (required) + optional selfie/photo upload.
