@@ -764,6 +764,12 @@ input::placeholder{color:#b3a08c}
 .team .score{color:#3b1d8f}
 .player{background:#ffffff;border:1.5px solid var(--border);color:var(--text);
   box-shadow:0 2px 8px rgba(146,90,20,.10)}
+.livedot{width:11px;height:11px;border-radius:50%;flex:none;background:#22c55e;
+  box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+.livedot.off{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.20)}
+.player.offline{opacity:.45;filter:grayscale(.8)}
+.stripav{display:inline-flex}.stripav.offline{opacity:.4;filter:grayscale(.9)}
+.offline-note{color:#dc2626;font-weight:800}
 .team .swapleft{color:#8a5a00;font-weight:600}
 .seg{background:#fff3e2;border:2px solid var(--border)}
 .chip{color:#75665a}
@@ -1497,7 +1503,13 @@ async function api(path, body){
   if(!r.ok) throw new Error(j.error||'Error');
   return j;
 }
-function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
+function save(){ localStorage.setItem('kvm', JSON.stringify(me));
+  // Reconnect identity: same room code + playerId restores same team.
+  if(me && me.role==='player' && me.code && me.playerId)
+    try{ localStorage.setItem('kvmReconnect', JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){} }
+function storedReconnect(code){
+  try{ const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
+    return (r && r.code===code && r.playerId) ? r.playerId : null; }catch(e){ return null; } }
 function leave(notifyServer=true){
   // Works in every phase (lobby/gameplay/winner), host or player.
   const sess = me;
@@ -1511,7 +1523,7 @@ function leave(notifyServer=true){
   }
   sessionGen++; // invalidate any in-flight poll/action so it cannot pull us back in
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
-  try{ localStorage.removeItem('kvm'); }catch(e){}
+  try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
   joinDraft={code:'',selfieName:joinDraft.selfieName||''};
   const pop=$('#popups'); if(pop) pop.innerHTML='';
@@ -1676,7 +1688,7 @@ function renderHome(err, unlockCode=false){
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
-      const r = await api('/api/join',{code,name:name||undefined,avatar:selectedAvatar||undefined});
+      const r = await api('/api/join',{code,name:name||undefined,avatar:selectedAvatar||undefined,playerId:storedReconnect(code)||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
       poll(); // lobby waiting screen: "TV-yil nee keri!"
@@ -1860,13 +1872,13 @@ function teamCard(t, compact=false){
   const players = state.players.filter(p=>p.team===t);
   if(compact){
     return `<div class="team team${t} compact">
-      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2><span class="stripavs">${players.map(p=>avatarHtml(p)).join('')}</span></div>
+      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2><span class="stripavs">${players.map(p=>`<span class="stripav${p.connected?'':' offline'}" title="${esc(p.name)}${p.connected?'':' (connection illa)'}">${avatarHtml(p)}</span>`).join('')}</span></div>
       <div class="score">${state.scores[t]}</div></div>`;
   }
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
+    <div class="players">${players.length?players.map(p=>`<span class="player${p.connected?'':' offline'}" title="${p.connected?'Live':'Connection illa'}"><span class="livedot${p.connected?'':' off'}"></span>${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
 }
 
 function scoreChips(activeTeam){
@@ -1928,7 +1940,7 @@ function render(){
       ${scoreChips(state.phase==='steal' ? stealTeamNow : state.currentTeam)}
       <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double point</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${state.phase==='steal' ? TEAM_NAMES[stealTeamNow]+' chance' : TEAM_NAMES[state.currentTeam]+' abhinayikkunnu'}</div>
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
-      <div class="actorname">${esc(state.actorName||'')}</div></div>`;
+      <div class="actorname">${esc(state.actorName||'')}${actorPlayer()&&!actorPlayer().connected?' <span class="offline-note">🔴 connection illa</span>':''}</div></div>`;
     if(state.phase==='ready'){
       h += isActor
         ? `<div class="secretcard">
@@ -2279,12 +2291,20 @@ function effects(){
   if(state.phase!=='finished') lastPunishSpins=0;
 }
 
+let reconnecting=false;
 async function poll(){
   if(!me || deepJoinPending) return;
   const gen=sessionGen, sess=me;
   try{
     const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
     if(gen!==sessionGen || me!==sess) return; // left while polling: stay home
+    if(sess.playerId && !fresh.you && !reconnecting){
+      // Live-expiry removed us: reconnect same code+playerId -> same team.
+      reconnecting=true;
+      try{ await api('/api/join',{code:sess.code,playerId:sess.playerId});
+        reconnecting=false; return poll(); }
+      catch(e){ reconnecting=false; leave(false); return; }
+    }
     state = fresh;
     state._fetchedAt=Date.now();
     const sig = JSON.stringify({...state,serverNow:0});
