@@ -114,7 +114,8 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .roomlock input{width:auto;margin:0;padding:4px 0;border:0;background:transparent;color:var(--text);
   letter-spacing:.34em;text-indent:0;font-size:34px;pointer-events:none}
 .roomlock input:focus{border:0}
-#joinName{font-size:22px;padding:17px 16px}
+.selfiename{margin:0 0 4px}
+.selfiename input{font-size:17px;padding:12px 14px;text-align:left}
 .choices.deepjoin #joinBtn{font-size:clamp(21px,4.6vw,25px);padding:19px 20px;margin-top:18px}
 .waiting.keri{border-color:rgba(255,122,41,.55);background:linear-gradient(160deg,rgba(255,122,41,.14),var(--surface))}
 .waiting .kerititle{font-size:clamp(30px,6vw,44px);font-weight:800;color:var(--accent);line-height:1.15;margin:14px 0 8px}
@@ -851,7 +852,7 @@ let avatarTab = localStorage.getItem('kvmAvatarTab')
   || (selectedAvatar.type==='character' ? (charById(selectedAvatar.id)||{}).tab : null) || 'stars';
 if(!['stars','classics'].includes(avatarTab)) avatarTab = 'stars';
 let joinScroll = {page:0, grid:0};
-let joinDraft = {code:'',name:''};
+let joinDraft = {code:'',selfieName:localStorage.getItem('kvmSelfieName')||''};
 // QR deep link (?code=XXXX): straight to player details, no host card,
 // no manual code typing. A saved player session for the same room resumes
 // into the waiting screen instead of joining twice.
@@ -1254,7 +1255,7 @@ function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
 function leave(){
   me=null; state=null; lastSig=''; localStorage.removeItem('kvm');
   deepJoinPending=false; codeLocked=false; joinError='';
-  joinDraft={code:'',name:joinDraft.name||''};
+  joinDraft={code:'',selfieName:joinDraft.selfieName||''};
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   renderHome('');
 }
@@ -1293,7 +1294,6 @@ function friendlyJoinError(e){
     return 'Game thudangi kazhinju bhai. Host adutha game thudangumbol join cheyyu, allenkil vere code adikku!';
   if(/full/i.test(msg))
     return 'Room full aanu bhai. Vere code undo ennu host-ine chodikku!';
-  if(/Peru/i.test(msg)) return 'Ninte peru adikku bhai!';
   return msg || 'Join cheyyan pattiyilla, veendum shramikku!';
 }
 
@@ -1307,20 +1307,23 @@ function renderHome(err, unlockCode=false){
     ? `<label class="roomlock"><input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
     : `<input id="joinCode" placeholder="TV-yile code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
   const selChar = selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
+  const isSelfie = !!(selectedAvatar && selectedAvatar.type==='selfie');
   const playingName = selChar ? selChar.name
-    : (selectedAvatar && selectedAvatar.type==='selfie' ? 'Ninte Selfie' : 'Avatar thiranjedukku');
+    : (isSelfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Avatar thiranjedukku');
   const tabChars = CHARACTERS.filter(c=>c.tab===avatarTab);
   const joinCard = `
       <div class="choice joincard">
         <h2>Party-yil keru!</h2>
         <label class="flabel" for="joinCode">Room code</label>
         ${codeField}
-        <label class="flabel" for="joinName">Nickname</label>
-        <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" value="${esc(joinDraft.name)}">
         <div class="playingas">
-          <span id="selfiePreview">${avatarHtml({name:joinDraft.name||playingName,avatar:selectedAvatar},'av-lg')}</span>
+          <span id="selfiePreview">${avatarHtml({name:playingName,avatar:selectedAvatar},'av-lg')}</span>
           <div><div class="palbl">Playing as</div><div class="paname">${esc(playingName)}</div></div>
         </div>
+        ${isSelfie ? `<div class="selfiename">
+          <label class="flabel" for="selfieName">Selfie peru (optional)</label>
+          <input id="selfieName" placeholder="Peru venel adikku, allenkil Selfie Star" maxlength="20" autocomplete="name" enterkeyhint="go" value="${esc(joinDraft.selfieName)}">
+        </div>` : ''}
         <div class="avtabs" role="tablist" aria-label="Avatar">
           <button type="button" role="tab" aria-selected="${avatarTab==='stars'}" class="avtab ${avatarTab==='stars'?'on':''}" data-avtab="stars">Movie Stars</button>
           <button type="button" role="tab" aria-selected="${avatarTab==='classics'}" class="avtab ${avatarTab==='classics'?'on':''}" data-avtab="classics">Kerala Classics</button>
@@ -1362,7 +1365,9 @@ function renderHome(err, unlockCode=false){
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
   };
-  const keepDraft=()=>{ joinDraft={code:$('#joinCode').value,name:$('#joinName').value};
+  const keepDraft=()=>{ const sn=$('#selfieName');
+    joinDraft={code:$('#joinCode').value,selfieName:sn?sn.value:(joinDraft.selfieName||'')};
+    localStorage.setItem('kvmSelfieName',joinDraft.selfieName);
     const g=document.querySelector('.chargrid');
     joinScroll={page:window.scrollY||0, grid:g?g.scrollTop:0}; };
   const hostToggle = $('#hostToggle');
@@ -1392,22 +1397,19 @@ function renderHome(err, unlockCode=false){
   };
   const doJoin = async () => {
     keepDraft();
-    const code=joinDraft.code.toUpperCase().trim(), name=joinDraft.name.trim();
+    const code=joinDraft.code.toUpperCase().trim();
+    const name=(selectedAvatar && selectedAvatar.type==='selfie')
+      ? joinDraft.selfieName.trim() : '';
     if(!/^[A-Z0-9]{4}$/.test(code)){
       deepFocusDone=false;
       renderHome('Ee code sheriyalla bhai. TV-yile room code nokki veendum adikku!', true);
       const c=$('#joinCode'); if(c){ c.focus(); c.select(); }
       return;
     }
-    if(!name){
-      renderHome('Ninte peru adikku bhai!');
-      const n=$('#joinName'); if(n) n.focus();
-      return;
-    }
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
-      const r = await api('/api/join',{code,name,avatar:selectedAvatar||undefined});
+      const r = await api('/api/join',{code,name:name||undefined,avatar:selectedAvatar||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
       poll(); // lobby waiting screen: "TV-yil nee keri!"
@@ -1418,7 +1420,13 @@ function renderHome(err, unlockCode=false){
     }
   };
   $('#joinBtn').onclick = doJoin;
-  $('#joinName').addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
+  const selfieNameEl = $('#selfieName');
+  if(selfieNameEl){
+    selfieNameEl.addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
+    selfieNameEl.addEventListener('input', ()=>{ keepDraft();
+      const pn=document.querySelector('.paname');
+      if(pn) pn.textContent = joinDraft.selfieName.trim() || 'Selfie Star'; });
+  }
   if(joinScroll.page || joinScroll.grid){
     const sc=joinScroll; joinScroll={page:0,grid:0};
     requestAnimationFrame(()=>{ window.scrollTo(0,sc.page);
@@ -1426,7 +1434,7 @@ function renderHome(err, unlockCode=false){
   }
   if(deep && !deepFocusDone){
     deepFocusDone=true;
-    requestAnimationFrame(()=>{ const n=$('#joinName'); if(n) n.focus({preventScroll:true}); });
+    requestAnimationFrame(()=>{ const b=$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
   }
 }
 
