@@ -2924,9 +2924,12 @@ const charById = id => CHARACTERS.find(c=>c.id===id);
 /* Join = nickname (required) + optional selfie/photo upload.
    No character set right now; any avatar saved by an older version
    is ignored and cleared. */
-localStorage.removeItem('kvmAvatar');
 sessionStorage.removeItem('kvmAvatarSession');
-let uploadedAvatar = null; // character | selfie/upload | null (initial)
+let uploadedAvatar = null; // never auto-selected in join grid
+let savedCharAvatar = null; // reconnect heal only
+try{ const savedChar = localStorage.getItem('kvmAvatar');
+  if(savedChar && charById(savedChar)) savedCharAvatar = {type:'character',id:savedChar};
+}catch(e){} // character | selfie/upload | null (initial)
 let joinScroll = {page:0, grid:0};
 let joinDraft = {code:'',name:localStorage.getItem('kvmName')||localStorage.getItem('kvmSelfieName')||''};
 // QR deep link (?code=XXXX): straight to player details, no host card,
@@ -3576,7 +3579,7 @@ function renderHome(err, unlockCode=false){
   };
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
-    uploadedAvatar={type:'character',id:b.dataset.char};
+    uploadedAvatar={type:'character',id:b.dataset.char}; try{localStorage.setItem('kvmAvatar',b.dataset.char);}catch(e){}
     const c=charById(b.dataset.char);
     if(c && c.name) joinDraft.name=c.name; // named: fill, still editable
     else if(CHARACTERS.some(x=>x.name && x.name===joinDraft.name.trim()))
@@ -3589,14 +3592,14 @@ function renderHome(err, unlockCode=false){
     if(!file) return;
     keepDraft();
     try{
-      uploadedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
+      uploadedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)}; try{localStorage.removeItem('kvmAvatar');}catch(e){}
       renderHome();
     }catch(e){ renderHome('Photo vaayikkan pattiyilla, veendum shramikku'); }
   };
   $('#selfieInput').onchange = onAvatarFile;
   $('#uploadInput').onchange = onAvatarFile;
   const removeBtn = $('#removeAvatarBtn');
-  if(removeBtn) removeBtn.onclick = () => { keepDraft(); uploadedAvatar=null; renderHome(); };
+  if(removeBtn) removeBtn.onclick = () => { keepDraft(); uploadedAvatar=null; try{localStorage.removeItem('kvmAvatar');}catch(e){} renderHome(); };
   const doJoin = async () => {
     keepDraft();
     const name=joinDraft.name.trim();
@@ -3616,7 +3619,7 @@ function renderHome(err, unlockCode=false){
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
-      const r = await api('/api/join',{code,name,avatar:uploadedAvatar||undefined,playerId:storedReconnect(code)||undefined});
+      const r = await api('/api/join',{code,name,avatar:uploadedAvatar||(storedReconnect(code)?savedCharAvatar:undefined)||undefined,playerId:storedReconnect(code)||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
       syncWakeLock(); // in the game now: keep screen + session alive
@@ -4825,7 +4828,7 @@ async function pollOnce(){
       // Session restore (screen off / app switch never exits a player):
       // reconnect same code+playerId -> same player, same team.
       reconnecting=true;
-      try{ await api('/api/join',{code:sess.code,playerId:sess.playerId});
+      try{ await api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined});
         reconnecting=false; return pollOnce(); }
       catch(e){ reconnecting=false; leave(false); return; }
     }
