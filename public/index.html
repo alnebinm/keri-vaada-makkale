@@ -1930,6 +1930,8 @@ body[data-phase^="mini-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef)}
 body[data-phase^="mini-"] .bgart{display:none!important}
 .wrap[class*="phase-mini-"] .card{background:#ffffff!important;color:#2b2118!important}
 .wrap[class*="phase-mini-"] .topbar .name{color:#3b1d8f!important}
+.wrap[class*="phase-mini-"] .topbar{position:relative;z-index:90;flex:none;pointer-events:auto}
+.wrap[class*="phase-mini-"] .leavebtn{position:relative;z-index:91;pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:44px}
 .miniwrap{width:min(980px,100%);margin:0 auto;text-align:center}
 .miniprompt{font-size:clamp(26px,5vh,44px);font-weight:900;color:#3b1d8f;line-height:1.25;
   background:#fff;border:3px solid #f0ddc4;border-radius:24px;padding:3vh 3vw;margin:1vh auto}
@@ -2546,11 +2548,14 @@ function isLeaveTarget(ev){
   const t=ev.target;
   return !!(t && t.closest && t.closest('#leaveBtn'));
 }
-document.addEventListener('click', ev=>{ if(isLeaveTarget(ev) && me) leave(); }, true);
-document.addEventListener('pointerup', ev=>{ if(isLeaveTarget(ev) && me) leave(); }, true);
+// No `me` guard: even if the session was lost mid-mini-game (Dialogue
+// Master etc.), Kadakk Purathu must still hard-navigate home.
+document.addEventListener('click', ev=>{ if(isLeaveTarget(ev)) leave(); }, true);
+document.addEventListener('pointerup', ev=>{ if(isLeaveTarget(ev)) leave(); }, true);
+document.addEventListener('touchend', ev=>{ if(isLeaveTarget(ev)) leave(); }, true);
 document.addEventListener('keydown', ev=>{
   if((ev.key==='Enter' || ev.key===' ' || ev.key==='Spacebar')
-     && document.activeElement && document.activeElement.id==='leaveBtn' && me){
+     && document.activeElement && document.activeElement.id==='leaveBtn'){
     ev.preventDefault(); leave();
   }
 }, true);
@@ -3669,7 +3674,7 @@ async function act(action, extra={}){
 }
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
-  on('#leaveBtn',()=>{ if(me) leave(); });
+  on('#leaveBtn',()=>leave());
   on('#shuffleBtn',()=>{ shuffleAnimUntil=Date.now()+900;
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
