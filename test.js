@@ -595,6 +595,13 @@ async function api(path, body) {
   const winnerMp3 = await fetch(BASE + '/keri-vaada-winner.mp3');
   ok(winnerMp3.status === 200 && (winnerMp3.headers.get('content-type')||'').includes('audio'), 'winner mp3 served audio');
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
+  ok(home.includes("matchMedia('(min-width:900px) and (orientation:landscape)')")
+     && home.includes('function isMainScreen(){ return mainScreenMq.matches && !deepJoinPending; }')
+     && home.includes('if(!isMainScreen()) return; // mobile join screen: no opening clip')
+     && home.includes('if(openingPlayed || muted || !isMainScreen()) return;')
+     && home.includes('!onHome || !isMainScreen()){ stopLofi(); return; }')
+     && home.includes('onMainScreenChange'),
+     'opening clip + lofi main/TV screen only, silent on mobile join screen');
   ok(home.includes("new Audio('/keri-vaada-lofi.mp3')") && home.includes('lofiAudio.loop = true')
      && home.includes('lofiAudio.volume = 0.35') && home.includes('initLofi()')
      && home.includes('armLofiOnFirstTap') && home.includes('syncLofi()')
