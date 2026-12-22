@@ -2338,6 +2338,58 @@ html{scroll-padding-bottom:132px}
   .phase-imp-clue .impword .secret{font-size:clamp(22px,4.4vh,34px)}
 }
 @media (prefers-reduced-motion:reduce){.impcluestage .av-xl{animation:none}}
+
+/* ===== Phone character join compact v9 (NEBIN photo: cards/Playing-as
+   huge, Join bar covers grid, code cut at top, UI not fixed) =====
+   One page scroll only (no inner grid scroll), 4-col small cards,
+   small code/Playing-as/tabs, sticky Join with bottom padding so the
+   last row always scrolls clear above it. Images/names untouched,
+   no auto-select (JS unchanged). */
+@media (max-width:899px){
+  html{scroll-padding-bottom:96px}
+  body[data-phase="home"] .wrap.phase-home{
+    padding:calc(10px + env(safe-area-inset-top,0px)) 10px
+      calc(92px + env(safe-area-inset-bottom,0px))}
+  body[data-phase="home"] .hero{padding-top:0}
+  body[data-phase="home"] .loungebadge{margin-bottom:4px;padding:4px 12px;font-size:10px}
+  body[data-phase="home"] .hero h1{font-size:26px;line-height:1.05}
+  body[data-phase="home"] .hero .tagline{display:none}
+  .mute{width:38px;height:38px;font-size:17px;
+    top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+  body[data-phase="home"] .choices,
+  body[data-phase="home"] .choices.deepjoin{margin-top:8px}
+  body[data-phase="home"] .choices .joincard{padding:12px;border-radius:22px}
+  body[data-phase="home"] .joincard h2{font-size:22px;margin:0 0 8px}
+  body[data-phase="home"] .joincard .flabel{font-size:11px;margin:0 0 4px}
+  body[data-phase="home"] .joincard #joinCode,
+  body[data-phase="home"] .joincard .roomlock{height:44px;border-radius:13px}
+  body[data-phase="home"] .joincard #joinCode{font-size:24px;padding:6px 10px}
+  body[data-phase="home"] .joincard .roomlock input{font-size:24px}
+  body[data-phase="home"] .playingas{gap:10px;margin:10px 0 8px;padding:8px 12px;
+    min-height:0;border-radius:16px}
+  body[data-phase="home"] .playingas .av{width:44px;height:44px;font-size:22px;border-width:3px}
+  body[data-phase="home"] .playingas .palbl{font-size:12px}
+  body[data-phase="home"] .playingas .paname{font-size:20px;line-height:1.1}
+  body[data-phase="home"] .selfiename input{padding:10px 12px;font-size:16px}
+  body[data-phase="home"] .avtabs{top:calc(6px + env(safe-area-inset-top,0px));
+    gap:6px;margin-bottom:8px;padding:4px;border-radius:16px}
+  body[data-phase="home"] .avtab{min-height:38px;padding:6px 4px;border-radius:12px;font-size:13px}
+  body[data-phase="home"] .chargrid,
+  body[data-phase="home"] .choices.deepjoin .chargrid{
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+    max-height:none;overflow:visible;padding:2px 0 6px;
+    overscroll-behavior:auto;-webkit-overflow-scrolling:touch}
+  body[data-phase="home"] .charbtn{padding:8px 2px 6px;min-height:92px;
+    border-width:2.5px;border-radius:16px;scroll-margin-bottom:96px}
+  body[data-phase="home"] .charbtn.on::after{top:4px;right:4px;width:20px;height:20px;
+    line-height:20px;font-size:13px}
+  body[data-phase="home"] .charbtn .av{width:min(13vw,54px);height:min(13vw,54px);font-size:24px}
+  body[data-phase="home"] .charbtn .cname{margin-top:5px;font-size:11.5px;line-height:1.15;min-height:2.3em}
+  body[data-phase="home"] .joinbar{margin-top:8px;padding:6px;border-radius:18px}
+  body[data-phase="home"] .joinbar .btn{min-height:52px;padding:12px 14px;
+    border-radius:14px;font-size:19px}
+  body[data-phase="home"] .foot{margin-top:10px;font-size:13px}
+}
 </style>
 
 </head>
