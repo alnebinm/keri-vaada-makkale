@@ -715,6 +715,15 @@ async function api(path, body) {
      && home.includes('.phase-lobby .gamecard .gc-body{background:#ffffff!important}')
      && !home.includes('--bg:#0d0f1a') && !home.includes('rgba(13,15,26'),
      'TV lobby root fix: no dark vars, cream forced any width, 48px seg rows, card never shrinks');
+  ok(home.includes('Imposter TV fit v1')
+     && home.includes('body[data-phase^="imp-"]')
+     && home.includes('body[data-phase^="imp-"] .bgart{display:none!important}')
+     && home.includes('.wrap[class*="phase-imp-"]{height:100dvh;overflow:hidden')
+     && home.includes('.impscores{display:flex;flex-wrap:wrap')
+     && home.includes('.impnextbtn{position:sticky')
+     && home.includes('class="card revealcard impreveal"')
+     && home.includes('btn impnextbtn" id="impNextBtn"'),
+     'imposter TV: cream all imp phases, reveal one screen, horizontal scores, sticky Next');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
      'leave button: delegated handler + session clear (works in winner phase too)');
