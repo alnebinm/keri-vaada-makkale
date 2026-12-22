@@ -2662,7 +2662,7 @@ function avatarHtml(player, cls='av-sm'){
 const GAME_META={
  keri:['🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam'],
  imposter:['🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku'],
- dialogue:['💬 Dialogue Master','Dialogue kettittu aara paranjathu?'],
+ dialogue:['💬 Dialogue Master','Ee dialogue ethu movie? Guess cheyyu!'],
  thallu:['🤥 Thallu Master','Sathyam aano thallu aano?'],
  emoji:['😀 Emoji Padam','Emoji kandu padam guess cheyyu'],
  oruvakkil:['☝️ Oru Vakkil','Oru vakkil clue, word guess'],
@@ -3565,7 +3565,7 @@ function render(){
         ${MINI_GAME_TYPES.includes(state.gameType) ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[3,5,10].map(n=>`<button class="chip ${(state.mini&&state.mini.rounds)===n?'on':''}" data-minirounds="${n}">${n} round</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu +10 point. Thottavarkku punishment!</p>
+        <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu 10 point pool — vegam answer cheythaal kooduthal share! ⚡ Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':GAME_META[state.gameType][0]+' thudangu 🎮'}</button></div>
         ` : state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
@@ -3793,7 +3793,9 @@ function miniHtml(isHost){
     if(state.gameType==='kallankatha' && m.speakerTruth!==null && m.speakerTruth!==undefined)
       h+=`<div class="impword"><div class="lbl">Ninakku mathram 🤫</div><div class="secret">${m.speakerTruth?'SATHYAM ✅ parayu':'KALLAM 😈 parayu'}</div>
         <p class="muted" style="font-weight:700">Statement urakke paranjhu ellavareyum pattikku!</p></div>`;
-    if(m.clue) h+=`<div class="miniprompt">Clue: ${esc(m.clue)}</div>`;
+    if(state.gameType==='dialogue' && m.prompt)
+      h+=`<p class="bigline">💬 Ee dialogue ethu movie?</p><div class="miniprompt">${esc(m.prompt)}</div>`;
+    else if(m.clue) h+=`<div class="miniprompt">Clue: ${esc(m.clue)}</div>`;
     else if(m.prompt) h+=`<div class="miniprompt">${esc(m.prompt)}</div>`;
     if(actor && ['oruvakkil','kallankatha'].includes(state.gameType))
       h+=`<p class="bigline">${avatarHtml(actor)} ${esc(actor.name)}${state.gameType==='kallankatha'?' parayunnu...':' clue thannu'}</p>`;
@@ -3806,12 +3808,12 @@ function miniHtml(isHost){
   }
   if(state.phase==='mini-reveal' && m.reveal){
     const r=m.reveal;
-    h+=`<div class="card revealcard impreveal"><div class="lbl">Correct answer</div>
+    h+=`<div class="card revealcard impreveal"><div class="lbl">${state.gameType==='dialogue'?'🎬 Correct movie':'Correct answer'}</div>
       <div class="secret">${esc(r.answerText||'')}</div>
       ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
       ${r.speakerTruth!==null && r.speakerTruth!==undefined?`<p style="font-weight:800">${r.speakerTruth?'Sathyam aayirunnu ✅':'Kallam aayirunnu 😈'}</p>`:''}
-      <p class="result">${r.correctCount} per correct! 🎉</p>
-      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
+      <p class="result">${r.correctCount} per correct! 🎉${r.fastestId?' ⚡ Fastest: '+esc((state.players.find(pl=>pl.id===r.fastestId)||{}).name||'')+(r.answerMs&&r.answerMs[r.fastestId]!=null?' ('+(r.answerMs[r.fastestId]/1000).toFixed(1)+' sec)':''):''}</p>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.speedRank&&r.speedRank[pl.id]?' · ⚡#'+r.speedRank[pl.id]:''}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
       </div>${miniScoreList()}`;
     h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
   }
