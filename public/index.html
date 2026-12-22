@@ -15,12 +15,12 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <style>
-/* ===== Keri Vaada Makkale — clean dark party-game UI ===== */
+/* ===== Keri Vaada Makkale — colourful cream party-game UI ===== */
 :root{
-  --bg:#0d0f1a; --bg2:#131730;
-  --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.08);
-  --border:rgba(255,255,255,.10);
-  --text:#f4f5fa; --muted:#9aa0b8;
+  --bg:#fff6e5; --bg2:#ffe9d6;
+  --surface:#ffffff; --surface2:#fff3e2;
+  --border:#f0ddc4;
+  --text:#2b2118; --muted:#75665a;
   --accent:#ff7a29; --accent-ink:#20100a;
   --team0:#ff7a29; --team1:#ff4d7e; --team2:#ffd23f; --team3:#4da3ff;
   --radius:20px;
@@ -468,7 +468,7 @@ input::placeholder{color:#5d637e}
 /* ===== TV fit-to-screen: no scroll on landscape, Leave on top ===== */
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
   gap:12px;margin:0 0 14px;padding:8px 64px 8px 0;
-  background:linear-gradient(180deg,rgba(13,15,26,.92),rgba(13,15,26,.75));backdrop-filter:blur(8px);border-radius:0 0 14px 14px}
+  background:linear-gradient(180deg,rgba(255,249,236,.96),rgba(255,249,236,.85));backdrop-filter:blur(8px);border-radius:0 0 14px 14px}
 .topbar .name{flex:1;text-align:center}
 .topbar .leavebtn{margin:0;padding:9px 16px;font-size:15px;border:1px solid var(--border);
   background:var(--surface2);color:var(--text);border-radius:999px;white-space:nowrap}
@@ -1487,6 +1487,53 @@ body[data-phase="home"] .joincard{
   .choices .joincard{padding:24px 18px 18px}
   .playingas .av{width:94px;height:94px}
   .charbtn .av{width:min(22.5vw,90px);height:min(22.5vw,90px)}
+}
+
+/* ===== TV lobby root fix v2 (NEBIN screenshot: dark card, collapsed chips) =====
+   Root cause: TV .wrap is 100dvh flex + .card{overflow:hidden}, so the
+   settings card (flex item, min-height auto->0) shrank and .seg grid rows
+   collapsed to thin bars hiding chip text; dark vars leaked on TV.
+   Fix: cream forced at ANY width, card never shrinks, explicit 48px rows. */
+body[data-phase="lobby"]{background:
+  radial-gradient(900px 520px at 8% -6%,rgba(255,179,0,.34),transparent 60%),
+  radial-gradient(820px 520px at 96% 2%,rgba(233,30,99,.20),transparent 60%),
+  linear-gradient(180deg,#fff9ec,#fff1dc 55%,#ffe8d2)!important;color:#2b2118!important}
+.phase-lobby .card,.phase-lobby .codecard,.phase-lobby .waiting{
+  background:#ffffff!important;color:#2b2118!important;border-color:#f0ddc4!important}
+.phase-lobby .team{background:#fff4e8!important;color:#2b2118!important}
+.phase-lobby .team0{background:#fff4e8!important}.phase-lobby .team1{background:#fff0f6!important}
+.phase-lobby .team2{background:#fffbe8!important}.phase-lobby .team3{background:#eef7ff!important}
+.phase-lobby .card h3,.phase-lobby .code{color:#3b1d8f!important}
+.phase-lobby .gamecard{background:#ffffff!important;color:#2b2118!important}
+.phase-lobby .gamecard .gc-body{background:#ffffff!important}
+.phase-lobby .gamecard .gc-title{color:#3b1d8f!important}
+.phase-lobby .gamecard .gc-sub{color:#75665a!important}
+.phase-lobby .topbar{background:linear-gradient(180deg,rgba(255,249,236,.96),rgba(255,249,236,.85))!important}
+.phase-lobby .topbar .name{color:#3b1d8f!important}
+/* settings card + seg rows can never collapse */
+.phase-lobby .lobbygrid>div{min-height:0}
+.phase-lobby .lobbygrid .card{flex:none!important;overflow:visible!important}
+.phase-lobby .seg{display:grid!important;grid-auto-rows:minmax(48px,auto)!important;
+  align-content:start;background:#fff3e2!important;border:2px solid #f0ddc4!important;
+  border-radius:18px;padding:6px;gap:6px;overflow:visible!important}
+.phase-lobby .chip{min-height:48px!important;height:auto!important;display:flex!important;
+  align-items:center;justify-content:center;text-align:center;white-space:normal!important;
+  overflow:visible!important;font-size:16px;font-weight:800;line-height:1.2;
+  padding:8px 10px;color:#6d4c2f!important;background:#ffffff!important;border-radius:14px}
+.phase-lobby .chip.on{background:#7c3aed!important;color:#ffffff!important}
+@media (min-width:900px) and (orientation:landscape){
+  /* make room for 48px rows: compact art/headings, left column shrinks */
+  .phase-lobby .lobbygrid .gamecards{margin:6px 0}
+  .phase-lobby .lobbygrid .gamecard .gc-art{height:clamp(40px,6.5vh,60px)}
+  .phase-lobby .lobbygrid .card h3{font-size:16px;margin:8px 0 5px}
+  .phase-lobby .lobbygrid .card h3:first-child{margin-top:0}
+  .phase-lobby .lobbyactions .btn{min-height:48px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .phase-lobby .lobbygrid .gamecard .gc-art{height:32px}
+  .phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+  .phase-lobby .lobbygrid .card h3{font-size:14.5px;margin:6px 0 4px}
+  .phase-lobby .chip{font-size:14.5px;padding:6px 8px}
 }
 </style>
 
