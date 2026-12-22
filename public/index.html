@@ -1899,6 +1899,9 @@ body[data-phase="finished"] .winner,body[data-phase="imp-finished"] .winner{
   .punishscreen .stepcard{min-height:84px}
   .punishscreen .punishlist{display:none}
 }
+/* Punishment test screen (?test=punishment): dummy players, local only */
+.testbadge{position:fixed;right:10px;bottom:10px;z-index:90;background:#3b1d8f;color:#fff;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;opacity:.92;pointer-events:none}
+.foot a{color:inherit}
 </style>
 
 </head>
@@ -1932,11 +1935,14 @@ function validStoredSession(s){
   return null;
 }
 const forceHome = new URLSearchParams(location.search).get('home')==='1';
+// Dummy punishment screen for UI testing: /?test=punishment
+// Local only — no server room, real session/storage untouched.
+const testPunishment = new URLSearchParams(location.search).get('test')==='punishment';
 if(forceHome){ try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
   sessionStorage.removeItem('kvmAvatarSession'); }catch(e){} }
 let me = null;
-if(!forceHome) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
-if(!me && !forceHome){
+if(!forceHome && !testPunishment) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
+if(!me && !forceHome && !testPunishment){
   try{
     const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
     if(r) me=validStoredSession({role:'player',code:r.code,playerId:r.playerId});
@@ -2013,7 +2019,7 @@ const deepParams = new URLSearchParams(location.search);
 const deepJoin = deepParams.has('code');
 const deepJoinCode = (deepParams.get('code')||'').toUpperCase().trim();
 let codeLocked = deepJoin && /^[A-Z0-9]{4}$/.test(deepJoinCode);
-let deepJoinPending = deepJoin && !(me && me.role==='player' && me.code===deepJoinCode);
+let deepJoinPending = deepJoin && !testPunishment && !(me && me.role==='player' && me.code===deepJoinCode);
 let joinError = (deepJoin && !codeLocked)
   ? 'Ee code sheriyalla bhai. TV-yile room code nokki veendum adikku!' : '';
 let deepFocusDone = false;
@@ -2377,6 +2383,7 @@ $('#muteBtn').onclick = () => {
     try{ openingAudio.pause(); }catch(e){}
     try{ startAudio.pause(); }catch(e){}
     try{ winnerAudio.pause(); }catch(e){} }
+  else if(testPunishment){}
   else if(!openingPlayed) playOpeningLine();
   else syncLofi();
 };
@@ -2438,6 +2445,7 @@ function syncWakeLock(){
   else releaseWakeLock();
 }
 function leave(notifyServer=true){
+  if(testPunishment){ location.replace('/'); return; }
   spyLevel=0; if(spyTimer){ clearInterval(spyTimer); spyTimer=null; }
   // Works in every phase (lobby/gameplay/winner), host or player.
   const sess = me;
@@ -2580,7 +2588,7 @@ function renderHome(err, unlockCode=false){
     </div>
     <div class="foot">${deep && codeLocked
       ? 'Code type cheyyanda — QR scan cheythathu mathi!'
-      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>`;
+      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda &nbsp;·&nbsp; <a href="/?test=punishment">😈 Punishment test</a>'}</div>`;
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     stopLofi();
@@ -3039,7 +3047,8 @@ function render(){
       }
     }catch(e){}
   }
-  if(isHost && state.gameType!=='imposter') h += awardPanelHtml();
+  if(isHost && !testPunishment && state.gameType!=='imposter') h += awardPanelHtml();
+  if(testPunishment) h += '<div class="testbadge">🧪 Punishment test · dummy players</div>';
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
   const focusId=document.activeElement && document.activeElement.id;
@@ -3303,7 +3312,188 @@ function stickerCard(){
     <div class="stickers">${STICKERS.map(s=>`<button class="sticker" data-sticker="${esc(s)}">${esc(s)}</button>`).join('')}</div></details>`;
 }
 
+
+// ---- Punishment test screen (?test=punishment) ----
+// Dummy finished game + local punishment state machine mirroring the
+// server rules, so the full punishment UI can be tested on TV/phone
+// without playing a whole game or creating a server room.
+const TEST_PUNISHMENTS = [
+  '🎤 Oru Malayalam paattu abhinayichu paadanam!',
+  '🕺 Jayichavar parayunna dialogue-inu dance cheyyanam!',
+  '☕ Ellavarkkum chaaya undakki kodukkanam!',
+  '📸 Jayichavarude koode funny pose photo eduthu status idanam!',
+  '🎭 Oru famous scene abhinayikkanam — aarum chirikkan paadilla!',
+  '🗣️ Oru minute English-il mathram samsarikkanam!',
+  '👑 Jayichavare "Maha Rajavu" ennu vilichu salute cheyyanam!',
+  '🍋 Oru naranga kashnam mukham maattathe kazhikkanam!',
+  '🙏 Winners-ine kandu kai kooppi "Annaaaa!" ennu vilikkanam!',
+  '🐒 Jayichavar parayunna mrigathe anukarikkanam!',
+  '💪 Team orumichu 20 squats cheyyanam!',
+  '🍿 Jayichavarkku snacks serve cheyyanam!',
+  '🔤 English alphabet thirichu parayan shramikkanam!',
+  '💐 Winners-inu poomaala idunna pole abhinayichu swagatham parayanam!',
+  '🩳 Mundu madakki mass style-il oru round nadakkanam!',
+  '☕ Chayakkada order acting — "Oru kattan, randu parippuvada!" style-il!',
+  '🎫 Bus conductor aayi "Ticket ticket, munnottu keru!" ennu abhinayikkanam!',
+  '🛺 Auto driver aayi horn adichu "Chetta, evidekka?" ennu chodikkkanam!',
+];
+const TEST_NAUGHTY_WHEEL = [
+  '🌶️ Winners choose cheyyunna partner-ude aduthu ninnu slow dance — kannil nokki, chirikkaathe! (sammathathode mathram)',
+  '🌶️ Partner-ude cheviyil ettavum hot romantic dialogue whisper cheyyanam, ellavarum reaction kaananam!',
+  '🌶️ Winners-il oraalkku shoulder + neck massage 1 minute kodukkanam! (sammathathode mathram)',
+  '🌶️ Partner-inu snack vaayil vechu kodukkanam — kai upayogikkaathe alla, style-il! (sammathathode mathram)',
+  '🌶️ First kiss scene abhinayikkanam partner-ude koode — close aayi, pakshe kiss venda! (sammathathode mathram)',
+  '🌶️ Ellaa winners-inum oru wink + flying kiss, ettavum seductive style-il!',
+  '🌶️ Ninte crush type full details parayanam — look, style, enthaanu attract cheyyunnathu!',
+  '🌶️ Winners-il oraalodu knee-il irunnu filmy proposal, ring illathe thanne!',
+  '🌶️ Partner-ude kai pidichu 1 minute kannil nokkanam — aadyam chirikkunnavan tholkum! (sammathathode mathram)',
+  '🌶️ Winners-il oraalude ettavum hot aaya kaaryam loud aayi parayanam!',
+  '🌶️ Item dance style-il full energy dance — ellavarum kai adikkanam!',
+  '🌶️ Partner-e nokki oru romantic paattu paadanam, aduthu chennu ninnu!',
+  '🌶️ First date-il impress cheyyan cheytha pole oru scene abhinayikkanam!',
+  '🌶️ Winners parayunna perinodu oru love letter urakke vaayikkanam — expressionode!',
+  '🌶️ Phone gallery-ile ettavum embarrassing photo ellavareyum kaanikkanam! (nee choose cheyyunnathu mathram)',
+  '🌶️ Partner-ude koode romantic pose photo — aduthu ninnu, heart pose! (sammathathode mathram)',
+  '🌶️ Kai pidichu slow walk cheythu oru romantic dialogue parayanam! (sammathathode mathram)',
+  '🌶️ Winners-inu oru hot compliment oro aalkkum — kannil nokki parayanam!',
+];
+const TEST_TRUTH_DARE = {
+  truth: {
+    funny: [
+      '🤔 Nee cheytha ettavum naanakkedulla kaaryam enthaanu?',
+      '🤔 Kallam paranju pidikkappetta oru sambhavam parayoo!',
+      '🤔 Ninte ettavum valiya pedi enthaanu?',
+      '🤔 Phone-il ettavum kooduthal samayam chelavakkunna app ethaanu?',
+      '🤔 Aarum ariyatha ninte oru rahasya kazhivu parayoo!',
+      '🤔 School-il cheytha ettavum valiya kusrithi enthaayirunnu?',
+      '🤔 Nee ettavum kooduthal thavana kanda cinema ethaanu?',
+      '🤔 Urakkathil samsarikkkarundo? Enthaana paranjathu?',
+      '🤔 Ninte ettavum mosham fashion style ethaayirunnu?',
+      '🤔 Aareyenkilum thettidharichu message ayachittundo?',
+      '🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?',
+      '🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?',
+      '🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?',
+      '🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!',
+      '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
+    ],
+    naughty: [
+      '🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?',
+      '🔥 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!',
+      '🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!',
+      '🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?',
+      '🔥 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?',
+      '🔥 Date-il poyi ettavum mosham aaya experience parayoo!',
+      '🔥 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!',
+      '🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?',
+      '🔥 Celebrity crush aaraanu, enthukondu avar thanne?',
+      '🔥 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?',
+      '🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?',
+      '🔥 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?',
+      '🔥 Dream date full plan parayoo — evide, enthu, engane end aavum?',
+      '🔥 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?',
+      '🔥 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?',
+    ],
+  },
+  dare: {
+    funny: [
+      '🎯 Oru minute kuranganne pole abhinayikkanam!',
+      '🎯 Ninte peru paattaayi paadanam!',
+      '🎯 Kannadachu oru chithram varaykkanam, mattullavar oohikkanam!',
+      '🎯 Oru vaartha avathaarakanne pole innathe sambhavangal parayanam!',
+      '🎯 30 second chirikkaathe ellavareyum nokkanam!',
+      '🎯 Oru cinema dialogue kunjinte shabdhathil parayanam!',
+      '🎯 Thalayil oru pusthakam vechu muriyil nadakkanam!',
+      '🎯 Ninte priyappetta paattu vaaya moodi moolanam, team oohikkanam!',
+      '🎯 Oru minute robot pole samsarikkanam!',
+      '🎯 Ellavarkkum oro vilipperu idanam!',
+      '🎯 Kaserayil irunnu dance cheyyanam!',
+      '🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!',
+      '🎯 Mundu madakki style walk cheythu kaanikkanam!',
+      '🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!',
+      '🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!',
+    ],
+    naughty: [
+      '🌶️ Jayichavaril oraalodu cinema style-il flirt cheyyanam!',
+      '🌶️ Partner-ude koode oru romantic scene abhinayikkanam! (sammathathode mathram)',
+      '🌶️ Oro jayichavarkkum kannirukki flying kiss kodukkanam!',
+      '🌶️ Oru love song partner-e nokki paadanam!',
+      '🌶️ Jayichavaril oraalkku shoulder massage kodukkanam!',
+      '🌶️ First date-il partner-e impress cheyyunna scene abhinayikkanam!',
+      '🌶️ Jayichavaril oraalude cheviyil romantic dialogue manthrikkanam!',
+      '🌶️ Oru item dance style-il dance cheyyanam!',
+      '🌶️ Partner-ude kai pidichu kannil nokki oru dialogue parayanam!',
+      '🌶️ Jayichavaril oraalkku snacks vaayil vechu kodukkanam!',
+      '🌶️ Ramp walk cheythu oru model pose kodukkanam!',
+      '🌶️ Jayichavaril oraale prashamsichu oru cheriya kavitha parayanam!',
+      '🌶️ Heart shape pose koduthu oru romantic photo edukanam!',
+      '🌶️ Partner-e nokki oru love letter vaayikkanam!',
+      '🌶️ Kai pidichu slow aayi oru round nadakkanam! (sammathathode mathram)',
+    ],
+  },
+};
+function testPunishmentState(){
+  const players=[
+    {id:'test-1',name:'Shaji Pappan',team:0,avatar:{type:'character',id:'shaji-pappan'}},
+    {id:'test-2',name:'Malar',team:0,avatar:{type:'character',id:'malar'}},
+    {id:'test-3',name:'Shammi',team:1,avatar:{type:'character',id:'shammi'}},
+    {id:'test-4',name:'Dasan',team:1,avatar:{type:'character',id:'dasan'}},
+  ];
+  return { code:'TEST', phase:'finished', gameType:'keri', players,
+    scores:[30,10], teamCount:2, moviesPerTeam:5, totalTurns:10, turnIndex:10,
+    commentary:'', reactions:[], markedAwards:[], awards:[], winner:0,
+    punishmentOpen:true, punishmentReady:true, you:null, serverNow:Date.now(),
+    punishment:{ step:1, mode:null, genre:null, kind:null, task:null, teams:[1],
+      queue:players.filter(pl=>pl.team===1)
+        .map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar,team:pl.team})),
+      currentIndex:0, results:[], spins:0, totalSpins:0, double:false, done:false } };
+}
+function testPunishmentAction(action, extra={}){
+  const p=state.punishment;
+  if(action==='restart'){ state=testPunishmentState(); wheelDeg=0; lastPunishSpins=0; lastTdRevealKey=''; }
+  else if(action==='punishmentSelect' && p.totalSpins<1){
+    if(extra.mode){ p.mode=extra.mode; p.genre=null; p.step=2; }
+    else if(extra.genre && p.mode){ p.genre=extra.genre; p.step=3; }
+  }
+  else if(action==='punishmentBack' && p.totalSpins<1){
+    if(p.step===3){ p.step=2; p.genre=null; }
+    else if(p.step===2){ p.step=1; p.mode=null; p.genre=null; }
+  }
+  else if(action==='punishmentSpin' && p.step===3 && !p.done){
+    const existing=p.results[p.currentIndex]||null;
+    if(!existing || existing.spins<2){
+      const kind=p.mode==='wheel' ? 'wheel' : (existing ? existing.kind : extra.kind);
+      if(['wheel','truth','dare'].includes(kind)){
+        const pool=p.mode==='wheel'
+          ? (p.genre==='naughty' ? TEST_NAUGHTY_WHEEL : TEST_PUNISHMENTS)
+          : TEST_TRUTH_DARE[kind][p.genre];
+        const used=new Set(p.results.map(r=>r.task));
+        let task=pool[Math.floor(Math.random()*pool.length)], guard=0;
+        while(used.has(task) && guard++<60) task=pool[Math.floor(Math.random()*pool.length)];
+        const who=p.queue[p.currentIndex];
+        p.results[p.currentIndex]={...who,kind,task,
+          spins:existing?existing.spins+1:1, double:!!existing};
+        p.totalSpins+=1; p.kind=kind; p.task=task;
+        p.spins=p.results[p.currentIndex].spins; p.double=!!existing;
+      }
+    }
+  }
+  else if(action==='punishmentNext' && !p.done && p.results[p.currentIndex]){
+    p.currentIndex+=1; p.done=p.currentIndex>=p.queue.length;
+    const cur=p.results[p.currentIndex]||null;
+    p.kind=cur?cur.kind:null; p.task=cur?cur.task:null;
+    p.spins=cur?cur.spins:0; p.double=cur?!!cur.double:false;
+  }
+  state._fetchedAt=Date.now(); render(); lastSig=stateSig(state); effects();
+}
+function renderTestPunishment(){
+  me={role:'host',code:'TEST',hostToken:'test'};
+  state=testPunishmentState(); state._fetchedAt=Date.now();
+  prevPhase='finished'; // no winner fanfare/confetti on the test screen
+  render(); lastSig=stateSig(state);
+}
+
 async function hostAction(action, extra={}){
+  if(testPunishment){ testPunishmentAction(action, extra); return; }
   if(!me) return;
   const gen=sessionGen, sess=me;
   try{ const fresh = await api('/api/host',{code:sess.code,hostToken:sess.hostToken,action,...extra});
@@ -3312,6 +3502,7 @@ async function hostAction(action, extra={}){
   catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 async function act(action, extra={}){
+  if(testPunishment){ testPunishmentAction(action, extra); return; }
   if(!me) return;
   const gen=sessionGen, sess=me;
   try{ const fresh = await api('/api/act',{code:sess.code,playerId:sess.playerId,action,...extra});
@@ -3482,7 +3673,7 @@ function stateSig(st){
 }
 let reconnecting=false, pollInFlight=false, pollQueued=false;
 async function pollOnce(){
-  if(!me || deepJoinPending) return;
+  if(testPunishment || !me || deepJoinPending) return;
   const gen=sessionGen, sess=me;
   try{
     const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
@@ -3508,7 +3699,7 @@ async function pollOnce(){
 // Heartbeat poll: never overlap requests; a wake/focus/online trigger
 // during an in-flight poll queues exactly one immediate follow-up.
 async function poll(){
-  if(!me || deepJoinPending) return;
+  if(testPunishment || !me || deepJoinPending) return;
   if(pollInFlight){ pollQueued=true; return; }
   pollInFlight=true;
   try{ await pollOnce(); }
@@ -3517,11 +3708,11 @@ async function poll(){
     if(pollQueued){ pollQueued=false; if(me && !deepJoinPending) poll(); }
   }
 }
-setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000);
+setInterval(()=>{ if(!testPunishment && me && !deepJoinPending) poll(); }, 1000);
 // Screen back on / app back in front / network back: reacquire the wake
 // lock and resync instantly instead of waiting for the next heartbeat tick.
 function syncSessionNow(){
-  if(!me || deepJoinPending) return;
+  if(testPunishment || !me || deepJoinPending) return;
   syncWakeLock();
   poll();
 }
@@ -3552,11 +3743,11 @@ setInterval(()=>{
   }
 },250);
 
-if(deepJoinPending) renderHome();
+if(testPunishment) renderTestPunishment();
+else if(deepJoinPending) renderHome();
 else if(me){ syncWakeLock(); poll(); } // auto-restored session: hold screen + resync
 else renderHome();
-initOpeningVoice();
-initLofi();
+if(!testPunishment){ initOpeningVoice(); initLofi(); }
 </script>
 </body>
 </html>
