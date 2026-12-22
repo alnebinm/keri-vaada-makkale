@@ -1080,8 +1080,8 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 .stepback:hover{border-color:#e91e63;color:#c2185b}
 .stepsummary{display:inline-block;background:#3b1d8f;color:#fff;font-weight:900;border-radius:999px;
   padding:7px 18px;font-size:16px}
-.topbar{z-index:60}
-.topbar .leavebtn{position:relative;z-index:61;pointer-events:auto;cursor:pointer}
+.topbar{z-index:80}
+.topbar .leavebtn{position:relative;z-index:81;pointer-events:auto;cursor:pointer}
 .topbar .leavebtn:focus-visible{outline:4px solid #e91e63;outline-offset:3px}
 /* awards: names horizontal, never letter-by-letter */
 .award{min-width:0}
@@ -1518,42 +1518,125 @@ function gameCardsHtml(selected, attr){
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
 
 let audioCtx = null;
-function beep(freq, dur=0.15, type='sine', vol=0.18){
-  if (muted) return;
+function audio(){
+  if (muted) return null;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type=type; o.frequency.value=freq; g.gain.value=vol;
-    o.connect(g); g.connect(audioCtx.destination); o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
-    o.stop(audioCtx.currentTime+dur);
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+// TV/host = main volume; phones subtle so the room hears one clear set.
+function sfxVol(v){ return (me && me.role==='host') ? v : v*0.35; }
+function beep(freq, dur=0.15, type='sine', vol=0.18, delay=0, slideTo=null){
+  const ctx=audio(); if(!ctx) return;
+  try{
+    const t=ctx.currentTime+delay;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+    g.gain.setValueAtTime(Math.max(0.001,sfxVol(vol)),t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
   }catch(e){}
 }
+function noiseHit(dur=0.12, vol=0.15, delay=0, freq=1200){
+  const ctx=audio(); if(!ctx) return;
+  try{
+    const t=ctx.currentTime+delay;
+    const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=0.8;
+    const g=ctx.createGain(); g.gain.value=sfxVol(vol);
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
+  }catch(e){}
+}
+const seq=(notes,type='triangle',vol=0.2,gap=0.12,dur=0.25)=>
+  notes.forEach((f,i)=>beep(f,dur,type,vol,i*gap));
 const sfx = {
-  correct(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.22),i*110)); },
+  correct(){ seq([523,659,784,1047],'triangle',.22,.11,.24); },
+  cheer(){ // crowd-ish: rising notes + noise claps (all generated)
+    seq([523,659,784,1047,1319],'triangle',.24,.1,.3);
+    [0,.18,.36,.55].forEach((d,i)=>noiseHit(.09,.12,d,1800+i*300));
+  },
   buzzer(){ beep(160,.7,'sawtooth',.25); },
   tick(){ beep(880,.07,'square',.08); },
   pop(){ beep(660,.09,'sine',.12); },
-  win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.22),i*150)); },
+  win(){ seq([523,659,784,1047,784,1047,1319],'triangle',.22,.15,.32); },
+  fanfare(){ seq([392,523,659,784,1047,784,1047,1319,1568],'triangle',.26,.14,.38);
+    [.2,.5,.85,1.2].forEach((d,i)=>noiseHit(.12,.1,d,1600+i*250)); },
+  passSad(){ // sad trombone-ish wah wah wah wahhh (original descending slides)
+    [466,440,415].forEach((f,i)=>beep(f,.32,'sawtooth',.13,i*.34,f*0.94));
+    beep(392,.85,'sawtooth',.15,1.02,330);
+  },
+  stealAlarm(){ [0,.22,.44].forEach(d=>{ beep(740,.18,'square',.16,d,988); }); },
+  superRound(){ seq([659,784,988,1319,988,1319,1568],'square',.14,.09,.22);
+    sfx.drama(0.2); },
+  suspense(){ // imposter round start: low pulse + rising minor notes
+    sfx.drama(0.22);
+    seq([220,261,311,220],'sine',.16,.28,.4);
+    beep(110,1.1,'sine',.18,0,98);
+  },
+  clueDing(){ beep(1047,.35,'sine',.16); beep(1568,.25,'sine',.08,.02); },
+  heartbeat(vol=0.16){ beep(64,.16,'sine',vol,0,48); beep(58,.14,'sine',vol*.8,.22,44); },
+  voteTap(){ beep(520,.08,'triangle',.16); noiseHit(.05,.08,0,2200); },
+  drumroll(){ for(let i=0;i<18;i++) noiseHit(.05,.07+i*.006,i*.055,900+i*35); },
+  revealCaught(){ sfx.drumroll();
+    setTimeout(()=>{ seq([784,988,1175,1568],'triangle',.24,.1,.3);
+      noiseHit(.15,.12,0,2000); },1050); },
+  revealEscaped(){ sfx.drumroll();
+    setTimeout(()=>{ seq([392,370,349,311],'sawtooth',.13,.22,.4);
+      beep(196,.8,'sine',.16,.7,147); },1050); },
+  guessGood(){ seq([659,784,1047,1319],'triangle',.22,.1,.28); },
+  guessBad(){ beep(330,.35,'square',.12,0,262); beep(262,.5,'square',.12,.3,196); },
   // Dramatic low drum hit under dialogue lines.
   drama(vol=0.3){
     if (muted) return;
     try{
-      audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-      if(audioCtx.state==='suspended') audioCtx.resume();
+      const ctx=audio(); if(!ctx) return;
       [0,260].forEach((delay,i)=>{
-        const t=audioCtx.currentTime+delay/1000;
-        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        const t=ctx.currentTime+delay/1000;
+        const o=ctx.createOscillator(), g=ctx.createGain();
         o.type='sine';
         o.frequency.setValueAtTime(i?95:130,t);
         o.frequency.exponentialRampToValueAtTime(42,t+.45);
-        g.gain.setValueAtTime(vol*(i?.75:1),t);
+        g.gain.setValueAtTime(sfxVol(vol*(i?.75:1)),t);
         g.gain.exponentialRampToValueAtTime(0.001,t+.5);
-        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+.55);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+.55);
       });
     }catch(e){}
   },
 };
+// ---- Original light spy background (NOT the James Bond theme) ----
+// Minor-key groove: muted guitar-like plucks + soft brass stabs, generated
+// live. Low volume, TV/host only, imposter clue/discussion; quieter in
+// vote, stops on reveal/guess/finished. Mute respected.
+let spyTimer=null, spyStep=0, spyLevel=0; // 0 off, 1 low (vote), 2 groove
+function spyNote(){
+  if(muted || !(me && me.role==='host') || !spyLevel) return;
+  // Original 16-step pattern in A minor (no borrowed melody).
+  const bass=[110,0,110,0,131,0,110,0,98,0,98,0,147,0,131,0];
+  const pluck=[0,440,0,523,0,0,440,0,0,392,0,494,0,0,587,523];
+  const i=spyStep%16, v=spyLevel===2?1:0.45;
+  if(bass[i]) beep(bass[i],.22,'triangle',.10*v);
+  if(pluck[i]) beep(pluck[i],.16,'square',.028*v);
+  if(i===0||i===10){ // soft brass stab (stacked saws, lowpassed feel via low vol)
+    [220,262,330].forEach(f=>beep(f,.28,'sawtooth',.022*v));
+  }
+  if(i%4===2) noiseHit(.04,.025*v,0,5000); // hat tick
+  spyStep++;
+}
+function syncSpyMusic(){
+  const ph=state && state.phase;
+  const want=(!muted && me && me.role==='host' && state && state.gameType==='imposter')
+    ? (['imp-clue','imp-discuss'].includes(ph)?2:ph==='imp-vote'?1:0) : 0;
+  spyLevel=want;
+  if(want && !spyTimer){ spyStep=0; spyNote(); spyTimer=setInterval(spyNote,300); }
+  if(!want && spyTimer){ clearInterval(spyTimer); spyTimer=null; }
+}
 
 // ---- Dialogue voice moments (NEBIN's own recordings, no film audio) ----
 // Main-screen audio only: opening voice + lofi play on the TV / large
@@ -1742,7 +1825,7 @@ function confetti(n=60){
 $('#muteBtn').textContent = muted ? '🔇' : '🔊';
 $('#muteBtn').onclick = () => {
   muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
-  if(muted){ openingPlaying=false; stopLofi();
+  if(muted){ openingPlaying=false; stopLofi(); syncSpyMusic();
     try{ openingAudio.pause(); }catch(e){}
     try{ startAudio.pause(); }catch(e){}
     try{ winnerAudio.pause(); }catch(e){} }
@@ -1807,6 +1890,7 @@ function syncWakeLock(){
   else releaseWakeLock();
 }
 function leave(notifyServer=true){
+  spyLevel=0; if(spyTimer){ clearInterval(spyTimer); spyTimer=null; }
   // Works in every phase (lobby/gameplay/winner), host or player.
   const sess = me;
   if(notifyServer && sess && sess.code){
@@ -1825,13 +1909,25 @@ function leave(notifyServer=true){
   joinDraft={code:'',selfieName:joinDraft.selfieName||''};
   const pop=$('#popups'); if(pop) pop.innerHTML='';
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
-  renderHome('');
+  try{ renderHome(''); }
+  catch(e){ location.replace(location.pathname); return; } // TV fallback: clean home load
   requestAnimationFrame(()=>{ const b=$('#hostBtn')||$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
 }
-// Delegated handler: survives every re-render, so Kadakk Purathu always works.
-document.addEventListener('click', ev=>{
-  if(ev.target && ev.target.closest && ev.target.closest('#leaveBtn')) leave();
-});
+// Delegated handlers (capture): survive every re-render. TV remotes send
+// Enter/Space on the focused button; some TV browsers deliver pointerup
+// without a click, so listen to all three. leave() is idempotent via me.
+function isLeaveTarget(ev){
+  const t=ev.target;
+  return !!(t && t.closest && t.closest('#leaveBtn'));
+}
+document.addEventListener('click', ev=>{ if(isLeaveTarget(ev) && me) leave(); }, true);
+document.addEventListener('pointerup', ev=>{ if(isLeaveTarget(ev) && me) leave(); }, true);
+document.addEventListener('keydown', ev=>{
+  if((ev.key==='Enter' || ev.key===' ' || ev.key==='Spacebar')
+     && document.activeElement && document.activeElement.id==='leaveBtn' && me){
+    ev.preventDefault(); leave();
+  }
+}, true);
 function esc(s){ if(s==null) return ''; const str=String(s);
   if(str==='null'||str==='undefined') return '';
   return str.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -2194,7 +2290,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'MALLU IMPOSTER':'KERI VAADA MAKKALE'}</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'MALLU IMPOSTER':'KERI VAADA MAKKALE'}</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -2217,13 +2313,13 @@ function render(){
         <h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType==='imposter'?'imposter':'keri','data-game')}
         ${state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
-        ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
+        ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['dialogue','Dialogue'],['paattu','Paattu'],['sthalam','Sthalam'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
         <h3>Ethra round?</h3><div class="seg">
         ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} round</button>`).join('')}</div>
         <h3>Ethra imposter?</h3><div class="seg">
-        ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (8+ per)':''}</button>`).join('')}</div>
+        ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (6+ per, 8+ best)':''}</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Clue paranjhu imposter-ine pidikku!</p>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Mallu Imposter thudangu 🕵️'}</button></div>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Mallu Imposter thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
         ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
@@ -2388,8 +2484,11 @@ function render(){
   if(isHost && state.gameType!=='imposter') h += awardPanelHtml();
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
+  const focusId=document.activeElement && document.activeElement.id;
   app.innerHTML = h;
   bind();
+  if(focusId){ const el=document.getElementById(focusId);
+    if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
 }
 
 
@@ -2455,6 +2554,7 @@ function imposterHtml(isHost){
       <div><span class="trophy">🏆</span><span class="winnername">${winners.map(w=>esc(w.name)).join(' + ')} jayichu!</span></div>
       <div class="winner-avatars">${winners.map(w=>`<div class="winner-person">${avatarHtml({name:w.name,avatar:w.avatar},'av-lg')}<span>${esc(w.name)}</span></div>`).join('')}</div>
       </section>${impScoreList()}
+      ${punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
       </div>`;
   }
@@ -2485,8 +2585,10 @@ function punishmentHtml(isHost){
   const done = !!(p && p.done) || idx >= queue.length;
   const current = done ? null : queue[idx];
   const currentResult = (!done && results[idx]) ? results[idx] : null;
-  const losers = ((p && p.teams && p.teams.length ? p.teams : loserTeamIdx()))
-    .map(t=>TEAM_NAMES[t]).join(' + ');
+  const losers = state.gameType==='imposter'
+    ? queue.map(q=>q.name).join(' + ')
+    : ((p && p.teams && p.teams.length ? p.teams : loserTeamIdx()))
+      .map(t=>TEAM_NAMES[t]).join(' + ');
   const segColors = ['#ff7a29','#e91e63','#ffb300','#0288d1','#7c3aed','#0d9488','#e11d48','#65a30d'];
   const seg = segColors.map((c,i)=>`${c} ${i*45}deg ${(i+1)*45}deg`).join(',');
   const segLabels = genre==='naughty'
@@ -2657,11 +2759,12 @@ async function act(action, extra={}){
   const gen=sessionGen, sess=me;
   try{ const fresh = await api('/api/act',{code:sess.code,playerId:sess.playerId,action,...extra});
     if(gen!==sessionGen || me!==sess) return;
-    state = fresh; state._fetchedAt=Date.now(); render(); }
+    state = fresh; state._fetchedAt=Date.now(); render(); effects(); }
   catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
+  on('#leaveBtn',()=>{ if(me) leave(); });
   on('#shuffleBtn',()=>{ shuffleAnimUntil=Date.now()+900;
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
@@ -2681,13 +2784,13 @@ function bind(){
   document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
   document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
   document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
-  on('#impClueBtn',()=>act('impClueDone'));
+  on('#impClueBtn',()=>{ sfx.clueDing(); act('impClueDone'); });
   on('#impDiscussBtn',()=>hostAction('impDiscuss'));
   on('#impVotingBtn',()=>hostAction('impVoting'));
   on('#impRevealBtn',()=>hostAction('impReveal'));
   on('#impNextBtn',()=>{ if(me && me.role==='host') hostAction('impNext'); else act('impNext'); });
-  document.querySelectorAll('[data-impvote]').forEach(b=>b.onclick=()=>act('impVote',{targetId:b.dataset.impvote}));
-  document.querySelectorAll('[data-impguess]').forEach(b=>b.onclick=()=>act('impGuess',{word:b.dataset.impguess}));
+  document.querySelectorAll('[data-impvote]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('impVote',{targetId:b.dataset.impvote}); });
+  document.querySelectorAll('[data-impguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('impGuess',{word:b.dataset.impguess}); });
   on('#beginBtn',()=>act('begin'));
   on('#correctBtn',()=>act('correct'));
   on('#passBtn',()=>act('pass'));
@@ -2743,18 +2846,52 @@ function showAwardPops(){
   }
 }
 let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='';
+let lastClueKey='', lastSuperKey='', lastVoteCount=-1, lastDiscussBeat=0;
 function effects(){
   if(!state) return;
   showAwardPops();
+  syncSpyMusic();
+  const im=state.imposter||{};
+  // Clue turn change (not every poll): ding; round start gets suspense.
+  if(state.phase==='imp-clue'){
+    const key=(im.round||0)+':'+(im.clueIndex||0)+':'+(im.currentClueId||'');
+    if(key!==lastClueKey){
+      const roundStart=(im.clueIndex||0)===0 && prevPhase!=='imp-clue';
+      lastClueKey=key;
+      if(roundStart) sfx.suspense(); else sfx.clueDing();
+    }
+  }
+  // All votes in: drumroll leads into reveal sting (phase change below).
+  if(state.phase==='imp-vote'){
+    const n=(im.votedIds||[]).length;
+    if(n!==lastVoteCount){ lastVoteCount=n; }
+  }
+  // Super round sting once per super turn.
+  if(state.superRound && ['ready','acting'].includes(state.phase)){
+    const key='super:'+state.turnIndex;
+    if(key!==lastSuperKey){ lastSuperKey=key; sfx.superRound(); }
+  }
   if(state.phase!==prevPhase){
     // Game start (also after restart): lobby -> first turn.
-    if(state.phase==='lobby') startLinePlayed=false;
+    if(state.phase==='lobby'){ startLinePlayed=false; lastClueKey=''; lastSuperKey=''; lastVoteCount=-1; }
     if(state.phase!=='finished') resetPunishmentClip();
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
-    if(state.phase==='steal') sfx.buzzer();
-    if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(50); }
-    if(state.phase==='finished' || state.phase==='imp-finished'){ sfx.win(); confetti(120); }
-    if(state.phase==='imp-reveal'){ sfx.correct(); confetti(50); }
+    if(state.phase==='steal') sfx.stealAlarm();
+    if(state.phase==='reveal' && state.lastReveal){
+      if(['correct','steal'].includes(state.lastReveal.result)){ sfx.cheer(); confetti(50); }
+      else if(state.lastReveal.result==='pass') sfx.passSad();
+      else sfx.buzzer();
+    }
+    if(state.phase==='finished'){ sfx.win(); confetti(120); }
+    if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='imp-discuss') sfx.heartbeat(0.2);
+    if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
+    if(state.phase==='imp-reveal'){
+      if(im.guessResult) (im.guessResult.correct?sfx.guessGood():sfx.guessBad());
+      else if(im.reveal && im.reveal.caughtIds && im.reveal.caughtIds.length) sfx.revealCaught();
+      else sfx.revealEscaped();
+      confetti(50);
+    }
     prevPhase=state.phase;
   }
   const spins = state.punishment ? (state.punishment.totalSpins || state.punishment.spins || 0) : 0;
@@ -2774,7 +2911,7 @@ function effects(){
       setTimeout(()=>sfx.correct(),750);
     }
   }
-  if(state.phase!=='finished') lastPunishSpins=0;
+  if(!['finished','imp-finished'].includes(state.phase)) lastPunishSpins=0;
 }
 
 let reconnecting=false, pollInFlight=false, pollQueued=false;
@@ -2833,11 +2970,19 @@ window.addEventListener('pageshow',syncSessionNow);
 ['pointerdown','keydown','touchstart'].forEach(ev=>
   document.addEventListener(ev,()=>{ if(wakeLockWanted) requestWakeLock(); },{capture:true,passive:true}));
 // Local timer tick between polls
+let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['acting','steal'].includes(state.phase)){
+  if(state && state.deadline && ['acting','steal','imp-clue','imp-discuss','imp-guess'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
-    const num=$('#timerNum'); if(num && num.textContent!=remain){ num.textContent=remain; if(remain<=5&&remain>0) sfx.tick(); }
+    const num=$('#timerNum'); if(num && num.textContent!=remain) num.textContent=remain;
     const fill=$('#timerFill'); if(fill) fill.style.width=Math.max(0,Math.min(100,remain/state.timerSec*100))+'%';
+    const key=state.phase+':'+state.deadline+':'+remain;
+    if(key!==lastTickKey){
+      lastTickKey=key;
+      const impPhase=state.phase.startsWith('imp-');
+      if(remain>0 && remain<=(impPhase?10:5)) sfx.tick();
+      else if(state.phase==='imp-discuss' && remain>10 && remain%2===0) sfx.heartbeat(0.1);
+    }
   }
 },250);
 
