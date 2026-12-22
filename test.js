@@ -186,6 +186,87 @@ async function api(path, body) {
   ok(spin3.punishment.spins === 2 && spin3.punishment.task === spin2.punishment.task,
      'third spin blocked (re-spin once only)');
 
+
+  // ---- loser feature: wheel/truth-or-dare x funny/naughty ----
+  ok(spin1.punishment.mode === 'wheel' && spin1.punishment.genre === 'funny' && spin1.punishment.kind === 'wheel',
+     'default spin is wheel + funny');
+  async function finishRoom() {
+    const c = await api('/api/create');
+    const fcode = c.json.code, fhost = c.json.hostToken, fplayers = [];
+    for (const name of ['P1','P2','P3','P4']) {
+      const j = await api('/api/join', { code: fcode, name });
+      fplayers.push(j.json.playerId);
+    }
+    await api('/api/host', { code: fcode, hostToken: fhost, action: 'start' });
+    let g = 0, sdScored = false, fst = null;
+    while (g++ < 80) {
+      const cur = (await api('/api/state', { code: fcode, hostToken: fhost })).json;
+      if (cur.phase === 'finished') { fst = cur; break; }
+      if (cur.phase === 'reveal') { await api('/api/host', { code: fcode, hostToken: fhost, action: 'next' }); continue; }
+      if (cur.phase === 'ready') {
+        await api('/api/act', { code: fcode, playerId: cur.actorId, action: 'begin' });
+        if (cur.suddenDeath && !sdScored) { sdScored = true; await api('/api/act', { code: fcode, playerId: cur.actorId, action: 'correct' }); }
+        else await api('/api/act', { code: fcode, playerId: cur.actorId, action: 'pass' });
+        continue;
+      }
+      break;
+    }
+    ok(fst && fst.phase === 'finished', 'helper room finished ' + fcode);
+    return { code: fcode, host: fhost, players: fplayers };
+  }
+  const hostAct = (r, extra) => api('/api/host', { code: r.code, hostToken: r.host, ...extra }).then(x => x.json);
+
+  // wheel + naughty, invalid selections ignored
+  const rA = await finishRoom();
+  let pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'bogus' });
+  ok(!pA.punishment, 'invalid mode selection ignored');
+  pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'spicy' });
+  ok(!pA.punishment, 'invalid genre selection ignored');
+  pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'wheel', genre: 'naughty' });
+  ok(pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty' && pA.punishment.spins === 0 && !pA.punishment.task,
+     'wheel+naughty selected before spin');
+  const phoneA = (await api('/api/state', { code: rA.code, playerId: rA.players[0] })).json;
+  ok(phoneA.punishment.genre === 'naughty', 'selection visible to phones');
+  pA = await hostAct(rA, { action: 'punishmentSpin' });
+  ok(pA.punishment.kind === 'wheel' && pA.punishment.task.startsWith('🌶️'),
+     'naughty wheel task drawn: ' + pA.punishment.task);
+  const taskA = pA.punishment.task;
+  pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'truthdare', genre: 'funny' });
+  ok(pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty', 'mode/genre locked after draw');
+  pA = await hostAct(rA, { action: 'punishmentSpin' });
+  ok(pA.punishment.spins === 2 && pA.punishment.double && pA.punishment.task !== taskA && pA.punishment.task.startsWith('🌶️'),
+     'naughty wheel re-spin once, different task');
+
+  // truth + funny; kind required and validated
+  const rB = await finishRoom();
+  let pB = await hostAct(rB, { action: 'punishmentSpin', mode: 'bogus', genre: 'funny' });
+  ok(!pB.punishment || !pB.punishment.task, 'invalid mode spin ignored');
+  pB = await hostAct(rB, { action: 'punishmentSelect', mode: 'truthdare' });
+  ok(pB.punishment.mode === 'truthdare' && pB.punishment.genre === 'funny', 'truth-or-dare + funny selected');
+  pB = await hostAct(rB, { action: 'punishmentSpin' });
+  ok(pB.punishment.spins === 0 && !pB.punishment.task, 'truth-or-dare draw without kind ignored');
+  pB = await hostAct(rB, { action: 'punishmentSpin', kind: 'maybe' });
+  ok(pB.punishment.spins === 0 && !pB.punishment.task, 'invalid kind ignored');
+  pB = await hostAct(rB, { action: 'punishmentSpin', kind: 'truth' });
+  ok(pB.punishment.kind === 'truth' && pB.punishment.genre === 'funny' && pB.punishment.task.startsWith('🤔'),
+     'funny truth drawn: ' + pB.punishment.task);
+  const phoneB = (await api('/api/state', { code: rB.code, playerId: rB.players[1] })).json;
+  ok(phoneB.punishment.task === pB.punishment.task, 'same truth visible to phones');
+
+  // dare + naughty in one spin call, re-draw once, restart clears
+  const rC = await finishRoom();
+  let pC = await hostAct(rC, { action: 'punishmentSpin', mode: 'truthdare', genre: 'naughty', kind: 'dare' });
+  ok(pC.punishment.mode === 'truthdare' && pC.punishment.genre === 'naughty' && pC.punishment.kind === 'dare'
+     && pC.punishment.task.startsWith('🌶️'), 'naughty dare drawn: ' + pC.punishment.task);
+  const taskC = pC.punishment.task;
+  pC = await hostAct(rC, { action: 'punishmentSpin' });
+  ok(pC.punishment.spins === 2 && pC.punishment.double && pC.punishment.kind === 'dare'
+     && pC.punishment.genre === 'naughty' && pC.punishment.task !== taskC, 'naughty dare re-draw once, different task');
+  pC = await hostAct(rC, { action: 'punishmentSpin' });
+  ok(pC.punishment.spins === 2, 'third draw blocked');
+  pC = await hostAct(rC, { action: 'restart' });
+  ok(pC.phase === 'lobby' && pC.punishment === null, 'restart clears punishment');
+
   // invalid avatar shapes in a fresh room
   const c4 = await api('/api/create');
   await api('/api/join', { code: c4.json.code, name: 'X1', avatar: { type: 'character', id: 'not-real' } });
@@ -198,7 +279,7 @@ async function api(path, body) {
 
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
-  ok(home.includes('KERI VAADA'), 'homepage serves game');
+  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('കേറി വാടാ'), 'homepage serves game with Nebin Brode Lounge badge');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');

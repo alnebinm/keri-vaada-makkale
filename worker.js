@@ -43,17 +43,131 @@ const PUNISHMENTS = [
   '🔤 ഇംഗ്ലീഷ് അക്ഷരമാല തിരിച്ച് പറയാൻ ശ്രമിക്കണം!',
   '💐 ഓരോ ജയിച്ചവരെയും സിനിമാ ഡയലോഗ് സ്റ്റൈലിൽ പ്രശംസിക്കണം!',
 ];
+const NAUGHTY_WHEEL = [
+  '🌶️ ജയിച്ചവർ തിരഞ്ഞെടുക്കുന്ന പാർട്ണറുടെ കൂടെ ഒരു റൊമാന്റിക് പാട്ടിന് സ്ലോ ഡാൻസ് ചെയ്യണം! (സമ്മതത്തോടെ മാത്രം)',
+  '🌶️ ജയിച്ചവരിൽ ഒരാളുടെ ചെവിയിൽ ഒരു സിനിമാ റൊമാന്റിക് ഡയലോഗ് മന്ത്രിക്കണം!',
+  '🌶️ ജയിച്ച ടീമിലെ ഒരാൾക്ക് ഷോൾഡർ മസാജ് കൊടുക്കണം!',
+  '🌶️ ജയിച്ചവരിൽ ഒരാൾക്ക് സ്നാക്സ് വായിൽ വെച്ച് കൊടുക്കണം!',
+  '🌶️ ഒരു പാർട്ണറുടെ കൂടെ ഫേമസ് റൊമാന്റിക് സീൻ അഭിനയിക്കണം!',
+  '🌶️ ഓരോ ജയിച്ചവർക്കും കണ്ണിറുക്കി ഫ്ലൈയിംഗ് കിസ് കൊടുക്കണം!',
+  '🌶️ നിന്റെ ക്രഷ് ടൈപ്പ് എങ്ങനെയാണെന്ന് വിശദമായി പറയണം!',
+  '🌶️ ജയിച്ചവരിൽ ഒരാളോട് സിനിമാ സ്റ്റൈലിൽ പ്രൊപ്പോസ് ചെയ്യണം!',
+  '🌶️ പാർട്ണറുടെ കൈ പിടിച്ച് 30 സെക്കൻഡ് കണ്ണിൽ നോക്കി ചിരിക്കാതെ ഇരിക്കണം!',
+  '🌶️ ജയിച്ചവരിൽ ഒരാളുടെ ഏറ്റവും ആകർഷകമായ കാര്യം പറഞ്ഞ് പ്രശംസിക്കണം!',
+  '🌶️ ഒരു ഐറ്റം ഡാൻസ് സ്റ്റൈലിൽ കിടിലൻ ഡാൻസ് ചെയ്യണം!',
+  '🌶️ പാർട്ണറെ നോക്കി ഒരു റൊമാന്റിക് പാട്ട് പാടണം!',
+  '🌶️ ഫസ്റ്റ് ഡേറ്റ് സീൻ അഭിനയിക്കണം — പാർട്ണറെ ഇംപ്രസ് ചെയ്യണം!',
+  '🌶️ ജയിച്ചവർ പറയുന്ന പേരിനോട് ഒരു ലവ് ലെറ്റർ ഉറക്കെ വായിക്കണം!',
+];
+const TRUTH_DARE = {
+  truth: {
+    funny: [
+      '🤔 നീ ചെയ്ത ഏറ്റവും നാണക്കേടുള്ള കാര്യം എന്താണ്?',
+      '🤔 കള്ളം പറഞ്ഞ് പിടിക്കപ്പെട്ട ഒരു സംഭവം പറയൂ!',
+      '🤔 നിന്റെ ഏറ്റവും വലിയ പേടി എന്താണ്?',
+      '🤔 ഫോണിൽ ഏറ്റവും കൂടുതൽ സമയം ചെലവാക്കുന്ന ആപ്പ് ഏതാണ്?',
+      '🤔 ആരും അറിയാത്ത നിന്റെ ഒരു രഹസ്യ കഴിവ് പറയൂ!',
+      '🤔 സ്കൂളിൽ ചെയ്ത ഏറ്റവും വലിയ കുസൃതി എന്തായിരുന്നു?',
+      '🤔 നീ ഏറ്റവും കൂടുതൽ തവണ കണ്ട സിനിമ ഏതാണ്?',
+      '🤔 ഉറക്കത്തിൽ സംസാരിക്കാറുണ്ടോ? എന്താണ് പറഞ്ഞത്?',
+      '🤔 നിന്റെ ഏറ്റവും മോശം ഫാഷൻ സ്റ്റൈൽ ഏതായിരുന്നു?',
+      '🤔 ആരെയെങ്കിലും തെറ്റിദ്ധരിച്ച് മെസ്സേജ് അയച്ചിട്ടുണ്ടോ?',
+      '🤔 നിനക്ക് ഏറ്റവും ഇഷ്ടമില്ലാത്ത ഭക്ഷണം ഏതാണ്? എന്തുകൊണ്ട്?',
+      '🤔 ഒരു ദിവസം അദൃശ്യനായാൽ ആദ്യം എന്ത് ചെയ്യും?',
+    ],
+    naughty: [
+      '🔥 നിന്റെ ആദ്യത്തെ ക്രഷ് ആരായിരുന്നു? കഥ പറയൂ!',
+      '🔥 ആദ്യത്തെ കിസ്സിന്റെ കഥ പറയൂ — എവിടെ, എപ്പോൾ?',
+      '🔥 ഏറ്റവും നാണക്കേടായ റൊമാന്റിക് നിമിഷം ഏതാണ്?',
+      '🔥 ഇപ്പോൾ മനസ്സിൽ ഒരു ക്രഷ് ഉണ്ടോ? സൂചന തരൂ!',
+      '🔥 ഒരു സെലിബ്രിറ്റി ക്രഷ് ആരാണ്? എന്തുകൊണ്ട്?',
+      '🔥 ഏറ്റവും റൊമാന്റിക് ആയി ചെയ്ത കാര്യം എന്താണ്?',
+      '🔥 ഡേറ്റിൽ പോയി പാളിപ്പോയ ഒരു അനുഭവം പറയൂ!',
+      '🔥 നിന്നെ ഏറ്റവും ആകർഷിക്കുന്നത് എന്താണ് — ചിരിയോ, കണ്ണുകളോ, ശബ്ദമോ?',
+      '🔥 ആരെങ്കിലും നിന്നോട് പ്രൊപ്പോസ് ചെയ്തിട്ടുണ്ടോ? എന്ത് മറുപടി കൊടുത്തു?',
+      '🔥 നിന്റെ ഡ്രീം ഡേറ്റ് എങ്ങനെയായിരിക്കും?',
+      '🔥 ഒരു രഹസ്യ പ്രണയ കത്ത് എഴുതിയിട്ടുണ്ടോ? ആർക്ക്?',
+      '🔥 ഏറ്റവും ഹോട്ട് ആയ സിനിമാ സീൻ ഏതാണ് നിന്റെ അഭിപ്രായത്തിൽ?',
+    ],
+  },
+  dare: {
+    funny: [
+      '🎯 ഒരു മിനിറ്റ് കുരങ്ങനെ പോലെ അഭിനയിക്കണം!',
+      '🎯 നിന്റെ പേര് പാട്ടായി പാടണം!',
+      '🎯 കണ്ണടച്ച് ഒരു ചിത്രം വരയ്ക്കണം, മറ്റുള്ളവർ ഊഹിക്കണം!',
+      '🎯 ഒരു വാർത്താ അവതാരകനെ പോലെ ഇന്നത്തെ സംഭവങ്ങൾ പറയണം!',
+      '🎯 30 സെക്കൻഡ് ചിരിക്കാതെ എല്ലാവരെയും നോക്കണം!',
+      '🎯 ഒരു സിനിമാ ഡയലോഗ് കുഞ്ഞിന്റെ ശബ്ദത്തിൽ പറയണം!',
+      '🎯 തലയിൽ ഒരു പുസ്തകം വെച്ച് മുറിയിൽ നടക്കണം!',
+      '🎯 നിന്റെ പ്രിയപ്പെട്ട പാട്ട് വായ മൂടി മൂളണം, ടീം ഊഹിക്കണം!',
+      '🎯 ഒരു മിനിറ്റ് റോബോട്ട് പോലെ സംസാരിക്കണം!',
+      '🎯 എല്ലാവർക്കും ഓരോ വിളിപ്പേര് ഇടണം!',
+      '🎯 കസേരയിൽ ഇരുന്ന് ഡാൻസ് ചെയ്യണം!',
+      '🎯 ഒരു പരസ്യം അഭിനയിച്ച് കാണിക്കണം — സാധനം ജയിച്ചവർ പറയും!',
+    ],
+    naughty: [
+      '🌶️ ജയിച്ചവരിൽ ഒരാളോട് സിനിമാ സ്റ്റൈലിൽ ഫ്ലർട്ട് ചെയ്യണം!',
+      '🌶️ പാർട്ണറുടെ കൂടെ ഒരു റൊമാന്റിക് സീൻ അഭിനയിക്കണം! (സമ്മതത്തോടെ മാത്രം)',
+      '🌶️ ഓരോ ജയിച്ചവർക്കും കണ്ണിറുക്കി ഫ്ലൈയിംഗ് കിസ് കൊടുക്കണം!',
+      '🌶️ ഒരു ലവ് സോംഗ് പാർട്ണറെ നോക്കി പാടണം!',
+      '🌶️ ജയിച്ചവരിൽ ഒരാൾക്ക് ഷോൾഡർ മസാജ് കൊടുക്കണം!',
+      '🌶️ ഫസ്റ്റ് ഡേറ്റിൽ പാർട്ണറെ ഇംപ്രസ് ചെയ്യുന്ന സീൻ അഭിനയിക്കണം!',
+      '🌶️ ജയിച്ചവരിൽ ഒരാളുടെ ചെവിയിൽ റൊമാന്റിക് ഡയലോഗ് മന്ത്രിക്കണം!',
+      '🌶️ ഒരു ഐറ്റം ഡാൻസ് സ്റ്റൈലിൽ ഡാൻസ് ചെയ്യണം!',
+      '🌶️ പാർട്ണറുടെ കൈ പിടിച്ച് കണ്ണിൽ നോക്കി ഒരു ഡയലോഗ് പറയണം!',
+      '🌶️ ജയിച്ചവരിൽ ഒരാൾക്ക് സ്നാക്സ് വായിൽ വെച്ച് കൊടുക്കണം!',
+      '🌶️ റാംപ് വാക്ക് ചെയ്ത് ഒരു മോഡൽ പോസ് കൊടുക്കണം!',
+      '🌶️ ജയിച്ചവരിൽ ഒരാളെ പ്രശംസിച്ച് ഒരു ചെറിയ കവിത പറയണം!',
+    ],
+  },
+};
 function loserTeams(room) {
   const tc = room.scores.length;
   const low = Math.min(...room.scores.slice(0, tc));
   return room.scores.map((v, i) => v === low ? i : -1).filter(i => i >= 0);
 }
-function spinPunishment(room) {
+const LOSER_MODES = ['wheel', 'truthdare'];
+const LOSER_GENRES = ['funny', 'naughty'];
+function loserPool(mode, genre, kind) {
+  if (mode === 'wheel') return genre === 'naughty' ? NAUGHTY_WHEEL : PUNISHMENTS;
+  return TRUTH_DARE[kind][genre];
+}
+// Host picks mode/genre before the draw; invalid values are ignored.
+function selectPunishment(room, body) {
   const prev = room.punishment;
-  if (prev && prev.spins >= 2) return; // one re-spin only
-  let task = pick(PUNISHMENTS);
-  if (prev) { while (task === prev.task) task = pick(PUNISHMENTS); }
-  room.punishment = { task, teams: loserTeams(room), spins: prev ? prev.spins + 1 : 1, double: !!prev };
+  if (prev && prev.spins >= 1) return; // locked once drawn
+  if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
+  if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
+  room.punishment = {
+    mode: body.mode || (prev && prev.mode) || 'wheel',
+    genre: body.genre || (prev && prev.genre) || 'funny',
+    kind: null, task: null, teams: loserTeams(room), spins: 0, double: false,
+  };
+}
+function spinPunishment(room, body = {}) {
+  const prev = room.punishment;
+  if (prev && prev.spins >= 2) return; // one re-draw only
+  const drawn = !!(prev && prev.spins >= 1);
+  // Mode/genre lock after the first draw; before that the spin call may set them.
+  if (!drawn) {
+    if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
+    if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
+  }
+  const mode = drawn ? (prev.mode || 'wheel') : (body.mode || (prev && prev.mode) || 'wheel');
+  const genre = drawn ? (prev.genre || 'funny') : (body.genre || (prev && prev.genre) || 'funny');
+  let kind;
+  if (mode === 'wheel') kind = 'wheel';
+  else {
+    kind = drawn ? prev.kind : body.kind;
+    if (!['truth', 'dare'].includes(kind)) return; // must pick Truth or Dare
+  }
+  const pool = loserPool(mode, genre, kind);
+  let task = pick(pool);
+  if (drawn) { while (task === prev.task) task = pick(pool); }
+  room.punishment = {
+    mode, genre, kind, task, teams: loserTeams(room),
+    spins: drawn ? prev.spins + 1 : 1, double: drawn,
+  };
 }
 const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
@@ -384,9 +498,11 @@ export class GameDO {
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
+      } else if (a === 'punishmentSelect' && room.phase === 'finished') {
+        selectPunishment(room, body);
       } else if (a === 'punishmentSpin' && room.phase === 'finished') {
-      spinPunishment(room);
-    } else if (a === 'kick' && room.phase === 'lobby') {
+        spinPunishment(room, body);
+      } else if (a === 'kick' && room.phase === 'lobby') {
         room.players = room.players.filter(p => p.id !== body.playerId);
       }
       return json(this.publicState(room, { host: true }));
