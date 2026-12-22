@@ -950,6 +950,64 @@ async function api(path, body) {
      && home.includes('lastTdRevealKey')
      && home.includes("const tdFlip = mode==='truthdare' && tdKey!==lastTdRevealKey;"),
      'render-skip strips volatile poll fields, truth flip once only');
+  ok(!home.includes("if(!['finished','imp-finished'].includes(state.phase)) lastPunishSpins=0")
+     && home.includes('if(spins<lastPunishSpins) lastPunishSpins=spins;')
+     && home.includes('function stopPunishmentWheel(targetDeg)')
+     && home.includes("wheelStopTimer=setTimeout(()=>{ stopPunishmentWheel(targetDeg); sfx.correct(); },4700);")
+     && home.includes('.wheel.wheelstopped{transition:none!important}'),
+     'wheel spin guard: no phase reset (mini-finished infinite spin), fallback force-stop');
+  // Functional: simulate 1s polls in mini-finished (Thallu Master) — the
+  // wheel must spin exactly once, stop at ~4.7s, task + Adutha aal ready.
+  {
+    const mkEl = () => { const classes=new Set();
+      return { style:{}, classList:{ add:c=>classes.add(c), remove:c=>classes.delete(c),
+        contains:c=>classes.has(c) } }; };
+    const wheelEl=mkEl(), cardEl=mkEl(), nextEl=mkEl(), timers=[];
+    const fxSrc = home.slice(home.indexOf('let prevScores'),
+                             home.indexOf('// Render-skip signature'));
+    const fx = new Function('$','sfx','confetti','showAwardPops','syncSpyMusic',
+      'resetPunishmentClip','playStartLine','requestAnimationFrame',
+      'setTimeout','clearTimeout','setInterval','clearInterval',
+      'let state=null;' + fxSrc
+      + '; return {effects, setState:st=>{state=st},'
+      + ' get wheelDeg(){return wheelDeg}, get lastPunishSpins(){return lastPunishSpins}};')(
+      sel => sel==='#punishWheel' ? wheelEl : sel==='.punishcard' ? cardEl
+           : sel==='#punishNextBtn' ? nextEl : null,
+      { tick(){}, correct(){}, fanfare(){}, win(){}, suspense(){}, clueDing(){},
+        superRound(){}, stealAlarm(){}, cheer(){}, passSad(){}, buzzer(){},
+        heartbeat(){}, revealCaught(){}, revealEscaped(){}, guessGood(){}, guessBad(){} },
+      ()=>{}, ()=>{}, ()=>{}, ()=>{}, ()=>{}, fn=>fn(),
+      (fn,ms)=>{ timers.push({fn,ms}); return timers.length; }, ()=>{},
+      ()=>1, ()=>{});
+    fx.setState({ phase:'mini-finished', punishment:{ mode:'wheel', totalSpins:1 } });
+    fx.effects();
+    const degAfterSpin = fx.wheelDeg;
+    ok(degAfterSpin>=1800 && wheelEl.style.transform==='rotate('+degAfterSpin+'deg)'
+       && wheelEl.classList.contains('wheelspinning'),
+       'mini-finished wheel spins once to target angle');
+    for(let i=0;i<5;i++) fx.effects(); // 1s polls, unchanged state
+    ok(fx.wheelDeg===degAfterSpin && fx.lastPunishSpins===1
+       && timers.filter(t=>t.ms===4700).length===1,
+       'polls do not restart wheel spin (no infinite karakkam)');
+    timers.find(t=>t.ms===4700).fn(); // fallback force-stop fires
+    ok(wheelEl.classList.contains('wheelstopped')
+       && !wheelEl.classList.contains('wheelspinning')
+       && wheelEl.style.transition==='none'
+       && wheelEl.style.transform==='rotate('+degAfterSpin+'deg)'
+       && cardEl.classList.contains('punishrevealed')
+       && nextEl.classList.contains('punishready'),
+       'wheel force-stops ~4.7s, task card + Adutha aal ready');
+    fx.setState({ phase:'mini-finished', punishment:{ mode:'wheel', totalSpins:2 } });
+    fx.effects();
+    ok(fx.wheelDeg>degAfterSpin && timers.filter(t=>t.ms===4700).length===2,
+       'next player spin animates again');
+    fx.setState({ phase:'lobby', punishment:null });
+    fx.effects();
+    fx.setState({ phase:'mini-finished', punishment:{ mode:'wheel', totalSpins:1 } });
+    fx.effects();
+    ok(fx.lastPunishSpins===1 && timers.filter(t=>t.ms===4700).length===3,
+       'restart re-arms wheel spin count');
+  }
   ok(home.includes("get('test')==='punishment'")
      && home.includes('function renderTestPunishment()')
      && home.includes('href="/?test=punishment"')
