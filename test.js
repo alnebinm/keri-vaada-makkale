@@ -518,7 +518,7 @@ async function api(path, body) {
   ok(st8.players.length === 3 && st8.phase === 'reveal',
      'actor left mid-turn: turn ended (reveal), 3 players remain');
 
-  // ---- presence: fast heartbeat, lobby expiry, reconnect same team ----
+  // ---- presence: screen-off stays till game end, only leave exits ----
   {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const cP = await api('/api/create');
@@ -538,7 +538,7 @@ async function api(path, body) {
       if (Date.now() - t0 > 4200 && mid.players.length === 6) break;
       await sleep(700);
     }
-    ok(mid.players.length === 6, 'presence: silent players still listed before expiry');
+    ok(mid.players.length === 6, 'presence: silent players still listed (screen off)');
     ok(stale.every(sp => mid.players.find(p => p.id === sp.playerId)?.connected === false),
        'presence: silent players marked disconnected quickly (no green dot)');
     ok(active.every(ap => mid.players.find(p => p.id === ap.playerId)?.connected === true),
@@ -549,21 +549,34 @@ async function api(path, body) {
       await sleep(700);
     }
     let stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
-    ok(stP.players.length === 4 && stale.every(sp => !stP.players.some(p => p.id === sp.playerId)),
-       'presence: lobby players removed after ~6s no heartbeat, active stay');
-    ok(stP.players.filter(p => p.team === 0).length === 2
-       && stP.players.filter(p => p.team === 1).length === 2,
-       'presence: teams rebalanced 2v2 after expiry removal');
+    ok(stP.players.length === 6 && stale.every(sp => stP.players.some(p => p.id === sp.playerId)),
+       'session till end: lobby players NOT removed after ~6s+ no heartbeat (screen off stays)');
+    ok(stP.players.filter(p => p.team === 0).length === 3
+       && stP.players.filter(p => p.team === 1).length === 3
+       && stale.every(sp => stP.players.find(p => p.id === sp.playerId)?.team === 1),
+       'session till end: teams unchanged 3v3, silent players keep their team');
+    ok(stale.every(sp => stP.players.find(p => p.id === sp.playerId)?.connected === false),
+       'session till end: silent players red dot but still in team');
     // Reconnect: same code + stored playerId restores same player/team.
     const rec = await api('/api/join', { code: codeP, playerId: stale[0].playerId });
     ok(rec.status === 200 && rec.json.reconnected === true
        && rec.json.playerId === stale[0].playerId && rec.json.team === 1
        && rec.json.name === 'Sethurama Iyer',
-       'reconnect after expiry: same player, same team (Team Manga)');
+       'reconnect after screen off: same player, same team (Team Manga)');
     stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
-    ok(stP.players.length === 5
-       && stP.players.find(p => p.id === stale[0].playerId)?.team === 1,
-       'reconnect: player back in room on original team');
+    ok(stP.players.length === 6
+       && stP.players.find(p => p.id === stale[0].playerId)?.connected === true,
+       'reconnect: player back live, no duplicate');
+    // Only Kadakk Purathu exits: silent stale[1] leaves explicitly.
+    const lvP = await api('/api/leave', { code: codeP, playerId: stale[1].playerId });
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(lvP.json.removed === true && stP.players.length === 5
+       && !stP.players.some(p => p.id === stale[1].playerId),
+       'only Kadakk Purathu exits a player');
+    // Host kick still works in lobby.
+    const kickP = await api('/api/host', { code: codeP, hostToken: hostP, action: 'kick', playerId: active[3].playerId });
+    ok(kickP.json.players.length === 4 && !kickP.json.players.some(p => p.id === active[3].playerId),
+       'host kick still removes player in lobby');
     // Mid-game reconnect allowed for existing player; new join blocked.
     const startedP = await api('/api/host', { code: codeP, hostToken: hostP, action: 'start' });
     ok(startedP.json.phase === 'ready', 'presence room game started');
@@ -573,6 +586,68 @@ async function api(path, body) {
        'reconnect mid-game: existing player allowed back');
     const newJoin = await api('/api/join', { code: codeP, avatar: { type: 'character', id: 'bilal' } });
     ok(newJoin.status === 409, 'new player join still blocked after game started');
+  }
+
+  // ---- host award marking: anytime, presets, bonus points ----
+  {
+    const cA = await api('/api/create');
+    const codeA = cA.json.code, hostA = cA.json.hostToken;
+    const ja = [];
+    for (const id of ['shaji-pappan','malar','dasan','clara'])
+      ja.push((await api('/api/join', { code: codeA, avatar: { type: 'character', id } })).json);
+    // lobby award with +10 bonus (ja[0] team 0)
+    let stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
+      playerId: ja[0].playerId, award: 'Mass Entry', points: 10 })).json;
+    ok(stA.markedAwards.length === 1 && stA.markedAwards[0].award === 'Mass Entry'
+       && stA.markedAwards[0].playerId === ja[0].playerId && stA.markedAwards[0].points === 10
+       && stA.scores[0] === 10 && stA.scores[1] === 0,
+       'awardMark lobby: stored + team score +10');
+    // invalid award / bad points ignored or zeroed; non-host blocked
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
+      playerId: ja[1].playerId, award: 'Bogus Award', points: 10 })).json;
+    ok(stA.markedAwards.length === 1 && stA.scores[1] === 0, 'awardMark: invalid preset ignored');
+    const notHost = await api('/api/host', { code: codeA, hostToken: 'wrong', action: 'awardMark',
+      playerId: ja[1].playerId, award: 'Best Actor', points: 10 });
+    ok(notHost.status === 403, 'awardMark: non-host blocked');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
+      playerId: ja[1].playerId, award: 'Comedy King/Queen', points: 7 })).json;
+    ok(stA.markedAwards.length === 2 && stA.markedAwards[1].points === 0 && stA.scores[1] === 0,
+       'awardMark: non-preset points zeroed, award still stored');
+    // all phones see marked awards
+    const phoneView = (await api('/api/state', { code: codeA, playerId: ja[2].playerId })).json;
+    ok(phoneView.markedAwards.length === 2, 'awardMark: visible to all phones');
+    // start preserves lobby bonus
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'start' })).json;
+    ok(stA.phase === 'ready' && stA.scores[0] === 10, 'awardMark: lobby bonus survives game start');
+    // mid-game award +5 (ja[1] team 1)
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
+      playerId: ja[1].playerId, award: 'Super Guess', points: 5 })).json;
+    ok(stA.markedAwards.length === 3 && stA.scores[1] === 5, 'awardMark mid-game: +5 to team');
+    // screen-off player stays mid-game too: ja[3] never polls again
+    const sleepA = ms => new Promise(r => setTimeout(r, ms));
+    await sleepA(4200);
+    stA = (await api('/api/state', { code: codeA, hostToken: hostA })).json;
+    ok(stA.players.length === 4 && stA.players.find(p => p.id === ja[3].playerId)?.connected === false,
+       'session till end: mid-game screen-off player stays, red dot');
+    // play out the game (all correct, no tie) to winner screen
+    for (let guard = 0; guard < 40 && stA.phase !== 'finished'; guard++) {
+      if (stA.phase === 'ready') await api('/api/act', { code: codeA, playerId: stA.actorId, action: 'begin' });
+      else if (stA.phase === 'acting') await api('/api/act', { code: codeA, playerId: stA.actorId, action: 'correct' });
+      else if (stA.phase === 'reveal') await api('/api/host', { code: codeA, hostToken: hostA, action: 'next' });
+      else if (stA.phase === 'steal') await api('/api/act', { code: codeA, playerId: stA.actorId, action: 'stealFail' });
+      stA = (await api('/api/state', { code: codeA, hostToken: hostA })).json;
+    }
+    ok(stA.phase === 'finished' && stA.markedAwards.length === 3,
+       'awardMark: marked awards carried to winner screen');
+    // winner-screen award, no points
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
+      playerId: ja[2].playerId, award: 'Best Actor', points: 0 })).json;
+    ok(stA.markedAwards.length === 4 && stA.markedAwards[3].award === 'Best Actor',
+       'awardMark winner screen: stored');
+    // restart clears marked awards
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'restart' })).json;
+    ok(stA.phase === 'lobby' && stA.markedAwards.length === 0 && stA.players.length === 4,
+       'restart: marked awards cleared, players stay for next game');
   }
 
   // homepage + no forbidden branding
@@ -618,6 +693,13 @@ async function api(path, body) {
   ok(!/claude/i.test(home), 'no forbidden branding on page');
   ok(home.includes('livedot') && home.includes('offline') && home.includes('connection illa'),
      'live green dot + offline marking in team pills');
+  ok(home.includes('🏆 Award kodukku') && home.includes('awardPanelHtml') && home.includes('awardFabBtn')
+     && home.includes("hostAction('awardMark'") && home.includes('data-awardplayer')
+     && home.includes('data-awardname') && home.includes('data-awardpoints')
+     && ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'].every(a => home.includes(a)),
+     'host award panel: player + preset + bonus points, host-only floating');
+  ok(home.includes('showAwardPops') && home.includes('awardpop') && home.includes('markedAwards'),
+     'award popup banner for TV + phones, marked awards in winner section');
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
      && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId})"),
      'client stores playerId+code and reconnects to same team');

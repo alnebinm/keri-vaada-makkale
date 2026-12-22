@@ -325,12 +325,38 @@ function joinPlayerName(room, body, avatar) {
 }
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 // Presence: clients poll/heartbeat every 1s. A player is "connected"
-// (green dot) if seen in the last 3.5s; in the lobby, no heartbeat for
-// 6s (3+ missed polls) removes them. Removed players are remembered
-// for 15 minutes so re-entering the same room code reconnects them
-// to the same player and team.
-const PRESENCE = { connectedMs: 3500, lobbyMs: 6000, actorMs: 15000,
-  reconnectMs: 15 * 60 * 1000, roomMs: 2 * 3600 * 1000 };
+// (green dot) if seen in the last 3.5s, red dot otherwise. Screen off /
+// disconnected NEVER exits a player: once joined they stay in their
+// team/session till the game ends. Only Kadakk Purathu (or host kick)
+// removes a player. Re-entering the same room code reconnects them to
+// the same player and team. Rooms are cleaned up only when finished
+// and idle for over 2 hours.
+const PRESENCE = { connectedMs: 3500, actorMs: 15000,
+  reconnectMs: 24 * 3600 * 1000, roomMs: 2 * 3600 * 1000 };
+// Host-marked awards (anytime: lobby / game / winner).
+const AWARD_PRESETS = ['Best Actor', 'Comedy King/Queen', 'Mass Entry', 'Super Guess', 'Sticker Star'];
+function markAward(room, body) {
+  if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
+  if (room.awardSeq == null) room.awardSeq = 0;
+  const player = room.players.find(x => x.id === (body && body.playerId));
+  if (!player || !AWARD_PRESETS.includes(body.award)) return null;
+  const points = [0, 5, 10].includes(body.points) ? body.points : 0;
+  const entry = { id: ++room.awardSeq, playerId: player.id, name: player.name,
+    avatar: player.avatar || null, team: player.team, award: body.award,
+    points, at: Date.now() };
+  room.markedAwards.push(entry);
+  if (room.markedAwards.length > 50) room.markedAwards = room.markedAwards.slice(-50);
+  if (points && room.scores[player.team] != null) room.scores[player.team] += points;
+  if (room.phase === 'finished' && points) {
+    // Bonus on the winner screen can change the result: recompute winner.
+    const top = Math.max(...room.scores);
+    const leaders = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+    room.winner = leaders.length === 1 ? leaders[0] : -1;
+  }
+  room.commentary = `🏆 ${player.name} — ${body.award}!`;
+  room.lastActivity = Date.now();
+  return entry;
+}
 
 
 function json(obj, status = 200) {
@@ -368,9 +394,7 @@ export class GameDO {
     const consider = t => { if (t && (next === null || t < next)) next = t; };
     for (const room of Object.values(this.rooms)) {
       consider(room.deadline);
-      consider(this.roomLastActivity(room) + PRESENCE.roomMs);
-      if (room.phase === 'lobby')
-        for (const p of room.players) if (p.lastSeen) consider(p.lastSeen + PRESENCE.lobbyMs + 1);
+      if (room.phase === 'finished') consider(this.roomLastActivity(room) + PRESENCE.roomMs);
       if (room.phase === 'ready') {
         const actor = room.players.find(p => p.id === room.actorId);
         if (actor && actor.lastSeen) consider(actor.lastSeen + PRESENCE.actorMs + 1);
@@ -411,6 +435,8 @@ export class GameDO {
     if (!room.reconnect || typeof room.reconnect !== 'object') room.reconnect = {};
     if (room.hostLastSeen == null) room.hostLastSeen = room.created || 0;
     if (room.lastActivity == null) room.lastActivity = room.created || 0;
+    if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
+    if (room.awardSeq == null) room.awardSeq = 0;
     return room;
   }
   balanceTeams(room) {
@@ -476,15 +502,9 @@ export class GameDO {
     this.normalizeRoom(room);
     for (const [pid, snap] of Object.entries(room.reconnect))
       if (!snap || now - snap.removedAt > PRESENCE.reconnectMs) delete room.reconnect[pid];
-    if (room.phase === 'lobby') {
-      const stale = room.players.filter(p => !p.lastSeen || now - p.lastSeen > PRESENCE.lobbyMs);
-      if (stale.length) {
-        for (const p of stale)
-          room.reconnect[p.id] = { player: JSON.parse(JSON.stringify(p)), removedAt: now };
-        room.players = room.players.filter(p => !stale.includes(p));
-        this.rebalanceCounts(room);
-      }
-    } else if (room.phase === 'ready' && room.film) {
+    // No lobby/mid-game expiry: screen-off players stay in their team
+    // till the game ends. Only Kadakk Purathu / host kick removes them.
+    if (room.phase === 'ready' && room.film) {
       // Actor phone died before starting: don't hang the game forever.
       const actor = room.players.find(p => p.id === room.actorId);
       if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
@@ -494,13 +514,13 @@ export class GameDO {
     }
   }
   // Touch the requester first (their poll IS the heartbeat), then prune
-  // everyone else. Rooms idle >2h are deleted before any touch.
+  // everyone else. Finished rooms idle >2h are deleted before any touch; live rooms never expire.
   touchFromBody(path, body) {
     if (!['/api/state', '/api/host', '/api/act', '/api/join'].includes(path)) return;
     const room = this.getRoom(body);
     if (!room) return;
     const now = Date.now();
-    if (now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; return; }
+    if (room.phase === 'finished' && now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; return; }
     if (body.hostToken && body.hostToken === room.hostToken) this.touchHost(room, now);
     if (body.playerId) this.touchPlayer(room, body.playerId, now);
     this.prunePresence(room, now);
@@ -605,7 +625,7 @@ export class GameDO {
   processDeadlines() {
     const now = Date.now();
     for (const room of Object.values(this.rooms)) {
-      if (now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; continue; }
+      if (room.phase === 'finished' && now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; continue; }
       this.prunePresence(room, now);
       if (!room.deadline || now < room.deadline) continue;
       if (room.phase === 'acting') {
@@ -643,7 +663,7 @@ export class GameDO {
       hint: isActor && room.hintUsed && room.film && ['acting', 'steal'].includes(room.phase) ? `${room.film.year} film, lead: ${room.film.hint}` : null,
       reactions: room.reactions.slice(-12),
       history: room.history.slice(-40),
-      winner: room.winner, awards: room.awards, punishment: room.punishment || null,
+      winner: room.winner, awards: room.awards, markedAwards: room.markedAwards || [], punishment: room.punishment || null,
       you: viewer.playerId ? (() => {
         const p = room.players.find(x => x.id === viewer.playerId);
         return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null, connected: this.isConnected(p) } : null;
@@ -686,7 +706,7 @@ export class GameDO {
         turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
-        reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
+        reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0,
         actorCursor: [0, 0], punishment: null,
       };
       this.rooms[code] = room;
@@ -698,7 +718,7 @@ export class GameDO {
       if (!room) return json({ error: 'Room kittiyilla. Code check cheyyu!' }, 404);
       this.normalizeRoom(room);
       // Reconnect: same room code + stored playerId restores the same
-      // player/team, even mid-game or after live-expiry removal (15 min).
+      // player/team, even mid-game (screen off never exits a player).
       if (body.playerId) {
         const existing = room.players.find(p => p.id === body.playerId);
         if (existing) {
@@ -776,6 +796,8 @@ export class GameDO {
         room.actorCursor = Array(tc).fill(0);
         room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
         room.winner = null; room.awards = null;
+        // Lobby-marked award bonuses survive the score reset (player's current team).
+        for (const ma of (room.markedAwards || [])) { const mp = room.players.find(x => x.id === ma.playerId); if (mp && ma.points) room.scores[mp.team] += ma.points; }
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
@@ -784,7 +806,7 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
         room.actorCursor = Array(tc).fill(0);
-        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
+        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
@@ -801,6 +823,9 @@ export class GameDO {
         backPunishment(room);
       } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
+      } else if (a === 'awardMark') {
+        // Host can mark an award anytime: lobby, game, or winner screen.
+        markAward(room, body);
       } else if (a === 'kick' && room.phase === 'lobby') {
         this.removePlayer(room, body.playerId);
       }
