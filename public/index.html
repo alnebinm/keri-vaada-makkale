@@ -235,19 +235,6 @@ input::placeholder{color:#5d637e}
 #dialogueSplash .line .accent{color:var(--accent)}
 .confetti{position:fixed;top:-20px;width:8px;height:12px;z-index:60;pointer-events:none;border-radius:2px;opacity:.85;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-/* entry voice screen: tap = user gesture, so opening clip can play */
-#entryScreen{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
-  padding:24px;text-align:center;background:radial-gradient(1100px 620px at 50% -8%,var(--bg2),var(--bg) 68%);
-  transition:opacity .35s ease}
-#entryScreen.gone{opacity:0;pointer-events:none}
-.entryinner{max-width:min(900px,100%)}
-.entrytitle{margin:0 auto;font-size:clamp(38px,8vw,88px);line-height:1.08;font-weight:800;overflow-wrap:break-word;text-wrap:balance}
-.entrytitle .accent{color:var(--accent)}
-#entryBtn{margin-top:36px;border:0;cursor:pointer;background:var(--accent);color:var(--accent-ink);
-  font-size:clamp(22px,4.5vw,34px);font-weight:800;letter-spacing:.04em;border-radius:999px;
-  padding:20px 52px;box-shadow:0 14px 44px rgba(255,122,41,.35)}
-#entryBtn:focus-visible{outline:3px solid var(--text);outline-offset:4px}
-.entryhint{color:var(--muted);font-weight:600;margin:20px 0 0;font-size:clamp(15px,3vw,19px)}
 .mute{
   position:fixed;z-index:70;border:1px solid var(--border);border-radius:50%;width:46px;height:46px;
   font-size:20px;background:var(--surface2);color:var(--text);cursor:pointer;
@@ -366,10 +353,6 @@ input::placeholder{color:#5d637e}
 .topbar .leavebtn{margin:0;padding:9px 16px;font-size:15px;border:1px solid var(--border);
   background:var(--surface2);color:var(--text);border-radius:999px;white-space:nowrap}
 .topbar .topspacer{width:118px;flex:none}
-#entryScreen{height:100dvh;overflow:hidden}
-.entrytitle{font-size:clamp(34px,min(9vw,13vh),88px)}
-#entryBtn{margin-top:min(36px,4vh);padding:min(20px,2.6vh) 52px}
-
 @media (min-width:900px) and (orientation:landscape){
   html,body{height:100dvh;overflow:hidden}
   .wrap{height:100dvh;max-width:min(1560px,100%);display:flex;flex-direction:column;
@@ -542,14 +525,6 @@ input::placeholder{color:#5d637e}
   </svg>
 </div>
 <button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
-<div id="entryScreen" role="dialog" aria-label="Keri Vaada Makkale entry">
-  <div class="entryinner">
-    <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; Chayayum kaliyum free!</div>
-    <div class="entrytitle">KERI VAADA <span class="accent">MAKKALE</span></div>
-    <button id="entryBtn" autofocus>KERI VAADA ▶</button>
-    <p class="entryhint">Tap cheyyu — sound varum, kali thudangam!</p>
-  </div>
-</div>
 <div id="popups"></div>
 <div id="dialogueSplash" aria-hidden="true"><div class="line"></div></div>
 <div class="wrap" id="app"></div>
@@ -655,36 +630,24 @@ function playOpeningClip(){
     }catch(e){ resolve(false); }
   });
 }
-let openingPlayed=false, entered=false;
-function dismissEntry(){
-  if(entered) return; entered=true;
-  const el=$('#entryScreen'); if(!el) return;
-  el.classList.add('gone');
-  setTimeout(()=>{ el.style.display='none'; },400);
-}
-// Tap/Enter on the entry screen is the user gesture browsers require,
-// so NEBIN's opening clip plays immediately, then home/restored screen shows.
-async function enterGame(){
-  if(entered) return;
-  if(!muted && !openingPlayed){ sfx.drama(0.15); openingPlayed = await playOpeningClip(); }
-  else if(muted) openingPlayed=true; // respect mute; no ambush on unmute later
-  dismissEntry();
-}
-function playOpeningLine(){ // unmute-after-entry path
-  if(openingPlayed || muted || !entered) return;
+let openingPlayed=false, openingArmed=false;
+function playOpeningLine(){
+  if(openingPlayed || muted) return;
   sfx.drama(0.15);
-  playOpeningClip().then(ok=>{ openingPlayed=ok; });
+  playOpeningClip().then(ok=>{ openingPlayed=ok; if(!ok) armOpeningOnFirstTap(); });
 }
-function initEntry(){
-  const btn=$('#entryBtn');
-  if(btn){ btn.onclick=enterGame; try{ btn.focus({preventScroll:true}); }catch(e){ btn.focus(); } }
-  // Try autoplay on load; if the browser allows it, entry dismisses itself.
-  // If blocked, the entry screen stays and the tap plays the clip instead.
-  if(!muted){
-    playOpeningClip().then(ok=>{
-      if(ok && !entered){ openingPlayed=true; sfx.drama(0.15); setTimeout(dismissEntry,600); }
-    });
-  }
+// Autoplay on load; if the browser blocks it, play on first interaction
+// (pointerdown/keydown, e.g. tapping Host). Once per load, mute respected.
+function armOpeningOnFirstTap(){
+  if(openingArmed || openingPlayed) return; openingArmed=true;
+  const go=()=>{ document.removeEventListener('pointerdown',go); document.removeEventListener('keydown',go);
+    if(!openingPlayed && !muted) playOpeningLine(); };
+  document.addEventListener('pointerdown',go);
+  document.addEventListener('keydown',go);
+}
+function initOpeningVoice(){
+  if(muted){ armOpeningOnFirstTap(); return; }
+  playOpeningLine();
 }
 let splashTimer=null;
 function showDialogueSplash(html, ms=2500){
@@ -1147,7 +1110,7 @@ setInterval(()=>{
 },250);
 
 if(me) poll(); else renderHome();
-initEntry();
+initOpeningVoice();
 </script>
 </body>
 </html>
