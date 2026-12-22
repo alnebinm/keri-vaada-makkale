@@ -1223,6 +1223,9 @@ async function api(path, body) {
      'imposter game started, word 1 clue round 1/3');
   ok(home.includes('Clue round') && home.includes('Ethra word?') && home.includes('Kalicha words'),
      'client shows Word + Clue round 1/3 and kalicha words list');
+  ok(home.includes('impVoteBreakdown') && home.includes('Aaru aarkku vote cheythu')
+     && home.includes('✓ Sheri +5') && home.includes('Oru correct vote mathi'),
+     'client vote breakdown voter->target + one-correct-vote rule text');
   ok(impSt.imposter.myWord === null, 'TV/host has NO imposter word');
   const impViews = [];
   for (const pl of impPlayers)
@@ -1288,7 +1291,8 @@ async function api(path, body) {
   ok(normalViews.every(v => scoreOf(v.pl.id) === 5), 'correct voters +5 each');
   ok(scoreOf(imposterView.pl.id) === 5, 'caught imposter guess +5');
 
-  // Rounds 2-3: vote wrong so imposter survives (+10), then finish
+  // Round 2: only ONE correct vote (majority wrong) still catches imposter.
+  // Round 3: zero correct votes, imposter escapes (+10), then finish.
   for (let round = 2; round <= 3; round++) {
     impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
     ok(impSt.phase === 'imp-clue' && impSt.imposter.round === round, 'imposter round ' + round + ' started');
@@ -1304,14 +1308,40 @@ async function api(path, body) {
     ok(impSt.phase === 'imp-clue' && impSt.imposter.clueRound === 3, 'word ' + round + ' host skip -> clue round 3/3');
     impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impDiscuss' })).json;
     ok(impSt.phase === 'imp-vote' && impSt.deadline === null, 'word ' + round + ' 3 clue rounds -> straight voting');
-    // All vote one normal player (wrong), imposter joins in
-    for (const v of views2) {
-      const target = v.pl.id === norm2[0].pl.id ? norm2[1].pl.id : norm2[0].pl.id;
-      impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: target })).json;
+    if (round === 2) {
+      // Majority votes a normal player; exactly one normal finds the imposter.
+      for (const v of views2) {
+        let target;
+        if (v.pl.id === norm2[0].pl.id) target = imp2.pl.id;            // the 1 correct vote
+        else if (v.pl.id === norm2[1].pl.id) target = norm2[2].pl.id;   // wrong
+        else target = norm2[1].pl.id;                                   // wrong (incl imposter)
+        impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: target })).json;
+      }
+      ok(impSt.phase === 'imp-guess' && impSt.imposter.reveal.caughtIds.includes(imp2.pl.id),
+         'round 2: 1 correct vote catches imposter despite wrong majority');
+      ok(JSON.stringify(impSt.imposter.reveal.correctVoterIds) === JSON.stringify([norm2[0].pl.id])
+         && impSt.imposter.reveal.points[norm2[0].pl.id] === 5
+         && norm2.slice(1).every(v => !impSt.imposter.reveal.points[v.pl.id]),
+         'round 2: only the correct voter gets +5');
+      ok(impSt.imposter.reveal.votes[norm2[0].pl.id] === imp2.pl.id
+         && Object.keys(impSt.imposter.reveal.votes).length === 5,
+         'round 2: reveal vote breakdown voter->target for everyone');
+      const secret2 = norm2[0].st.imposter.myWord;
+      impSt = (await api('/api/act', { code: impCode, playerId: imp2.pl.id, action: 'impGuess', word: 'thetti-word' })).json;
+      ok(impSt.phase === 'imp-reveal' && impSt.imposter.guessResult.correct === false
+         && impSt.imposter.reveal.secretWord === secret2,
+         'round 2: caught imposter got word-guess chance');
+    } else {
+      // All vote one normal player (wrong), imposter joins in: zero correct.
+      for (const v of views2) {
+        const target = v.pl.id === norm2[0].pl.id ? norm2[1].pl.id : norm2[0].pl.id;
+        impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: target })).json;
+      }
+      ok(impSt.phase === 'imp-reveal' && impSt.imposter.reveal.caughtIds.length === 0
+         && impSt.imposter.reveal.correctVoterIds.length === 0,
+         'round ' + round + ' imposter escapes only with zero correct votes');
+      ok(impSt.imposter.reveal.points[imp2.pl.id] === 10, 'escaped imposter +10');
     }
-    ok(impSt.phase === 'imp-reveal' && impSt.imposter.reveal.caughtIds.length === 0,
-       'round ' + round + ' imposter survives');
-    ok(impSt.imposter.reveal.points[imp2.pl.id] === 10, 'surviving imposter +10');
   }
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
   ok(impSt.phase === 'imp-finished' && impSt.imposter.winners.length >= 1,

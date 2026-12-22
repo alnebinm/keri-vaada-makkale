@@ -463,31 +463,36 @@ function impReveal(room){
   const im=normalizeImposter(room);
   const counts={};
   for(const target of Object.values(im.votes)) counts[target]=(counts[target]||0)+1;
-  const top=Math.max(0,...Object.values(counts));
-  const topIds=Object.keys(counts).filter(id=>counts[id]===top);
-  const caught=im.imposterIds.filter(id=>top>0 && topIds.includes(id) && topIds.every(t=>im.imposterIds.includes(t)));
+  // NEBIN rule: even ONE correct vote catches that imposter (no majority
+  // needed). A correct vote = a non-imposter voting for an imposter.
+  // Escaped only when there are zero correct votes against them.
+  const correctVoterIds=Object.entries(im.votes)
+    .filter(([voter,target])=>!im.imposterIds.includes(voter) && im.imposterIds.includes(target))
+    .map(([voter])=>voter);
+  const caught=im.imposterIds.filter(id=>correctVoterIds.some(v=>im.votes[v]===id));
   const points={};
   const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; im.scores[id]=(im.scores[id]||0)+n; } };
   if(caught.length){
-    for(const [voter,target] of Object.entries(im.votes))
-      if(!im.imposterIds.includes(voter) && im.imposterIds.includes(target)) add(voter,5);
-    // Any second imposter who escaped still gets a small bonus.
+    correctVoterIds.forEach(voter=>add(voter,5));
+    // Any second imposter nobody correctly voted for still gets a small bonus.
     im.imposterIds.filter(id=>!caught.includes(id)).forEach(id=>add(id,5));
   } else {
     im.imposterIds.forEach(id=>add(id,10));
   }
   im.reveal={ secretWord:im.secretWord, similarWord:im.similarWord,
-    imposterIds:[...im.imposterIds], caughtIds:caught, votes:{...im.votes}, counts, points };
+    imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
+    votes:{...im.votes}, counts, points };
   if(!im.history.some(h=>h.round===im.round))
     im.history.push({ round:im.round, secretWord:im.secretWord, similarWord:im.similarWord,
-      imposterIds:[...im.imposterIds], caughtIds:caught });
+      imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
+      votes:{...im.votes}, counts:{...counts}, points });
   if(caught.length){
     // Caught imposter gets one guess from 4 options for +5.
     const others=impShuffle(impPool(im).map(p=>p[0]).filter(w=>w!==im.secretWord && w!==im.similarWord)).slice(0,3);
     im.guessOptions=impShuffle([im.secretWord,...others]);
     im.guessBy=caught[0]; im.guessResult=null;
     room.phase='imp-guess'; room.deadline=Date.now()+45000;
-    room.commentary='Imposter pidichu! Word guess cheythaal +5 point.';
+    room.commentary='Imposter pidichu! Oru correct vote mathi. Word guess cheythaal +5 point.';
   } else {
     room.phase='imp-reveal'; room.deadline=null;
     room.commentary='Imposter rakshapettu! +10 point.';
