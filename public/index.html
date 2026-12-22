@@ -55,8 +55,45 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
   color:var(--muted);border-radius:999px;padding:8px 18px;font-size:clamp(11px,2.6vw,14px);font-weight:700;
   letter-spacing:.14em;margin-bottom:20px;max-width:100%;line-height:1.5}
 .hero .tagline{font-size:clamp(17px,3.6vw,22px);color:var(--muted);margin:18px 0 0;font-weight:500}
-.choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:44px auto 0;max-width:min(880px,100%);align-items:start}
-@media(max-width:720px){.choices{grid-template-columns:minmax(0,1fr);gap:16px}.hero{padding-top:3vh}}
+/* Home modes: TV landscape = host only; phone/portrait = join only;
+   small desktop landscape = host primary + join toggle. Deep link = join only. */
+.choices{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:36px auto 0;max-width:min(640px,100%);align-items:start}
+.choices .joincard{display:none}
+.choices.alt .hostcard{display:none}
+.choices.alt .joincard{display:block}
+.choices.deepjoin .joincard{display:block}
+.hostcard{text-align:center}
+.hostcard .btn{font-size:clamp(21px,4.6vw,26px);padding:19px 20px}
+.modelink{display:block;margin:14px auto 0;padding:8px 14px;border:0;background:transparent;
+  color:var(--muted);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.modelink:hover{color:var(--text)}
+.modelink:focus-visible{outline:3px solid #ffd23f;outline-offset:2px;border-radius:8px}
+.phase-deepjoin .modelink{display:none}
+@media(max-width:720px),(orientation:portrait){
+  .choices{margin-top:20px}
+  .choices .hostcard{display:none}
+  .choices .joincard{display:block}
+  .choices.alt .hostcard{display:block}
+  .choices.alt .joincard{display:none}
+  .hero{padding-top:2vh}
+  .hero h1{font-size:clamp(32px,9.5vw,54px)}
+  .hero .tagline{font-size:16px;margin-top:10px}
+  .loungebadge{margin-bottom:12px}
+  .choices .choice{padding:22px 20px}
+  .choices .avpick{margin-top:14px}
+  .avpick .sub{display:none}
+  .choices .charbtn{padding:7px 2px 6px}
+}
+/* small landscape window (laptop/phone rotated): host primary, compact */
+@media(max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .hero{padding-top:1vh}
+  .hero h1{font-size:clamp(30px,9vh,46px)}
+  .hero .tagline{margin-top:6px;font-size:15px}
+  .loungebadge{margin-bottom:8px}
+  .choices{margin-top:14px}
+  .choices .choice{padding:18px 22px}
+  .choices .choice p{margin-bottom:12px}
+}
 .choice{min-width:0;overflow:hidden;
   background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);padding:28px 26px;text-align:left;
@@ -410,15 +447,23 @@ input::placeholder{color:#5d637e}
   .btn{padding:clamp(10px,1.8vh,16px) 20px;margin:6px 0;font-size:clamp(16px,2.6vh,21px)}
   .chip{padding:clamp(7px,1.4vh,11px) 14px}
   .card h3{margin:12px 0 8px}
-  /* home */
-  .hero{padding-top:1vh}
-  .loungebadge{margin-bottom:10px;padding:6px 16px}
-  .hero h1{font-size:clamp(36px,min(6vw,9vh),76px)}
-  .hero .tagline{margin-top:8px;font-size:clamp(15px,2.6vh,21px)}
-  .choices{margin-top:2.4vh;max-width:min(1180px,100%);flex:1;min-height:0;align-items:stretch}
+  /* home: TV = host only (join form/avatar picker never shown or cropped) */
+  .hero{padding-top:2vh}
+  .loungebadge{margin-bottom:14px;padding:8px 20px;font-size:clamp(13px,2vh,17px)}
+  .hero h1{font-size:clamp(48px,min(7vw,11vh),104px)}
+  .hero .tagline{margin-top:12px;font-size:clamp(18px,3.2vh,26px)}
+  .choices{margin-top:2vh;max-width:min(820px,100%);flex:1;min-height:0;align-content:center}
+  .wrap.phase-home:not(.phase-deepjoin) .choices .joincard,
+  .wrap.phase-home:not(.phase-deepjoin) .choices.alt .joincard{display:none}
+  .wrap.phase-home:not(.phase-deepjoin) .choices.alt .hostcard{display:block}
+  .modelink{display:none}
   .choice{padding:clamp(14px,2.4vh,26px)}
+  .hostcard{padding:clamp(26px,4.5vh,46px) clamp(30px,5vw,64px)}
   .choice h2{font-size:clamp(20px,3.4vh,28px);margin-bottom:4px}
+  .hostcard h2{font-size:clamp(30px,5vh,46px);margin-bottom:10px}
   .choice p{margin-bottom:12px;font-size:15px;line-height:1.4}
+  .hostcard p{font-size:clamp(18px,3vh,24px);line-height:1.5;margin-bottom:22px}
+  .hostcard .btn{font-size:clamp(26px,4.6vh,40px);padding:clamp(18px,3.4vh,30px) 24px;border-radius:18px}
   .choice input{padding:11px 14px;margin:4px 0}
   #joinCode{font-size:24px}
   .avpick{margin-top:10px}
@@ -522,8 +567,14 @@ input::placeholder{color:#5d637e}
   .card h3{font-size:18px;margin:9px 0 6px}
   .chip{font-size:17px;padding:8px 12px}
   .btn{font-size:18px}
+  .hero{padding-top:.5vh}
   .hero h1{font-size:clamp(32px,8vh,52px)}
+  .hero .tagline{margin-top:4px;font-size:16px}
   .choice p{display:none}
+  .hostcard{padding:18px 34px}
+  .hostcard h2{font-size:28px;margin-bottom:6px}
+  .hostcard p{display:block;font-size:16px;margin-bottom:12px}
+  .hostcard .btn{font-size:24px;padding:14px 20px}
   .charbtn .cname{font-size:11px}
   .commentary{min-height:0}
   .wheel{width:min(220px,32vh)}
@@ -1047,6 +1098,7 @@ function friendlyJoinError(e){
   return msg || 'Join cheyyan pattiyilla, veendum shramikku!';
 }
 
+let homeAlt = false; // phone: reveal host; small desktop: reveal join
 function renderHome(err, unlockCode=false){
   if(err !== undefined) joinError = err;
   if(unlockCode) codeLocked = false;
@@ -1056,7 +1108,7 @@ function renderHome(err, unlockCode=false){
     ? `<label class="roomlock">Room: <input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
     : `<input id="joinCode" placeholder="Code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
   const joinCard = `
-      <div class="choice">
+      <div class="choice joincard">
         <h2>${deep ? 'Nee aara bhai?' : 'Phone-il join cheyyu'}</h2>
         <p>${deep
           ? 'Perum avatar-um thiranjedukku, pinne Join adikku. TV-yil nee kerum!'
@@ -1079,12 +1131,14 @@ function renderHome(err, unlockCode=false){
         </div>
         <button class="btn" id="joinBtn">${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
         <div class="err" role="alert">${esc(joinError)}</div>
+        <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
       </div>`;
   const hostCard = `
-      <div class="choice">
+      <div class="choice hostcard">
         <h2>TV-yil host cheyyu</h2>
-        <p>Valiya screen-il kali thudangu. Room code screen-il varum, ellavarum phone-il join cheyyatte.</p>
-        <button class="btn" id="hostBtn">Host cheyyu</button>
+        <p>Host cheythaal room code-um QR-um screen-il varum.<br>Ellavarum phone-il QR scan cheythu join cheyyatte!</p>
+        <button class="btn" id="hostBtn">📺 TV-il Host cheyyu</button>
+        <button type="button" class="modelink" id="joinToggle">Phone-il join cheyyano?</button>
       </div>`;
   app.innerHTML = `
     <div class="hero${deep ? ' compact' : ''}">
@@ -1092,7 +1146,7 @@ function renderHome(err, unlockCode=false){
       <h1>KERI VAADA <span class="accent">MAKKALE</span></h1>
       <p class="tagline">Padam abhinayikku. Team peru parayatte.</p>
     </div>
-    <div class="choices${deep ? ' deepjoin' : ''}">
+    <div class="choices${deep ? ' deepjoin' : (homeAlt ? ' alt' : '')}">
       ${deep ? joinCard : hostCard + joinCard}
     </div>
     <div class="foot">${deep && codeLocked
@@ -1104,6 +1158,10 @@ function renderHome(err, unlockCode=false){
     catch(e){ renderHome(e.message); }
   };
   const keepDraft=()=>{ joinDraft={code:$('#joinCode').value,name:$('#joinName').value}; };
+  const hostToggle = $('#hostToggle');
+  if(hostToggle) hostToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
+  const joinToggle = $('#joinToggle');
+  if(joinToggle) joinToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
     selectedAvatar={type:'character',id:b.dataset.char};
