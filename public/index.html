@@ -2838,7 +2838,7 @@ function avatarHtml(player, cls='av-sm'){
   if(a && (a.type==='selfie' || a.type==='upload') && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
     return `<span class="av ${cls}"><img src="${esc(a.dataUrl)}" alt=""></span>`;
   if(a && a.type==='character'){ const c=charById(a.id);
-    if(c) return `<span class="av av-sprite ${cls}" style="${charSpriteStyle(c)}" title="${esc(c.name)}" role="img" aria-label="${esc(c.name)}"></span>`; }
+    if(c) return `<span class="av av-sprite ${cls}" style="${charSpriteStyle(c)}" title="${esc(name)}" role="img" aria-label="${esc(name)}"></span>`; }
   if(typeof a==='string' && a && !['null','undefined'].includes(a.trim().toLowerCase()))
     return `<span class="av ${cls}" style="background:var(--surface2)">${esc(a)}</span>`;
   const hues=['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488'];
@@ -2858,7 +2858,7 @@ const GAME_META={
 const MINI_GAME_TYPES=['dialogue','emoji','oruvakkil'];
 function gameCardsHtml(selected, attr){
   const faces = CHARACTERS.slice(0,3).map(c=>
-    `<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`).join('');
+    `<span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>`).join('');
   const icons={dialogue:'💬',emoji:'😀🎬',oruvakkil:'☝️'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
@@ -3384,7 +3384,7 @@ function renderHome(err, unlockCode=false){
           <div><div class="palbl">Playing as</div><div class="paname">${esc(playingName)}</div></div>
         </div>
         <div class="joinname">
-          <label class="flabel" for="joinName">NINTE PERU *</label>
+          <label class="flabel" for="joinName">NINTE PERU * — character-inu nee idunna peru</label>
           <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" value="${esc(joinDraft.name)}">
         </div>
         <div class="chargrid" role="group" aria-label="Character choose cheyyu (optional)">
@@ -3398,7 +3398,7 @@ function renderHome(err, unlockCode=false){
           <input id="uploadInput" type="file" accept="image/*" hidden>
           ${uploadedAvatar ? '<button type="button" class="avtab" id="removeAvatarBtn">✕ Avatar venda</button>' : '<span class="avtab" aria-hidden="true">Photo optional</span>'}
         </div>
-        <div class="uploadhint">Peru must aanu bhai. Character allenkil selfie/photo choose cheyyam — onnum illenkil perinte first letter avatar aavum.</div>
+        <div class="uploadhint">Avatar choose cheyyu, peru nee thanne idu — aa peru thanne ellayidathum kaanikkum. Peru must aanu bhai; photo optional aanu.</div>
         <div class="joinbar">
           <button class="btn" id="joinBtn" ${hasName ? '' : 'disabled aria-disabled="true"'}>${hasName ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam peru adikku'}</button>
           <div class="err" role="alert">${esc(joinError)}</div>
