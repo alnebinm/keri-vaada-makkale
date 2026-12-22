@@ -881,6 +881,15 @@ async function api(path, body) {
      && home.includes("'Aadyam character choose cheyyu'")
      && home.includes('scroll-margin-bottom:132px') && home.includes('touch-action:manipulation'),
      'character choose v7: in-place tap select (no scroll jump), sticky tabs, clear disabled Join');
+  ok(home.includes('Phone character join compact v9')
+     && home.includes('grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;')
+     && home.includes('max-height:none;overflow:visible')
+     && home.includes('.playingas .av{width:44px;height:44px')
+     && home.includes('.joincard #joinCode,\n  body[data-phase="home"] .joincard .roomlock{height:44px')
+     && home.includes('.charbtn .av{width:min(13vw,54px);height:min(13vw,54px)')
+     && home.includes('calc(92px + env(safe-area-inset-bottom,0px))')
+     && home.includes('scroll-margin-bottom:96px'),
+     'phone join v9: compact code/Playing-as/tabs, 4-col small cards, one page scroll, Join padding clear');
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
       'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi',
       'Sivakaami Devi','Kattappa','Thangabali','Kaalkeyan','Gaandhaari','Kulappulli Leela','Yodhavu']
