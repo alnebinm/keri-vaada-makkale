@@ -611,6 +611,79 @@ input::placeholder{color:#5d637e}
   .wheel{width:min(220px,32vh)}
   .winner .trophy{display:none}
 }
+
+/* ===== TV compact + overscan-safe (NEBIN 65in TCL: buttons/font smaller) ===== */
+.lobbyactions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.lobbyactions .btn{margin:0}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap{max-width:none;padding:2.2vh 4vw 2.6vh}
+  .topbar{margin-bottom:6px;padding:2px 56px 4px 0}
+  .topbar .name{font-size:clamp(15px,2.2vh,19px)}
+  .topbar .leavebtn{font-size:clamp(13px,2vh,16px);padding:7px 14px}
+  /* lobby compact */
+  .lobbygrid{gap:1.6vw;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr)}
+  .codecard{padding:1.4vh 1.4vw}
+  .codecard .lbl{font-size:13px}
+  .code{font-size:clamp(38px,min(8vh,7vw),72px)}
+  .codecard .count{font-size:clamp(15px,2.2vh,19px)}
+  .codecard p{font-size:14px;margin-top:2px}
+  .qrjoin{margin-top:8px;gap:12px}
+  .qrbox{padding:6px;border-radius:12px}
+  .qrbox svg{width:clamp(82px,13vh,118px)}
+  .qrjoin .qrtxt b{font-size:clamp(16px,2.5vh,20px)}
+  .qrjoin .qrtxt span{font-size:13px;margin-top:3px}
+  .teams{gap:10px;margin:8px 0 0}
+  .team{padding:1.4vh 1.2vw}
+  .team h2{font-size:clamp(17px,2.7vh,22px)}
+  .teams[data-tc="3"] .team h2,.teams[data-tc="4"] .team h2{font-size:clamp(15px,2.4vh,19px)}
+  .team .score{font-size:clamp(26px,4.6vh,38px)}
+  .team .players{margin-top:6px;gap:6px}
+  .player{font-size:clamp(14px,2.2vh,17px);padding:5px 12px 5px 7px;gap:7px}
+  .player .av-sm{width:clamp(24px,3.6vh,30px);height:clamp(24px,3.6vh,30px)}
+  .team .swapleft{font-size:13px;padding-top:5px}
+  .lobbygrid .card{padding:1.6vh 1.4vw;margin:0}
+  .lobbygrid .card h3{font-size:clamp(15px,2.3vh,18px);margin:10px 0 6px}
+  .lobbygrid .card h3:first-child{margin-top:0}
+  .lobbygrid .seg{padding:4px;gap:4px}
+  .lobbygrid .chip{font-size:clamp(14px,2.2vh,17px);padding:7px 10px}
+  .shufflehint{font-size:14px;margin:10px 0 6px}
+  .lobbyactions{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .lobbyactions .btn{font-size:clamp(15px,2.4vh,19px);padding:12px 10px;border-radius:13px}
+  .btn.shufflebtn{font-size:clamp(15px,2.4vh,19px);padding:12px 10px}
+  /* home/gameplay/winner overscan + compact */
+  .hero{padding-top:1vh}
+  .hero h1{font-size:clamp(40px,min(6vw,9vh),76px)}
+  .hostcard{padding:3vh 3vw}
+  .hostcard h2{font-size:clamp(24px,4vh,34px)}
+  .hostcard p{font-size:clamp(15px,2.5vh,19px);margin-bottom:14px}
+  .hostcard .btn{font-size:clamp(20px,3.6vh,28px);padding:16px 20px}
+  .commentary{font-size:clamp(16px,2.8vh,21px)}
+  .team.compact{padding:8px 16px}
+  .team.compact h2{font-size:clamp(17px,2.7vh,22px)}
+  .team.compact .score{font-size:clamp(24px,4.8vh,36px)}
+  .turnline{font-size:clamp(15px,2.4vh,18px);margin-top:8px}
+  .actorname{font-size:clamp(22px,4.6vh,36px)}
+  .actorwrap .av-lg{width:clamp(40px,6.5vh,58px);height:clamp(40px,6.5vh,58px)}
+  .timernum{font-size:clamp(44px,min(12vh,9vw),92px)}
+  .bigline{font-size:clamp(17px,3.2vh,24px)}
+  .btn{font-size:clamp(16px,2.6vh,20px);padding:11px 16px}
+  .winnername{font-size:clamp(24px,4.8vh,40px)}
+  .winner .trophy{font-size:clamp(30px,5.5vh,48px)}
+  .wheel{width:min(240px,30vh,26vw)}
+  .award{font-size:clamp(15px,2.5vh,19px);padding:5px 4px}
+  .bgart .quote{opacity:.10}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap{padding:1.6vh 4vw 2vh}
+  .code{font-size:clamp(34px,7.5vh,52px)}
+  .qrbox svg{width:clamp(72px,12vh,92px)}
+  .codecard p,.qrjoin .qrtxt span{display:none}
+  .lobbygrid .card h3{font-size:15px;margin:8px 0 5px}
+  .lobbygrid .chip{font-size:14px;padding:6px 9px}
+  .lobbyactions .btn{font-size:15px;padding:10px 8px}
+  .team .score{font-size:26px}
+  .player{font-size:14px}
+}
 /* phone portrait: sticky top bar, compact, minimal scroll */
 @media (max-width:899px){
   .wrap{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:28px}
@@ -1472,8 +1545,8 @@ function render(){
         <h3>Ethra team?</h3><div class="seg">
         ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} team</button>`).join('')}</div>
         <div class="shufflehint">Ishtam alla? Teams kalakku!</div>
-        <button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
-        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button>
+        <div class="lobbyactions"><button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
+        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button></div>
       </div>`;
     } else {
       right = `<div class="card waiting keri">
