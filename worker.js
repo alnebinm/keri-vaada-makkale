@@ -8,6 +8,7 @@ import ICON_SVG from './public/icon.svg';
 import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
 import WINNER_MP3 from './public/keri-vaada-winner.mp3';
+import LOFI_MP3 from './public/keri-vaada-lofi.mp3';
 import AVATARS_MOVIE from './public/avatars-movie.webp';
 import AVATARS_CLASSICS from './public/avatars-classics.webp';
 import AVATARS_EXTRA from './public/avatars-extra.webp';
@@ -791,6 +792,7 @@ const STATIC = {
   '/keri-vaada-open.mp3': [OPEN_MP3, 'audio/mpeg'],
   '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
   '/keri-vaada-winner.mp3': [WINNER_MP3, 'audio/mpeg'],
+  '/keri-vaada-lofi.mp3': [LOFI_MP3, 'audio/mpeg'],
   '/avatars-movie.webp': [AVATARS_MOVIE, 'image/webp'],
   '/avatars-classics.webp': [AVATARS_CLASSICS, 'image/webp'],
   '/avatars-extra.webp': [AVATARS_EXTRA, 'image/webp'],

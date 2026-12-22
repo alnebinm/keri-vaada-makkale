@@ -538,6 +538,18 @@ async function api(path, body) {
   const winnerMp3 = await fetch(BASE + '/keri-vaada-winner.mp3');
   ok(winnerMp3.status === 200 && (winnerMp3.headers.get('content-type')||'').includes('audio'), 'winner mp3 served audio');
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
+  ok(home.includes("new Audio('/keri-vaada-lofi.mp3')") && home.includes('lofiAudio.loop = true')
+     && home.includes('lofiAudio.volume = 0.35') && home.includes('initLofi()')
+     && home.includes('armLofiOnFirstTap') && home.includes('syncLofi()')
+     && home.includes("document.body.dataset.phase==='home' && !me")
+     && home.includes('openingPlaying=true; stopLofi()')
+     && home.includes('left the main page: lofi stops')
+     && home.includes('back on main page: lofi loop resumes'),
+     'main page lofi loop: autoplay+first-tap, low volume, ducked under opening voice, stops off home, resumes back home');
+  const lofiMp3 = await fetch(BASE + '/keri-vaada-lofi.mp3');
+  const lofiBuf = Buffer.from(await lofiMp3.arrayBuffer());
+  ok(lofiMp3.status === 200 && (lofiMp3.headers.get('content-type')||'').includes('audio/mpeg')
+     && lofiBuf.length > 100000, 'lofi mp3 served audio/mpeg (' + lofiBuf.length + ' bytes)');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
