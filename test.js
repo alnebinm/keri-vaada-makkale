@@ -960,7 +960,7 @@ async function api(path, body) {
      'QR container light-pinned with scannable TV size');
   ok(home.includes('Punishment separate screen')
      && home.includes("state.phase==='finished' && state.punishmentOpen")
-     && home.includes('class="card punishscreen"')
+     && home.includes('class="card punishscreen ${punishScreenClass()}"')
      && home.includes('.punishscreen .restartwrap{position:static!important')
      && home.includes('.punishscreen .tdcard{aspect-ratio:auto;min-height:150px'),
      'punishment full separate screen, restart below cards no overlap');
@@ -1171,6 +1171,16 @@ async function api(path, body) {
      && home.includes('.punishscreen #restartBtn{min-height:40px;max-width:400px')
      && home.includes('.phase-imp-finished .impwrap,.phase-mini-finished .miniwrap'),
      'Punishment TV fit v8: winner/words compact, Truth-Dare/wheel visible, Veendum small bottom, no scroll');
+  ok(home.includes('Punishment overlap v10')
+     && home.includes('function punishmentDone()')
+     && home.includes('punishmentDone()&&iw')
+     && home.includes('punishmentDone()?impWordsHtml(im)')
+     && home.includes('punishmentDone()&&mw')
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===4
+     && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
+     && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
+     && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
+     'Punishment overlap v10: active hides winner/words/restart all finished phases, restart only after done, never sticky');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
      && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
