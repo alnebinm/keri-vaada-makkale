@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keri Vaada Makkale</title>
 <meta name="theme-color" content="#fff6e5">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="application-name" content="Keri Vaada Makkale">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2075,6 +2075,110 @@ body[data-phase^="mini-"] .bgart{display:none!important}
   .miniprompt{font-size:22px}
   .miniopt{min-height:40px}
 }
+
+/* ===== Full UI audit v6 (NEBIN: check entire app) ===== */
+:root{color-scheme:only light}
+html{color-scheme:only light}
+.choice,.card,.team,.secretcard,.revealcard,.waiting,.winner,.punishscreen,.gamecard,
+.charbtn,.playingas,.avtab,.joincard input,.scorechip,.stickercard,.miniprompt,.miniopt,
+.impword,.impscorerow,.awardpanel,.mute,.topbar,.pqchip,.punishrow,.award,.tdcard,.stepcard{
+  forced-color-adjust:none}
+:focus-visible{outline:4px solid #7c3aed;outline-offset:3px}
+.stepcard:focus-visible,.tdcard:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
+.btn{background:linear-gradient(135deg,#e65100,#bf360c);color:#fff}
+.btn:disabled{color:#6d5c48}
+input::placeholder{color:#8a7458}
+.foot{color:#6d5c48}
+.awardfab{color:#20100a}
+.winnernextbtn{width:min(520px,calc(100% - 16px))}
+.pqchip,.loserspill,.stepsummary{max-width:100%;overflow-wrap:anywhere}
+.pqchip .pname,.impplayer .pname,.impvotebtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.miniopt.static{cursor:default;opacity:.88}
+.timernum.urgent{color:#c2185b!important}
+.stepback,.punishrespinbtn{min-height:44px}
+@media (prefers-reduced-motion:reduce){
+  .winnernextbtn,.winner .trophy,.winner-confetti i,.wheelbulb.alt,.tdreveal,.pop{animation:none!important}
+}
+/* phone: sticky primary actions, safe-area, touch targets, join fixes */
+@media (max-width:899px){
+  .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .topbar{padding-right:64px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  .leavebtn,.mute,.sticker{min-height:44px}
+  .mute{width:44px;height:44px}
+  body[data-phase="home"] .hero{padding-left:52px;padding-right:52px}
+  .loungebadge{letter-spacing:.06em}
+  .joincard #joinCode::placeholder{font-size:20px;letter-spacing:.04em;text-indent:0}
+  .chargrid{max-height:none;overflow:visible;padding-bottom:16px}
+  .phase-lobby.is-host .lobbyactions,.punishactions,
+  .wrap.phase-ready .actions,.wrap.phase-acting .actions,.wrap.phase-steal .actions{
+    position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7;
+    background:rgba(255,255,255,.97);padding:8px;border:2px solid #ffd9a8;border-radius:18px;
+    box-shadow:0 -8px 30px rgba(146,90,20,.18)}
+  #impClueBtn,#impDiscussBtn,#impVotingBtn,#impRevealBtn,#miniRevealBtn,#miniClueBtn{
+    position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7}
+  .punishlist{max-height:none;overflow:visible}
+  .actorwrap .av-lg{width:56px;height:56px}
+  .phase-acting .timernum,.phase-steal .timernum{font-size:clamp(44px,13vw,64px)}
+  .impvote{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .impvotebtn{padding:12px 8px}
+  .impvotebtn .av-lg{width:56px;height:56px}
+  .awardfab{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
+/* short landscape phones/tablets: compact like TV */
+@media (orientation:landscape) and (max-height:560px) and (max-width:899px){
+  .hero h1{font-size:30px}.hero .tagline{display:none}
+  .timernum{font-size:44px!important}.actorwrap .av-lg{width:44px;height:44px}
+  .secret{font-size:28px}.miniprompt{font-size:22px;padding:10px}
+  .miniopt{min-height:44px}.wheelstage{width:min(200px,52vh)}
+  .punishscreen .tdcard{min-height:84px}.card{margin:8px 0;padding:14px}
+}
+/* TV: scrollable safety net + pinned actions, bigger type at 1080p, QR, cards */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap{overflow-y:auto;scrollbar-width:none}
+  .wrap::-webkit-scrollbar{display:none}
+  .impwrap,.miniwrap{overflow-y:auto;scrollbar-width:none}
+  .wrap.phase-lobby{padding-bottom:calc(1.2vh + 46px)!important}
+  .wrap.phase-lobby .lobbygrid>div:first-child{overflow-y:auto;scrollbar-width:none;min-height:0}
+  .wrap.phase-lobby .qrbox svg{width:clamp(104px,17vh,150px)}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:clamp(15px,2.6vh,22px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.keri .gc-mltitle{font-size:clamp(12px,2vh,17px)}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{width:26px;height:26px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){width:32px;height:32px}
+  .gamecard .gc-check{width:20px;height:20px;font-size:12px;top:5px;right:5px;line-height:20px}
+  .wrap.phase-deepjoin{overflow-y:auto}
+  .wrap.phase-deepjoin .chargrid{max-height:30dvh}
+  .wrap.phase-deepjoin .playingas .av{width:64px;height:64px}
+  .commentary,.turnline{font-size:clamp(14px,2.6vh,26px)}
+  .timernum{font-size:clamp(36px,8.5vh,96px)}
+  .secret{font-size:clamp(24px,5vh,56px)}
+  .bigline{font-size:clamp(16px,3vh,30px)}
+  .btn{font-size:clamp(15.5px,2.7vh,24px)}
+  .punishscreen{justify-content:flex-start}
+  .punishscreen .wheelwrap{min-height:0}
+  .punishscreen .punishlist{display:none}
+  .punishscreen .wheelstage{width:min(300px,40vh,30vw)}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{width:min(220px,30vh,24vw)}
+  .wheellabel span{font-size:3.1cqw;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+  .winner-eyebrow,.award .aval,.punishcard .plbl{font-size:13px}
+  .punishqueue,.punishrespinbtn{font-size:14px}
+  .phase-finished .awardfab,.phase-imp-finished .awardfab,.phase-mini-finished .awardfab{display:none}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .seg{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(88px,16vh,104px)}
+  .wrap.phase-lobby .chip{font-size:13px}
+}
+@media (min-width:1500px) and (orientation:landscape){
+  .wrap.phase-home .choices{max-width:min(1080px,92vw)}
+  .wrap.phase-home .hero h1{font-size:clamp(46px,6.5vh,72px)}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:17px}
+  .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(34px,5.5vh,54px)}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:17px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:clamp(30px,5vh,48px)}
+  .wrap.phase-lobby .chip{font-size:16px;min-height:36px!important}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:17px}
+  .wrap.phase-lobby .code{font-size:clamp(48px,7vh,76px)}
+}
 </style>
 
 </head>
@@ -2089,7 +2193,7 @@ body[data-phase^="mini-"] .bgart{display:none!important}
   <div class="quote q-tc">Chumma iru, kali thudangatte!</div>
   <div class="quote q-bc">Kidu! Mass da! Super machane!</div>
 </div>
-<button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
+<button class="mute" id="muteBtn" title="Sound on/off" aria-label="Sound on/off" aria-pressed="false">🔊</button>
 <div id="popups"></div>
 <div id="dialogueSplash" aria-hidden="true"><div class="line"></div></div>
 <div class="wrap" id="app"></div>
@@ -3158,7 +3262,7 @@ function render(){
     }
     if(state.phase==='acting'){
       const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
-      h += `<div class="timernum" id="timerNum">${remain}</div>
+      h += `<div class="timernum" id="timerNum">${remain===null?'–':remain}</div>
         <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>
         <p class="bigline">${TEAM_NAMES[state.currentTeam]}, peru parayoo!</p>
         <p class="ruleline">Samayam kazhinjaal chance adutha teaminu pokum.</p>`;
@@ -3179,7 +3283,7 @@ function render(){
     }
     if(state.phase==='steal'){
       const stealTeam = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
-      h += `<div class="timernum" id="timerNum">${remain}</div>
+      h += `<div class="timernum" id="timerNum">${remain===null?'–':remain}</div>
         <div class="stealbanner">Samayam kazhinju!<br>Chance adutha teaminu — ${TEAM_NAMES[stealTeam]}</div>
         <p class="bigline">${TEAM_NAMES[stealTeam]}, peru paranjaal point ningalkku! (+5 point)</p>`;
       if(isActor || (state.you && state.you.team===stealTeam)){
@@ -3259,7 +3363,7 @@ function render(){
         : !state.punishmentReady
           ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
           : punishmentHtml(isHost)}
-      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':''}
+      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
     </div>`;
     if(!isHost) h += stickerCard();
   }
@@ -3283,11 +3387,21 @@ function render(){
   if(testPunishment) h += '<div class="testbadge">🧪 Punishment test · dummy players</div>';
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
-  const focusId=document.activeElement && document.activeElement.id;
+  const ae=document.activeElement;
+  const focusId=ae && ae.id;
+  const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
+  const clueEl=$('#miniClueInput');
+  const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  if(focusId){ const el=document.getElementById(focusId);
+  const nclue=$('#miniClueInput');
+  if(nclue && clueVal){ nclue.value=clueVal;
+    if(focusId==='miniClueInput'){ nclue.focus({preventScroll:true});
+      try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
+  if(focusId && focusId!=='miniClueInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
+  else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
+    if(el) el.focus({preventScroll:true}); }
 }
 
 
@@ -3301,7 +3415,7 @@ function miniHtml(isHost){
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   const actor=state.players.find(pl=>pl.id===m.actorId);
   let h=`<div class="miniwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">${GAME_META[state.gameType][0]} · Round ${m.round||1}/${m.rounds||5}${remain!==null?' · '+remain+' sec':''}</div>`;
+    <div class="turnline">${GAME_META[state.gameType][0]} · Round ${m.round||1}/${m.rounds||5}${remain!==null?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
   if(state.phase==='mini-clue'){
     if(m.mySecret) h+=`<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(m.mySecret)}</div>
       <p class="muted" style="font-weight:700">Oru vakkil clue thaa (word thanne parayaruthu!)</p>
@@ -3322,7 +3436,7 @@ function miniHtml(isHost){
     if(!isHost && state.you && m.actorId!==state.you.id && m.options)
       h+=`<div class="minioptions">${m.options.map((o,i)=>`<button class="miniopt ${m.myVote===i?'on':''}" data-minianswer="${i}">${esc(o)}${m.myVote===i?' ✅':''}</button>`).join('')}</div>`;
     else if(m.options)
-      h+=`<div class="minioptions">${m.options.map(o=>`<div class="miniopt">${esc(o)}</div>`).join('')}</div>`;
+      h+=`<div class="minioptions">${m.options.map(o=>`<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
     if(isHost) h+=`<button class="btn soft" id="miniRevealBtn" style="max-width:420px;margin:8px auto">Answer reveal cheyyu</button>`;
   }
   if(state.phase==='mini-reveal' && m.reveal){
@@ -3332,12 +3446,13 @@ function miniHtml(isHost){
       ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
       ${r.speakerTruth!==null && r.speakerTruth!==undefined?`<p style="font-weight:800">${r.speakerTruth?'Sathyam aayirunnu ✅':'Kallam aayirunnu 😈'}</p>`:''}
       <p class="result">${r.correctCount} per correct! 🎉</p>
-      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}${esc(pl.name)}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
       </div>${miniScoreList()}`;
     h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
   }
   if(state.phase==='mini-finished'){
-    h+=`<div class="card punishscreen">${punishmentHtml(isHost)}
+    const mw=(m.scores||[])[0];
+    h+=`<div class="card punishscreen">${mw?`<div class="loserspill">🏆 ${esc(mw.name)} jayichu! · ${mw.score} point</div>`:''}${punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
       </div>`;
   }
@@ -3359,8 +3474,8 @@ function imposterHtml(isHost){
   if(state.phase==='imp-clue'){
     const cur=impPlayer(im.currentClueId);
     h+=wordCard;
-    h+=`<div class="impplayers">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}${esc(pl.name)}${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
-    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! ${remain!==null?'('+remain+' sec)':''}</p>`;
+    h+=`<div class="impplayers">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
+    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! ${remain!==null?'(<span id="timerNum">'+remain+'</span> sec)':''}</p>`;
     if(state.you && state.you.id===im.currentClueId)
       h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
     else if(isHost)
@@ -3368,7 +3483,7 @@ function imposterHtml(isHost){
   }
   if(state.phase==='imp-discuss'){
     h+=wordCard;
-    h+=`<div class="timernum" id="timerNum">${remain}</div><p class="bigline">Discussion time! Aara imposter? 🕵️</p>`;
+    h+=`<div class="timernum" id="timerNum">${remain===null?'–':remain}</div><p class="bigline">Discussion time! Aara imposter? 🕵️</p>`;
     if(isHost) h+=`<button class="btn" id="impVotingBtn" style="max-width:420px;margin:0 auto">Vote thudangu 🗳️</button>`;
   }
   if(state.phase==='imp-vote'){
@@ -3378,13 +3493,14 @@ function imposterHtml(isHost){
       h+=`<div class="impvote">${state.players.filter(pl=>pl.id!==state.you.id).map(pl=>
         `<button class="impvotebtn ${im.myVote===pl.id?'on':''}" data-impvote="${pl.id}">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span>${im.myVote===pl.id?'<span>Vote cheythu ✅</span>':''}</button>`).join('')}</div>`;
     }
+    if(isHost) h+=`<div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')}</div>`;
     if(isHost) h+=`<button class="btn soft" id="impRevealBtn" style="max-width:420px;margin:0 auto">Vote result kaanikku</button>`;
   }
   if(state.phase==='imp-guess'){
     const guesser=impPlayer(im.guessBy);
     h+=`<p class="bigline">Imposter pidichu! 🎉 ${guesser?esc(guesser.name):''}</p>
-        <p class="muted" style="font-weight:800">Sherikkulla word guess cheythaal +5 point ${remain!==null?'('+remain+' sec)':''}</p>`;
-    if(im.guessOptions)
+        <p class="muted" style="font-weight:800">Sherikkulla word guess cheythaal +5 point ${remain!==null?'(<span id="timerNum">'+remain+'</span> sec)':''}</p>`;
+    if(im.guessOptions && state.you && state.you.id===im.guessBy)
       h+=`<div class="impvote">${im.guessOptions.map(w=>`<button class="impvotebtn" data-impguess="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     else h+=`<p class="muted" style="font-weight:700">Imposter word guess cheyyunnu...</p>`;
   }
@@ -3395,14 +3511,15 @@ function imposterHtml(isHost){
       <p class="result">${r.caughtIds.length?'Pidichu! 🎉 Correct vote-inu +5':'Rakshapettu! 😈 Imposter-inu +10'}</p>
       <p style="font-weight:800">Sherikkulla word: <b>${esc(r.secretWord)}</b><br>Imposter word: <b>${esc(r.similarWord)}</b></p>
       ${im.guessResult?`<p style="font-weight:800">${im.guessResult.correct?'Word guess sheriyaayi! +5 🎯':'Word guess thetti 😄'}</p>`:''}
-      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}${esc(pl.name)} · ${r.counts[pl.id]||0} vote${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> · ${r.counts[pl.id]||0} vote${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
       </div>${impScoreList()}`;
     if(isHost) h+=`<button class="btn impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
     else h+=`<button class="btn soft impnextbtn" id="impNextBtn">Adutha round 👉</button>`;
   }
   if(state.phase==='imp-finished'){
-    // Punishment FULL separate screen only: winner/scores hidden.
+    const iw=(im.scores||[])[0];
     h+=`<div class="card punishscreen">
+      ${iw?`<div class="loserspill">🏆 ${esc(iw.name)} jayichu! · ${iw.score} point</div>`:''}
       ${punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
       </div>`;
@@ -3579,7 +3696,7 @@ function awardPanelHtml(){
       <div class="scorediv"></div>
       <h3>🏆 Aarkku award?</h3>
       <div class="awardplayers">${state.players.map(pl=>
-        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot"></span>${avatarHtml(pl)}${esc(pl.name)}</button>`).join('')}</div>
+        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></button>`).join('')}</div>
       <h3>Enthu award?</h3>
       <div class="seg">${AWARD_PRESETS.map(a=>
         `<button type="button" class="chip ${awardSel.award===a?'on':''}" data-awardname="${esc(a)}">${esc(a)}</button>`).join('')}</div>
@@ -3817,7 +3934,7 @@ function bind(){
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
-  const wn=$('#winnerNextBtn'); if(wn) requestAnimationFrame(()=>wn.focus({preventScroll:true}));
+  const wn=$('#winnerNextBtn'); if(wn && lastWinnerFocusCode!==state.code+state.turnIndex){ lastWinnerFocusCode=state.code+state.turnIndex; requestAnimationFrame(()=>wn.focus({preventScroll:true})); }
   on('#punishBtn',()=>hostAction('punishmentSpin'));
   on('#punishNextBtn',()=>{ if(me && me.role==='host') hostAction('punishmentNext'); else act('punishmentNext'); });
   on('#punishBackBtn',()=>hostAction('punishmentBack'));
@@ -3870,7 +3987,7 @@ function showReactions(){
     if(r.id>lastReactionId){
       lastReactionId=r.id;
       const d=document.createElement('div'); d.className='pop';
-      d.style.left=(5+Math.random()*65)+'vw';
+      d.style.left=(5+Math.random()*45)+'vw';
       d.innerHTML=`${esc(r.text)}<small>${esc(r.name)}</small>`;
       $('#popups').appendChild(d); setTimeout(()=>d.remove(),3500);
       if(me.role==='host') sfx.pop();
@@ -3894,7 +4011,7 @@ function showAwardPops(){
     }
   }
 }
-let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='', lastTdRevealKey='';
+let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='', lastTdRevealKey='', lastWinnerFocusCode='';
 let wheelStopTimer=null;
 let lastClueKey='', lastSuperKey='', lastVoteCount=-1, lastDiscussBeat=0;
 // Fallback force-stop: whatever the TV browser does with the 4.6s CSS
@@ -4080,9 +4197,9 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['acting','steal','imp-clue','imp-discuss','imp-guess'].includes(state.phase)){
+  if(state && state.deadline && ['acting','steal','imp-clue','imp-discuss','imp-guess','mini-clue','mini-question','mini-vote'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
-    const num=$('#timerNum'); if(num && num.textContent!=remain) num.textContent=remain;
+    const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
     const fill=$('#timerFill'); if(fill) fill.style.width=Math.max(0,Math.min(100,remain/state.timerSec*100))+'%';
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
