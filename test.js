@@ -435,20 +435,21 @@ async function api(path, body) {
   const c5 = await api('/api/create');
   const NEW_IDS = ['thengakkaran','gafoor-ka-dosth','thrivikraman-pideli','ramanan','braanthu',
     'violet-annan','moythootty','pipe-saab','kittunni','rdp-annan','chain-annan','mundu-annan','kuda-annan',
-    'manja-annan','orange-annan','police-annan','chuvappu-annan','pink-annan','chair-annan','neela-annan','meesha-annan','pacha-annan','thoppi-annan','aadu-annan','penkutty','kannada-saab'];
-  // room cap is 20 players, so split the 26 avatars across two rooms
+    'manja-annan','orange-annan','police-annan','chuvappu-annan','pink-annan','chair-annan','neela-annan','meesha-annan','pacha-annan','thoppi-annan','aadu-annan','penkutty','kannada-saab',
+    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi'];
+  // room cap is 20 players, so split the 34 avatars across two rooms
   const c5c = await api('/api/create');
-  for (const id of NEW_IDS.slice(0, 13))
+  for (const id of NEW_IDS.slice(0, 17))
     await api('/api/join', { code: c5.json.code, avatar: { type: 'character', id } });
-  for (const id of NEW_IDS.slice(13))
+  for (const id of NEW_IDS.slice(17))
     await api('/api/join', { code: c5c.json.code, avatar: { type: 'character', id } });
   const st5a = (await api('/api/state', { code: c5.json.code, hostToken: c5.json.hostToken })).json;
   const st5b2 = (await api('/api/state', { code: c5c.json.code, hostToken: c5c.json.hostToken })).json;
   const st5 = { players: [...st5a.players, ...st5b2.players] };
   ok(st5.players.map(p=>p.avatar?.id).join(',') === NEW_IDS.join(','),
-     'all 26 new character avatars accepted');
+     'all 34 new character avatars accepted');
   ok(st5.players.map(p=>p.name).join('|') ===
-     'Thengakkaran|Gafoor Ka Dosth|Thrivikraman Pideli|Ramanan|Braanthu|Violet Annan|Moythootty|Pipe Saab|Kittunni|RDP Annan|Chain Annan|Mundu Annan|Kuda Annan|Manja Annan|Orange Annan|Police Annan|Chuvappu Annan|Pink Annan|Chair Annan|Neela Annan|Meesha Annan|Pacha Annan|Thoppi Annan|Aadu Annan|Penkutty|Kannada Saab',
+     'Thengakkaran|Gafoor Ka Dosth|Thrivikraman Pideli|Ramanan|Braanthu|Violet Annan|Moythootty|Pipe Saab|Kittunni|RDP Annan|Chain Annan|Mundu Annan|Kuda Annan|Manja Annan|Orange Annan|Police Annan|Chuvappu Annan|Pink Annan|Chair Annan|Neela Annan|Meesha Annan|Pacha Annan|Thoppi Annan|Aadu Annan|Penkutty|Kannada Saab|Raktha Kannu|Iruttu Yakshi|Vampire Chechi|Karthumbi|Chembarathi Annan|Chuvanna Chechi|Violet Chechi|Churuli Chechi',
      'new character names derived when no nickname given');
   // custom upload avatar type accepted (normalized to selfie)
   const c5b = await api('/api/create');
@@ -874,10 +875,10 @@ async function api(path, body) {
      'join: in-place name paint, selfie + custom photo upload optional');
   ok(['Thengakkaran','Gafoor Ka Dosth','Thrivikraman Pideli','Ramanan','Braanthu',
       'Violet Annan','Moythootty','Pipe Saab','Kittunni','RDP Annan','Chain Annan',
-      'Mundu Annan','Kuda Annan','Manja Annan','Orange Annan','Police Annan','Chuvappu Annan','Pink Annan','Chair Annan','Neela Annan','Meesha Annan','Pacha Annan','Thoppi Annan','Aadu Annan','Penkutty','Kannada Saab'].every(nm => home.includes(nm))
+      'Mundu Annan','Kuda Annan','Manja Annan','Orange Annan','Police Annan','Chuvappu Annan','Pink Annan','Chair Annan','Neela Annan','Meesha Annan','Pacha Annan','Thoppi Annan','Aadu Annan','Penkutty','Kannada Saab','Raktha Kannu','Iruttu Yakshi','Vampire Chechi','Karthumbi','Chembarathi Annan','Chuvanna Chechi','Violet Chechi','Churuli Chechi'].every(nm => home.includes(nm))
      && !home.includes('Movie Stars') && !home.includes('Kerala Classics')
      && !home.includes('Sethurama Iyer') && !home.includes('Nagavalli'),
-     'new 26-character roster present, old set deleted');
+     'new 34-character roster present, old set deleted');
   ok(home.includes('/avatars-new.webp') && !home.includes('/avatars-movie.webp')
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
