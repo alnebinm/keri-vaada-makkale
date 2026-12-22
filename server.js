@@ -1054,14 +1054,13 @@ function sanitizeAvatar(a) {
   return null; // invalid/oversized -> default initial avatar, join still works
 }
 
-// Join name: client requires a nickname; API stays forgiving — explicit
-// name wins, else future character name, else 'Selfie Star'/'Kalikaran'.
-// Deduped in-room with a number suffix (Nebin, Nebin 2, ...).
+// Join name: player enters their own name (required for new joins,
+// enforced in the join handler; reconnects keep their entered name).
+// Preset character names are never used or shown. Deduped in-room
+// with a number suffix (Nebin, Nebin 2, ...).
 function joinPlayerName(room, body, avatar) {
   const explicit = String((body && body.name) || '').trim().slice(0, 20);
-  const base = explicit
-    || (avatar && avatar.type === 'character' ? CHARACTER_NAMES[avatar.id] : null)
-    || (avatar && avatar.type === 'selfie' ? 'Selfie Star' : 'Kalikaran');
+  const base = explicit || 'Kalikaran'; // fallback only for reconnect snapshots
   const taken = new Set(room.players.map(p => String(p.name || '').toLowerCase()));
   if (!taken.has(base.toLowerCase())) return base;
   for (let n = 2; ; n++) {
@@ -1103,6 +1102,7 @@ const api = {
     }
     if (room.phase !== 'lobby') return send(res, 409, { error: 'Game thudangi kazhinju!' });
     if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
+    if (!String(body.name || '').trim()) return send(res, 400, { error: 'Aadyam ninte peru adikku bhai!' });
     const avatar = sanitizeAvatar(body.avatar);
     const player = { id: rand(8), name: joinPlayerName(room, body, avatar), team: smallestTeam(room),
       avatar, lastSeen: Date.now(),

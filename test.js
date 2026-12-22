@@ -439,13 +439,13 @@ async function api(path, body) {
     'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi'];
   // room cap is 20 players, so split the 43 avatars across three rooms
   const c5c = await api('/api/create');
-  for (const id of NEW_IDS.slice(0, 19))
-    await api('/api/join', { code: c5.json.code, avatar: { type: 'character', id } });
-  for (const id of NEW_IDS.slice(19, 39))
-    await api('/api/join', { code: c5c.json.code, avatar: { type: 'character', id } });
+  for (const [i, id] of NEW_IDS.slice(0, 19).entries())
+    await api('/api/join', { code: c5.json.code, name: 'Player' + (i + 1), avatar: { type: 'character', id } });
+  for (const [i, id] of NEW_IDS.slice(19, 39).entries())
+    await api('/api/join', { code: c5c.json.code, name: 'Player' + (i + 20), avatar: { type: 'character', id } });
   const c5d = await api('/api/create');
-  for (const id of NEW_IDS.slice(39))
-    await api('/api/join', { code: c5d.json.code, avatar: { type: 'character', id } });
+  for (const [i, id] of NEW_IDS.slice(39).entries())
+    await api('/api/join', { code: c5d.json.code, name: 'Player' + (i + 40), avatar: { type: 'character', id } });
   const st5a = (await api('/api/state', { code: c5.json.code, hostToken: c5.json.hostToken })).json;
   const st5b2 = (await api('/api/state', { code: c5c.json.code, hostToken: c5c.json.hostToken })).json;
   const st5d = (await api('/api/state', { code: c5d.json.code, hostToken: c5d.json.hostToken })).json;
@@ -453,8 +453,8 @@ async function api(path, body) {
   ok(st5.players.map(p=>p.avatar?.id).join(',') === NEW_IDS.join(','),
      'all 43 new character avatars accepted');
   ok(st5.players.map(p=>p.name).join('|') ===
-     'Thengakkaran|Gafoor Ka Dosth|Thrivikraman Pideli|Ramanan|Braanthu|Violet Annan|Moythootty|Pipe Saab|Kittunni|RDP Annan|Chain Annan|Mundu Annan|Kuda Annan|Manja Annan|Orange Annan|Police Annan|Chuvappu Annan|Pink Annan|Chair Annan|Neela Annan|Meesha Annan|Pacha Annan|Thoppi Annan|Aadu Annan|Penkutty|Kannada Saab|Raktha Kannu|Iruttu Yakshi|Vampire Chechi|Karthumbi|Chembarathi Annan|Chuvanna Chechi|Violet Chechi|Churuli Chechi|Alari Annan|Yodha Annan|Vella Saree Ammachi|Rani Chechi|Manja Kannada Chechi|Delulu|Clara|Tessa|Vella Shirt Chechi',
-     'new character names derived when no nickname given');
+     Array.from({length:43},(_,i)=>'Player'+(i+1)).join('|'),
+     'entered player names shown for all 43 avatars, no preset character names');
   // custom upload avatar type accepted (normalized to selfie)
   const c5b = await api('/api/create');
   const jUp = await api('/api/join', { code: c5b.json.code, name: 'Uploader', avatar: { type: 'upload', dataUrl: SELFIE } });
@@ -462,52 +462,48 @@ async function api(path, body) {
   ok(jUp.json.name === 'Uploader' && st5b.players[0].avatar?.type === 'selfie',
      'custom photo upload avatar accepted with nickname');
 
-  // nickname required in UI; API fallback: character/selfie name derived, deduped
+  // player enters own name: required server-side, preset names never shown
   const c6 = await api('/api/create');
-  const j6a = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'ramanan' } });
-  ok(j6a.status === 200 && j6a.json.name === 'Ramanan', 'join without name -> character name');
-  const j6b = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'ramanan' } });
-  ok(j6b.json.name === 'Ramanan 2', 'duplicate character -> Shaji Pappan 2');
-  const j6c = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'ramanan' } });
-  ok(j6c.json.name === 'Ramanan 3', 'third same character -> Shaji Pappan 3');
-  const j6d = await api('/api/join', { code: c6.json.code, avatar: { type: 'selfie', dataUrl: SELFIE } });
-  ok(j6d.json.name === 'Selfie Star', 'selfie without name -> Selfie Star');
-  const j6e = await api('/api/join', { code: c6.json.code, avatar: { type: 'selfie', dataUrl: SELFIE } });
-  ok(j6e.json.name === 'Selfie Star 2', 'second selfie -> Selfie Star 2');
+  const jNoName = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'ramanan' } });
+  ok(jNoName.status === 400, 'join without entered name rejected (400)');
+  const j6a = await api('/api/join', { code: c6.json.code, name: 'Mr Ponjikkara', avatar: { type: 'character', id: 'ramanan' } });
+  ok(j6a.status === 200 && j6a.json.name === 'Mr Ponjikkara', 'entered name used, not preset character name');
+  const j6b = await api('/api/join', { code: c6.json.code, name: 'Mr Ponjikkara', avatar: { type: 'character', id: 'ramanan' } });
+  ok(j6b.json.name === 'Mr Ponjikkara 2', 'duplicate entered name deduped');
   const j6f = await api('/api/join', { code: c6.json.code, name: 'Nebin', avatar: { type: 'selfie', dataUrl: SELFIE } });
-  ok(j6f.json.name === 'Nebin', 'selfie optional name used');
+  ok(j6f.json.name === 'Nebin', 'selfie with entered name used');
   const j6g = await api('/api/join', { code: c6.json.code, name: 'Nebin', avatar: { type: 'character', id: 'braanthu' } });
   ok(j6g.json.name === 'Nebin 2', 'explicit duplicate name deduped (backward compatible)');
-  const j6h = await api('/api/join', { code: c6.json.code });
-  ok(j6h.status === 200 && j6h.json.name === 'Kalikaran', 'join with no name/avatar still works');
+  const j6h = await api('/api/join', { code: c6.json.code, name: '   ' });
+  ok(j6h.status === 400, 'blank name rejected (400)');
   const st6 = (await api('/api/state', { code: c6.json.code, hostToken: c6.json.hostToken })).json;
   ok(st6.players.map(p=>p.name).join('|') ===
-     'Ramanan|Ramanan 2|Ramanan 3|Selfie Star|Selfie Star 2|Nebin|Nebin 2|Kalikaran',
-     'derived names in lobby state');
+     'Mr Ponjikkara|Mr Ponjikkara 2|Nebin|Nebin 2',
+     'entered names in lobby state, no preset names');
 
 
   // Kadakk Purathu removes the player; rejoin as a new character, no duplicate old
   const c7 = await api('/api/create');
   const j7 = {};
   for (const id of ['ramanan','kittunni','moythootty','braanthu']) {
-    const j = await api('/api/join', { code: c7.json.code, avatar: { type: 'character', id } });
+    const j = await api('/api/join', { code: c7.json.code, name: 'P-' + id, avatar: { type: 'character', id } });
     j7[id] = j.json;
   }
   let st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
-  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'Ramanan'),
+  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'P-ramanan'),
      'leave test room: 4 players incl. Sethurama Iyer');
   const lv7 = await api('/api/leave', { code: c7.json.code, playerId: j7['ramanan'].playerId });
   ok(lv7.status === 200 && lv7.json.removed === true, 'leave removes player (removed:true)');
   st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
-  ok(st7.players.length === 3 && !st7.players.some(p => p.name === 'Ramanan'),
+  ok(st7.players.length === 3 && !st7.players.some(p => p.name === 'P-ramanan'),
      'state after leave: Ramanan gone, 3 players');
   const counts7 = [0,1].map(t => st7.players.filter(p => p.team === t).length);
   ok(Math.abs(counts7[0] - counts7[1]) <= 1, 'team counts rebalanced after leave: ' + counts7.join('v'));
-  const j7re = await api('/api/join', { code: c7.json.code, avatar: { type: 'character', id: 'kuda-annan' } });
-  ok(j7re.status === 200 && j7re.json.name === 'Kuda Annan', 'rejoin as new character Aadu Thoma');
+  const j7re = await api('/api/join', { code: c7.json.code, name: 'P-kuda', avatar: { type: 'character', id: 'kuda-annan' } });
+  ok(j7re.status === 200 && j7re.json.name === 'P-kuda', 'rejoin as new character Aadu Thoma');
   st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
-  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'Kuda Annan')
-     && !st7.players.some(p => p.name === 'Ramanan')
+  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'P-kuda')
+     && !st7.players.some(p => p.name === 'P-ramanan')
      && new Set(st7.players.map(p => p.id)).size === 4,
      'rejoin does not duplicate old player (4 unique, no Ramanan)');
   const counts7b = [0,1].map(t => st7.players.filter(p => p.team === t).length);
@@ -524,7 +520,7 @@ async function api(path, body) {
   const c8 = await api('/api/create');
   const j8 = [];
   for (const id of ['ramanan','kittunni','braanthu','moythootty'])
-    j8.push((await api('/api/join', { code: c8.json.code, avatar: { type: 'character', id } })).json);
+    j8.push((await api('/api/join', { code: c8.json.code, name: 'P8-' + id, avatar: { type: 'character', id } })).json);
   let st8 = (await api('/api/host', { code: c8.json.code, hostToken: c8.json.hostToken, action: 'start' })).json;
   ok(st8.phase === 'ready' && !!st8.actorId, 'actor-leave room started');
   const lv8 = await api('/api/leave', { code: c8.json.code, playerId: st8.actorId });
@@ -540,7 +536,7 @@ async function api(path, body) {
     const codeP = cP.json.code, hostP = cP.json.hostToken;
     const jp = [];
     for (const id of ['kittunni','moythootty','thengakkaran','braanthu','gafoor-ka-dosth','chain-annan'])
-      jp.push((await api('/api/join', { code: codeP, avatar: { type: 'character', id } })).json);
+      jp.push((await api('/api/join', { code: codeP, name: 'PP-' + id, avatar: { type: 'character', id } })).json);
     // teams by join order: 0,1,0,1,0,1. Keep 0,1,2,4 polling (heartbeat);
     // 3 (Braanthu, team 1) and 5 (Chain Annan, team 1) go silent.
     const active = [jp[0], jp[1], jp[2], jp[4]];
@@ -576,7 +572,7 @@ async function api(path, body) {
     const rec = await api('/api/join', { code: codeP, playerId: stale[0].playerId });
     ok(rec.status === 200 && rec.json.reconnected === true
        && rec.json.playerId === stale[0].playerId && rec.json.team === 1
-       && rec.json.name === 'Braanthu',
+       && rec.json.name === 'PP-braanthu',
        'reconnect after screen off: same player, same team (Team Manga)');
     stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
     ok(stP.players.length === 6
@@ -599,7 +595,7 @@ async function api(path, body) {
     ok(rec2.status === 200 && rec2.json.reconnected === true
        && rec2.json.playerId === active[0].playerId,
        'reconnect mid-game: existing player allowed back');
-    const newJoin = await api('/api/join', { code: codeP, avatar: { type: 'character', id: 'kuda-annan' } });
+    const newJoin = await api('/api/join', { code: codeP, name: 'Late', avatar: { type: 'character', id: 'kuda-annan' } });
     ok(newJoin.status === 409, 'new player join still blocked after game started');
   }
 
@@ -609,7 +605,7 @@ async function api(path, body) {
     const codeA = cA.json.code, hostA = cA.json.hostToken;
     const ja = [];
     for (const id of ['ramanan','kittunni','braanthu','moythootty'])
-      ja.push((await api('/api/join', { code: codeA, avatar: { type: 'character', id } })).json);
+      ja.push((await api('/api/join', { code: codeA, name: 'PA-' + id, avatar: { type: 'character', id } })).json);
     // lobby award with +10 bonus (ja[0] team 0)
     let stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
       playerId: ja[0].playerId, award: 'Mass Entry', points: 10 })).json;
@@ -893,8 +889,12 @@ async function api(path, body) {
      && home.includes('aria-label="Avatar ${i+1} choose cheyyu"')
      && home.includes('.chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;')
      && home.includes('body[data-phase="home"] .charbtn .av{width:100%;height:auto;')
-     && home.includes('id="joinName"') && home.includes('NINTE PERU *'),
-     'character grid: no name labels, avatar circles fill cards, nickname entry kept');
+     && home.includes('id="joinName"') && home.includes('NINTE PERU *')
+     && home.includes('character-inu nee idunna peru')
+     && home.includes('aa peru thanne ellayidathum kaanikkum')
+     && !home.includes('title="${esc(c.name)}"') && !home.includes('aria-label="${c.name}"')
+     && home.includes('title="${esc(name)}"'),
+     'character grid: no preset names anywhere, entered name labelled clearly and shown on avatar');
   ok(home.includes('Avatar sprite fix v13')
      && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
      && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
