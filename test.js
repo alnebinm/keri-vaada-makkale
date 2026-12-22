@@ -1155,6 +1155,13 @@ async function api(path, body) {
      && home.includes("'mini-clue','mini-question','mini-vote'")
      && home.includes('jayichu!') && home.includes('miniopt static'),
      'UI audit v6: force-dark, focus/input preserve, countdowns, winner pill, sticky phone actions');
+  ok(home.includes('Punishment TV fit v8')
+     && home.includes('.punishscreen .impwords{display:flex;flex-wrap:wrap')
+     && home.includes('.punishscreen .tdcard{min-height:clamp(72px,15vh,118px)')
+     && home.includes('.punishscreen .restartwrap{position:static;margin-top:auto')
+     && home.includes('.punishscreen #restartBtn{min-height:40px;max-width:400px')
+     && home.includes('.phase-imp-finished .impwrap,.phase-mini-finished .miniwrap'),
+     'Punishment TV fit v8: winner/words compact, Truth-Dare/wheel visible, Veendum small bottom, no scroll');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
      && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
