@@ -850,6 +850,13 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   box-shadow:0 -8px 30px rgba(146,90,20,.18)}
 .flabel{color:#8a5a00}
 /* winner / punishment */
+.btn.winnernextbtn{max-width:520px;width:100%;font-size:clamp(24px,5vw,38px);padding:20px 28px;
+  border-radius:999px;background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;
+  box-shadow:0 14px 34px rgba(233,30,99,.42);animation:winnernextpulse 1.2s ease-in-out infinite}
+.btn.winnernextbtn:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
+@keyframes winnernextpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.clipnote{font-weight:900;color:#c2185b;background:#fff0f6;border:2px solid #ffb3cd;
+  border-radius:999px;padding:10px 18px}
 .winnername{color:#3b1d8f}
 .winner .shubham{color:#6d4c2f}
 .awards{border-top-color:var(--border)}
@@ -1263,7 +1270,9 @@ const openingAudio = new Audio('/keri-vaada-open.mp3');
 openingAudio.preload = 'auto';
 const startAudio = new Audio('/keri-vaada-start.mp3');
 startAudio.preload = 'auto';
-try{ openingAudio.load(); startAudio.load(); }catch(e){}
+const winnerAudio = new Audio('/keri-vaada-winner.mp3');
+winnerAudio.preload = 'auto';
+try{ openingAudio.load(); startAudio.load(); winnerAudio.load(); }catch(e){}
 // TV browsers only allow sound after a user gesture (remote OK / click).
 // Prime both clips inside the first gesture so later playback (game start
 // after an async poll) is not blocked.
@@ -1272,7 +1281,7 @@ function unlockAudio(){
   if(audioUnlocked) return; audioUnlocked=true;
   try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
-  [startAudio].forEach(a=>{
+  [startAudio,winnerAudio].forEach(a=>{
     try{ a.muted=true; const p=a.play();
       const done=()=>{ if(typeof startLinePlayed!=='undefined' && startLinePlayed){ a.muted=false; return; }
         try{ a.pause(); a.currentTime=0; }catch(e){} a.muted=false; };
@@ -1345,6 +1354,36 @@ function playStartLine(){
   }
   else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
 }
+// Punishment clip: winner celebration first; host clicks
+// "Dhe ingottu nokkiye" -> punishment page loads (server-synced
+// punishmentOpen) and the full recording plays there on the host TV.
+// Step 1 options appear only after the clip (server-synced
+// punishmentReady, so phones follow the TV). Phones never play the clip.
+let punishmentClipStarted=false, punishmentReadySent=false, punishmentClipTimer=null;
+function markPunishmentReady(){
+  if(punishmentReadySent) return; punishmentReadySent=true;
+  clearTimeout(punishmentClipTimer);
+  try{ winnerAudio.pause(); }catch(e){}
+  if(me && me.role==='host') hostAction('punishmentReady');
+}
+function ensurePunishmentClip(isHost){
+  if(!state || state.phase!=='finished' || !state.punishmentOpen || state.punishmentReady) return;
+  if(punishmentClipStarted) return; punishmentClipStarted=true;
+  if(!isHost) return; // phones wait for the TV clip + server ready flag
+  if(muted){ markPunishmentReady(); return; }
+  // Fallback: clip is 14.5s; reveal options shortly after even if 'ended' missed.
+  punishmentClipTimer=setTimeout(markPunishmentReady, 15500);
+  try{ winnerAudio.muted=false; winnerAudio.currentTime=0;
+    winnerAudio.onended=markPunishmentReady;
+    const p=winnerAudio.play();
+    if(p && p.catch) p.catch(()=>markPunishmentReady()); // blocked: do not trap the party
+  }catch(e){ markPunishmentReady(); }
+}
+function resetPunishmentClip(){
+  punishmentClipStarted=false; punishmentReadySent=false;
+  clearTimeout(punishmentClipTimer);
+  try{ winnerAudio.pause(); winnerAudio.currentTime=0; }catch(e){}
+}
 function confetti(n=60){
   const colors=['#ff7a29','#ff4d7e','#ffd23f','#14b8a6','#7c3aed'];
   for(let i=0;i<n;i++){
@@ -1358,7 +1397,8 @@ $('#muteBtn').textContent = muted ? '🔇' : '🔊';
 $('#muteBtn').onclick = () => {
   muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
   if(muted){ try{ openingAudio.pause(); }catch(e){}
-    try{ startAudio.pause(); }catch(e){} }
+    try{ startAudio.pause(); }catch(e){}
+    try{ winnerAudio.pause(); }catch(e){} }
   if(!muted && !openingPlayed) playOpeningLine();
 };
 
@@ -1486,7 +1526,7 @@ function renderHome(err, unlockCode=false){
       </div>`;
   app.innerHTML = `
     <div class="hero${deep ? ' compact' : ''}">
-      <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; Chayayum kaliyum free!</div>
+      <div class="loungebadge">🥤 NEBIN BRODE LOUNGE &nbsp;·&nbsp; Pepsiyum kaliyum free!</div>
       <h1>KERI VAADA <span class="accent">MAKKALE</span></h1>
       <p class="tagline">Padam abhinayikku. Team peru parayatte.</p>
     </div>
@@ -1769,6 +1809,8 @@ function render(){
         ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s} sec</button>`).join('')}</div>
         <h3>Ethra team?</h3><div class="seg">
         ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} team</button>`).join('')}</div>
+        <h3>Oro team-inum etra padam?</h3><div class="seg">
+        ${[5,10,15,20].map(n=>`<button class="chip ${(state.moviesPerTeam||5)===n?'on':''}" data-movies="${n}">${n} padam</button>`).join('')}</div>
         <div class="shufflehint">Ishtam alla? Teams kalakku!</div>
         <div class="lobbyactions"><button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
         <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button></div>
@@ -1859,6 +1901,7 @@ function render(){
   }
 
   if(state.phase==='finished'){
+    ensurePunishmentClip(isHost);
     const tied = state.winner===-1;
     const topScore = Math.max(...state.scores.slice(0,teamCount()));
     const heroTeams = tied ? state.scores.map((v,i)=>v===topScore?i:-1).filter(i=>i>=0) : [state.winner];
@@ -1889,7 +1932,11 @@ function render(){
           return `<div class="award"><span class="aicon">${m[0]}</span><div class="awho"><div class="alabel">${esc(a.label)}</div><div class="asub">${m[1]}</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}<span class="anametext">${esc(a.name)}</span></div></div><span class="aval">${esc(m[2](a.value))}</span></div>`;}).join('')}
         </div>
       </section>
-      ${punishmentHtml(isHost)}
+      ${!state.punishmentOpen
+        ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Winner celebration kazhinjo? Appo...':'TV-yil winner celebration nadakkunnu...'}</p>${isHost?'<button class="btn winnernextbtn" id="winnerNextBtn">👀 Dhe ingottu nokkiye</button>':''}</div>`
+        : !state.punishmentReady
+          ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
+          : punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':''}
     </div>`;
     if(!isHost) h += stickerCard();
@@ -2070,6 +2117,8 @@ function bind(){
   on('#startBtn',()=>{ playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
+  on('#winnerNextBtn',()=>hostAction('winnerNext'));
+  const wn=$('#winnerNextBtn'); if(wn) requestAnimationFrame(()=>wn.focus({preventScroll:true}));
   on('#punishBtn',()=>hostAction('punishmentSpin'));
   on('#punishNextBtn',()=>hostAction('punishmentNext'));
   on('#punishBackBtn',()=>hostAction('punishmentBack'));
@@ -2086,6 +2135,7 @@ function bind(){
   document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>hostAction('settings',{language:b.dataset.lang}));
   document.querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>hostAction('settings',{timerSec:+b.dataset.timer}));
   document.querySelectorAll('[data-teams]').forEach(b=>b.onclick=()=>hostAction('settings',{teamCount:+b.dataset.teams}));
+  document.querySelectorAll('[data-movies]').forEach(b=>b.onclick=()=>hostAction('settings',{moviesPerTeam:+b.dataset.movies}));
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
   const sc=$('#stickerCard'); if(sc) sc.addEventListener('toggle',()=>{ stickersOpen=sc.open; });
 }
@@ -2109,6 +2159,7 @@ function effects(){
   if(state.phase!==prevPhase){
     // Game start (also after restart): lobby -> first turn.
     if(state.phase==='lobby') startLinePlayed=false;
+    if(state.phase!=='finished') resetPunishmentClip();
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.buzzer();
     if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(50); }
