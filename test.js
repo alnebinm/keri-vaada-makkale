@@ -556,6 +556,11 @@ async function api(path, body) {
      && home.includes('Movie Stars') && home.includes('Kerala Classics')
      && home.includes('data-avtab') && home.includes('joinbar'),
      'phone join: Party-yil keru + Playing as + avatar tabs + sticky join');
+  ok(home.includes('Math.floor(Math.random()*CHARACTERS.length)')
+     && home.includes("sessionStorage.getItem('kvmAvatarSession')")
+     && home.includes("localStorage.removeItem('kvmAvatar')")
+     && !home.includes("selectedAvatar = {type:'character', id:'shaji-pappan'}"),
+     'random default avatar each fresh load, explicit pick remembered for session only');
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
       'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi',
       'Sivakaami Devi','Kattappa','Thangabali','Kaalkeyan','Gaandhaari','Kulappulli Leela','Yodhavu']
