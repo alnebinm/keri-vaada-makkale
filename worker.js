@@ -5,6 +5,8 @@ import FILMS_CJS from './films.js';
 import INDEX_HTML from './public/index.html';
 import MANIFEST from './public/manifest.webmanifest';
 import ICON_SVG from './public/icon.svg';
+import OPEN_MP3 from './public/keri-vaada-open.mp3';
+import START_MP3 from './public/keri-vaada-start.mp3';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -578,6 +580,8 @@ const STATIC = {
   '/index.html': [INDEX_HTML, 'text/html; charset=utf-8'],
   '/manifest.webmanifest': [MANIFEST, 'application/manifest+json'],
   '/icon.svg': [ICON_SVG, 'image/svg+xml'],
+  '/keri-vaada-open.mp3': [OPEN_MP3, 'audio/mpeg'],
+  '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
 };
 
 export default {

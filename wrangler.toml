@@ -17,3 +17,9 @@ new_sqlite_classes = ["GameDO"]
 type = "Text"
 globs = ["**/*.html", "**/*.webmanifest", "**/*.svg"]
 fallthrough = true
+
+# NEBIN's own opening-line recording, served as audio/mpeg.
+[[rules]]
+type = "Data"
+globs = ["**/*.mp3"]
+fallthrough = true
