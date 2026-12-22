@@ -1051,6 +1051,52 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .wheelstage{width:min(340px,84vw)}
 }
 
+/* ===== Punishment step flow + awards name fix (NEBIN) ===== */
+.stepcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;max-width:640px}
+.stepcard{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  background:linear-gradient(160deg,#ffffff,#fff3e2);border:3px solid #ffd9a8;border-radius:26px;
+  padding:26px 14px;cursor:pointer;font:inherit;color:#2b2118;min-width:0;
+  box-shadow:0 12px 28px rgba(146,90,20,.16);transition:transform .15s,border-color .15s}
+.stepcard:hover{transform:translateY(-3px) scale(1.02);border-color:#e91e63}
+.stepcard.static{cursor:default}.stepcard.static:hover{transform:none;border-color:#ffd9a8}
+.stepcard.hot{background:linear-gradient(160deg,#fff0f6,#ffe3ef);border-color:#ff8fab}
+.stepcard .sicon{font-size:clamp(44px,9vw,64px);line-height:1.1}
+.stepcard .sname{font-weight:900;font-size:clamp(20px,4.6vw,28px);color:#3b1d8f;line-height:1.15;white-space:nowrap}
+.stepcard .ssub{font-weight:700;font-size:15px;color:var(--muted);line-height:1.25}
+.steplbl{font-weight:900;color:#c2185b;font-size:clamp(18px,4vw,24px)}
+.stepback{align-self:center;background:#fff;border:2px solid #f0ddc4;color:#6d4c2f;font:inherit;
+  font-weight:900;font-size:16px;border-radius:999px;padding:10px 22px;cursor:pointer}
+.stepback:hover{border-color:#e91e63;color:#c2185b}
+.stepsummary{display:inline-block;background:#3b1d8f;color:#fff;font-weight:900;border-radius:999px;
+  padding:7px 18px;font-size:16px}
+.topbar{z-index:60}
+.topbar .leavebtn{position:relative;z-index:61;pointer-events:auto;cursor:pointer}
+.topbar .leavebtn:focus-visible{outline:4px solid #e91e63;outline-offset:3px}
+/* awards: names horizontal, never letter-by-letter */
+.award{min-width:0}
+.award .awho{min-width:0;overflow:hidden}
+.award .alabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.award .aname{white-space:nowrap;overflow:hidden;overflow-wrap:normal;min-width:0}
+.award .aname .av{flex:none}
+.award .anametext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.award .aval{flex:none;white-space:nowrap}
+.winner-person span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;overflow-wrap:normal}
+@media (min-width:900px) and (orientation:landscape){
+  .stepcards{max-width:560px;gap:12px}
+  .stepcard{padding:2.6vh 12px;border-radius:22px}
+  .stepcard .sicon{font-size:clamp(38px,7vh,58px)}
+  .stepcard .sname{font-size:clamp(19px,3.4vh,27px)}
+  .stepcard .ssub{font-size:14px}
+  .award .aicon{font-size:20px}
+  .award .aval{font-size:11px;padding:3px 7px}
+  .award{gap:7px;padding:7px 9px}
+}
+@media (max-width:899px){
+  .stepcards{gap:10px}
+  .stepcard{padding:20px 8px}
+  .stepcard .sname{font-size:19px}
+}
+
 </style>
 
 </head>
@@ -1074,7 +1120,7 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 const $ = s => document.querySelector(s);
 const app = $('#app');
 let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
-let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, muted = localStorage.getItem('kvmMute')==='1';
+let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
@@ -1324,12 +1370,21 @@ async function api(path, body){
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
 function leave(){
-  me=null; state=null; lastSig=''; localStorage.removeItem('kvm');
-  deepJoinPending=false; codeLocked=false; joinError='';
+  // Works in every phase (lobby/gameplay/winner), host or player.
+  sessionGen++; // invalidate any in-flight poll/action so it cannot pull us back in
+  me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
+  try{ localStorage.removeItem('kvm'); }catch(e){}
+  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
   joinDraft={code:'',selfieName:joinDraft.selfieName||''};
+  const pop=$('#popups'); if(pop) pop.innerHTML='';
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   renderHome('');
+  requestAnimationFrame(()=>{ const b=$('#hostBtn')||$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
 }
+// Delegated handler: survives every re-render, so Kadakk Purathu always works.
+document.addEventListener('click', ev=>{
+  if(ev.target && ev.target.closest && ev.target.closest('#leaveBtn')) leave();
+});
 function esc(s){ if(s==null) return ''; const str=String(s);
   if(str==='null'||str==='undefined') return '';
   return str.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1680,10 +1735,10 @@ function scoreChips(activeTeam){
     `<div class="scorechip team${t}${t===activeTeam?' active':''}"><span class="dot"></span>${TEAM_NAMES[t]} <b>${state.scores[t]}</b></div>`).join('')}</div>`;
 }
 function render(){
-  if(!state) return;
+  if(!state || !me) return;
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -1823,7 +1878,7 @@ function render(){
         <h3>🏅 Awards</h3>
         <div class="awardgrid">
         ${(state.awards||[]).map(a=>{const m=awardMeta[a.label]||['🏅','Adipoli performance',v=>v];
-          return `<div class="award"><span class="aicon">${m[0]}</span><div class="awho"><div class="alabel">${esc(a.label)}</div><div class="asub">${m[1]}</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}${esc(a.name)}</div></div><span class="aval">${esc(m[2](a.value))}</span></div>`;}).join('')}
+          return `<div class="award"><span class="aicon">${m[0]}</span><div class="awho"><div class="alabel">${esc(a.label)}</div><div class="asub">${m[1]}</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}<span class="anametext">${esc(a.name)}</span></div></div><span class="aval">${esc(m[2](a.value))}</span></div>`;}).join('')}
         </div>
       </section>
       ${punishmentHtml(isHost)}
@@ -1845,10 +1900,11 @@ function loserTeamIdx(){
 }
 function punishmentHtml(isHost){
   const p = state.punishment;
-  const mode = (p && p.mode) || 'wheel';
-  const genre = (p && p.genre) || 'funny';
+  const mode = (p && p.mode) || null;
+  const genre = (p && p.genre) || null;
   const totalSpins = p ? (p.totalSpins || p.spins || 0) : 0;
   const locked = totalSpins >= 1;
+  const step = (p && p.step) ? p.step : (locked ? 3 : 1);
   // Queue of losing players (fallback: derive from state for old rooms)
   let queue = (p && Array.isArray(p.queue) && p.queue.length) ? p.queue : null;
   if(!queue){
@@ -1876,29 +1932,44 @@ function punishmentHtml(isHost){
   const personHtml = (who, cls) => who
     ? `<span class="punishperson">${avatarHtml({name:who.name,avatar:who.avatar}, cls||'av-md')}<b>${esc(who.name)}</b></span>` : '';
 
+  const stepTitle = step===1 ? '😈 Punishment session thudangaam!'
+    : step===2 ? 'Genre etha?' : '😈 Thottavarkku oru cheriya paripaadi';
   let h = `<div class="wheelwrap">
-    <div class="loserlbl">😈 Thottavarkku oru cheriya paripaadi</div>
-    <div><span class="loserspill">${esc(losers)}</span></div>
-    <div class="punishqueue">${queue.map((q,i)=>{
+    <div class="loserlbl">${stepTitle}</div>
+    <div><span class="loserspill">${esc(losers)}</span></div>`;
+  if(step===3){
+    h += `<div class="punishqueue">${queue.map((q,i)=>{
       const r = results[i];
       const cls = r ? 'done' : (!done && i===idx ? 'now' : 'wait');
       return `<span class="pqchip ${cls}">${avatarHtml({name:q.name,avatar:q.avatar})}${esc(q.name)}${r?' ✓':(!done && i===idx?' 👈':'')}</span>`;
     }).join('')}</div>
-    <p class="muted" style="font-weight:800;margin:0">Oro aalkkum oro punishment! (${Math.min(results.filter(Boolean).length + (done?0:0), queue.length)}/${queue.length} kazhinju)</p>`;
+    <p class="muted" style="font-weight:800;margin:0">Oro aalkkum oro punishment! (${Math.min(results.filter(Boolean).length, queue.length)}/${queue.length} kazhinju)</p>`;
+  }
 
-  h += `<div class="loserpick">
-    <div class="picklbl">Entha paripaadi?</div>
-    <div class="seg">
-      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Punishment Wheel</button>
-      <button class="chip ${mode==='truthdare'?'on':''}" data-pmode="truthdare" ${(!isHost||locked)?'disabled':''}>🔥 Truth or Dare</button>
+  const stepCard = (attr,val,icon,name,sub,hot) => isHost
+    ? `<button class="stepcard${hot?' hot':''}" data-${attr}="${val}"><span class="sicon">${icon}</span><span class="sname">${name}</span><span class="ssub">${sub}</span></button>`
+    : `<div class="stepcard static${hot?' hot':''}"><span class="sicon">${icon}</span><span class="sname">${name}</span><span class="ssub">${sub}</span></div>`;
+  if(step===1){
+    h += `<div class="steplbl">Entha paripaadi?</div>
+    <div class="stepcards">
+      ${stepCard('pmode','wheel','🎡','Punishment Wheel','Wheel karakki task edukkaam')}
+      ${stepCard('pmode','truthdare','🔥','Truth or Dare','Sathyam aano, dare aano?',true)}
     </div>
-    <div class="picklbl">Genre etha?</div>
-    <div class="seg">
-      <button class="chip ${genre==='funny'?'on':''}" data-pgenre="funny" ${(!isHost||locked)?'disabled':''}>😂 Funny</button>
-      <button class="chip ${genre==='naughty'?'on':''}" data-pgenre="naughty" ${(!isHost||locked)?'disabled':''}>🌶️ Naughty</button>
+    ${!isHost?'<p class="muted" style="font-weight:700;margin:0">Host thiranjedukkum, kaathirikku...</p>':''}`;
+    return h + '</div>';
+  }
+  if(step===2){
+    h += `<div><span class="stepsummary">${mode==='truthdare'?'🔥 Truth or Dare':'🎡 Punishment Wheel'}</span></div>
+    <div class="stepcards">
+      ${stepCard('pgenre','funny','😂','Funny','Chiri mathram, tension illa')}
+      ${stepCard('pgenre','naughty','🌶️','Naughty','Kurachu hot + embarrassing',true)}
     </div>
-    ${locked?'<p class="muted" style="font-weight:700;margin:0">Paripaadi urappichu kazhinju 😈</p>':(!isHost?'<p class="muted" style="font-weight:700;margin:0">Host thiranjedukkum, kaathirikku...</p>':'')}
-  </div>`;
+    ${isHost?'<button class="stepback" id="punishBackBtn">← Thirichu poku</button>'
+      :'<p class="muted" style="font-weight:700;margin:0">Host genre thiranjedukkum...</p>'}`;
+    return h + '</div>';
+  }
+  h += `<div><span class="stepsummary">${mode==='truthdare'?'🔥 Truth or Dare':'🎡 Punishment Wheel'} · ${genre==='naughty'?'🌶️ Naughty':'😂 Funny'}</span></div>`;
+  if(isHost && !locked) h += `<button class="stepback" id="punishBackBtn">← Genre maattu</button>`;
 
   if(mode==='wheel' && !done){
     h += `<div class="wheelstage">
@@ -1967,16 +2038,23 @@ function stickerCard(){
 }
 
 async function hostAction(action, extra={}){
-  try{ state = await api('/api/host',{code:me.code,hostToken:me.hostToken,action,...extra}); state._fetchedAt=Date.now(); render(); effects(); }
-  catch(e){ alert(e.message); }
+  if(!me) return;
+  const gen=sessionGen, sess=me;
+  try{ const fresh = await api('/api/host',{code:sess.code,hostToken:sess.hostToken,action,...extra});
+    if(gen!==sessionGen || me!==sess) return;
+    state = fresh; state._fetchedAt=Date.now(); render(); effects(); }
+  catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 async function act(action, extra={}){
-  try{ state = await api('/api/act',{code:me.code,playerId:me.playerId,action,...extra}); state._fetchedAt=Date.now(); render(); }
-  catch(e){ alert(e.message); }
+  if(!me) return;
+  const gen=sessionGen, sess=me;
+  try{ const fresh = await api('/api/act',{code:sess.code,playerId:sess.playerId,action,...extra});
+    if(gen!==sessionGen || me!==sess) return;
+    state = fresh; state._fetchedAt=Date.now(); render(); }
+  catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
-  on('#leaveBtn',leave);
   on('#shuffleBtn',()=>{ shuffleAnimUntil=Date.now()+900;
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
@@ -1986,6 +2064,7 @@ function bind(){
   on('#restartBtn',()=>hostAction('restart'));
   on('#punishBtn',()=>hostAction('punishmentSpin'));
   on('#punishNextBtn',()=>hostAction('punishmentNext'));
+  on('#punishBackBtn',()=>hostAction('punishmentBack'));
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
@@ -2050,14 +2129,17 @@ function effects(){
 
 async function poll(){
   if(!me || deepJoinPending) return;
+  const gen=sessionGen, sess=me;
   try{
-    state = await api('/api/state',{code:me.code,hostToken:me.hostToken,playerId:me.playerId});
+    const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
+    if(gen!==sessionGen || me!==sess) return; // left while polling: stay home
+    state = fresh;
     state._fetchedAt=Date.now();
     const sig = JSON.stringify({...state,serverNow:0});
     if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ lastSig=sig; render(); }
     showReactions(); effects();
   }catch(e){
-    if(String(e.message).includes('Room')){ leave(); }
+    if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(); }
   }
 }
 setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000);
