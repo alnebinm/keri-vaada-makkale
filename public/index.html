@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keri Vaada Makkale</title>
-<meta name="theme-color" content="#0d0f1a">
+<meta name="theme-color" content="#fff6e5">
 <meta name="application-name" content="Keri Vaada Makkale">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -700,6 +700,185 @@ input::placeholder{color:#5d637e}
   .winner{padding:28px 18px 22px}
   .wheel{width:min(280px,74vw)}
 }
+
+/* ===== Colourful cool theme (NEBIN: dark venda, colourful mathi) =====
+   Cream base, turmeric / rani pink / purple / teal / orange, white cards,
+   dark text. Overrides the dark theme above; layout/fit rules unchanged. */
+:root{
+  --bg:#fff6e5; --bg2:#ffe9d6;
+  --surface:#ffffff; --surface2:#fff3e2;
+  --border:#f0ddc4;
+  --text:#2b2118; --muted:#75665a;
+  --accent:#ff7a29; --accent-ink:#ffffff;
+  --team0:#ff7a29; --team1:#e91e63; --team2:#e6a817; --team3:#0288d1;
+  --purple:#7c3aed; --pink:#e91e63; --teal:#0d9488; --turmeric:#ffb300;
+}
+body{
+  background:
+    radial-gradient(900px 520px at 8% -6%, rgba(255,179,0,.34), transparent 60%),
+    radial-gradient(820px 520px at 96% 2%, rgba(233,30,99,.20), transparent 60%),
+    radial-gradient(900px 640px at 50% 112%, rgba(13,148,136,.20), transparent 62%),
+    linear-gradient(180deg,#fff9ec,#fff1dc 55%,#ffe8d2);
+}
+.err{color:#c2185b}
+.hero h1{color:#3b1d8f}
+.hero h1 .accent{color:var(--pink)}
+.hero .tagline{color:#6d4c2f}
+.loungebadge{background:linear-gradient(90deg,#ffd23f,#ffb300);border:2px solid #fff;color:#5c3a00;
+  box-shadow:0 4px 16px rgba(255,179,0,.45)}
+.choice,.card,.team,.secretcard,.revealcard,.waiting,.winner{
+  background:#ffffff;border:2px solid var(--border);
+  box-shadow:0 10px 28px rgba(146,90,20,.12)}
+.choice h2,.card h3{color:#3b1d8f}
+.choice p,.codecard p,.waiting p,.qrjoin .qrtxt span{color:var(--muted)}
+.hostcard{border-color:#ffc4d6;background:linear-gradient(165deg,#ffffff,#fff0f6)}
+.joincard{border-color:#ffe0b2}
+.btn{background:linear-gradient(135deg,#ff8a3d,#ff6a00);color:#fff;
+  box-shadow:0 6px 18px rgba(255,106,0,.35)}
+.btn.soft{background:#fff8ee;color:#5c3a00;border:2px solid #ffd9a8;box-shadow:none}
+.btn.soft:hover{background:#ffefd6}
+.btn.ghost{background:#f6ecdd;color:#6d4c2f;border:2px solid #e8d9c3;box-shadow:none}
+.btn.ghost:hover{color:#3b1d8f;background:#f1e4ff}
+.btn:disabled{opacity:1;background:#efe6d8;color:#8a7a68;border:2px dashed #d8c8ae;
+  box-shadow:none;cursor:not-allowed;font-weight:700}
+.btn:focus-visible,.chip:focus-visible{outline:4px solid var(--purple);outline-offset:3px}
+.modelink{color:var(--purple)}
+input{background:#fffdf8;border:2px solid #f0ddc4;color:var(--text)}
+input:focus{border-color:var(--accent)}
+input::placeholder{color:#b3a08c}
+.roomlock{border-color:#ffb37e;background:#fff3e2;color:#8a5a00}
+.roomlock input{color:#3b1d8f;background:transparent}
+.topbar{background:linear-gradient(180deg,rgba(255,249,236,.96),rgba(255,249,236,.82))}
+.topbar .name{color:#3b1d8f}
+.topbar .leavebtn{background:#fff;color:#c2185b;border:2px solid #ffc4d6;box-shadow:none}
+.code{color:#3b1d8f}
+.codecard .count{color:var(--pink)}
+.qrbox{border:2px solid var(--border);box-shadow:0 6px 18px rgba(146,90,20,.15)}
+/* teams: tinted cards, colour identity */
+.team0{background:#fff4e8;border-color:#ffcf9e}
+.team1{background:#fff0f6;border-color:#ffb3cd}
+.team2{background:#fffbe8;border-color:#ffe08a}
+.team3{background:#eef7ff;border-color:#a9d6f5}
+.team h2{color:#2b2118}
+.team .score{color:#3b1d8f}
+.player{background:#ffffff;border:1.5px solid var(--border);color:var(--text);
+  box-shadow:0 2px 8px rgba(146,90,20,.10)}
+.team .swapleft{color:#8a5a00;font-weight:600}
+.seg{background:#fff3e2;border:2px solid var(--border)}
+.chip{color:#75665a}
+.chip:hover{color:#3b1d8f}
+.chip.on{background:var(--purple);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.35)}
+.shufflehint{color:#6d4c2f}
+.waiting.keri{border-color:#ffb37e;background:linear-gradient(160deg,#fff3e2,#ffffff)}
+.waiting .kerititle{color:var(--pink)}
+.waiting .teamname{color:#3b1d8f}
+/* simple scoreboard chips */
+.scorechips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px auto 4px;max-width:860px}
+.scorechip{display:inline-flex;align-items:center;gap:9px;background:#fff;border:2.5px solid var(--border);
+  border-radius:999px;padding:9px 20px;font-size:clamp(17px,3.6vw,23px);font-weight:700;color:var(--text);
+  box-shadow:0 4px 14px rgba(146,90,20,.10)}
+.scorechip b{font-size:1.35em;font-variant-numeric:tabular-nums;color:#3b1d8f}
+.scorechip .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.scorechip.team0{border-color:#ffcf9e}.scorechip.team0 .dot{background:var(--team0)}
+.scorechip.team1{border-color:#ffb3cd}.scorechip.team1 .dot{background:var(--team1)}
+.scorechip.team2{border-color:#ffe08a}.scorechip.team2 .dot{background:var(--team2)}
+.scorechip.team3{border-color:#a9d6f5}.scorechip.team3 .dot{background:var(--team3)}
+.scorechip.active{transform:scale(1.06);box-shadow:0 8px 22px rgba(146,90,20,.22)}
+.scorechip.team0.active{background:#ffe3c2;border-color:var(--team0)}
+.scorechip.team1.active{background:#ffd6e7;border-color:var(--team1)}
+.scorechip.team2.active{background:#ffefb0;border-color:var(--team2)}
+.scorechip.team3.active{background:#cdeaff;border-color:var(--team3)}
+/* gameplay clarity */
+.commentary{color:#6d4c2f;font-weight:600}
+.turnline{color:#75665a}
+.turnline .hot{color:var(--pink)}
+.actorname{color:#3b1d8f}
+.actorwrap .av-lg{border:4px solid #ffd23f;box-shadow:0 8px 24px rgba(255,179,0,.45)}
+.timernum{color:#3b1d8f}
+.timerbar{background:#f0ddc4}
+.timerfill{background:linear-gradient(90deg,var(--turmeric),var(--accent),var(--pink))}
+.bigline{color:#2b2118}
+.ruleline{text-align:center;color:#8a5a00;font-weight:600;font-size:clamp(14px,3vw,17px);margin:0 0 6px}
+.secretcard{border-left:8px solid var(--pink);
+  background:linear-gradient(160deg,#ffffff,#fff6e5);max-width:760px}
+.secretcard .lbl{color:#c2185b}
+.secret{color:#2b2118}
+.hintline{color:#5c3a00;border:2px solid #ffd23f;background:#fff8dc;font-weight:700}
+.stealbanner{color:#ffffff;background:linear-gradient(135deg,#e91e63,#7c3aed);
+  border-radius:20px;padding:18px 22px;max-width:760px;margin:14px auto 8px;
+  box-shadow:0 12px 30px rgba(233,30,99,.35);line-height:1.35}
+.revealcard .lbl{color:#c2185b}
+.revealcard .year{color:var(--muted)}
+.revealcard .result .pts{color:var(--teal)}
+/* stickers: collapsed, smaller */
+.stickercard{padding:10px 16px}
+.stickercard summary{cursor:pointer;text-align:center;font-weight:800;color:#3b1d8f;
+  font-size:16px;padding:6px;list-style:none}
+.stickercard summary::-webkit-details-marker{display:none}
+.stickercard summary::after{content:" ▾";color:var(--pink)}
+.stickercard[open] summary::after{content:" ▴"}
+.stickers{margin-top:10px}
+.sticker{background:#fff8ee;border:2px solid #ffd9a8;color:#5c3a00;padding:8px 14px;font-size:14.5px}
+.sticker:hover{border-color:var(--pink);background:#fff0f6}
+.sticker:active{background:#ffd6e7}
+.pop{background:#ffffff;color:#2b2118;border:2px solid #ffd23f;box-shadow:0 10px 28px rgba(146,90,20,.25)}
+.pop small{color:var(--muted)}
+#dialogueSplash{background:rgba(255,246,229,.72)}
+#dialogueSplash .line{color:#3b1d8f;text-shadow:0 4px 24px rgba(255,179,0,.55)}
+#dialogueSplash .line .accent{color:var(--pink)}
+.mute{background:#ffffff;border:2px solid var(--border);box-shadow:0 4px 14px rgba(146,90,20,.18)}
+/* background dialogue quotes: colourful, subtle, never on gameplay */
+.bgart .quote{color:#7c3aed;opacity:.10;text-shadow:none}
+.bgart .quote small{color:#e91e63}
+.bgart .quote.bubble{border-color:rgba(124,58,237,.55);background:rgba(255,255,255,.35);opacity:.11}
+.bgart .quote.bubble::after{border-right-color:rgba(124,58,237,.55);border-bottom-color:rgba(124,58,237,.55)}
+body[data-phase="ready"] .bgart,body[data-phase="acting"] .bgart,
+body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
+/* join / avatars */
+.playingas .av{border-color:#ffd23f;box-shadow:0 8px 26px rgba(255,179,0,.45)}
+.playingas .palbl{color:var(--muted)}
+.playingas .paname{color:#3b1d8f}
+.avtab{background:#fff8ee;border-color:#f0ddc4;color:#5c3a00}
+.avtab.on{background:#ffd23f;border-color:#ffb300;color:#5c3a00}
+.charbtn{background:#ffffff;border-color:#f3e3cb;box-shadow:0 4px 14px rgba(146,90,20,.08)}
+.charbtn:hover{border-color:#ffb37e}
+.charbtn.on{border-color:var(--pink);background:#fff0f6}
+.charbtn.on::after{background:var(--pink);color:#fff}
+.charbtn .av{border-color:#f0ddc4}
+.charbtn .cname{color:#2b2118}
+.joinbar{background:rgba(255,255,255,.95);border:2px solid var(--border);
+  box-shadow:0 -8px 30px rgba(146,90,20,.18)}
+.flabel{color:#8a5a00}
+/* winner / punishment */
+.winnername{color:#3b1d8f}
+.winner .shubham{color:#6d4c2f}
+.awards{border-top-color:var(--border)}
+.awards h3{color:#c2185b}
+.award{border-bottom-color:#f6ead6}
+.award .val{color:var(--muted)}
+.wheel{border-color:#ffffff;box-shadow:0 18px 44px rgba(146,90,20,.30)}
+.wheel::after{background:radial-gradient(circle,#ffffff 0 17%,transparent 18%)}
+.punishcard{background:#fff0f6;border:2px solid #ffb3cd}
+.punishcard .plbl{color:#c2185b}
+.punishcard .ptask{color:#2b2118}
+.punishcard .pteam{color:#6d4c2f}
+.loserlbl{color:#c2185b}
+.tdcard{background:linear-gradient(160deg,#ffffff,#fff3e2);border-color:#ffd9a8;color:#2b2118;
+  box-shadow:0 10px 26px rgba(146,90,20,.14)}
+.tdcard:hover{border-color:var(--pink)}
+.tdcard .tdsub{color:var(--muted)}
+.tdcard.naughty{background:linear-gradient(160deg,#fff0f6,#ffe3ef);border-color:#ff8fab}
+.genrebadge{background:#fff3e2;color:#8a5a00;border-color:#ffd9a8}
+.genrebadge.naughty{background:#fff0f6;color:#c2185b;border-color:#ffb3cd}
+.foot{color:#8a7a68}
+@media (min-width:900px) and (orientation:landscape){
+  .bgart .quote{opacity:.08}
+  .scorechip{font-size:clamp(16px,2.6vh,22px);padding:7px 18px}
+  .stealbanner{padding:12px 20px;font-size:clamp(21px,4.2vh,34px)}
+  .stickercard{padding:6px 14px}
+  .stickercard summary{font-size:15px;padding:3px}
+}
+
 </style>
 
 </head>
@@ -949,7 +1128,7 @@ function playStartLine(){
   else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
 }
 function confetti(n=60){
-  const colors=['#ff7a29','#ff4d7e','#f4f5fa','#9aa0b8'];
+  const colors=['#ff7a29','#ff4d7e','#ffd23f','#14b8a6','#7c3aed'];
   for(let i=0;i<n;i++){
     const d=document.createElement('div'); d.className='confetti';
     d.style.left=Math.random()*100+'vw'; d.style.background=colors[i%colors.length];
@@ -1023,6 +1202,7 @@ function renderHome(err, unlockCode=false){
   if(unlockCode) codeLocked = false;
   const deep = deepJoinPending;
   app.className = 'wrap phase-home' + (deep ? ' phase-deepjoin' : '');
+  document.body.dataset.phase = 'home';
   const codeField = codeLocked
     ? `<label class="roomlock"><input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
     : `<input id="joinCode" placeholder="TV-yile code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
@@ -1322,6 +1502,11 @@ function teamCard(t, compact=false){
     <div class="swapleft">Padam maattam baakki: ${state.swapsLeft[t]}</div></div>`;
 }
 
+function scoreChips(activeTeam){
+  const tc = teamCount();
+  return `<div class="scorechips" aria-label="Score">${[...Array(tc).keys()].map(t=>
+    `<div class="scorechip team${t}${t===activeTeam?' active':''}"><span class="dot"></span>${TEAM_NAMES[t]} <b>${state.scores[t]}</b></div>`).join('')}</div>`;
+}
 function render(){
   if(!state) return;
   const isHost = me.role==='host';
@@ -1368,9 +1553,10 @@ function render(){
 
   if(['ready','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
+    const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      ${allTeamCards(true)}
-      <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double points</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${TEAM_NAMES[state.currentTeam]}</div>
+      ${scoreChips(state.phase==='steal' ? stealTeamNow : state.currentTeam)}
+      <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double point</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${state.phase==='steal' ? TEAM_NAMES[stealTeamNow]+' chance' : TEAM_NAMES[state.currentTeam]+' abhinayikkunnu'}</div>
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
       <div class="actorname">${esc(state.actorName||'')}</div></div>`;
     if(state.phase==='ready'){
@@ -1381,7 +1567,7 @@ function render(){
            </div>
            <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
              <button class="btn wide" id="beginBtn">Abhinayam thudangu</button>
-             <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>Padam ariyilla, maattu (${state.swapsLeft[state.currentTeam]} baakki)</button>
+             <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam ariyilla, maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
            </div>`
         : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} abhinayikkan pokunnu</p>`;
     }
@@ -1389,8 +1575,9 @@ function render(){
       const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
       h += `<div class="timernum" id="timerNum">${remain}</div>
         <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>
-        <p class="bigline">${TEAM_NAMES[state.currentTeam]}, peru parayoo</p>`;
-      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3)</div>`;
+        <p class="bigline">${TEAM_NAMES[state.currentTeam]}, peru parayoo!</p>
+        <p class="ruleline">Samayam kazhinjaal chance adutha teaminu pokum.</p>`;
+      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3 point)</div>`;
       if(isActor){
         h += `<div class="secretcard">
             <div class="lbl">Rahasya padam · Ninakku mathram</div>
@@ -1398,25 +1585,25 @@ function render(){
             ${state.hint?`<div class="hintline">Clue: ${esc(state.hint)}</div>`:''}
           </div>
           <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-            <button class="btn wide" id="correctBtn">Kitti</button>
-            <button class="btn soft" id="hintBtn" ${state.hintUsed?'disabled':''}>Oru clue thaa (-3)</button>
-            <button class="btn soft" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>Padam maattu (${state.swapsLeft[state.currentTeam]} baakki)</button>
-            <button class="btn ghost wide" id="passBtn">Vitteku (-2)</button>
+            <button class="btn wide" id="correctBtn">Kitti! (+${state.superRound?20:10} point)</button>
+            <button class="btn soft" id="hintBtn" ${state.hintUsed?'disabled':''}>${state.hintUsed?'Clue eduthu kazhinju':'Clue thaa (-3 point)'}</button>
+            <button class="btn soft" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
+            <button class="btn ghost wide" id="passBtn">Vitteku (-2 point)</button>
           </div>`;
       }
     }
     if(state.phase==='steal'){
       const stealTeam = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
       h += `<div class="timernum" id="timerNum">${remain}</div>
-        <div class="stealbanner">Samayam kazhinju — moshtikkam</div>
-        <p class="bigline">${TEAM_NAMES[stealTeam]}, ini ningalude oozham. Peru parayoo</p>`;
+        <div class="stealbanner">Samayam kazhinju!<br>Chance adutha teaminu — ${TEAM_NAMES[stealTeam]}</div>
+        <p class="bigline">${TEAM_NAMES[stealTeam]}, peru paranjaal point ningalkku! (+5 point)</p>`;
       if(isActor || (state.you && state.you.team===stealTeam)){
         h += `<div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-              <button class="btn" id="stealBtn">Moshtichu</button>
-              <button class="btn soft" id="stealFailBtn">Kittiyilla</button>
+              <button class="btn" id="stealBtn">Paranju kitti (+5 point)</button>
+              <button class="btn soft" id="stealFailBtn">Ariyilla</button>
             </div>`;
       }
-      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3)</div>`;
+      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3 point)</div>`;
       if(isActor && state.secretFilm) h += `<p class="center muted" style="font-weight:600;margin-top:18px">Padam: ${esc(state.secretFilm.title)}${state.hint?'<br>Clue: '+esc(state.hint):''}</p>`;
     }
     if(!isHost) h += stickerCard();
@@ -1425,12 +1612,12 @@ function render(){
   if(state.phase==='reveal' && state.lastReveal){
     const r = state.lastReveal;
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      ${allTeamCards(true)}
+      ${scoreChips(state.currentTeam)}
       <div class="card revealcard">
         <div class="lbl">Padam ithaayirunnu</div>
         <div class="secret">${esc(r.title)}</div>
         <div class="year">${r.year}</div>
-        <p class="result">${r.result==='correct'?'Kitti <span class="pts">+'+r.points+'</span>':r.result==='steal'?'Moshtichu <span class="pts">+'+r.points+'</span>':r.result==='pass'?'Vittukalanju':'Aarkkum kittiyilla'}</p>
+        <p class="result">${r.result==='correct'?'Kitti! <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team paranju kitti! <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Vittukalanju <span class="pts">-2 point</span>':'Aarkkum kittiyilla'}</p>
         ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
       </div>`;
     if(!isHost) h += stickerCard();
@@ -1453,6 +1640,7 @@ function render(){
   }
 
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
+  document.body.dataset.phase = state.phase;
   app.innerHTML = h;
   bind();
 }
@@ -1523,9 +1711,11 @@ function punishmentHtml(isHost){
   return h + '</div>';
 }
 
+let stickersOpen = false;
 function stickerCard(){
-  return `<div class="card"><h3 class="center">Dialogue stickers</h3>
-    <div class="stickers">${STICKERS.map(s=>`<button class="sticker" data-sticker="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  return `<details class="card stickercard" id="stickerCard"${stickersOpen?' open':''}>
+    <summary>Dialogue stickers</summary>
+    <div class="stickers">${STICKERS.map(s=>`<button class="sticker" data-sticker="${esc(s)}">${esc(s)}</button>`).join('')}</div></details>`;
 }
 
 async function hostAction(action, extra={}){
@@ -1561,6 +1751,7 @@ function bind(){
   document.querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>hostAction('settings',{timerSec:+b.dataset.timer}));
   document.querySelectorAll('[data-teams]').forEach(b=>b.onclick=()=>hostAction('settings',{teamCount:+b.dataset.teams}));
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
+  const sc=$('#stickerCard'); if(sc) sc.addEventListener('toggle',()=>{ stickersOpen=sc.open; });
 }
 
 function showReactions(){
