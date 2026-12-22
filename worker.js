@@ -163,6 +163,13 @@ function loserPool(mode, genre, kind) {
   return TRUTH_DARE[kind][genre];
 }
 function loserPlayers(room) {
+  if (room.gameType === 'imposter' && room.phase === 'imp-finished') {
+    const im = room.imposter || {};
+    const scores = im.scores || {};
+    const low = Math.min(...room.players.map(p => scores[p.id] || 0));
+    // Lowest score gets punishment; if everyone tied, everyone queues.
+    return room.players.filter(p => (scores[p.id] || 0) === low);
+  }
   const teams = loserTeams(room);
   return room.players.filter(p => teams.includes(p.team));
 }
@@ -175,7 +182,8 @@ function freshPunishment(room, mode = null, genre = null) {
     // Step flow: 1 = choose Punishment Wheel / Truth or Dare,
     // 2 = choose genre, 3 = punishment starts.
     step: mode && genre ? 3 : mode ? 2 : 1,
-    mode, genre, kind: null, task: null, teams: loserTeams(room),
+    mode, genre, kind: null, task: null,
+    teams: room.gameType === 'imposter' ? [] : loserTeams(room),
     queue: punishmentQueue(room), currentIndex: 0, results: [],
     playerId: null, name: null, avatar: null, team: null,
     spins: 0, totalSpins: 0, double: false, done: false,
@@ -389,8 +397,8 @@ function scoreAdjust(room, body) {
 
 
 // ---- Mallu Imposter (second inbuilt game, same room/players) ----
-const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','mixed'];
-const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',mixed:'Mixed'};
+const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
+const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
 function normalizeImposter(room){
   if(!['keri','imposter'].includes(room.gameType)) room.gameType='keri';
@@ -429,6 +437,7 @@ function setupImpRound(room){
 function startImposter(room){
   const im=normalizeImposter(room);
   if(room.players.length<4) return 'Minimum 4 kalikkar venam Mallu Imposter-inu!';
+  if(im.imposterCount===2 && room.players.length<6) return 'Double imposter-inu minimum 6 kalikkar venam (8+ aanu best)!';
   im.round=1; im.scores={}; im.usedWords=[];
   room.players.forEach(p=>im.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -462,7 +471,7 @@ function impReveal(room){
   for(const target of Object.values(im.votes)) counts[target]=(counts[target]||0)+1;
   const top=Math.max(0,...Object.values(counts));
   const topIds=Object.keys(counts).filter(id=>counts[id]===top);
-  const caught=im.imposterIds.filter(id=>top>0 && topIds.length===1 && topIds[0]===id);
+  const caught=im.imposterIds.filter(id=>top>0 && topIds.includes(id) && topIds.every(t=>im.imposterIds.includes(t)));
   const points={};
   const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; im.scores[id]=(im.scores[id]||0)+n; } };
   if(caught.length){
@@ -505,6 +514,9 @@ function impNextRound(room){
   if(im.round>=im.rounds){
     room.phase='imp-finished'; room.deadline=null;
     room.commentary='Mallu Imposter kazhinju!';
+    // Lowest-score player(s) go straight into punishment session.
+    room.punishment=freshPunishment(room);
+    room.punishmentOpen=true; room.punishmentReady=true;
   } else {
     im.round++; setupImpRound(room);
   }
@@ -1020,13 +1032,13 @@ export class GameDO {
         room.punishmentOpen = true;
       } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
         room.punishmentReady = true;
-      } else if (a === 'punishmentSelect' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSelect' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         selectPunishment(room, body);
-      } else if (a === 'punishmentSpin' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSpin' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         spinPunishment(room, body);
-      } else if (a === 'punishmentBack' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentBack' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         backPunishment(room);
-      } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
@@ -1072,7 +1084,7 @@ export class GameDO {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         // Current losing player can tap Adutha aal on their own phone;
         // host can also advance from TV via /api/host. Nobody else can.
         const pun = ensurePunishment(room);

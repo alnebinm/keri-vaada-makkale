@@ -905,8 +905,23 @@ async function api(path, body) {
   // ---- Mallu Imposter (second inbuilt game) ----
   const impWords = require('./imposter-words');
   const impPairs = Object.values(impWords).flat();
-  ok(impPairs.length >= 120 && Object.keys(impWords).length === 5,
-     'imposter word pairs 120+ across 5 categories (' + impPairs.length + ')');
+  ok(impPairs.length >= 192 && Object.keys(impWords).length === 8
+     && ['dialogue','paattu','sthalam'].every(k=>impWords[k].length>=24),
+     'imposter word pairs 192+ across 8 categories incl Dialogue/Paattu/Sthalam (' + impPairs.length + ')');
+  ok(home.includes("['dialogue','Dialogue']") && home.includes("['paattu','Paattu']")
+     && home.includes("['sthalam','Sthalam']") && home.includes('6+ per, 8+ best'),
+     'new categories + double imposter (6+, 8+ best) in lobby UI');
+  ok(['suspense','clueDing','heartbeat','voteTap','drumroll','revealCaught','revealEscaped',
+      'guessGood','guessBad','fanfare','cheer','passSad','stealAlarm','superRound']
+      .every(k=>home.includes(k+'('))
+     && home.includes("on('#leaveBtn'") && home.includes('isLeaveTarget')
+     && home.includes("document.addEventListener('pointerup'")
+     && home.includes("document.activeElement.id==='leaveBtn'")
+     && home.includes('.topbar{z-index:80}') && home.includes('focusId')
+     && home.includes('location.replace(location.pathname)')
+     && home.includes('syncSpyMusic') && home.includes('Original light spy background')
+     && home.includes("me.role==='host'") && home.includes('lastClueKey'),
+     'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Mallu Imposter') && home.includes('data-homegame') && home.includes('data-game')
      && home.includes('Clue paranjhu') && home.includes('data-impvote') && home.includes('data-impguess'),
@@ -1006,8 +1021,56 @@ async function api(path, body) {
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
   ok(impSt.phase === 'imp-finished' && impSt.imposter.winners.length >= 1,
      'imposter finished after 3 rounds, winner: ' + impSt.imposter.winners.map(w=>w.name).join('+'));
+  // Imposter punishment: lowest score queue, wheel/truth-dare reuse
+  ok(impSt.punishment && impSt.punishment.step === 1 && impSt.punishment.queue.length >= 1
+     && impSt.punishmentOpen && impSt.punishmentReady,
+     'imposter punishment ready, lowest-score queue ' + impSt.punishment.queue.map(q=>q.name).join('+'));
+  const lowScore = Math.min(...impSt.imposter.scores.map(x=>x.score));
+  ok(impSt.punishment.queue.every(q =>
+       impSt.imposter.scores.find(x=>x.playerId===q.playerId).score === lowScore),
+     'punishment queue is exactly the lowest-score player(s)');
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'punishmentSelect', mode: 'wheel' })).json;
+  ok(impSt.punishment.step === 2, 'imposter punishment step2 genre');
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'punishmentSelect', genre: 'funny' })).json;
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'punishmentSpin' })).json;
+  ok(impSt.punishment.task && impSt.punishment.results.length === 1,
+     'imposter punishment wheel task: ' + impSt.punishment.task);
+  const firstPunished = impSt.punishment.queue[0];
+  impSt = (await api('/api/act', { code: impCode, playerId: firstPunished.playerId, action: 'punishmentNext' })).json;
+  ok(impSt.punishment.currentIndex === 1, 'imposter punishment Adutha aal by punished player');
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'restart' })).json;
-  ok(impSt.phase === 'lobby' && impSt.gameType === 'imposter', 'imposter restart back to lobby, game kept');
+  ok(impSt.phase === 'lobby' && impSt.gameType === 'imposter' && !impSt.punishment,
+     'imposter restart back to lobby, game kept, punishment cleared');
+
+  // Double imposter: 6+ allowed, exactly 2 imposters, same similar word
+  const dbl = await api('/api/create', { gameType: 'imposter' });
+  const dblCode = dbl.json.code, dblHost = dbl.json.hostToken, dblPlayers = [];
+  for (const nm of ['D1','D2','D3','D4','D5']) {
+    const j = await api('/api/join', { code: dblCode, name: nm });
+    dblPlayers.push({ name: nm, id: j.json.playerId });
+  }
+  await api('/api/host', { code: dblCode, hostToken: dblHost, action: 'settings',
+    gameType: 'imposter', impCategory: 'dialogue', impRounds: 3, impCount: 2 });
+  const dblEarly = await api('/api/host', { code: dblCode, hostToken: dblHost, action: 'start' });
+  ok(dblEarly.status === 400 && /6 kalikkar/.test(dblEarly.json.error||''),
+     'double imposter blocked below 6 players');
+  const j6 = await api('/api/join', { code: dblCode, name: 'D6' });
+  dblPlayers.push({ name: 'D6', id: j6.json.playerId });
+  let dblSt = (await api('/api/host', { code: dblCode, hostToken: dblHost, action: 'start' })).json;
+  ok(dblSt.phase === 'imp-clue' && dblSt.imposter.category === 'dialogue'
+     && dblSt.imposter.imposterCount === 2, 'double imposter started with 6, Dialogue category');
+  const dblViews = [];
+  for (const pl of dblPlayers)
+    dblViews.push({ pl, st: (await api('/api/state', { code: dblCode, playerId: pl.id })).json });
+  const dblImps = dblViews.filter(v=>v.st.imposter.isImposter);
+  const dblNorm = dblViews.filter(v=>!v.st.imposter.isImposter);
+  ok(dblImps.length === 2 && dblNorm.length === 4, 'exactly 2 imposters among 6');
+  ok(dblImps[0].st.imposter.myWord === dblImps[1].st.imposter.myWord
+     && dblNorm.every(v=>v.st.imposter.myWord === dblNorm[0].st.imposter.myWord)
+     && dblImps[0].st.imposter.myWord !== dblNorm[0].st.imposter.myWord,
+     'both imposters same similar word, normals same secret');
+  ok(impWords.dialogue.some(([a,b])=>a===dblNorm[0].st.imposter.myWord && b===dblImps[0].st.imposter.myWord),
+     'dialogue pair secret/similar matched');
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
