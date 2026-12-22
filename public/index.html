@@ -1220,13 +1220,19 @@ const CHARACTERS = [
   {id:'molly',name:'Molly',tab:'classics',color:'#65a30d',dial:'Molly!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
-let selectedAvatar = JSON.parse(localStorage.getItem('kvmAvatar')||'null');
+/* Fresh load: random character, no fixed default. Only an explicit
+   pick in this browser session is remembered (sessionStorage);
+   the old localStorage avatar is ignored and cleared. */
+localStorage.removeItem('kvmAvatar');
+let selectedAvatar = null;
+try{ selectedAvatar = JSON.parse(sessionStorage.getItem('kvmAvatarSession')||'null'); }catch(e){}
 if(!selectedAvatar || !['character','selfie'].includes(selectedAvatar.type)
    || (selectedAvatar.type==='character' && !charById(selectedAvatar.id))
    || (selectedAvatar.type==='selfie' && !selectedAvatar.dataUrl))
-  selectedAvatar = {type:'character', id:'shaji-pappan'};
-let avatarTab = localStorage.getItem('kvmAvatarTab')
-  || (selectedAvatar.type==='character' ? (charById(selectedAvatar.id)||{}).tab : null) || 'stars';
+  selectedAvatar = {type:'character',
+    id: CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)].id};
+let avatarTab = (selectedAvatar.type==='character'
+  ? (charById(selectedAvatar.id)||{}).tab : null) || 'stars';
 if(!['stars','classics'].includes(avatarTab)) avatarTab = 'stars';
 let joinScroll = {page:0, grid:0};
 let joinDraft = {code:'',selfieName:localStorage.getItem('kvmSelfieName')||''};
@@ -1636,13 +1642,13 @@ function renderHome(err, unlockCode=false){
   if(joinToggle) joinToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   document.querySelectorAll('[data-avtab]').forEach(b=>b.onclick=()=>{
     keepDraft(); joinScroll.grid=0;
-    avatarTab=b.dataset.avtab; localStorage.setItem('kvmAvatarTab',avatarTab);
+    avatarTab=b.dataset.avtab;
     renderHome();
   });
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
     selectedAvatar={type:'character',id:b.dataset.char};
-    localStorage.setItem('kvmAvatar',JSON.stringify(selectedAvatar));
+    sessionStorage.setItem('kvmAvatarSession',JSON.stringify(selectedAvatar));
     renderHome();
   });
   $('#selfieInput').onchange = async (ev) => {
@@ -1651,7 +1657,7 @@ function renderHome(err, unlockCode=false){
     keepDraft();
     try{
       selectedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
-      localStorage.setItem('kvmAvatar',JSON.stringify(selectedAvatar));
+      sessionStorage.setItem('kvmAvatarSession',JSON.stringify(selectedAvatar));
       renderHome();
     }catch(e){ renderHome('Photo vaayikkan pattiyilla, veendum shramikku'); }
   };
