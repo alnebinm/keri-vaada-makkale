@@ -286,6 +286,29 @@ async function api(path, body) {
   ok(st5.players.map(p=>p.avatar?.id).join(',') === 'nagavalli,cid-moosa,anappara-achamma,aisha',
      'new Movie Stars avatars accepted (incl. lady characters)');
 
+  // no nickname step: name derived from character, deduped in-room
+  const c6 = await api('/api/create');
+  const j6a = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'shaji-pappan' } });
+  ok(j6a.status === 200 && j6a.json.name === 'Shaji Pappan', 'join without name -> character name');
+  const j6b = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'shaji-pappan' } });
+  ok(j6b.json.name === 'Shaji Pappan 2', 'duplicate character -> Shaji Pappan 2');
+  const j6c = await api('/api/join', { code: c6.json.code, avatar: { type: 'character', id: 'shaji-pappan' } });
+  ok(j6c.json.name === 'Shaji Pappan 3', 'third same character -> Shaji Pappan 3');
+  const j6d = await api('/api/join', { code: c6.json.code, avatar: { type: 'selfie', dataUrl: SELFIE } });
+  ok(j6d.json.name === 'Selfie Star', 'selfie without name -> Selfie Star');
+  const j6e = await api('/api/join', { code: c6.json.code, avatar: { type: 'selfie', dataUrl: SELFIE } });
+  ok(j6e.json.name === 'Selfie Star 2', 'second selfie -> Selfie Star 2');
+  const j6f = await api('/api/join', { code: c6.json.code, name: 'Nebin', avatar: { type: 'selfie', dataUrl: SELFIE } });
+  ok(j6f.json.name === 'Nebin', 'selfie optional name used');
+  const j6g = await api('/api/join', { code: c6.json.code, name: 'Nebin', avatar: { type: 'character', id: 'dasan' } });
+  ok(j6g.json.name === 'Nebin 2', 'explicit duplicate name deduped (backward compatible)');
+  const j6h = await api('/api/join', { code: c6.json.code });
+  ok(j6h.status === 200 && j6h.json.name === 'Kalikaran', 'join with no name/avatar still works');
+  const st6 = (await api('/api/state', { code: c6.json.code, hostToken: c6.json.hostToken })).json;
+  ok(st6.players.map(p=>p.name).join('|') ===
+     'Shaji Pappan|Shaji Pappan 2|Shaji Pappan 3|Selfie Star|Selfie Star 2|Nebin|Nebin 2|Kalikaran',
+     'derived names in lobby state');
+
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('Chayayum kaliyum free!'), 'homepage serves game with Nebin Brode Lounge badge');
@@ -311,8 +334,14 @@ async function api(path, body) {
      'deep link: join-only form with locked room code');
   ok(home.includes('roomlock"><input id="joinCode"') && home.includes('Party-yil keru!')
      && home.includes('Join cheyyu — TV-yil keru'),
-     'deep link: Room display + name/avatar details + Join');
+     'deep link: Room display + avatar details + Join');
   ok(home.includes('TV-yil nee keri!'), 'join success waiting screen copy present');
+  ok(!home.includes('id="joinName"') && !home.includes('Nickname')
+     && !home.includes('Koottukar entha vilikkunne'),
+     'no nickname field in join');
+  ok(home.includes('id="selfieName"') && home.includes('Selfie peru (optional)')
+     && home.includes('Selfie Star'),
+     'selfie-only optional name input');
   ok(home.includes("JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/'")
      && home.includes("qrSvg(JOIN_URL_BASE+'?code='+encodeURIComponent(code))")
      && home.includes('qrSvgForCode(state.code)'),

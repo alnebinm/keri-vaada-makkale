@@ -370,7 +370,17 @@ function send(res, code, obj) {
   res.end(body);
 }
 
-const CHARACTER_IDS = new Set(['aadu-thoma','sethurama-iyer','nagavalli','cid-moosa','ramanan','manavalan','dasan','shaji-pappan','shammi','bilal','anappara-achamma','malar','nandini','aisha','clara','saathan-xavier','vaasu-annan','vijayan','pavanayi','bellari-raja','kanchanamala','bhanumathi','sarojini','thankam','lathika','annie','molly']);
+const CHARACTER_NAMES = {
+  'aadu-thoma':'Aadu Thoma','sethurama-iyer':'Sethurama Iyer','nagavalli':'Nagavalli',
+  'cid-moosa':'CID Moosa','ramanan':'Ramanan','manavalan':'Manavalan','dasan':'Dasan',
+  'shaji-pappan':'Shaji Pappan','shammi':'Shammi','bilal':'Bilal',
+  'anappara-achamma':'Anappara Achamma','malar':'Malar','nandini':'Nandini',
+  'aisha':'Aisha','clara':'Clara','saathan-xavier':'Saathan Xavier',
+  'vaasu-annan':'Vaasu Annan','vijayan':'Vijayan','pavanayi':'Pavanayi',
+  'bellari-raja':'Bellari Raja','kanchanamala':'Kanchanamala','bhanumathi':'Bhanumathi',
+  'sarojini':'Sarojini','thankam':'Thankam','lathika':'Lathika','annie':'Annie','molly':'Molly',
+};
+const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
 function sanitizeAvatar(a) {
   if (!a || typeof a !== 'object') return null;
@@ -382,6 +392,23 @@ function sanitizeAvatar(a) {
   return null; // invalid/oversized -> default initial avatar, join still works
 }
 
+// Nickname step removed: character choice is the identity. Name is optional;
+// derive it from the avatar (selfie -> 'Selfie Star') and dedupe in-room
+// with a number suffix (Shaji Pappan, Shaji Pappan 2, ...).
+function joinPlayerName(room, body, avatar) {
+  const explicit = String((body && body.name) || '').trim().slice(0, 20);
+  const base = explicit
+    || (avatar && avatar.type === 'character' ? CHARACTER_NAMES[avatar.id] : null)
+    || (avatar && avatar.type === 'selfie' ? 'Selfie Star' : 'Kalikaran');
+  const taken = new Set(room.players.map(p => String(p.name || '').toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) {
+    const suffix = ' ' + n;
+    const candidate = base.slice(0, 20 - suffix.length).trimEnd() + suffix;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
 const api = {
   'POST /api/create': (req, res) => {
     const room = newRoom();
@@ -391,15 +418,14 @@ const api = {
     const room = rooms.get((body.code || '').toUpperCase().trim());
     if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
     if (room.phase !== 'lobby') return send(res, 409, { error: 'Game thudangi kazhinju!' });
-    const name = String(body.name || '').trim().slice(0, 20);
-    if (!name) return send(res, 400, { error: 'Peru adikku!' });
     if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
     normalizeRoom(room);
-    const player = { id: rand(8), name, team: smallestTeam(room),
-      avatar: sanitizeAvatar(body.avatar),
+    const avatar = sanitizeAvatar(body.avatar);
+    const player = { id: rand(8), name: joinPlayerName(room, body, avatar), team: smallestTeam(room),
+      avatar,
       stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
     room.players.push(player);
-    send(res, 200, { code: room.code, playerId: player.id });
+    send(res, 200, { code: room.code, playerId: player.id, name: player.name });
   },
   'POST /api/state': (req, res, body) => {
     const room = rooms.get((body.code || '').toUpperCase().trim());
