@@ -409,6 +409,7 @@ function scoreAdjust(room, body) {
 
 
 // ---- Kallan Kappalil Thanne (second inbuilt game, same room/players) ----
+const IMP_CLUE_SEC = 30; // 30 sec per person per clue round, auto-advance
 const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
@@ -430,8 +431,8 @@ function normalizeImposter(room){
   im.clueRounds=3;
   if(![1,2,3].includes(im.clueRound)) im.clueRound=1;
   if(!Array.isArray(im.history)) im.history=[];
-  // No clue timer / discussion phase: old rooms lose any clue deadline.
-  if(room.phase==='imp-clue') room.deadline=null;
+  // Legacy clue rooms (no timer) get a fresh 30s for the current person.
+  if(room.phase==='imp-clue' && !room.deadline) room.deadline=Date.now()+IMP_CLUE_SEC*1000;
   return im;
 }
 function impPool(im){
@@ -448,8 +449,9 @@ function setupImpRound(room){
   im.imposterIds=impShuffle(room.players.map(p=>p.id)).slice(0,count);
   im.order=impShuffle(room.players.map(p=>p.id));
   im.clueIndex=0; im.clueRound=1; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
-  room.phase='imp-clue'; room.deadline=null;
-  room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — oro aalum oru clue parayu.';
+  room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
+  const first=room.players.find(p=>p.id===im.order[0]);
+  room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
   room.lastActivity=Date.now();
 }
 function startImposter(room){
@@ -474,15 +476,17 @@ function impAdvanceClue(room){
     im.order=impShuffle(room.players.map(p=>p.id));
     im.clueIndex=0;
     while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
-    room.phase='imp-clue'; room.deadline=null;
-    room.commentary='Clue round '+im.clueRound+'/3! Ore word thanne — veendum oro clue parayu.';
+    room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
+    const first=room.players.find(p=>p.id===im.order[im.clueIndex]);
+    room.commentary='Clue round '+im.clueRound+'/3! Ore word thanne — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
   } else if(im.clueIndex>=im.order.length){
     // 3 clue rounds done: straight to voting, no discussion timer.
     impToVoting(room);
     room.commentary='3 clue round kazhinju! Vote cheyyu makkale — aara imposter?';
   } else {
-    room.deadline=null;
-    room.commentary='Adutha clue parayu!';
+    room.deadline=Date.now()+IMP_CLUE_SEC*1000;
+    const next=room.players.find(p=>p.id===im.order[im.clueIndex]);
+    room.commentary=(next?next.name+' clue parayu!':'Adutha clue parayu!')+' (30 sec)';
   }
   room.lastActivity=Date.now();
 }
@@ -553,9 +557,11 @@ function impNextRound(room){
   room.lastActivity=Date.now();
 }
 function impDeadline(room, now){
-  // Legacy discussion rooms go straight to voting; clue has no timer.
+  // Legacy discussion rooms go straight to voting.
   if(room.phase==='imp-discuss'){ impToVoting(room); return true; }
   if(!room.deadline || now<room.deadline) return false;
+  // 30s clue time over: auto-advance to the next person / clue round / vote.
+  if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
   if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
     im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
     room.phase='imp-reveal'; room.deadline=null; room.commentary='Guess time kazhinju!'; return true; }
@@ -745,7 +751,7 @@ function publicImposter(room, viewer){
     category:im.category, categoryLabel:IMP_CATEGORY_LABELS[im.category],
     rounds:im.rounds, round:im.round||0, clueRound:im.clueRound||1, clueRounds:im.clueRounds||3, imposterCount:im.imposterCount,
     order:im.order.filter(id=>room.players.some(p=>p.id===id)),
-    clueIndex:im.clueIndex, currentClueId:room.phase==='imp-clue'?impCurrentClueId(room):null,
+    clueIndex:im.clueIndex, clueSec:IMP_CLUE_SEC, currentClueId:room.phase==='imp-clue'?impCurrentClueId(room):null,
     // Private word ONLY on own phone. TV/host and other players never get it.
     myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
     isImposter: inRound && meId ? isImp : null,

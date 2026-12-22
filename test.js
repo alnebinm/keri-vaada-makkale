@@ -1190,7 +1190,16 @@ async function api(path, body) {
   ok(impSt.gameType === 'imposter' && impSt.imposter.category === 'food' && impSt.imposter.rounds === 3,
      'imposter settings synced (food, 3 rounds)');
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'start' })).json;
-  ok(impSt.deadline === null, 'clue phase has NO timer deadline');
+  ok(impSt.imposter.clueSec === 30 && impSt.deadline > impSt.serverNow + 25000
+     && impSt.deadline <= impSt.serverNow + 30000,
+     'clue phase 30 sec deadline for current person');
+  const firstClue = impPlayers.find(pl => pl.id === impSt.imposter.currentClueId);
+  ok(!!firstClue && impSt.commentary.includes(firstClue.name + ' clue parayu'),
+     'commentary names current clue person: ' + impSt.commentary);
+  ok(home.includes('impcluestage') && home.includes("avatarHtml(cur,'av-xl')")
+     && home.includes('clue parayu!') && home.includes('Ninte chance! Clue parayu!')
+     && home.includes("'imp-clue','imp-guess'") && !home.includes('timer illa'),
+     'client big centre avatar + name + 30s countdown for clue turn');
   ok(impSt.phase === 'imp-clue' && impSt.imposter.round === 1 && impSt.imposter.clueRound === 1 && impSt.imposter.clueRounds === 3,
      'imposter game started, word 1 clue round 1/3');
   ok(home.includes('Clue round') && home.includes('Ethra word?') && home.includes('Kalicha words'),
@@ -1225,6 +1234,10 @@ async function api(path, body) {
       const cur = impSt.imposter.currentClueId;
       seen.add(cur);
       impSt = (await api('/api/act', { code: impCode, playerId: cur, action: 'impClueDone' })).json;
+      if (cr === 1 && i === 0)
+        ok(impSt.phase === 'imp-clue' && impSt.imposter.currentClueId !== cur
+           && impSt.deadline > impSt.serverNow + 25000,
+           'clue done -> next person with fresh 30 sec');
     }
     ok(seen.size === 5, 'clue round ' + cr + ': all 5 players clued');
     if (cr < 3) {
@@ -1233,7 +1246,7 @@ async function api(path, body) {
          'clue round ' + (cr + 1) + ': same secret word, history still hidden');
     }
   }
-  ok(impSt.phase === 'imp-vote' && impSt.deadline === null, '3 clue rounds done -> straight voting, no discussion/timer');
+  ok(impSt.phase === 'imp-vote' && impSt.deadline === null, '3 clue rounds done -> straight voting, no discussion phase');
   // Everyone votes the imposter; imposter votes a normal player
   for (const v of normalViews)
     impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: imposterView.pl.id })).json;
