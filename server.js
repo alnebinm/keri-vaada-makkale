@@ -546,9 +546,9 @@ function impRemovePlayer(room, playerId){
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
 
-// ---- Six inbuilt mini games (same room/players) ----
-const MINI_GAMES = ['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha'];
-const MINI_LABELS = {dialogue:'Dialogue Master',thallu:'Thallu Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil',paattu:'Reverse Paattu',kallankatha:'Kallan Katha'};
+// ---- Three inbuilt mini games (same room/players) ----
+const MINI_GAMES = ['dialogue','emoji','oruvakkil'];
+const MINI_LABELS = {dialogue:'Dialogue Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil'};
 const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
@@ -576,20 +576,16 @@ function setupMiniRound(room){
   const idx=pick(idxs); m.used.push(idx);
   const item=pool[idx];
   m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
-  m.secretWord=null; m.speakerTruth=null; m.actorId=null;
-  if(room.gameType==='oruvakkil' || room.gameType==='kallankatha'){
+  m.secretWord=null; m.actorId=null;
+  if(room.gameType==='oruvakkil'){
     const order=impShuffle(room.players.map(p=>p.id));
     m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
   }
-  if(['dialogue','emoji','paattu'].includes(room.gameType)){
+  if(['dialogue','emoji'].includes(room.gameType)){
     const s=miniShuffleOptions(item);
     m.prompt=item.q; m.options=s.options; m.answer=s.answer;
     room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
     room.commentary=MINI_LABELS[room.gameType]+'! Phone-il answer thiranjedukku.';
-  } else if(room.gameType==='thallu'){
-    m.prompt=item.q; m.options=['Sathyam ✅','Thallu 😂']; m.answer=item.truth?0:1;
-    room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
-    room.commentary='Thallu Master! Sathyam aano, thallu aano?';
   } else if(room.gameType==='oruvakkil'){
     m.secretWord=item;
     const others=impShuffle(pool.filter(w=>w!==item)).slice(0,3);
@@ -597,11 +593,6 @@ function setupMiniRound(room){
     m.options=opts; m.answer=opts.indexOf(item);
     room.phase='mini-clue'; room.deadline=Date.now()+45000;
     room.commentary='Oru Vakkil! Actor oru vakkil clue tharum.';
-  } else if(room.gameType==='kallankatha'){
-    m.prompt=item; m.speakerTruth=Math.random()<0.5;
-    m.options=['Sathyam ✅','Kallam 😈']; m.answer=m.speakerTruth?0:1;
-    room.phase='mini-vote'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+60000;
-    room.commentary='Kallan Katha! Speaker parayunnathu sathyam aano kallam aano?';
   }
   room.lastActivity=Date.now();
 }
@@ -617,12 +608,11 @@ function startMini(room){
 function miniVoters(room){
   const m=normalizeMini(room);
   if(room.gameType==='oruvakkil') return room.players.filter(p=>p.id!==m.actorId);
-  if(room.gameType==='kallankatha') return room.players.filter(p=>p.id!==m.actorId);
   return room.players;
 }
 function miniReveal(room){
   const m=normalizeMini(room);
-  if(!['mini-question','mini-vote','mini-clue'].includes(room.phase)) return;
+  if(!['mini-question','mini-clue'].includes(room.phase)) return;
   const points={};
   const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; m.scores[id]=(m.scores[id]||0)+n; } };
   // Speed scoring: 10-point pool split among correct answers by speed
@@ -646,15 +636,8 @@ function miniReveal(room){
       if(pts[i]>0) add(pid,pts[i]); else points[pid]=points[pid]||0; });
   }
   if(room.gameType==='oruvakkil' && correctCount>0) add(m.actorId,5);
-  if(room.gameType==='kallankatha'){
-    const voters=miniVoters(room);
-    const fooled=voters.length-correctCount;
-    if(fooled>correctCount) add(m.actorId,10);
-    else if(m.speakerTruth && correctCount>0) add(m.actorId,5);
-  }
   m.reveal={ answer:m.answer, answerText:m.options?m.options[m.answer]:null,
     secretWord:room.gameType==='oruvakkil'?m.secretWord:null,
-    speakerTruth:room.gameType==='kallankatha'?m.speakerTruth:null,
     actorId:m.actorId, clue:m.clue, votes:{...m.votes}, points, correctCount,
     speedRank, answerMs, fastestId:correctIds[0]||null };
   room.phase='mini-reveal'; room.deadline=null;
@@ -663,7 +646,7 @@ function miniReveal(room){
 }
 function miniAnswer(room, player, choice){
   const m=normalizeMini(room);
-  if(!['mini-question','mini-vote'].includes(room.phase)) return;
+  if(room.phase!=='mini-question') return;
   if(!miniVoters(room).some(p=>p.id===player.id)) return;
   if(!Number.isInteger(choice) || !m.options || choice<0 || choice>=m.options.length) return;
   m.votes[player.id]=choice; m.voteTimes[player.id]=Date.now();
@@ -695,14 +678,14 @@ function miniNextRound(room){
 }
 function miniDeadline(room, now){
   if(!room.deadline || now<room.deadline) return false;
-  if(['mini-question','mini-vote','mini-clue'].includes(room.phase)){ miniReveal(room); return true; }
+  if(['mini-question','mini-clue'].includes(room.phase)){ miniReveal(room); return true; }
   return false;
 }
 function miniRemovePlayer(room, playerId){
   const m=normalizeMini(room);
   delete m.votes[playerId]; delete m.voteTimes[playerId];
   if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
-  else if(['mini-question','mini-vote'].includes(room.phase) && miniVoters(room).length
+  else if(room.phase==='mini-question' && miniVoters(room).length
       && miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
 }
 function publicMini(room, viewer){
@@ -718,7 +701,6 @@ function publicMini(room, viewer){
     options: room.gameType==='oruvakkil' && room.phase==='mini-clue' ? null : (m.options||null),
     clue:m.clue||null, actorId:m.actorId||null,
     mySecret: isActor && room.gameType==='oruvakkil' && ['mini-clue','mini-question'].includes(room.phase) ? m.secretWord : null,
-    speakerTruth: isActor && room.gameType==='kallankatha' && room.phase==='mini-vote' ? m.speakerTruth : null,
     myVote: meId && m.votes[meId]!=null ? m.votes[meId] : null,
     votedIds:Object.keys(m.votes), voterCount:miniVoters(room).length,
     scores:scoreList,
@@ -1205,7 +1187,7 @@ const api = {
       nextPunishment(room);
     } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
-      } else if (a === 'miniReveal' && ['mini-question','mini-vote','mini-clue'].includes(room.phase)) {
+      } else if (a === 'miniReveal' && ['mini-question','mini-clue'].includes(room.phase)) {
         miniReveal(room);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);

@@ -976,7 +976,7 @@ async function api(path, body) {
      && home.includes("wheelStopTimer=setTimeout(()=>{ stopPunishmentWheel(targetDeg); sfx.correct(); },4700);")
      && home.includes('.wheel.wheelstopped{transition:none!important}'),
      'wheel spin guard: no phase reset (mini-finished infinite spin), fallback force-stop');
-  // Functional: simulate 1s polls in mini-finished (Thallu Master) — the
+  // Functional: simulate 1s polls in mini-finished — the
   // wheel must spin exactly once, stop at ~4.7s, task + Adutha aal ready.
   {
     const mkEl = () => { const classes=new Set();
@@ -1161,7 +1161,7 @@ async function api(path, body) {
   ok(home.includes('Full UI audit v6') && home.includes('only light')
      && home.includes('forced-color-adjust:none') && home.includes('prefers-reduced-motion')
      && home.includes('focusKey') && home.includes('clueVal')
-     && home.includes("'mini-clue','mini-question','mini-vote'")
+     && home.includes("'mini-clue','mini-question','mini-reveal'")
      && home.includes('jayichu!') && home.includes('miniopt static'),
      'UI audit v6: force-dark, focus/input preserve, countdowns, winner pill, sticky phone actions');
   ok(home.includes('Punishment TV fit v8')
@@ -1417,17 +1417,19 @@ async function api(path, body) {
      'dialogue pair secret/similar matched');
 
 
-  // ---- Six mini games E2E (Pazhamchollu deleted) ----
-  ok(['Dialogue Master','Thallu Master','Emoji Padam','Oru Vakkil','Reverse Paattu','Kallan Katha']
-     .every(n=>home.includes(n)), 'home game cards: all 6 mini games');
+  // ---- Three mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master deleted) ----
+  ok(['Dialogue Master','Emoji Padam','Oru Vakkil']
+     .every(n=>home.includes(n)), 'home game cards: all 3 mini games (5 games total)');
   ok(!home.includes('Pazhamchollu') && !home.includes('pazhamchollu'), 'Pazhamchollu deleted from home/lobby');
+  ok(!['Reverse Paattu','Kallan Katha','Thallu Master','kallankatha',"'thallu'"].some(n=>home.includes(n)),
+     'Reverse Paattu/Kallan Katha/Thallu Master deleted from home/lobby');
   const miniData = require('./mini-games');
   ok(miniData.dialogue.length === 30 && miniData.dialogue.every(d=>d.options.length===4 && d.options[d.a] && /^".*"$/.test(d.q)),
      'Dialogue Master pool: 30 famous dialogues, 4 movie options each');
   ok(home.includes('Ee dialogue ethu movie?'), 'Dialogue Master UI asks Ee dialogue ethu movie?');
   ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
      'client mini screens wired');
-  for (const gt of ['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha']) {
+  for (const gt of ['dialogue','emoji','oruvakkil']) {
     const cr = await api('/api/create', { gameType: gt });
     const code = cr.json.code, host = cr.json.hostToken, pls = [];
     for (const nm of ['M1','M2','M3','M4']) {
@@ -1452,18 +1454,8 @@ async function api(path, body) {
         st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue', clue: 'HintWord extra' })).json;
         ok(st.phase === 'mini-question' && st.mini.clue === 'HintWord', 'oruvakkil one-word clue accepted');
       }
-      if (gt === 'kallankatha') {
-        ok(st.phase === 'mini-vote', 'kallankatha vote phase round ' + round);
-        const speakerId = st.mini.actorId;
-        const spView = (await api('/api/state', { code, playerId: speakerId })).json;
-        ok(typeof spView.mini.speakerTruth === 'boolean', 'kallankatha speaker knows sathyam/kallam');
-        ok(st.mini.speakerTruth === null, 'kallankatha truth absent host payload');
-        const other = pls.find(p=>p.id!==speakerId);
-        const oView = (await api('/api/state', { code, playerId: other.id })).json;
-        ok(oView.mini.speakerTruth === null, 'kallankatha truth absent other player');
-      }
       // All voters answer choice 0; actor/speaker excluded where applicable
-      const voters = pls.filter(p=>p.id!==st.mini.actorId || !['oruvakkil','kallankatha'].includes(gt));
+      const voters = pls.filter(p=>p.id!==st.mini.actorId || gt!=='oruvakkil');
       for (const v of voters)
         st = (await api('/api/act', { code, playerId: v.id, action: 'miniAnswer', choice: 0 })).json;
       ok(st.phase === 'mini-reveal' && st.mini.reveal && st.mini.reveal.answerText,
