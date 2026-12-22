@@ -9,6 +9,7 @@ import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
 import AVATARS_MOVIE from './public/avatars-movie.webp';
 import AVATARS_CLASSICS from './public/avatars-classics.webp';
+import AVATARS_EXTRA from './public/avatars-extra.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -184,6 +185,9 @@ const CHARACTER_NAMES = {
   'vaasu-annan':'Vaasu Annan','vijayan':'Vijayan','pavanayi':'Pavanayi',
   'bellari-raja':'Bellari Raja','kanchanamala':'Kanchanamala','bhanumathi':'Bhanumathi',
   'sarojini':'Sarojini','thankam':'Thankam','lathika':'Lathika','annie':'Annie','molly':'Molly',
+  'sivakaami-devi':'Sivakaami Devi','kattappa':'Kattappa','thangabali':'Thangabali',
+  'kaalkeyan':'Kaalkeyan','gaandhaari':'Gaandhaari','aanappara-achamma-2':'Aanappara Achamma',
+  'kulappulli-leela':'Kulappulli Leela','yodhavu':'Yodhavu',
 };
 const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
@@ -612,6 +616,7 @@ const STATIC = {
   '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
   '/avatars-movie.webp': [AVATARS_MOVIE, 'image/webp'],
   '/avatars-classics.webp': [AVATARS_CLASSICS, 'image/webp'],
+  '/avatars-extra.webp': [AVATARS_EXTRA, 'image/webp'],
 };
 
 export default {

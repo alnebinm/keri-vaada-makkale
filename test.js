@@ -285,6 +285,21 @@ async function api(path, body) {
   const st5 = (await api('/api/state', { code: c5.json.code, hostToken: c5.json.hostToken })).json;
   ok(st5.players.map(p=>p.avatar?.id).join(',') === 'nagavalli,cid-moosa,anappara-achamma,aisha',
      'new Movie Stars avatars accepted (incl. lady characters)');
+  // extra painted characters (avatars-extra sheet) joins, name derived
+  const c5b = await api('/api/create');
+  const jK = await api('/api/join', { code: c5b.json.code, avatar: { type: 'character', id: 'kattappa' } });
+  ok(jK.status === 200 && jK.json.name === 'Kattappa', 'join with kattappa -> Kattappa');
+  const jS = await api('/api/join', { code: c5b.json.code, avatar: { type: 'character', id: 'sivakaami-devi' } });
+  ok(jS.status === 200 && jS.json.name === 'Sivakaami Devi', 'join with sivakaami-devi -> Sivakaami Devi');
+  for (const id of ['thangabali','kaalkeyan','gaandhaari','aanappara-achamma-2','kulappulli-leela','yodhavu'])
+    await api('/api/join', { code: c5b.json.code, avatar: { type: 'character', id } });
+  const st5b = (await api('/api/state', { code: c5b.json.code, hostToken: c5b.json.hostToken })).json;
+  ok(st5b.players.map(p=>p.avatar?.id).join(',') ===
+     'kattappa,sivakaami-devi,thangabali,kaalkeyan,gaandhaari,aanappara-achamma-2,kulappulli-leela,yodhavu',
+     'all 8 extra avatars accepted');
+  ok(st5b.players.map(p=>p.name).join('|') ===
+     'Kattappa|Sivakaami Devi|Thangabali|Kaalkeyan|Gaandhaari|Aanappara Achamma|Kulappulli Leela|Yodhavu',
+     'extra character names derived');
 
   // no nickname step: name derived from character, deduped in-room
   const c6 = await api('/api/create');
@@ -321,12 +336,13 @@ async function api(path, body) {
      && home.includes('data-avtab') && home.includes('joinbar'),
      'phone join: Party-yil keru + Playing as + avatar tabs + sticky join');
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
-      'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi']
+      'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi',
+      'Sivakaami Devi','Kattappa','Thangabali','Kaalkeyan','Gaandhaari','Kulappulli Leela','Yodhavu']
       .every(nm => home.includes(nm)), 'expanded character roster present');
-  ok(home.includes('/avatars-movie.webp') && home.includes('/avatars-classics.webp')
+  ok(home.includes('/avatars-movie.webp') && home.includes('/avatars-classics.webp') && home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite') && !home.includes('charSvg'),
      'painted avatar sprite sheets wired (no SVG caricatures)');
-  for (const img of ['avatars-movie.webp','avatars-classics.webp']) {
+  for (const img of ['avatars-movie.webp','avatars-classics.webp','avatars-extra.webp']) {
     const r = await fetch(BASE + '/' + img);
     const buf = Buffer.from(await r.arrayBuffer());
     ok(r.status === 200 && (r.headers.get('content-type')||'').includes('image/webp')
