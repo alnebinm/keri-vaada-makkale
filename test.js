@@ -285,6 +285,98 @@ async function api(path, body) {
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
 
+
+  // ---- QR deep-link join (?code=XXXX) ----
+  const deepHome = await (await fetch(BASE + '/?code=' + code)).text();
+  ok(deepHome === home, 'deep-link URL serves the game page');
+  ok(home.includes("new URLSearchParams(location.search)") && home.includes("deepParams.has('code')"),
+     'client parses ?code= deep link');
+  ok(home.includes('deepJoinPending') && home.includes('codeLocked') && home.includes('readonly'),
+     'deep link: join-only form with locked room code');
+  ok(home.includes('Room: <input id="joinCode"') && home.includes('Nee aara bhai?')
+     && home.includes('Join cheyyu — TV-yil keru'),
+     'deep link: Room display + name/avatar details + Join');
+  ok(home.includes('TV-yil nee keri!'), 'join success waiting screen copy present');
+  ok(home.includes("JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/'")
+     && home.includes("qrSvg(JOIN_URL_BASE+'?code='+encodeURIComponent(code))")
+     && home.includes('qrSvgForCode(state.code)'),
+     'lobby QR encodes per-room ?code= deep link');
+  ok(!home.includes('QR_SVG'), 'static QR replaced by dynamic generator');
+  ok(home.includes('friendlyJoinError') && home.includes('Ee room kittiyilla bhai'),
+     'invalid/expired code shows Manglish error and unlocks code');
+
+  // QR generator: extract pure functions and fully decode a sample code
+  const qrSrc = home.slice(home.indexOf('// QR-GEN-START'), home.indexOf('// QR-GEN-END'));
+  const { qrMatrix, qrSvg } = new Function(qrSrc + '; return {qrMatrix, qrSvg};')();
+  const sampleUrl = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/?code=MYVX';
+  const qm = qrMatrix(sampleUrl);
+  ok(qm.length === 33 && qm.every(r => r.length === 33), 'QR matrix is 33x33 (version 4)');
+  const finderOk = (cx, cy) => qm[cy][cx] && qm[cy-3][cx-3] && !qm[cy-2][cx-2] && qm[cy][cx-3];
+  ok(finderOk(3,3) && finderOk(29,3) && finderOk(3,29), 'QR finder patterns present');
+  ok(qm[25][8] === true, 'QR dark module set');
+  const svg = qrSvg(sampleUrl);
+  ok(svg.startsWith('<svg viewBox="-4 -4 41 41"') && svg.includes('<path d="M'),
+     'QR SVG with quiet zone generated');
+  ok(JSON.stringify(qrMatrix(sampleUrl)) !== JSON.stringify(qrMatrix(sampleUrl.replace('MYVX','ABCD'))),
+     'different room codes produce different QR matrices');
+  // Decode: read format bits -> mask, unmask, zigzag-read codewords,
+  // deinterleave 2 blocks, parse byte-mode payload, check RS syndromes.
+  const fmtCoords = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],
+                     [5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  let fmtBits = 0;
+  fmtCoords.forEach(([x,y],i)=>{ if(qm[y][x]) fmtBits |= (1<<i); });
+  const fmtData = (fmtBits ^ 0x5412) >>> 10;
+  ok((fmtData >>> 3) === 0, 'QR format EC level is M');
+  const mask = fmtData & 7;
+  const maskBit = (x,y) => [
+    (x+y)%2===0, y%2===0, x%3===0, (x+y)%3===0,
+    (Math.floor(y/2)+Math.floor(x/3))%2===0,
+    (x*y)%2+(x*y)%3===0, ((x*y)%2+(x*y)%3)%2===0,
+    ((x+y)%2+(x*y)%3)%2===0][mask];
+  const fn = Array.from({length:33},()=>Array(33).fill(false));
+  for(let i=0;i<33;i++){ fn[6][i]=true; fn[i][6]=true; }
+  const markFinder=(cx,cy)=>{ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){
+    const x=cx+dx,y=cy+dy; if(x>=0&&x<33&&y>=0&&y<33) fn[y][x]=true; } };
+  markFinder(3,3); markFinder(29,3); markFinder(3,29);
+  for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) fn[26+dy][26+dx]=true;
+  for(let i=0;i<9;i++){ fn[8][i]=true; fn[i][8]=true; }
+  for(let i=0;i<8;i++){ fn[8][32-i]=true; fn[32-i][8]=true; }
+  const readBits=[];
+  for(let right=32;right>=1;right-=2){
+    if(right===6) right=5;
+    const upward=((right+1)&2)===0;
+    for(let vert=0;vert<33;vert++) for(let j=0;j<2;j++){
+      const x=right-j, y=upward?32-vert:vert;
+      if(!fn[y][x]) readBits.push(qm[y][x] ^ maskBit(x,y) ? 1 : 0);
+    }
+  }
+  ok(readBits.length===807 && readBits.slice(800).every(b=>b===0),
+     'QR data bits + 7 remainder bits read back');
+  const cw=[];
+  for(let i=0;i<800;i+=8) cw.push(parseInt(readBits.slice(i,i+8).join(''),2));
+  const qblocks=[0,1].map(j=>Array.from({length:32},(_,i)=>cw[i*2+j]));
+  const qeccs=[0,1].map(j=>Array.from({length:18},(_,i)=>cw[64+i*2+j]));
+  const dataBits=(qblocks[0].concat(qblocks[1])).map(b=>b.toString(2).padStart(8,'0')).join('');
+  const payloadLen=parseInt(dataBits.slice(4,12),2);
+  let payload='';
+  for(let i=0;i<payloadLen;i++)
+    payload+=String.fromCharCode(parseInt(dataBits.slice(12+i*8,20+i*8),2));
+  ok(dataBits.slice(0,4)==='0100' && payload===sampleUrl,
+     'QR decodes to deep-link URL: ' + payload);
+  const gexp=new Array(512), glog=new Array(256); let gx=1;
+  for(let i=0;i<255;i++){ gexp[i]=gx; glog[gx]=i; gx<<=1; if(gx&256) gx^=0x11d; }
+  for(let i=255;i<512;i++) gexp[i]=gexp[i-255];
+  const gmul=(a,b)=>a&&b?gexp[glog[a]+glog[b]]:0;
+  let syndOk=true;
+  qblocks.forEach((block,bi)=>{
+    const msg=block.concat(qeccs[bi]);
+    for(let i=0;i<18;i++){
+      let y=0; for(const c of msg) y=gmul(y,gexp[i])^c;
+      if(y!==0) syndOk=false;
+    }
+  });
+  ok(syndOk, 'QR Reed-Solomon syndromes all zero (both blocks)');
+
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
