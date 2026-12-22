@@ -879,6 +879,156 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .stickercard summary{font-size:15px;padding:3px}
 }
 
+/* ===== Winner celebration + nice punishment wheel (NEBIN) ===== */
+.winner{position:relative;overflow:hidden;text-align:center;
+  background:linear-gradient(165deg,#ffffff 0%,#fff6e5 52%,#ffeef6 100%);
+  border:3px solid #ffd9a8;padding:28px 24px 24px}
+.winner-hero{position:relative;padding:6px 8px 2px}
+.winner-eyebrow{display:inline-block;background:linear-gradient(90deg,#ffd23f,#ffb300);color:#5c3a00;
+  font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:13px;
+  padding:7px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(255,179,0,.4)}
+.winner .trophy{font-size:clamp(58px,11vw,86px);line-height:1.05;margin-top:8px;
+  filter:drop-shadow(0 10px 18px rgba(255,179,0,.45));animation:trophybounce 1.6s ease-in-out infinite}
+@keyframes trophybounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+.winnername{font-size:clamp(36px,7.5vw,64px);line-height:1.08;margin:8px 0 4px;font-weight:900;color:#3b1d8f}
+.winner .shubham{font-size:clamp(17px,3.6vw,21px);font-weight:700;color:#c2185b}
+.winner-avatars{display:flex;justify-content:center;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:14px auto 4px}
+.winner-person{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:110px}
+.winner-person .av{width:72px;height:72px;border:4px solid #ffd23f;background:#fff;
+  box-shadow:0 8px 22px rgba(255,179,0,.45)}
+.winner-person span{font-weight:800;font-size:14px;line-height:1.15;color:#2b2118;overflow-wrap:anywhere}
+.winner .scorechips{margin-top:12px}
+.winner-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.winner-confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:3px;opacity:.85;
+  animation:confettifall linear infinite}
+@keyframes confettifall{to{transform:translateY(340px) rotate(560deg)}}
+.awards{border:0;margin:20px auto 0;padding:0;max-width:760px;text-align:center}
+.awards h3{color:#c2185b;font-size:15px;letter-spacing:.14em;margin:0 0 10px}
+.awardgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.award{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;
+  border:2px solid #f6ead6;border-radius:18px;padding:12px 14px;box-shadow:0 5px 16px rgba(146,90,20,.09)}
+.award .aicon{font-size:30px;line-height:1;flex:none}
+.award .awho{min-width:0;flex:1}
+.award .alabel{font-weight:900;color:#3b1d8f;font-size:16px;line-height:1.15}
+.award .asub{color:var(--muted);font-size:13px;font-weight:600;line-height:1.25;margin-top:2px}
+.award .aname{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;margin-top:5px;overflow-wrap:anywhere}
+.award .aname .av{width:34px;height:34px;border:2px solid #ffd23f}
+.award .aval{flex:none;background:#fff3e2;border:2px solid #ffd9a8;color:#8a5a00;border-radius:999px;
+  padding:5px 10px;font-weight:900;font-size:13px;text-align:center;line-height:1.15}
+.restartwrap{margin-top:20px}
+#restartBtn{max-width:460px;margin:0 auto!important;font-size:clamp(20px,4.6vw,26px);
+  padding:18px 24px;border-radius:18px;background:linear-gradient(135deg,#e91e63,#7c3aed);
+  box-shadow:0 10px 26px rgba(233,30,99,.35)}
+/* punishment selectors + wheel */
+.wheelwrap{gap:14px;margin-top:24px}
+.loserlbl{color:#c2185b;font-size:clamp(18px,4vw,24px);letter-spacing:.02em;text-transform:none;font-weight:900}
+.loserspill{display:inline-block;background:#3b1d8f;color:#fff;font-weight:900;border-radius:999px;
+  padding:8px 20px;font-size:clamp(17px,3.8vw,22px);box-shadow:0 6px 18px rgba(59,29,143,.3)}
+.loserpick{max-width:560px;gap:10px}
+.picklbl{text-align:left;font-weight:900;color:#6d4c2f;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.loserpick .seg{background:#fff;border:2px solid #f0ddc4;padding:5px;gap:5px;border-radius:999px}
+.loserpick .chip{border-radius:999px;font-weight:900;font-size:clamp(15px,3.6vw,18px);padding:13px 10px;color:#75665a}
+.loserpick .chip.on{background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;
+  box-shadow:0 6px 16px rgba(233,30,99,.35)}
+.loserpick .chip:disabled{opacity:.75}
+.wheelstage{position:relative;width:min(360px,82vw);aspect-ratio:1;margin-top:8px;flex:none}
+.wheelrim{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,#7c3aed 0 62%,#5b21b6 63% 78%,#3b1d8f 79% 100%);
+  box-shadow:0 22px 48px rgba(59,29,143,.38),inset 0 0 0 4px #ffd23f}
+.wheelbulb{position:absolute;left:50%;top:50%;width:3.4%;aspect-ratio:1;border-radius:50%;
+  background:#fff7cc;box-shadow:0 0 10px 3px rgba(255,210,63,.9);
+  transform:rotate(var(--a)) translateY(-46.5cqw) translate(-50%,-50%)}
+.wheelstage{container-type:inline-size}
+.wheelbulb.alt{background:#ffd6e7;box-shadow:0 0 10px 3px rgba(233,30,99,.75);animation:bulblink 1s steps(2,start) infinite}
+@keyframes bulblink{50%{opacity:.35}}
+.wheel{position:absolute;inset:6.5%;width:auto;height:auto;border:4px solid #fff;border-radius:50%;
+  box-shadow:inset 0 0 0 3px rgba(59,29,143,.25),inset 0 0 34px rgba(0,0,0,.18);
+  transition:transform 4.6s cubic-bezier(.1,.75,.05,1);overflow:hidden}
+.wheel::after{content:none}
+.wheellabel{position:absolute;inset:0;transform:rotate(var(--a));pointer-events:none}
+.wheellabel span{position:absolute;top:6%;left:50%;transform:translateX(-50%);
+  color:#fff;font-weight:900;font-size:clamp(11px,3.4cqw,16px);line-height:1.1;text-align:center;
+  text-shadow:0 2px 5px rgba(0,0,0,.45);white-space:nowrap}
+.wheelhub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  width:24%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9b8 58%,#ffb300);
+  border:4px solid #fff;box-shadow:0 8px 22px rgba(59,29,143,.4);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(24px,9cqw,42px)}
+.wheelpointer{position:absolute;left:50%;top:-4px;transform:translateX(-50%);z-index:4;margin:0;
+  border-left:20px solid transparent;border-right:20px solid transparent;border-top:34px solid #e91e63;
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
+.punishcard{max-width:640px;background:linear-gradient(160deg,#fff0f6,#ffffff);
+  border:3px solid #ffb3cd;border-radius:24px;padding:22px;box-shadow:0 12px 30px rgba(233,30,99,.18)}
+.punishcard .plbl{color:#c2185b;font-size:14px}
+.punishcard .ptask{font-size:clamp(24px,5.6vw,36px);color:#2b2118}
+.punishcard .pteam{color:#6d4c2f;font-size:18px;font-weight:800}
+#punishBtn{max-width:460px;font-size:clamp(19px,4.4vw,24px);padding:17px 22px;border-radius:18px}
+.tdcards{max-width:560px}
+.tdcard{border-radius:24px}
+/* TV: celebration left, wheel right, one screen, overscan-safe */
+@media (min-width:900px) and (orientation:landscape){
+  .phase-finished .winner{flex:1;min-height:0;display:grid;align-content:center;
+    grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    grid-template-areas:"hero wheel" "awards wheel" "restart wheel";
+    grid-template-rows:auto auto auto;column-gap:2.2vw;row-gap:1vh;
+    padding:1.6vh 2vw;margin:2px 0}
+  .winner-hero{grid-area:hero;padding:0}
+  .winner-eyebrow{font-size:12px;padding:5px 14px}
+  .winner .trophy{display:inline-block;font-size:clamp(34px,6vh,58px);margin:2px 8px 0 0;vertical-align:middle}
+  .winnername{display:inline-block;font-size:clamp(30px,5.6vh,52px);margin:4px 0 2px;vertical-align:middle}
+  .winner .shubham{font-size:clamp(15px,2.5vh,20px)}
+  .winner-avatars{margin:8px auto 0;gap:8px}
+  .winner-person .av{width:clamp(44px,7vh,64px);height:clamp(44px,7vh,64px);border-width:3px}
+  .winner-person span{font-size:13px}
+  .winner .scorechips{margin-top:8px}
+  .winner .scorechip{font-size:clamp(15px,2.5vh,21px);padding:6px 16px}
+  .awards{grid-area:awards;margin:4px auto 0;width:100%}
+  .awards h3{margin-bottom:7px;font-size:13px}
+  .awardgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .award{padding:8px 11px;border-radius:15px;gap:9px}
+  .award .aicon{font-size:24px}
+  .award .alabel{font-size:15px}
+  .award .asub{display:none}
+  .award .aname{font-size:15px;margin-top:3px}
+  .award .aname .av{width:28px;height:28px}
+  .award .aval{font-size:12px;padding:4px 8px}
+  .winner .wheelwrap{grid-area:wheel;margin:0;gap:8px;justify-content:center;min-height:0}
+  .loserlbl{font-size:clamp(17px,2.9vh,24px)}
+  .loserspill{font-size:clamp(15px,2.5vh,20px);padding:6px 18px}
+  .loserpick{gap:6px;max-width:520px;width:100%}
+  .picklbl{font-size:12px}
+  .loserpick .chip{font-size:clamp(14px,2.3vh,17px);padding:8px 9px}
+  .wheelstage{width:min(330px,34vh,28vw);margin-top:2px}
+  .punishcard{padding:12px 16px;border-radius:18px}
+  .punishcard .ptask{font-size:clamp(19px,3.6vh,30px);margin:7px 0 3px}
+  .punishcard .pteam{font-size:15px}
+  #punishBtn{font-size:clamp(16px,2.7vh,21px);padding:12px 18px}
+  .tdcard{padding:12px;gap:4px}
+  .tdcard .tdicon{font-size:34px}
+  .tdcard .tdname{font-size:clamp(20px,3.6vh,30px)}
+  .restartwrap{grid-area:restart;margin-top:2px}
+  #restartBtn{font-size:clamp(18px,3.2vh,25px);padding:13px 20px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .winner .trophy{display:none}
+  .winnername{font-size:clamp(26px,5vh,38px)}
+  .winner-person .av{width:42px;height:42px}
+  .winner-person span{display:none}
+  .award .asub{display:none}
+  .wheelstage{width:min(230px,30vh,25vw)}
+  .picklbl{display:none}
+  .loserpick .chip{padding:6px 8px;font-size:14px}
+  .punishcard{padding:8px 12px}
+  .punishcard .ptask{font-size:18px;margin:4px 0 2px}
+  .loserlbl{font-size:16px}
+  .loserspill{font-size:14px;padding:4px 14px}
+  #punishBtn{padding:9px 14px;font-size:15px}
+}
+@media (max-width:899px){
+  .winner{padding:24px 16px 20px}
+  .awardgrid{grid-template-columns:1fr}
+  .wheelstage{width:min(340px,84vw)}
+}
+
 </style>
 
 </head>
@@ -1624,17 +1774,38 @@ function render(){
   }
 
   if(state.phase==='finished'){
+    const tied = state.winner===-1;
+    const topScore = Math.max(...state.scores.slice(0,teamCount()));
+    const heroTeams = tied ? state.scores.map((v,i)=>v===topScore?i:-1).filter(i=>i>=0) : [state.winner];
+    const heroes = state.players.filter(pl=>heroTeams.includes(pl.team));
+    const confettiDots = Array.from({length:22},(_,i)=>{
+      const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
+      return `<i style="left:${(i*47)%100}%;background:${colors[i%colors.length]};animation-duration:${2.6+(i%5)*.55}s;animation-delay:${(i%7)*.38}s"></i>`;
+    }).join('');
+    const awardMeta = {
+      'Best Actor':['🎭','Abhinayichu teamine jayippichu',v=>v+' padam kitti'],
+      'Most Passes':['😭','Pass Master — Illa theernju ettavum kooduthal',v=>v+' pass'],
+      'Steal King/Queen':['👑','Chance-il peru paranju point eduthu',v=>v+' chance'],
+      'Sticker Star':['⭐','Dialogue sticker ettavum kooduthal',v=>v+' sticker'],
+    };
     h += `<div class="card winner">
-      <div class="trophy">🏆</div>
-      <div class="winnername">${state.winner===-1?'Samanila':TEAM_NAMES[state.winner]+' jayichu'}</div>
-      <div class="shubham">Shubham</div>
-      ${allTeamCards()}
-      <div class="awards">
-        <h3>Awards</h3>
-        ${(state.awards||[]).map(a=>`<div class="award"><span>${esc(a.label)}</span><b class="who">${avatarHtml({name:a.name,avatar:a.avatar})}${esc(a.name)} <span class="val">(${a.value})</span></b></div>`).join('')}
-      </div>
+      <div class="winner-confetti" aria-hidden="true">${confettiDots}</div>
+      <section class="winner-hero">
+        <div><span class="winner-eyebrow">🎉 Kali kazhinju!</span></div>
+        <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?'Samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
+        <div class="shubham">${tied?'Randuperum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
+        <div class="winner-avatars">${heroes.map(pl=>`<div class="winner-person">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span></div>`).join('')}</div>
+        ${scoreChips(tied?-1:state.winner)}
+      </section>
+      <section class="awards">
+        <h3>🏅 Awards</h3>
+        <div class="awardgrid">
+        ${(state.awards||[]).map(a=>{const m=awardMeta[a.label]||['🏅','Adipoli performance',v=>v];
+          return `<div class="award"><span class="aicon">${m[0]}</span><div class="awho"><div class="alabel">${esc(a.label)}</div><div class="asub">${m[1]}</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}${esc(a.name)}</div></div><span class="aval">${esc(m[2](a.value))}</span></div>`;}).join('')}
+        </div>
+      </section>
       ${punishmentHtml(isHost)}
-      ${isHost?'<button class="btn" id="restartBtn" style="max-width:420px;margin:24px auto 0">Veendum kalikku</button>':''}
+      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':''}
     </div>`;
     if(!isHost) h += stickerCard();
   }
@@ -1658,33 +1829,47 @@ function punishmentHtml(isHost){
   const losers = (p && p.teams && p.teams.length ? p.teams : loserTeamIdx())
     .map(t=>TEAM_NAMES[t]).join(' + ');
   const locked = spins >= 1;
-  const seg = ['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488','#e11d48','#65a30d']
-    .map((c,i)=>`${c} ${i*45}deg ${(i+1)*45}deg`).join(',');
+  const segColors = ['#ff7a29','#e91e63','#ffb300','#0288d1','#7c3aed','#0d9488','#e11d48','#65a30d'];
+  const seg = segColors.map((c,i)=>`${c} ${i*45}deg ${(i+1)*45}deg`).join(',');
+  const segLabels = genre==='naughty'
+    ? ['💃 Dance','💬 Dialogue','💆 Massage','🍿 Snack','🎬 Scene','😉 Wink','💘 Crush','💍 Proposal']
+    : ['🎤 Paattu','💃 Dance','☕ Chaya','📸 Photo','🎬 Scene','🇬🇧 English','🫡 Salute','🍋 Naranga'];
+  const wheelLabels = segLabels.map((l,i)=>
+    `<div class="wheellabel" style="--a:${22.5+i*45}deg"><span>${l}</span></div>`).join('');
+  const wheelBulbs = Array.from({length:16},(_,i)=>
+    `<span class="wheelbulb${i%2?' alt':''}" style="--a:${i*22.5}deg"></span>`).join('');
   const genreBadge = `<span class="genrebadge${genre==='naughty'?' naughty':''}">${genre==='naughty'?'🌶️ Naughty':'😂 Funny'}</span>`;
 
   let h = `<div class="wheelwrap">
-    <div class="loserlbl">Thottavarkkulla paripaadi</div>
-    <p class="muted" style="font-weight:700;margin:0;font-size:18px">${esc(losers)}</p>`;
+    <div class="loserlbl">😈 Thottavarkku oru cheriya paripaadi</div>
+    <div><span class="loserspill">${esc(losers)}</span></div>`;
 
   // Mode + genre pickers (host taps before the draw; everyone sees the choice)
   h += `<div class="loserpick">
+    <div class="picklbl">Entha paripaadi?</div>
     <div class="seg">
-      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Shiksha chakram</button>
+      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Shiksha Chakram</button>
       <button class="chip ${mode==='truthdare'?'on':''}" data-pmode="truthdare" ${(!isHost||locked)?'disabled':''}>🔥 Truth or Dare</button>
     </div>
+    <div class="picklbl">Genre etha?</div>
     <div class="seg">
       <button class="chip ${genre==='funny'?'on':''}" data-pgenre="funny" ${(!isHost||locked)?'disabled':''}>😂 Funny</button>
       <button class="chip ${genre==='naughty'?'on':''}" data-pgenre="naughty" ${(!isHost||locked)?'disabled':''}>🌶️ Naughty</button>
     </div>
+    ${locked?'<p class="muted" style="font-weight:700;margin:0">Paripaadi urappichu kazhinju 😈</p>':(!isHost?'<p class="muted" style="font-weight:700;margin:0">Host thiranjedukkum, kaathirikku...</p>':'')}
   </div>`;
 
   if(mode==='wheel'){
-    h += `<div class="wheelpointer"></div>
-    <div class="wheel" id="punishWheel" style="background:conic-gradient(${seg});transform:rotate(${wheelDeg}deg)"></div>`;
+    h += `<div class="wheelstage">
+      <div class="wheelrim"></div>${wheelBulbs}
+      <div class="wheel" id="punishWheel" style="background:conic-gradient(${seg});transform:rotate(${wheelDeg}deg)">${wheelLabels}</div>
+      <div class="wheelhub">🎡</div>
+      <div class="wheelpointer"></div>
+    </div>`;
   }
 
   if(p && p.task){
-    const kindLbl = p.kind==='truth' ? '🤔 Truth' : p.kind==='dare' ? '🎯 Dare' : 'Thottavarkkulla shiksha';
+    const kindLbl = p.kind==='truth' ? '🤔 Truth' : p.kind==='dare' ? '🎯 Dare' : '🎡 Shiksha Chakram result';
     h += `<div class="punishcard${mode==='truthdare'?' tdreveal':''}">
       <div class="plbl">${kindLbl}${p.double?' · Double risk':''}</div>
       <div style="margin-top:10px">${genreBadge}</div>
@@ -1692,7 +1877,7 @@ function punishmentHtml(isHost){
       <div class="pteam">${esc(losers)} — cheythe pattu!</div>
     </div>`;
     if(isHost && spins<2)
-      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">${mode==='wheel'?'Veendum karakku':'Veendum edukku'} (Double risk!)</button>`;
+      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">${mode==='wheel'?'🎡 Veendum karakku':'🔥 Veendum edukku'} (Double risk!)</button>`;
   } else if(mode==='truthdare'){
     const card = (kind,icon,name,sub) => isHost
       ? `<button class="tdcard${genre==='naughty'?' naughty':''}" data-pkind="${kind}"><span class="tdicon">${icon}</span><span class="tdname">${name}</span><span class="tdsub">${sub}</span></button>`
@@ -1703,10 +1888,10 @@ function punishmentHtml(isHost){
     </div>
     <p class="muted" style="font-weight:600;margin:0">${isHost?esc(losers)+' — Truth aano Dare aano? Thiranjedukku!':'Thottavar Truth / Dare thiranjedukkunnu...'}</p>`;
   } else if(isHost){
-    h += `<button class="btn" id="punishBtn" style="max-width:420px">Chakram karakku 🎡</button>
-      <p class="muted" style="font-weight:600;margin:0">${esc(losers)} — chakram karakku!</p>`;
+    h += `<button class="btn" id="punishBtn">🎡 Chakram karakku!</button>
+      <p class="muted" style="font-weight:700;margin:0">${esc(losers)} — enthu kittum ennu kaanaam 😈</p>`;
   } else {
-    h += `<p class="muted" style="font-weight:600;margin:0">Thottavarkkulla shiksha varunnu...</p>`;
+    h += `<p class="muted" style="font-weight:700;margin:0">Shiksha chakram karangaan pokunnu... 🎡</p>`;
   }
   return h + '</div>';
 }
@@ -1786,8 +1971,10 @@ function effects(){
       wheelDeg += 1800 + Math.floor(Math.random()*360);
       const w=$('#punishWheel');
       if(w){ requestAnimationFrame(()=>{ w.style.transform=`rotate(${wheelDeg}deg)`; }); }
-      let ticks=0; const iv=setInterval(()=>{ sfx.tick(); if(++ticks>22) clearInterval(iv); },180);
-      setTimeout(()=>sfx.correct(),4300);
+      let ticks=0, tickDelay=70;
+      const tickFn=()=>{ sfx.tick(); if(++ticks<30){ tickDelay*=1.13; setTimeout(tickFn,tickDelay); } };
+      tickFn();
+      setTimeout(()=>sfx.correct(),4700);
     } else {
       // Truth/Dare card flip is CSS; just a short drum-roll + jingle.
       let ticks=0; const iv=setInterval(()=>{ sfx.tick(); if(++ticks>5) clearInterval(iv); },110);
