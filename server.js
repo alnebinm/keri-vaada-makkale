@@ -50,12 +50,16 @@ const PUNISHMENTS = [
   '🗣️ Oru minute English-il mathram samsarikkanam!',
   '👑 Jayichavare "Maha Rajavu" ennu vilichu salute cheyyanam!',
   '🍋 Oru naranga kashnam mukham maattathe kazhikkanam!',
-  '🎬 Oru dialogue full style-il parayanam!',
+  '🙏 Winners-ine kandu kai kooppi "Annaaaa!" ennu vilikkanam!',
   '🐒 Jayichavar parayunna mrigathe anukarikkanam!',
   '💪 Team orumichu 20 squats cheyyanam!',
   '🍿 Jayichavarkku snacks serve cheyyanam!',
   '🔤 English alphabet thirichu parayan shramikkanam!',
-  '💐 Oro jayichavareyum cinema dialogue style-il prashamsikkanam!',
+  '💐 Winners-inu poomaala idunna pole abhinayichu swagatham parayanam!',
+  '🩳 Mundu madakki mass style-il oru round nadakkanam!',
+  '☕ Chayakkada order acting — "Oru kattan, randu parippuvada!" style-il!',
+  '🎫 Bus conductor aayi "Ticket ticket, munnottu keru!" ennu abhinayikkanam!',
+  '🛺 Auto driver aayi horn adichu "Chetta, evidekka?" ennu chodikkkanam!',
 ];
 const NAUGHTY_WHEEL = [
   '🌶️ Jayichavar thiranjedukkunna partner-ude koode oru romantic paattinu slow dance cheyyanam! (sammathathode mathram)',
@@ -72,6 +76,10 @@ const NAUGHTY_WHEEL = [
   '🌶️ Partner-e nokki oru romantic paattu paadanam!',
   '🌶️ First date scene abhinayikkanam — partner-e impress cheyyanam!',
   '🌶️ Jayichavar parayunna perinodu oru love letter urakke vaayikkanam!',
+  '🌶️💌 Winners ezhuthunna love letter vaayichu kaanikkanam!',
+  '🌶️📸 Partner-ude koode romantic pose photo edukanam! (sammathathode mathram)',
+  '🌶️🤝 Kai pidichu oru romantic dialogue parayanam! (sammathathode mathram)',
+  '🌶️🫶 Randu kai kondum heart shape pose koduthu photo edukanam!',
 ];
 const TRUTH_DARE = {
   truth: {
@@ -88,6 +96,9 @@ const TRUTH_DARE = {
       '🤔 Aareyenkilum thettidharichu message ayachittundo?',
       '🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?',
       '🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?',
+      '🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?',
+      '🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!',
+      '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
     ],
     naughty: [
       '🔥 Ninte aadyathe crush aaraayirunnu? Katha parayoo!',
@@ -102,6 +113,9 @@ const TRUTH_DARE = {
       '🔥 Ninte dream date enganeyaayirikkum?',
       '🔥 Oru rahasya pranaya kathu ezhuthiyittundo? Aarkku?',
       '🔥 Ettavum hot aaya cinema scene ethaanu ninte abhiprayathil?',
+      '🔥 Oru romantic paattu kelkkumbol aareya orma varunnathu?',
+      '🔥 Valentine day-kku ettavum nalla gift enthaanu ninte abhiprayathil?',
+      '🔥 Kannil nokki samsaarikkan pattatha oraal aaraanu?',
     ],
   },
   dare: {
@@ -118,6 +132,9 @@ const TRUTH_DARE = {
       '🎯 Ellavarkkum oro vilipperu idanam!',
       '🎯 Kaserayil irunnu dance cheyyanam!',
       '🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!',
+      '🎯 Mundu madakki style walk cheythu kaanikkanam!',
+      '🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!',
+      '🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!',
     ],
     naughty: [
       '🌶️ Jayichavaril oraalodu cinema style-il flirt cheyyanam!',
@@ -132,6 +149,9 @@ const TRUTH_DARE = {
       '🌶️ Jayichavaril oraalkku snacks vaayil vechu kodukkanam!',
       '🌶️ Ramp walk cheythu oru model pose kodukkanam!',
       '🌶️ Jayichavaril oraale prashamsichu oru cheriya kavitha parayanam!',
+      '🌶️ Heart shape pose koduthu oru romantic photo edukanam!',
+      '🌶️ Partner-e nokki oru love letter vaayikkanam!',
+      '🌶️ Kai pidichu slow aayi oru round nadakkanam! (sammathathode mathram)',
     ],
   },
 };
