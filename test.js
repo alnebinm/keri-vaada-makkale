@@ -865,11 +865,17 @@ async function api(path, body) {
      && home.includes("startAudio.preload = 'metadata'")
      && home.includes("lofiAudio.preload = 'metadata'"),
      'TV remote Back: guard entry + popstate stays home/game, bfcache stale session resets home in place, overlays cleared, no full audio preload loading');
-  ok(home.includes('Math.floor(Math.random()*CHARACTERS.length)')
-     && home.includes("sessionStorage.getItem('kvmAvatarSession')")
+  ok(!home.includes('Math.floor(Math.random()*CHARACTERS.length)')
+     && home.includes('let selectedAvatar = null;')
+     && home.includes("sessionStorage.removeItem('kvmAvatarSession')")
+     && !home.includes("sessionStorage.setItem('kvmAvatarSession'")
      && home.includes("localStorage.removeItem('kvmAvatar')")
+     && home.includes("'Character choose cheyyu'")
+     && home.includes("${selectedAvatar ? '' : 'disabled aria-disabled=\"true\"'}")
+     && home.includes("if(!selectedAvatar){")
+     && home.includes("renderHome('Aadyam oru character choose cheyyu bhai!')")
      && !home.includes("selectedAvatar = {type:'character', id:'shaji-pappan'}"),
-     'random default avatar each fresh load, explicit pick remembered for session only');
+     'no auto-selected character on join/QR scan: empty Playing as, Join disabled until player taps character/selfie');
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
       'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi',
       'Sivakaami Devi','Kattappa','Thangabali','Kaalkeyan','Gaandhaari','Kulappulli Leela','Yodhavu']
