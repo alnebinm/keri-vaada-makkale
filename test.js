@@ -908,6 +908,16 @@ async function api(path, body) {
   const svg = qrSvg(sampleUrl);
   ok(svg.startsWith('<svg viewBox="-4 -4 41 41"') && svg.includes('<path d="M'),
      'QR SVG with quiet zone generated');
+  ok(svg.includes('fill="#000000"') && svg.includes('fill:#000000')
+     && svg.includes('fill="#ffffff"') && svg.includes('fill:#ffffff')
+     && svg.includes('forced-color-adjust:none') && svg.includes('color-scheme:light')
+     && !svg.includes('#0d0f1a') && !svg.includes('currentColor'),
+     'QR modules pure black on white, forced-color opt-out (TV force-dark safe)');
+  ok(home.includes('QR visibility fix')
+     && home.includes('.qrbox{background:#ffffff!important;color-scheme:light;forced-color-adjust:none}')
+     && home.includes('.qrbox svg path{fill:#000000!important;forced-color-adjust:none}')
+     && home.includes('.wrap.phase-lobby .qrbox svg{width:clamp(104px,17vh,150px)}'),
+     'QR container light-pinned with scannable TV size');
   ok(JSON.stringify(qrMatrix(sampleUrl)) !== JSON.stringify(qrMatrix(sampleUrl.replace('MYVX','ABCD'))),
      'different room codes produce different QR matrices');
   // Decode: read format bits -> mask, unmask, zigzag-read codewords,
