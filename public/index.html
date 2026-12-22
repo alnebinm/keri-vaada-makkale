@@ -2511,6 +2511,156 @@ html{scroll-padding-bottom:132px}
   .punishscreen #punishBtn,.punishscreen .punishnextbtn{min-height:44px}
   .punishscreen #restartBtn{min-height:36px;font-size:15px}
 }
+
+/* ===== Main page big game cards v11 (NEBIN: cards valuthakkamo,
+   main page games shrink aayi kidakkunnu) =====
+   Only 5 games now, so the home picker fills the screen: two big
+   illustrated cards on top, three wide cards below. TV fits one
+   screen with the Host button visible; phone cards are tall and
+   tappable with normal page scroll (no inner scroll trap). */
+.wrap.phase-home .choices:not(.alt):not(.deepjoin){
+  max-width:min(1240px,96vw)}
+.wrap.phase-home .hostcard .gamecards{
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;
+  max-width:none;width:100%;margin:12px 0}
+.wrap.phase-home .hostcard .gamecard:nth-child(-n+2){grid-column:span 3}
+.wrap.phase-home .hostcard .gamecard:nth-child(n+3){grid-column:span 2}
+.wrap.phase-home .hostcard .gamecard{
+  border-radius:24px;border-width:3px;min-height:0}
+.wrap.phase-home .hostcard .gamecard .gc-art{
+  height:clamp(120px,20vh,190px);flex:none}
+.wrap.phase-home .hostcard .gamecard.mini .gc-art{
+  font-size:clamp(58px,10vh,92px)}
+.wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{
+  width:clamp(64px,11vh,96px);height:clamp(64px,11vh,96px)}
+.wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){
+  width:clamp(78px,13vh,112px);height:clamp(78px,13vh,112px)}
+.wrap.phase-home .hostcard .gamecard.imposter .gc-q{
+  font-size:clamp(32px,5vh,46px);top:10px;left:16px}
+.wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{
+  font-size:clamp(32px,5.5vh,52px)}
+.wrap.phase-home .hostcard .gamecard .gc-body{
+  padding:13px 16px 15px;flex:none}
+.wrap.phase-home .hostcard .gamecard .gc-title{
+  font-size:clamp(21px,3.2vh,30px);line-height:1.12}
+.wrap.phase-home .hostcard .gamecard .gc-sub{
+  display:block;font-size:clamp(13.5px,2vh,17px);margin-top:4px}
+.wrap.phase-home .hostcard .gamecard .gc-check{
+  width:34px;height:34px;font-size:19px;top:10px;right:10px;line-height:34px}
+
+/* TV / landscape desktop: cards stretch to fill the free height,
+   hero + cards + Host button all on one screen, nothing overlaps. */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-home:not(.phase-deepjoin){
+    height:100dvh;max-height:100dvh;overflow:hidden}
+  .wrap.phase-home .hero h1{font-size:clamp(34px,6vh,54px)}
+  .wrap.phase-home .choices:not(.alt):not(.deepjoin){
+    flex:1;min-height:0;margin-top:.7vh;align-content:stretch}
+  .wrap.phase-home .hostcard{
+    display:flex;flex-direction:column;height:100%;min-height:0;
+    overflow:hidden;padding:1.4vh 1.6vw}
+  .wrap.phase-home .hostcard h2{
+    font-size:clamp(22px,3.6vh,32px);margin:0 0 4px;flex:none}
+  .wrap.phase-home .hostcard .gamecards{
+    flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);
+    gap:clamp(10px,1.8vh,18px);margin:6px 0 10px}
+  .wrap.phase-home .hostcard .gamecard{height:100%;min-height:0}
+  .wrap.phase-home .hostcard .gamecard .gc-art{
+    height:auto;flex:1;min-height:0}
+  .wrap.phase-home .hostcard .gamecard .gc-body{padding:1.2vh 16px 1.4vh}
+  .wrap.phase-home #hostBtn{
+    position:static;margin-top:0;flex:none;
+    min-height:clamp(52px,8vh,68px);
+    font-size:clamp(21px,3.6vh,30px)}
+  .wrap.phase-home .modelink{flex:none;font-size:14px;padding:5px}
+}
+/* Short TV (zoomed browser): still big, hero/button trim first. */
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-home .hero h1{font-size:clamp(28px,6vh,38px)}
+  .wrap.phase-home .loungebadge{font-size:10px;padding:3px 10px}
+  .wrap.phase-home .hostcard{padding:1vh 1.4vw}
+  .wrap.phase-home .hostcard h2{font-size:20px}
+  .wrap.phase-home .hostcard .gamecards{gap:9px;margin:4px 0 7px}
+  .wrap.phase-home .hostcard .gamecard{border-radius:18px}
+  .wrap.phase-home .hostcard .gamecard.mini .gc-art{font-size:52px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{
+    width:56px;height:56px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){
+    width:66px;height:66px}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:30px}
+  .wrap.phase-home .hostcard .gamecard .gc-body{padding:7px 12px 8px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:19px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12.5px}
+  .wrap.phase-home #hostBtn{min-height:46px;font-size:20px}
+  .wrap.phase-home .modelink{font-size:12.5px;padding:3px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:500px){
+  .wrap.phase-home .loungebadge,.wrap.phase-home .modelink{display:none}
+  .wrap.phase-home .hero h1{font-size:26px}
+  .wrap.phase-home .hostcard h2{font-size:18px}
+  .wrap.phase-home .hostcard .gamecard.mini .gc-art{font-size:42px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{
+    width:44px;height:44px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){
+    width:52px;height:52px}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:24px}
+  .wrap.phase-home .hostcard .gamecard .gc-body{padding:6px 10px 7px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:17px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{display:none}
+  .wrap.phase-home #hostBtn{min-height:42px;font-size:18px}
+}
+
+/* Phone: two tall cards per row, last game full width. */
+@media (max-width:899px){
+  .wrap.phase-home .choices:not(.deepjoin){max-width:min(640px,100%)}
+  .wrap.phase-home .hostcard{padding:16px 14px 14px}
+  .wrap.phase-home .hostcard h2{font-size:26px;margin:0 0 4px}
+  .wrap.phase-home .hostcard p{font-size:15px;margin-bottom:8px}
+  .wrap.phase-home .hostcard .gamecards{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+  .wrap.phase-home .hostcard .gamecard:nth-child(-n+2),
+  .wrap.phase-home .hostcard .gamecard:nth-child(n+3){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:span 2}
+  .wrap.phase-home .hostcard .gamecard{
+    min-height:clamp(156px,20dvh,196px);border-radius:22px}
+  .wrap.phase-home .hostcard .gamecard .gc-art{
+    height:auto;flex:1;min-height:82px}
+  .wrap.phase-home .hostcard .gamecard.mini .gc-art{font-size:58px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{
+    width:62px;height:62px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){
+    width:74px;height:74px}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:30px}
+  .wrap.phase-home .hostcard .gamecard .gc-body{padding:10px 12px 12px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:20px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:13.5px}
+  .wrap.phase-home #hostBtn{min-height:58px;font-size:22px}
+}
+@media (max-width:899px) and (max-height:700px) and (orientation:portrait){
+  .wrap.phase-home .hostcard .gamecard{min-height:140px}
+  .wrap.phase-home .hostcard .gamecard .gc-art{min-height:68px}
+  .wrap.phase-home .hostcard .gamecard.mini .gc-art{font-size:48px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:18.5px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12.5px}
+}
+/* Landscape phone: all five side by side, full width. */
+@media (max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .wrap.phase-home .choices:not(.deepjoin){max-width:100%}
+  .wrap.phase-home .hostcard .gamecards{
+    grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard{min-height:158px;border-radius:18px}
+  .wrap.phase-home .hostcard .gamecard .gc-art{min-height:72px}
+  .wrap.phase-home .hostcard .gamecard.mini .gc-art{font-size:46px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av{
+    width:42px;height:42px}
+  .wrap.phase-home .hostcard .gamecard.imposter .gc-art .av:nth-child(2){
+    width:50px;height:50px}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:21px}
+  .wrap.phase-home .hostcard .gamecard .gc-body{padding:8px 9px 10px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:16.5px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12px}
+}
 </style>
 
 </head>
