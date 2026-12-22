@@ -393,6 +393,47 @@ export class GameDO {
     const shuffled = [...room.players].sort(() => Math.random() - 0.5);
     shuffled.forEach((p, i) => p.team = i % tc);
   }
+
+  // Lobby counts only: move the last player of the biggest team to the
+  // smallest until counts differ by at most 1. No shuffle, order preserved.
+  rebalanceCounts(room) {
+    const tc = this.teamCountOf(room);
+    for (;;) {
+      const counts = [...Array(tc).keys()].map(t => this.teamPlayers(room, t).length);
+      const big = counts.indexOf(Math.max(...counts));
+      const small = counts.indexOf(Math.min(...counts));
+      if (counts[big] - counts[small] <= 1) return;
+      const members = this.teamPlayers(room, big);
+      members[members.length - 1].team = small;
+    }
+  }
+  // Kadakk Purathu: actually remove the player so rejoining as a new
+  // character does not leave the old one behind in the room.
+  removePlayer(room, playerId) {
+    const idx = room.players.findIndex(p => p.id === playerId);
+    if (idx < 0) return false;
+    const wasActor = room.actorId === playerId;
+    room.players.splice(idx, 1);
+    if (room.phase === 'lobby') {
+      this.normalizeRoom(room);
+      this.rebalanceCounts(room);
+    } else if (room.phase === 'finished') {
+      // Drop not-yet-punished queue entries for the leaver; keep results.
+      const pun = ensurePunishment(room);
+      if (pun && Array.isArray(pun.queue)) {
+        for (let i = pun.queue.length - 1; i >= 0; i--) {
+          if (pun.queue[i].playerId === playerId && !pun.results[i]) pun.queue.splice(i, 1);
+        }
+        if (pun.currentIndex > pun.queue.length) pun.currentIndex = pun.queue.length;
+        mirrorCurrent(pun);
+      }
+    } else if (wasActor && ['ready', 'acting', 'steal'].includes(room.phase) && room.film) {
+      // Actor left mid-turn: end the turn with no points instead of hanging.
+      room.commentary = 'Actor kadannu poyi! Adutha turn.';
+      this.endTurn(room, 'timeout', null, 0);
+    }
+    return true;
+  }
   smallestTeam(room) {
     const tc = this.teamCountOf(room); let best = 0;
     for (let t = 1; t < tc; t++) if (this.teamPlayers(room, t).length < this.teamPlayers(room, best).length) best = t;
@@ -593,6 +634,17 @@ export class GameDO {
       return json({ code: room.code, playerId: player.id, name: player.name });
     }
 
+    if (path === '/api/leave') {
+      const room = this.getRoom(body);
+      if (!room) return json({ ok: true, removed: false }); // idempotent
+      // Host leaving keeps the room (and its players); only the host
+      // session is cleared on the client.
+      if (!body.playerId && body.hostToken && body.hostToken === room.hostToken)
+        return json({ ok: true, host: true, removed: false });
+      const removed = body.playerId ? this.removePlayer(room, body.playerId) : false;
+      return json({ ok: true, removed });
+    }
+
     if (path === '/api/state') {
       const room = this.getRoom(body);
       if (!room) return json({ error: 'Room illa' }, 404);
@@ -645,7 +697,7 @@ export class GameDO {
       } else if (a === 'punishmentNext' && room.phase === 'finished') {
         nextPunishment(room);
       } else if (a === 'kick' && room.phase === 'lobby') {
-        room.players = room.players.filter(p => p.id !== body.playerId);
+        this.removePlayer(room, body.playerId);
       }
       return json(this.publicState(room, { host: true }));
     }

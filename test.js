@@ -411,6 +411,54 @@ async function api(path, body) {
      'Shaji Pappan|Shaji Pappan 2|Shaji Pappan 3|Selfie Star|Selfie Star 2|Nebin|Nebin 2|Kalikaran',
      'derived names in lobby state');
 
+
+  // Kadakk Purathu removes the player; rejoin as a new character, no duplicate old
+  const c7 = await api('/api/create');
+  const j7 = {};
+  for (const id of ['sethurama-iyer','clara','shammi','dasan']) {
+    const j = await api('/api/join', { code: c7.json.code, avatar: { type: 'character', id } });
+    j7[id] = j.json;
+  }
+  let st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
+  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'Sethurama Iyer'),
+     'leave test room: 4 players incl. Sethurama Iyer');
+  const lv7 = await api('/api/leave', { code: c7.json.code, playerId: j7['sethurama-iyer'].playerId });
+  ok(lv7.status === 200 && lv7.json.removed === true, 'leave removes player (removed:true)');
+  st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
+  ok(st7.players.length === 3 && !st7.players.some(p => p.name === 'Sethurama Iyer'),
+     'state after leave: Sethurama Iyer gone, 3 players');
+  const counts7 = [0,1].map(t => st7.players.filter(p => p.team === t).length);
+  ok(Math.abs(counts7[0] - counts7[1]) <= 1, 'team counts rebalanced after leave: ' + counts7.join('v'));
+  const j7re = await api('/api/join', { code: c7.json.code, avatar: { type: 'character', id: 'aadu-thoma' } });
+  ok(j7re.status === 200 && j7re.json.name === 'Aadu Thoma', 'rejoin as new character Aadu Thoma');
+  st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
+  ok(st7.players.length === 4 && st7.players.some(p => p.name === 'Aadu Thoma')
+     && !st7.players.some(p => p.name === 'Sethurama Iyer')
+     && new Set(st7.players.map(p => p.id)).size === 4,
+     'rejoin does not duplicate old player (4 unique, no Sethurama Iyer)');
+  const counts7b = [0,1].map(t => st7.players.filter(p => p.team === t).length);
+  ok(counts7b[0] === 2 && counts7b[1] === 2, 'teams back to 2v2 after rejoin');
+  const lv7again = await api('/api/leave', { code: c7.json.code, playerId: j7['sethurama-iyer'].playerId });
+  ok(lv7again.status === 200 && lv7again.json.removed === false, 'leave again is idempotent (removed:false)');
+  const lv7host = await api('/api/leave', { code: c7.json.code, hostToken: c7.json.hostToken });
+  ok(lv7host.status === 200 && lv7host.json.host === true && lv7host.json.removed === false,
+     'host leave keeps room (host:true, removed:false)');
+  st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
+  ok(st7.players.length === 4, 'room + players intact after host leave');
+
+  // actor leaving mid-turn ends the turn instead of hanging the game
+  const c8 = await api('/api/create');
+  const j8 = [];
+  for (const id of ['shaji-pappan','malar','dasan','clara'])
+    j8.push((await api('/api/join', { code: c8.json.code, avatar: { type: 'character', id } })).json);
+  let st8 = (await api('/api/host', { code: c8.json.code, hostToken: c8.json.hostToken, action: 'start' })).json;
+  ok(st8.phase === 'ready' && !!st8.actorId, 'actor-leave room started');
+  const lv8 = await api('/api/leave', { code: c8.json.code, playerId: st8.actorId });
+  ok(lv8.json.removed === true, 'actor leave removed');
+  st8 = (await api('/api/state', { code: c8.json.code, hostToken: c8.json.hostToken })).json;
+  ok(st8.players.length === 3 && st8.phase === 'reveal',
+     'actor left mid-turn: turn ended (reveal), 3 players remain');
+
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('Chayayum kaliyum free!'), 'homepage serves game with Nebin Brode Lounge badge');
@@ -418,6 +466,10 @@ async function api(path, body) {
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
      'leave button: delegated handler + session clear (works in winner phase too)');
+  ok(home.includes('/api/leave') && home.includes('leave(false)'),
+     'leave notifies server (best effort), room-gone poll skips notify');
+  ok(!home.includes('Padam maattam baakki'),
+     'lobby team cards clean: no Padam maattam baakki line');
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
