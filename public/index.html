@@ -1857,6 +1857,48 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .wrap.phase-lobby .qrbox svg{width:clamp(88px,16vh,104px)}
 }
+
+/* ===== Punishment separate screen + no overlap (NEBIN testing) =====
+   Winner screen kazhinju punishment FULL separate screen only: winner
+   hero/scores/awards hidden, big clear cards, restart below never
+   overlapping Truth/Dare. Light cream forced (TV force-dark). */
+.punishscreen{background:linear-gradient(160deg,#ffffff,#fff6e5)!important;color:#2b2118!important;
+  border:2px solid #f0ddc4!important;flex:1;min-height:0;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;gap:10px;
+  padding:18px 22px;margin:0 auto;width:min(980px,100%)}
+.punishscreen .wheelwrap{margin:0;gap:10px;width:100%}
+.punishscreen .loserlbl{font-size:clamp(24px,4.5vh,38px);color:#3b1d8f}
+.punishscreen .tdcards{max-width:680px;width:100%;margin:4px auto}
+.punishscreen .tdcard{aspect-ratio:auto;min-height:150px;padding:20px 14px;
+  background:linear-gradient(160deg,#ffffff,#fff3e2)!important;color:#2b2118!important;
+  border:3px solid #ffd9a8!important}
+.punishscreen .tdcard.naughty{background:linear-gradient(160deg,#fff0f6,#ffe3ef)!important;border-color:#ff8fab!important}
+.punishscreen .tdcard .tdicon{font-size:52px}
+.punishscreen .tdcard .tdname{font-size:clamp(26px,4.5vh,38px)}
+.punishscreen .stepcards{max-width:680px}
+.punishscreen .stepcard{min-height:140px;background:#ffffff!important;color:#2b2118!important}
+.punishscreen .punishcard{background:linear-gradient(160deg,#fff0f6,#ffffff)!important;color:#2b2118!important}
+.punishscreen .punishcard .ptask{font-size:clamp(24px,4.5vh,38px)}
+.punishscreen .restartwrap{position:static!important;margin-top:12px;clear:both}
+.punishscreen #restartBtn{position:static!important}
+body[data-phase="finished"] .winner,body[data-phase="imp-finished"] .winner{
+  background:linear-gradient(160deg,#ffffff,#fff6e5)!important;color:#2b2118!important}
+@media (min-width:900px) and (orientation:landscape){
+  .punishscreen{padding:1.6vh 2.4vw;gap:.8vh}
+  .punishscreen .wheelwrap{gap:.8vh}
+  .punishscreen .tdcard{min-height:clamp(110px,24vh,180px);padding:1.6vh 1vw}
+  .punishscreen .tdcard .tdicon{font-size:clamp(36px,7vh,56px)}
+  .punishscreen .stepcard{min-height:clamp(100px,22vh,160px)}
+  .punishscreen .wheelstage{width:min(280px,34vh,30vw)}
+  .punishscreen .punishlist{max-height:16vh;overflow-y:auto}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .punishscreen .loserlbl{font-size:22px}
+  .punishscreen .tdcard{min-height:92px}
+  .punishscreen .tdcard .tdicon{font-size:32px}
+  .punishscreen .stepcard{min-height:84px}
+  .punishscreen .punishlist{display:none}
+}
 </style>
 
 </head>
@@ -2410,7 +2452,7 @@ function leave(notifyServer=true){
   sessionGen++; // stop polling: in-flight poll/action cannot pull us back in
   pollQueued=false;
   releaseWakeLock(); // session over: let the screen sleep again
-  me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
+  me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0; lastTdRevealKey='';
   try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
@@ -2927,7 +2969,16 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
-  if(state.phase==='finished'){
+  if(state.phase==='finished' && state.punishmentOpen){
+    // Punishment FULL separate screen only (testing): no winner/scores.
+    ensurePunishmentClip(isHost);
+    h += `<div class="card punishscreen">
+      ${!state.punishmentReady
+        ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
+        : punishmentHtml(isHost)}
+      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':''}
+    </div>`;
+  } else if(state.phase==='finished'){
     ensurePunishmentClip(isHost);
     const tied = state.winner===-1;
     const topScore = Math.max(...state.scores.slice(0,teamCount()));
@@ -3055,12 +3106,8 @@ function imposterHtml(isHost){
     else h+=`<button class="btn soft impnextbtn" id="impNextBtn">Adutha round 👉</button>`;
   }
   if(state.phase==='imp-finished'){
-    const winners=im.winners||[];
-    h+=`<div class="card winner"><section class="winner-hero">
-      <div><span class="winner-eyebrow">🎉 Kallan Kappalil Thanne kazhinju!</span></div>
-      <div><span class="trophy">🏆</span><span class="winnername">${winners.map(w=>esc(w.name)).join(' + ')} jayichu!</span></div>
-      <div class="winner-avatars">${winners.map(w=>`<div class="winner-person">${avatarHtml({name:w.name,avatar:w.avatar},'av-lg')}<span>${esc(w.name)}</span></div>`).join('')}</div>
-      </section>${impScoreList()}
+    // Punishment FULL separate screen only: winner/scores hidden.
+    h+=`<div class="card punishscreen">
       ${punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
       </div>`;
@@ -3162,7 +3209,10 @@ function punishmentHtml(isHost){
       <div class="ptask">Ini cheythu kaanikku makkale 😈</div></div>`;
   } else if(currentResult){
     const kindLbl = currentResult.kind==='truth' ? '🤔 Truth' : currentResult.kind==='dare' ? '🎯 Dare' : '🎡 Punishment Wheel result';
-    h += `<div class="punishcard${mode==='truthdare'?' tdreveal':''}">
+    const tdKey = idx+':'+totalSpins+':'+currentResult.task;
+    const tdFlip = mode==='truthdare' && tdKey!==lastTdRevealKey;
+    if(tdFlip) lastTdRevealKey=tdKey;
+    h += `<div class="punishcard${tdFlip?' tdreveal':''}">
       <div class="plbl">${kindLbl}${currentResult.double?' · Double risk':''}</div>
       <div style="margin-top:10px">${personHtml(current)} ${genreBadge}</div>
       <div class="ptask">${esc(currentResult.task)}</div>
@@ -3258,7 +3308,7 @@ async function hostAction(action, extra={}){
   const gen=sessionGen, sess=me;
   try{ const fresh = await api('/api/host',{code:sess.code,hostToken:sess.hostToken,action,...extra});
     if(gen!==sessionGen || me!==sess) return;
-    state = fresh; state._fetchedAt=Date.now(); render(); effects(); }
+    state = fresh; state._fetchedAt=Date.now(); render(); lastSig=stateSig(state); effects(); }
   catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 async function act(action, extra={}){
@@ -3266,7 +3316,7 @@ async function act(action, extra={}){
   const gen=sessionGen, sess=me;
   try{ const fresh = await api('/api/act',{code:sess.code,playerId:sess.playerId,action,...extra});
     if(gen!==sessionGen || me!==sess) return;
-    state = fresh; state._fetchedAt=Date.now(); render(); effects(); }
+    state = fresh; state._fetchedAt=Date.now(); render(); lastSig=stateSig(state); effects(); }
   catch(e){ if(gen===sessionGen && me===sess) alert(e.message); }
 }
 function bind(){
@@ -3352,7 +3402,7 @@ function showAwardPops(){
     }
   }
 }
-let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='';
+let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='', lastTdRevealKey='';
 let lastClueKey='', lastSuperKey='', lastVoteCount=-1, lastDiscussBeat=0;
 function effects(){
   if(!state) return;
@@ -3421,6 +3471,15 @@ function effects(){
   if(!['finished','imp-finished'].includes(state.phase)) lastPunishSpins=0;
 }
 
+
+// Render-skip signature: strip volatile fields that change every poll
+// (_fetchedAt/serverNow/presence) or the whole screen re-renders each
+// second and animations (truth-card flip, wheel) blink/restart.
+function stateSig(st){
+  return JSON.stringify(st,(k,v)=>
+    ['_fetchedAt','serverNow','lastSeen','hostLastSeen','connected','hostConnected'].includes(k)
+      ? undefined : v);
+}
 let reconnecting=false, pollInFlight=false, pollQueued=false;
 async function pollOnce(){
   if(!me || deepJoinPending) return;
@@ -3439,7 +3498,7 @@ async function pollOnce(){
     state = fresh;
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
-    const sig = JSON.stringify({...state,serverNow:0});
+    const sig = stateSig(state);
     if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; }
     showReactions(); effects();
   }catch(e){
