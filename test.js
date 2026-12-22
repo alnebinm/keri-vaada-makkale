@@ -68,7 +68,23 @@ async function api(path, body) {
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'begin' })).json;
   ok(actorState.phase === 'acting' && actorState.deadline > Date.now(), 'acting with deadline');
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'hint' })).json;
-  ok(!!actorState.hint, 'hint shown: ' + actorState.hint);
+  ok(!!actorState.hint, 'hint shown to actor only: ' + actorState.hint);
+  // clue isolation: content must not leak to TV/host or other players
+  const hostHintState = (await api('/api/state', { code, hostToken })).json;
+  ok(hostHintState.hint === null && hostHintState.hintUsed === true, 'TV/host gets hintUsed flag only, no clue content');
+  ok(!JSON.stringify(hostHintState).includes(actorState.hint), 'clue text absent from TV/host payload');
+  ok(hostHintState.commentary === 'Clue eduthu (-3)', 'TV indicator: Clue eduthu (-3)');
+  for (const o of others) {
+    const os = (await api('/api/state', { code, playerId: o.id })).json;
+    ok(os.hint === null && os.hintUsed === true, 'non-actor ' + o.name + ' gets hintUsed flag only');
+    ok(!JSON.stringify(os).includes(actorState.hint), 'clue text absent from ' + o.name + ' payload');
+  }
+  const anonHintState = (await api('/api/state', { code })).json;
+  ok(anonHintState.hint === null && !JSON.stringify(anonHintState).includes(actorState.hint),
+     'anonymous state has no clue content');
+  // second hint tap does not re-charge / change clue
+  const hintAgain = (await api('/api/act', { code, playerId: actor.id, action: 'hint' })).json;
+  ok(hintAgain.hint === actorState.hint && hintAgain.hintUsed === true, 'hint once per turn only');
   const team = actorState.currentTeam;
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'correct' })).json;
   ok(actorState.phase === 'reveal', 'correct -> reveal');

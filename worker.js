@@ -421,7 +421,8 @@ export class GameDO {
       // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
       secretFilm: isActor && room.film && ['ready', 'acting', 'steal'].includes(room.phase)
         ? { title: room.film.title, year: room.film.year } : null,
-      hint: room.hintUsed && room.film ? `${room.film.year} film, lead: ${room.film.hint}` : null,
+      // Clue content ONLY for actor; others get hintUsed flag only.
+      hint: isActor && room.hintUsed && room.film && ['acting', 'steal'].includes(room.phase) ? `${room.film.year} film, lead: ${room.film.hint}` : null,
       reactions: room.reactions.slice(-12),
       history: room.history.slice(-40),
       winner: room.winner, awards: room.awards, punishment: room.punishment || null,
@@ -572,7 +573,7 @@ export class GameDO {
         }
       } else if (a === 'hint' && isActor && room.phase === 'acting' && !room.hintUsed) {
         room.hintUsed = true;
-        room.commentary = 'Hint eduthu! Points kurayum ketto!';
+        room.commentary = 'Clue eduthu (-3)';
       } else if (a === 'correct' && isActor && room.phase === 'acting') {
         const pts = Math.max(1, (10 - (room.hintUsed ? 3 : 0)) * mult);
         room.scores[team] += pts;
