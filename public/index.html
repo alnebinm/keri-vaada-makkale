@@ -80,6 +80,20 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .btn.ghost:hover{color:var(--text);filter:none}
 .btn.small{width:auto;display:inline-block;padding:10px 22px;font-size:16px;margin:26px 4px 0}
 .btn:disabled{opacity:.35;cursor:not-allowed;filter:none}
+.btn.shufflebtn{background:linear-gradient(135deg,#7c3aed,#ff4d7e);color:#fff;border:2px solid rgba(255,255,255,.35);
+  font-size:clamp(21px,3.4vh,28px);font-weight:800;padding:clamp(14px,2.4vh,20px) 20px;border-radius:16px;
+  box-shadow:0 6px 22px rgba(124,58,237,.45);letter-spacing:.01em}
+.btn.shufflebtn:hover{filter:brightness(1.12)}
+.btn.shufflebtn:active{transform:scale(.98)}
+.btn:focus-visible,.chip:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
+.shufflehint{text-align:center;color:var(--muted);font-size:clamp(15px,2.3vh,19px);font-weight:600;margin:2px 0 8px}
+@keyframes pillBounce{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-14px) rotate(-4deg)}60%{transform:translateY(4px) rotate(3deg)}100%{transform:translateY(0) rotate(0)}}
+.teams.shuffling .player{animation:pillBounce .65s ease both}
+.teams.shuffling .player:nth-child(2){animation-delay:.06s}
+.teams.shuffling .player:nth-child(3){animation-delay:.12s}
+.teams.shuffling .player:nth-child(4){animation-delay:.18s}
+.teams.shuffling .player:nth-child(5){animation-delay:.24s}
+.teams.shuffling .player:nth-child(n+6){animation-delay:.3s}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:6px}
 .actions .btn{margin:0}
 .actions .wide{grid-column:1/-1}
@@ -688,7 +702,7 @@ input::placeholder{color:#5d637e}
 const $ = s => document.querySelector(s);
 const app = $('#app');
 let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
-let state = null, lastReactionId = 0, lastPhase = '', muted = localStorage.getItem('kvmMute')==='1';
+let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
@@ -1056,7 +1070,7 @@ const QR_SVG = `<svg viewBox="-2 -2 37 37" xmlns="http://www.w3.org/2000/svg" ro
 function teamCount(){ return (state && [2,3,4].includes(state.teamCount)) ? state.teamCount : 2; }
 function allTeamCards(compact=false){
   const tc = teamCount();
-  return `<div class="teams" data-tc="${tc}" style="--tc:${tc}">${[...Array(tc).keys()].map(t=>teamCard(t,compact)).join('')}</div>`;
+  return `<div class="teams${Date.now()<shuffleAnimUntil?' shuffling':''}" data-tc="${tc}" style="--tc:${tc}">${[...Array(tc).keys()].map(t=>teamCard(t,compact)).join('')}</div>`;
 }
 function teamCard(t, compact=false){
   const players = state.players.filter(p=>p.team===t);
@@ -1099,7 +1113,8 @@ function render(){
         ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s} sec</button>`).join('')}</div>
         <h3>Ethra team?</h3><div class="seg">
         ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} team</button>`).join('')}</div>
-        <button class="btn soft" id="shuffleBtn">Teams kalakku</button>
+        <div class="shufflehint">Ishtam alla? Teams kalakku!</div>
+        <button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
         <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button>
       </div>`;
     } else {
@@ -1284,7 +1299,10 @@ async function act(action, extra={}){
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
   on('#leaveBtn',leave);
-  on('#shuffleBtn',()=>hostAction('shuffle'));
+  on('#shuffleBtn',()=>{ shuffleAnimUntil=Date.now()+900;
+    document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
+    let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
+    hostAction('shuffle'); });
   on('#startBtn',()=>{ playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
