@@ -744,6 +744,15 @@ const CHARACTERS = [
   {id:'nandini',name:'Nandini',tab:'stars',color:'#be185d',dial:'Nandini!'},
   {id:'aisha',name:'Aisha',tab:'stars',color:'#0369a1',dial:'Aisha!'},
   {id:'clara',name:'Clara',tab:'stars',color:'#9d174d',dial:'Clara!'},
+  // Movie Stars extra sheet (avatars-extra.webp, 4x2)
+  {id:'sivakaami-devi',name:'Sivakaami Devi',tab:'stars',sheet:'extra',color:'#7f1d3a',dial:'Sivakaami Devi!'},
+  {id:'kattappa',name:'Kattappa',tab:'stars',sheet:'extra',color:'#57534e',dial:'Kattappa!'},
+  {id:'thangabali',name:'Thangabali',tab:'stars',sheet:'extra',color:'#991b1b',dial:'Thangabali!'},
+  {id:'kaalkeyan',name:'Kaalkeyan',tab:'stars',sheet:'extra',color:'#713f12',dial:'Kaalkeyan!'},
+  {id:'gaandhaari',name:'Gaandhaari',tab:'stars',sheet:'extra',color:'#831843',dial:'Gaandhaari!'},
+  {id:'aanappara-achamma-2',name:'Aanappara Achamma',tab:'stars',sheet:'extra',color:'#854d0e',dial:'Achamma vannu!'},
+  {id:'kulappulli-leela',name:'Kulappulli Leela',tab:'stars',sheet:'extra',color:'#166534',dial:'Leela vannu!'},
+  {id:'yodhavu',name:'Yodhavu',tab:'stars',sheet:'extra',color:'#7c2d12',dial:'Yodhavu!'},
   // Kerala Classics
   {id:'saathan-xavier',name:'Saathan Xavier',tab:'classics',color:'#7c3aed',dial:'Saathaan!'},
   {id:'vaasu-annan',name:'Vaasu Annan',tab:'classics',color:'#b45309',dial:'Annan vannu!'},
@@ -782,17 +791,19 @@ let joinError = (deepJoin && !codeLocked)
 let deepFocusDone = false;
 if(deepJoin) joinDraft.code = deepJoinCode;
 
-/* Painted avatar sprite sheets: movie 5x3, classics 4x3, row-major in
-   CHARACTERS order within each tab. */
+/* Painted avatar sprite sheets, row-major: movie 5x3, extra 4x2
+   (appended to Movie Stars tab), classics 4x3. */
 function charSpriteStyle(c){
-  const tabChars = CHARACTERS.filter(x=>x.tab===c.tab);
-  const i = tabChars.findIndex(x=>x.id===c.id);
-  const cols = c.tab==='stars' ? 5 : 4;
+  const sheet = c.sheet || (c.tab==='stars' ? 'movie' : 'classics');
+  const sheetChars = CHARACTERS.filter(x=>(x.sheet || (x.tab==='stars' ? 'movie' : 'classics'))===sheet);
+  const i = sheetChars.findIndex(x=>x.id===c.id);
+  const cols = sheet==='movie' ? 5 : 4;
+  const rows = sheet==='extra' ? 2 : 3;
   const col = i % cols, row = Math.floor(i / cols);
   const x = cols===1 ? 0 : (col/(cols-1))*100;
-  const y = (row/2)*100;
-  const img = c.tab==='stars' ? '/avatars-movie.webp' : '/avatars-classics.webp';
-  return `background-image:url(${img});background-size:${cols*100}% 300%;background-position:${x}% ${y}%`;
+  const y = rows===1 ? 0 : (row/(rows-1))*100;
+  const img = {movie:'/avatars-movie.webp',extra:'/avatars-extra.webp',classics:'/avatars-classics.webp'}[sheet];
+  return `background-image:url(${img});background-size:${cols*100}% ${rows*100}%;background-position:${x}% ${y}%`;
 }
 function avatarHtml(player, cls='av-sm'){
   const a = player && player.avatar;
