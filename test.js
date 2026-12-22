@@ -704,10 +704,17 @@ async function api(path, body) {
      'phone lobby: single waiting card, no duplicate code card, stacked teams, pill ellipsis, safe-area');
   ok(home.includes('body[data-phase="lobby"]')
      && home.includes('.phase-lobby .card,.phase-lobby .codecard{background:#ffffff!important')
-     && home.includes('.phase-lobby .chip{min-height:42px')
+     && home.includes('.phase-lobby .chip{min-height:48px!important')
      && home.includes('.wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}')
      && home.includes('.awardfab{left:4vw;right:auto'),
      'TV lobby: cream cards, readable chips, Point mark reserved clear of Start');
+  ok(home.includes('TV lobby root fix v2')
+     && home.includes('grid-auto-rows:minmax(48px,auto)!important')
+     && home.includes('.phase-lobby .lobbygrid .card{flex:none!important;overflow:visible!important}')
+     && home.includes('.phase-lobby .seg{display:grid!important')
+     && home.includes('.phase-lobby .gamecard .gc-body{background:#ffffff!important}')
+     && !home.includes('--bg:#0d0f1a') && !home.includes('rgba(13,15,26'),
+     'TV lobby root fix: no dark vars, cream forced any width, 48px seg rows, card never shrinks');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
      'leave button: delegated handler + session clear (works in winner phase too)');
