@@ -1180,7 +1180,27 @@ body[data-phase="home"] .joincard{
 <script>
 const $ = s => document.querySelector(s);
 const app = $('#app');
-let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
+// Stored session auto-restores on reload (host or player). If the main
+// session record is missing but a reconnect identity remains, rebuild the
+// player session from it so the same code+playerId rejoins the same team.
+function validStoredSession(s){
+  if(!s || typeof s.code!=='string' || !/^[A-Z0-9]{4}$/i.test(s.code)) return null;
+  const code=s.code.toUpperCase();
+  if(s.role==='host' && s.hostToken) return {role:'host',code,hostToken:s.hostToken};
+  if(s.role==='player' && s.playerId) return {role:'player',code,playerId:s.playerId};
+  return null;
+}
+let me = null;
+try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
+if(!me){
+  try{
+    const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
+    if(r) me=validStoredSession({role:'player',code:r.code,playerId:r.playerId});
+  }catch(e){}
+}
+if(me){ try{ localStorage.setItem('kvm',JSON.stringify(me));
+  if(me.role==='player') localStorage.setItem('kvmReconnect',
+    JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){} }
 let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
@@ -1531,6 +1551,49 @@ function save(){ localStorage.setItem('kvm', JSON.stringify(me));
 function storedReconnect(code){
   try{ const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
     return (r && r.code===code && r.playerId) ? r.playerId : null; }catch(e){ return null; } }
+// ---- Keep the session inline until the game ends ----
+// Screen Wake Lock keeps the phone/TV display on through lobby + game so
+// the 1s heartbeat never stops and nobody drops out of their team. The
+// browser releases the lock when the page is hidden (screen off / app
+// switch); we reacquire it the moment the page is visible again, and
+// immediately resync + reconnect (same player/team) on visibility/focus/
+// online/pageshow. A fully locked phone cannot run web code, so wake lock
+// (prevention) + instant reconnect (recovery) is the best the web allows.
+let wakeLock=null, wakeLockWanted=false, wakeLockRequesting=false;
+function wakeLockShouldHold(){
+  return !!me && !deepJoinPending && (!state || state.phase!=='finished');
+}
+async function requestWakeLock(){
+  if(!wakeLockWanted || wakeLockRequesting) return;
+  if(document.visibilityState!=='visible') return;
+  if(!('wakeLock' in navigator) || !navigator.wakeLock) return;
+  if(wakeLock && !wakeLock.released) return;
+  wakeLockRequesting=true;
+  try{
+    const sentinel=await navigator.wakeLock.request('screen');
+    if(!wakeLockWanted || document.visibilityState!=='visible'){
+      try{ await sentinel.release(); }catch(e){}
+      return;
+    }
+    wakeLock=sentinel;
+    sentinel.addEventListener('release',()=>{
+      if(wakeLock===sentinel) wakeLock=null;
+    });
+  }catch(e){ /* unsupported / denied / low battery: heartbeat+reconnect still cover us */ }
+  finally{ wakeLockRequesting=false; }
+}
+function releaseWakeLock(){
+  wakeLockWanted=false;
+  const sentinel=wakeLock; wakeLock=null;
+  if(sentinel && !sentinel.released){
+    try{ const p=sentinel.release(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+  }
+}
+function syncWakeLock(){
+  wakeLockWanted=wakeLockShouldHold();
+  if(wakeLockWanted) requestWakeLock();
+  else releaseWakeLock();
+}
 function leave(notifyServer=true){
   // Works in every phase (lobby/gameplay/winner), host or player.
   const sess = me;
@@ -1543,6 +1606,7 @@ function leave(notifyServer=true){
     }catch(e){}
   }
   sessionGen++; // invalidate any in-flight poll/action so it cannot pull us back in
+  releaseWakeLock(); // session over: let the screen sleep again
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
   try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
@@ -1661,7 +1725,7 @@ function renderHome(err, unlockCode=false){
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     stopLofi();
-    try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
+    try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
     catch(e){ renderHome(e.message); }
   };
   const keepDraft=()=>{ const sn=$('#selfieName');
@@ -1712,6 +1776,7 @@ function renderHome(err, unlockCode=false){
       const r = await api('/api/join',{code,name:name||undefined,avatar:selectedAvatar||undefined,playerId:storedReconnect(code)||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
+      syncWakeLock(); // in the game now: keep screen + session alive
       poll(); // lobby waiting screen: "TV-yil nee keri!"
     }catch(e){
       // Invalid/expired/full/started room: unlock the code so it can be fixed.
@@ -1737,6 +1802,7 @@ function renderHome(err, unlockCode=false){
     requestAnimationFrame(()=>{ const b=$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
   }
   syncLofi(); // back on main page: lofi loop resumes
+  syncWakeLock(); // no session on home: screen may sleep
 }
 
 
@@ -1910,6 +1976,7 @@ function scoreChips(activeTeam){
 function render(){
   if(!state || !me) return;
   stopLofi(); // left the main page: lofi stops
+  syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
   let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
@@ -2312,22 +2379,24 @@ function effects(){
   if(state.phase!=='finished') lastPunishSpins=0;
 }
 
-let reconnecting=false;
-async function poll(){
+let reconnecting=false, pollInFlight=false, pollQueued=false;
+async function pollOnce(){
   if(!me || deepJoinPending) return;
   const gen=sessionGen, sess=me;
   try{
     const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
     if(gen!==sessionGen || me!==sess) return; // left while polling: stay home
     if(sess.playerId && !fresh.you && !reconnecting){
-      // Live-expiry removed us: reconnect same code+playerId -> same team.
+      // Live-expiry removed us (screen off / app switch): reconnect same
+      // code+playerId -> same player, same team.
       reconnecting=true;
       try{ await api('/api/join',{code:sess.code,playerId:sess.playerId});
-        reconnecting=false; return poll(); }
+        reconnecting=false; return pollOnce(); }
       catch(e){ reconnecting=false; leave(false); return; }
     }
     state = fresh;
     state._fetchedAt=Date.now();
+    syncWakeLock(); // finished phase releases the screen lock
     const sig = JSON.stringify({...state,serverNow:0});
     if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ lastSig=sig; render(); }
     showReactions(); effects();
@@ -2335,7 +2404,36 @@ async function poll(){
     if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(false); }
   }
 }
+// Heartbeat poll: never overlap requests; a wake/focus/online trigger
+// during an in-flight poll queues exactly one immediate follow-up.
+async function poll(){
+  if(!me || deepJoinPending) return;
+  if(pollInFlight){ pollQueued=true; return; }
+  pollInFlight=true;
+  try{ await pollOnce(); }
+  finally{
+    pollInFlight=false;
+    if(pollQueued){ pollQueued=false; if(me && !deepJoinPending) poll(); }
+  }
+}
 setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000);
+// Screen back on / app back in front / network back: reacquire the wake
+// lock and resync instantly instead of waiting for the next heartbeat tick.
+function syncSessionNow(){
+  if(!me || deepJoinPending) return;
+  syncWakeLock();
+  poll();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible') syncSessionNow();
+});
+document.addEventListener('resume',syncSessionNow);
+window.addEventListener('focus',syncSessionNow);
+window.addEventListener('online',syncSessionNow);
+window.addEventListener('pageshow',syncSessionNow);
+// Some browsers only grant wake lock after a user gesture: retry on tap/key.
+['pointerdown','keydown','touchstart'].forEach(ev=>
+  document.addEventListener(ev,()=>{ if(wakeLockWanted) requestWakeLock(); },{capture:true,passive:true}));
 // Local timer tick between polls
 setInterval(()=>{
   if(state && state.deadline && ['acting','steal'].includes(state.phase)){
@@ -2346,7 +2444,7 @@ setInterval(()=>{
 },250);
 
 if(deepJoinPending) renderHome();
-else if(me) poll();
+else if(me){ syncWakeLock(); poll(); } // auto-restored session: hold screen + resync
 else renderHome();
 initOpeningVoice();
 initLofi();
