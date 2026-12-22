@@ -1354,6 +1354,88 @@ body[data-phase="home"] .joincard{
   .lobbygrid .gamecard .gc-sub{display:none}
   .hostcard .gamecard .gc-art{height:64px}
 }
+
+/* ===== Phone + TV lobby UI fix (NEBIN iPhone 15 Pro / TV) =====
+   Phone player: ONE compact waiting card (no duplicate room-code card),
+   team pills never overflow. TV host: colourful cream cards, readable
+   segmented chips, Point-mark button reserved clear of Start. */
+.player,.impplayer{max-width:100%;min-width:0}
+.player .pname,.impplayer .pname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team{min-width:0;overflow:hidden}
+.team .players{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+@media (max-width:720px){
+  .wrap{padding-left:max(14px,env(safe-area-inset-left,0px));
+    padding-right:max(14px,env(safe-area-inset-right,0px));
+    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .mute{width:42px;height:42px;font-size:18px;
+    top:calc(10px + env(safe-area-inset-top,0px));
+    right:calc(12px + env(safe-area-inset-right,0px))}
+  .topbar{gap:8px;padding:6px 52px 6px 0;margin-bottom:8px;min-width:0}
+  .topbar .leavebtn{flex:none;font-size:13px;padding:8px 11px}
+  .topbar .name{flex:1;min-width:0;font-size:13px;letter-spacing:.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .lobbygrid{gap:10px}
+  .lobbygrid .card{margin:8px 0}
+  /* duplicate gone: waiting card already shows room + count */
+  .phase-lobby.is-player .codecard{display:none}
+  .phase-lobby.is-player .waiting{order:-1;margin-top:0;
+    padding:18px 52px 16px 18px}
+  .phase-lobby.is-player .waiting .av-lg{width:56px;height:56px;font-size:30px}
+  .phase-lobby.is-player .waiting .kerititle{font-size:26px;margin:8px 0 4px}
+  .phase-lobby.is-player .waiting .who{font-size:24px;margin:0 0 4px;
+    overflow-wrap:break-word}
+  .phase-lobby.is-player .waiting p{font-size:15px;line-height:1.45;margin:4px 0}
+  /* teams stack full-width; pills wrap inside, names ellipsis */
+  .phase-lobby .teams{grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0}
+  .phase-lobby .team{min-height:0;padding:14px 16px}
+  .phase-lobby .team .score{font-size:34px}
+  .phase-lobby .team h2{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phase-lobby .player{font-size:15px;padding:5px 12px 5px 7px;margin:0}
+  .phase-lobby .impplayers{gap:8px}
+  .phase-lobby .impplayer{font-size:15px;padding:5px 12px 5px 6px}
+  .awardfab{right:calc(12px + env(safe-area-inset-right,0px));
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:15px;padding:11px 16px}
+  .awardpanel{right:calc(12px + env(safe-area-inset-right,0px));
+    bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:900px) and (orientation:landscape){
+  /* colourful cream lobby, never dark purple cards */
+  body[data-phase="lobby"]{background:
+    radial-gradient(900px 520px at 8% -6%,rgba(255,179,0,.34),transparent 60%),
+    radial-gradient(820px 520px at 96% 2%,rgba(233,30,99,.20),transparent 60%),
+    linear-gradient(180deg,#fff9ec,#fff1dc 55%,#ffe8d2);color:#2b2118}
+  .phase-lobby .card,.phase-lobby .codecard{background:#ffffff!important;color:#2b2118}
+  .phase-lobby .team0{background:#fff4e8!important}
+  .phase-lobby .team1{background:#fff0f6!important}
+  .phase-lobby .team2{background:#fffbe8!important}
+  .phase-lobby .team3{background:#eef7ff!important}
+  .phase-lobby .card h3{color:#3b1d8f}
+  .phase-lobby .seg{background:#fff3e2!important;border:2px solid #f0ddc4;
+    padding:5px;gap:5px;border-radius:18px}
+  .phase-lobby .chip{min-height:42px;font-size:16px;font-weight:800;
+    padding:9px 10px;color:#6d4c2f;background:transparent}
+  .phase-lobby .chip.on{background:#7c3aed;color:#fff}
+  .phase-lobby .lobbygrid .card h3{font-size:16px;margin:9px 0 5px}
+  .phase-lobby .lobbygrid .card h3:first-child{margin-top:0}
+  .phase-lobby .lobbygrid .gamecard .gc-art{height:clamp(44px,7.5vh,68px)}
+  .phase-lobby .lobbygrid .gamecard .gc-title{font-size:16px}
+  .phase-lobby .lobbygrid .gamecard .gc-sub{font-size:12px}
+  .phase-lobby .lobbyactions .btn{min-height:48px}
+  /* reserve a bottom strip: Point mark sits left, Start stays clear */
+  .wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}
+  .awardfab{left:4vw;right:auto;bottom:14px;font-size:16px;padding:12px 20px}
+  .awardpanel{left:4vw;right:auto;bottom:70px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .phase-lobby .chip{min-height:34px;font-size:14.5px;padding:6px 8px}
+  .phase-lobby .seg{padding:4px}
+  .phase-lobby .shufflehint{font-size:13px;margin:4px 0}
+  .phase-lobby .lobbyactions .btn{min-height:40px;padding:9px 10px}
+  .phase-lobby .lobbygrid .card h3{font-size:14.5px;margin:7px 0 4px}
+  .phase-lobby .lobbygrid .gamecard .gc-art{height:38px}
+  .wrap.phase-lobby{padding-bottom:calc(2vh + 52px)}
+  .awardfab{font-size:14.5px;padding:10px 16px;bottom:10px}
+}
 </style>
 
 </head>
@@ -2276,7 +2358,7 @@ function teamCard(t, compact=false){
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player" title="Live"><span class="livedot"></span>${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
+    <div class="players">${players.length?players.map(p=>`<span class="player" title="${esc(p.name)}"><span class="livedot"></span>${avatarHtml(p)}<span class="pname">${esc(p.name)}</span></span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div></div>`;
 }
 
 function scoreChips(activeTeam){
@@ -2302,7 +2384,7 @@ function render(){
         ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal perum avatar-um ulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
       </div>
       ${state.gameType==='imposter'
-        ? `<div class="card"><h3>🕵️ Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer"><span class="livedot"></span>${avatarHtml(pl)}${esc(pl.name)}</span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
+        ? `<div class="card"><h3>🕵️ Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer" title="${esc(pl.name)}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
         : allTeamCards()}
     </div>`;
     let right = '';
