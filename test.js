@@ -436,8 +436,8 @@ async function api(path, body) {
   const NEW_IDS = ['thengakkaran','gafoor-ka-dosth','thrivikraman-pideli','ramanan','braanthu',
     'violet-annan','moythootty','pipe-saab','kittunni','rdp-annan','chain-annan','mundu-annan','kuda-annan',
     'manja-annan','orange-annan','police-annan','chuvappu-annan','pink-annan','chair-annan','neela-annan','meesha-annan','pacha-annan','thoppi-annan','aadu-annan','penkutty','kannada-saab',
-    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi'];
-  // room cap is 20 players, so split the 43 avatars across three rooms
+    'raktha-kannu','iruttu-yakshi','vampire-chechi','karthumbi','chembarathi-annan','chuvanna-chechi','violet-chechi','churuli-chechi','alari-annan','yodha-annan','vella-saree-ammachi','rani-chechi','manja-kannada-chechi','delulu','clara','tessa','vella-shirt-chechi','dude'];
+  // room cap is 20 players, so split the 44 avatars across three rooms
   const c5c = await api('/api/create');
   for (const [i, id] of NEW_IDS.slice(0, 19).entries())
     await api('/api/join', { code: c5.json.code, name: 'Player' + (i + 1), avatar: { type: 'character', id } });
@@ -451,10 +451,10 @@ async function api(path, body) {
   const st5d = (await api('/api/state', { code: c5d.json.code, hostToken: c5d.json.hostToken })).json;
   const st5 = { players: [...st5a.players, ...st5b2.players, ...st5d.players] };
   ok(st5.players.map(p=>p.avatar?.id).join(',') === NEW_IDS.join(','),
-     'all 43 new character avatars accepted');
+     'all 44 new character avatars accepted (incl. Dude)');
   ok(st5.players.map(p=>p.name).join('|') ===
-     Array.from({length:43},(_,i)=>'Player'+(i+1)).join('|'),
-     'entered player names shown for all 43 avatars, no preset character names');
+     Array.from({length:44},(_,i)=>'Player'+(i+1)).join('|'),
+     'entered player names shown for all 44 avatars');
   // custom upload avatar type accepted (normalized to selfie)
   const c5b = await api('/api/create');
   const jUp = await api('/api/join', { code: c5b.json.code, name: 'Uploader', avatar: { type: 'upload', dataUrl: SELFIE } });
@@ -873,32 +873,47 @@ async function api(path, body) {
      && home.includes('id="uploadInput"') && home.includes('🖼️ Photo upload')
      && home.includes('id="selfieInput"') && home.includes('capture="user"'),
      'join: in-place name paint, selfie + custom photo upload optional');
-  ok(['Thengakkaran','Gafoor Ka Dosth','Thrivikraman Pideli','Ramanan','Braanthu',
-      'Violet Annan','Moythootty','Pipe Saab','Kittunni','RDP Annan','Chain Annan',
-      'Mundu Annan','Kuda Annan','Manja Annan','Orange Annan','Police Annan','Chuvappu Annan','Pink Annan','Chair Annan','Neela Annan','Meesha Annan','Pacha Annan','Thoppi Annan','Aadu Annan','Penkutty','Kannada Saab','Raktha Kannu','Iruttu Yakshi','Vampire Chechi','Karthumbi','Chembarathi Annan','Chuvanna Chechi','Violet Chechi','Churuli Chechi','Alari Annan','Yodha Annan','Vella Saree Ammachi','Rani Chechi','Manja Kannada Chechi','Delulu','Clara','Tessa','Vella Shirt Chechi'].every(nm => home.includes(nm))
-     && !home.includes('Movie Stars') && !home.includes('Kerala Classics')
+  ok(['Mr Ponjikkara','Gafoor ka Dosth','Member','Ramanan','Anjooraan','Sulaimaan',
+      'Sakhaav','Maayinkutty','Kunjikoonan','Sir C P','Appukuttan','Shammi','Raayamaanikyam',
+      'Aadu thoma','Kunjiraman','Thalathil Dineshan','Daasan','Dashamoolam Damu','Arakkal Abu',
+      'Shaji Pappan','Naagavalli','Poland','Neeli','Ganga','Rosy','Kaarthumbi','Dasappettan',
+      'Maya Mohini','Gunda Binu','Kaalakeyan','Bahubali','Aanapaara Ammachi','Sivagaami Devi',
+      'UDC Kumari','Delulu','Thangamma','Clara','Tessa','Dude'].every(nm => home.includes(nm))
+     && ['violet-annan','pipe-saab','kittunni','chuvanna-chechi'].every(id => home.includes("id:'"+id+"',name:''"))
+     && !home.includes('Thengakkaran') && !home.includes('Movie Stars')
      && !home.includes('Sethurama Iyer') && !home.includes('Nagavalli'),
-     'new 43-character roster present, old set deleted');
-  ok(home.includes('/avatars-new.webp?v=43-zoomout') && !home.includes('/avatars-movie.webp')
+     '44-character roster with NEBIN names, 4 PLAYER (name empty), old names gone');
+  ok(home.includes('/avatars-new.webp?v=44-names') && !home.includes('/avatars-movie.webp')
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
      'new avatar sprite sheet wired, old sheets gone');
-  ok(!home.includes('class="cname"') && !home.includes('${c.name}</span></button>')
-     && home.includes('Character grid: no name labels v12')
-     && home.includes('.charbtn .cname{display:none!important}')
-     && home.includes('aria-label="Avatar ${i+1} choose cheyyu"')
+  ok(home.includes('class="cname"') && home.includes('${c.name?`<span class="cname">${esc(c.name)}</span>`:\'\'}')
+     && home.includes('Character grid: named labels v14')
+     && !home.includes('.charbtn .cname{display:none!important}')
+     && home.includes("esc(c.name)+' choose cheyyu'")
+     && home.includes('peru nee thanne idu')
+     && home.includes('if(c && c.name) joinDraft.name=c.name;')
+     && home.includes("joinDraft.name=''; // PLAYER avatar: player must enter own name")
+     && home.includes('Peru ulla avatar choose cheythaal aa peru fill aavum, edit-um cheyyam')
      && home.includes('.chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;')
      && home.includes('body[data-phase="home"] .charbtn .av{width:100%;height:auto;')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
      && home.includes('character-inu nee idunna peru')
-     && home.includes('aa peru thanne ellayidathum kaanikkum')
-     && !home.includes('title="${esc(c.name)}"') && !home.includes('aria-label="${c.name}"')
      && home.includes('title="${esc(name)}"'),
-     'character grid: no preset names anywhere, entered name labelled clearly and shown on avatar');
+     'character grid: named label under photo + click fills editable name, PLAYER no label own name');
+  ok(home.includes('Lobby redesign v15')
+     && home.includes('grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr)')
+     && home.includes('.wrap.phase-lobby .lobbygrid .gamecards{flex:1 1 auto;min-height:0;')
+     && home.includes('.wrap.phase-lobby .lobbygrid .gamecard:nth-child(-n+2){grid-column:span 3}')
+     && home.includes('.wrap.phase-lobby .lobbygrid .gamecard:nth-child(n+3){grid-column:span 2}')
+     && home.includes('linear-gradient(140deg,#7c3aed,#e91e63)')
+     && home.includes('linear-gradient(140deg,#f59e0b,#f97316 60%,#e11d48)')
+     && home.includes('linear-gradient(140deg,#0d9488,#2563eb)'),
+     'lobby v15: big colourful game cards fill TV screen, vibrant light cinema theme');
   ok(home.includes('Avatar sprite fix v13')
      && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
      && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
-     && home.includes("img:'/avatars-new.webp?v=43-zoomout',cols:5,rows:9"),
+     && home.includes("img:'/avatars-new.webp?v=44-names',cols:5,rows:9"),
      'avatar sprite v13: versioned sheet URL (no stale-sheet split faces), square-locked circles');
   ok(home.includes("url('/kerala-bg.webp')")
      && home.includes('body[data-phase="home"]::before')

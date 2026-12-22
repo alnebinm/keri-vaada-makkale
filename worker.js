@@ -305,17 +305,17 @@ const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; f
 /* New character set uploaded by NEBIN: whitelist id->name pairs
    (same ids as CHARACTERS in public/index.html). Old set deleted. */
 const CHARACTER_NAMES = {
-  'thengakkaran':'Thengakkaran','gafoor-ka-dosth':'Gafoor Ka Dosth',
-  'thrivikraman-pideli':'Thrivikraman Pideli','ramanan':'Ramanan','braanthu':'Braanthu',
-  'violet-annan':'Violet Annan','moythootty':'Moythootty','pipe-saab':'Pipe Saab',
-  'kittunni':'Kittunni','rdp-annan':'RDP Annan','chain-annan':'Chain Annan',
-  'mundu-annan':'Mundu Annan','kuda-annan':'Kuda Annan',
-  'manja-annan':'Manja Annan', 'orange-annan':'Orange Annan', 'police-annan':'Police Annan', 'chuvappu-annan':'Chuvappu Annan',
-  'pink-annan':'Pink Annan', 'chair-annan':'Chair Annan', 'neela-annan':'Neela Annan', 'meesha-annan':'Meesha Annan',
-  'pacha-annan':'Pacha Annan', 'thoppi-annan':'Thoppi Annan', 'aadu-annan':'Aadu Annan', 'penkutty':'Penkutty',
-  'kannada-saab':'Kannada Saab',
-  'raktha-kannu':'Raktha Kannu', 'iruttu-yakshi':'Iruttu Yakshi', 'vampire-chechi':'Vampire Chechi', 'karthumbi':'Karthumbi', 'chembarathi-annan':'Chembarathi Annan', 'chuvanna-chechi':'Chuvanna Chechi', 'violet-chechi':'Violet Chechi', 'churuli-chechi':'Churuli Chechi', 'alari-annan':'Alari Annan', 'yodha-annan':'Yodha Annan', 'vella-saree-ammachi':'Vella Saree Ammachi', 'rani-chechi':'Rani Chechi', 'manja-kannada-chechi':'Manja Kannada Chechi',
-  'delulu':'Delulu', 'clara':'Clara', 'tessa':'Tessa', 'vella-shirt-chechi':'Vella Shirt Chechi',
+  'thengakkaran':'Mr Ponjikkara','gafoor-ka-dosth':'Gafoor ka Dosth',
+  'thrivikraman-pideli':'Member','ramanan':'Ramanan','braanthu':'Anjooraan',
+  'violet-annan':'','moythootty':'Sulaimaan','pipe-saab':'',
+  'kittunni':'','rdp-annan':'Sakhaav','chain-annan':'Maayinkutty',
+  'mundu-annan':'Kunjikoonan','kuda-annan':'Sir C P',
+  'manja-annan':'Appukuttan', 'orange-annan':'Shammi', 'police-annan':'Raayamaanikyam', 'chuvappu-annan':'Aadu thoma',
+  'pink-annan':'Kunjiraman', 'chair-annan':'Sakhaav', 'neela-annan':'Thalathil Dineshan', 'meesha-annan':'Daasan',
+  'pacha-annan':'Dashamoolam Damu', 'thoppi-annan':'Arakkal Abu', 'aadu-annan':'Shaji Pappan', 'penkutty':'Naagavalli',
+  'kannada-saab':'Poland',
+  'raktha-kannu':'Neeli', 'iruttu-yakshi':'Ganga', 'vampire-chechi':'Rosy', 'karthumbi':'Kaarthumbi', 'chembarathi-annan':'Dasappettan', 'chuvanna-chechi':'', 'violet-chechi':'Maya Mohini', 'churuli-chechi':'Gunda Binu', 'alari-annan':'Kaalakeyan', 'yodha-annan':'Bahubali', 'vella-saree-ammachi':'Aanapaara Ammachi', 'rani-chechi':'Sivagaami Devi', 'manja-kannada-chechi':'UDC Kumari',
+  'delulu':'Delulu', 'clara':'Thangamma', 'tessa':'Clara', 'vella-shirt-chechi':'Tessa', 'dude':'Dude',
 };
 const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
