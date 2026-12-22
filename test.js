@@ -623,6 +623,23 @@ async function api(path, body) {
      'client stores playerId+code and reconnects to same team');
   ok(home.includes('setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000)'),
      'client heartbeat poll every 1s');
+  ok(home.includes("navigator.wakeLock.request('screen')")
+     && home.includes('function syncWakeLock()')
+     && home.includes("(!state || state.phase!=='finished')")
+     && home.includes('releaseWakeLock(); // session over')
+     && home.includes('syncWakeLock(); // lobby/game: hold screen on; finished: release'),
+     'screen wake lock held through lobby/game, released on leave/finish');
+  ok(home.includes("document.addEventListener('visibilitychange'")
+     && home.includes("window.addEventListener('focus',syncSessionNow)")
+     && home.includes("window.addEventListener('online',syncSessionNow)")
+     && home.includes("window.addEventListener('pageshow',syncSessionNow)")
+     && home.includes('function syncSessionNow()')
+     && home.includes('pollQueued=true'),
+     'visibility/focus/online/pageshow: instant resync + reconnect, queued behind in-flight poll');
+  ok(home.includes('function validStoredSession(s)')
+     && home.includes("localStorage.getItem('kvmReconnect')")
+     && home.includes('auto-restored session: hold screen + resync'),
+     'stored session auto-restores on reload (kvm, else kvmReconnect same team)');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
      && home.includes('Movie Stars') && home.includes('Kerala Classics')
      && home.includes('data-avtab') && home.includes('joinbar'),
