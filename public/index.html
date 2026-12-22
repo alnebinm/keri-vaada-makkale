@@ -1511,8 +1511,8 @@ function gameCardsHtml(selected, attr){
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${title}</span><span class="gc-sub">${sub}</span></span></button>`;
   return `<div class="gamecards" role="group" aria-label="Ethu game kalikkam?">`
-    + card('keri','keri','','🎬 Keri Vaada Makkale','4+ kalikkar · 2-4 team · padam abhinayam')
-    + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`,'🕵️ Mallu Imposter','4+ kalikkar · clue paranjhu pidikku')
+    + card('keri','keri','','🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam')
+    + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`,'🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku')
     + `</div>`;
 }
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
@@ -2290,7 +2290,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'MALLU IMPOSTER':'KERI VAADA MAKKALE'}</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'KALLAN KAPPALIL THANNE':'ABHINAYA SAMRAT'}</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -2319,7 +2319,7 @@ function render(){
         <h3>Ethra imposter?</h3><div class="seg">
         ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (6+ per, 8+ best)':''}</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Clue paranjhu imposter-ine pidikku!</p>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Mallu Imposter thudangu 🕵️'}</button></div>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Kallan Kappalil Thanne thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
         ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
@@ -2331,7 +2331,7 @@ function render(){
         ${[5,10,15,20].map(n=>`<button class="chip ${(state.moviesPerTeam||5)===n?'on':''}" data-movies="${n}">${n} padam</button>`).join('')}</div>
         <div class="shufflehint">Ishtam alla? Teams kalakku!</div>
         <div class="lobbyactions"><button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
-        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button></div>
+        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Abhinaya Samrat thudangu 🎬'}</button></div>
         `}
       </div>`;
     } else {
@@ -2339,7 +2339,7 @@ function render(){
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
-        ${state.gameType==='imposter'?'<p>🕵️ Mallu Imposter kalikkam!</p>':`<p>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
+        ${state.gameType==='imposter'?'<p>🕵️ Kallan Kappalil Thanne kalikkam!</p>':`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
@@ -2442,7 +2442,7 @@ function render(){
     h += `<div class="card winner">
       <div class="winner-confetti" aria-hidden="true">${confettiDots}</div>
       <section class="winner-hero">
-        <div><span class="winner-eyebrow">🎉 Kali kazhinju!</span></div>
+        <div><span class="winner-eyebrow">🎉 Abhinaya Samrat kazhinju!</span></div>
         <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?'Samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
         <div class="shubham">${tied?'Randuperum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
         <div class="winner-avatars">${heroes.map(pl=>`<div class="winner-person">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span></div>`).join('')}</div>
@@ -2501,7 +2501,7 @@ function imposterHtml(isHost){
   const im=state.imposter||{};
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let h=`<div class="impwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🕵️ Mallu Imposter · Round ${im.round||1}/${im.rounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
+    <div class="turnline">🕵️ Kallan Kappalil Thanne · Round ${im.round||1}/${im.rounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
   const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">Word parayaruthu, clue mathram parayu!</p></div>` : '';
   if(state.phase==='imp-clue'){
     const cur=impPlayer(im.currentClueId);
@@ -2550,7 +2550,7 @@ function imposterHtml(isHost){
   if(state.phase==='imp-finished'){
     const winners=im.winners||[];
     h+=`<div class="card winner"><section class="winner-hero">
-      <div><span class="winner-eyebrow">🎉 Mallu Imposter kazhinju!</span></div>
+      <div><span class="winner-eyebrow">🎉 Kallan Kappalil Thanne kazhinju!</span></div>
       <div><span class="trophy">🏆</span><span class="winnername">${winners.map(w=>esc(w.name)).join(' + ')} jayichu!</span></div>
       <div class="winner-avatars">${winners.map(w=>`<div class="winner-person">${avatarHtml({name:w.name,avatar:w.avatar},'av-lg')}<span>${esc(w.name)}</span></div>`).join('')}</div>
       </section>${impScoreList()}
