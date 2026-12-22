@@ -1436,6 +1436,58 @@ body[data-phase="home"] .joincard{
   .wrap.phase-lobby{padding-bottom:calc(2vh + 52px)}
   .awardfab{font-size:14.5px;padding:10px 16px;bottom:10px}
 }
+
+/* ===== Join page clean redesign (NEBIN screenshot structure, own colours) =====
+   Party-yil keru -> ROOM CODE -> Playing as -> tabs -> 3-col painted
+   character cards -> sticky Join. Cream/purple/pink only (no koottam
+   green/assets); character portrait sheets unchanged, shown large. */
+body[data-phase="home"] .joincard{
+  background:linear-gradient(170deg,#ffffff 0%,#fff8ee 58%,#fff0f6 100%);
+  border:3px solid #ffd9a8;border-radius:30px;
+  box-shadow:0 20px 48px rgba(92,58,0,.24);text-align:left}
+.joincard h2{font-size:clamp(34px,8vw,46px);line-height:1.05;margin:0 0 20px;color:#3b1d8f;letter-spacing:-.02em}
+.joincard .flabel{font-size:13px;letter-spacing:.18em;color:#8a5a00;margin:0 0 8px}
+.joincard #joinCode{height:72px;padding:10px 16px;font-size:36px;letter-spacing:.38em;text-indent:.38em;
+  background:#fff8ee;border:3px solid #e9d5ff;border-radius:18px;color:#3b1d8f}
+.joincard #joinCode:focus{border-color:var(--pink);background:#ffffff}
+.joincard .roomlock{height:72px;border:3px solid #e9d5ff;background:#fff8ee;border-radius:18px}
+.joincard .roomlock input{font-size:36px;color:#3b1d8f}
+.playingas{gap:18px;margin:24px 0 20px;padding:16px;border-radius:24px;
+  background:linear-gradient(135deg,#fff0f6,#f1e4ff);border:2px solid #ffd6e7}
+.playingas .av{width:100px;height:100px;flex:none;border:4px solid #ffd23f;background:#f3e7d3;
+  box-shadow:0 10px 28px rgba(255,179,0,.42)}
+.playingas .palbl{font-size:16px;font-weight:700;color:#8a5a00}
+.playingas .paname{font-size:clamp(28px,7vw,38px);color:#3b1d8f}
+.avtabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.avtab{min-height:58px;padding:12px 6px;border-radius:17px;border:2.5px solid #f0ddc4;
+  background:#fff8ee;color:#5c3a00;font-size:15.5px;line-height:1.15}
+.avtab.on{background:linear-gradient(135deg,#ffd23f,#ffb300);border-color:#ffb300;color:#3b1d8f;
+  box-shadow:0 7px 20px rgba(255,179,0,.38)}
+.chargrid,.choices.deepjoin .chargrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  max-height:48dvh;padding:5px 3px 12px}
+.charbtn{background:linear-gradient(170deg,#ffffff,#fff6e5);border:3px solid #f3e3cb;border-radius:24px;
+  padding:15px 5px 13px;box-shadow:0 7px 20px rgba(146,90,20,.10)}
+.charbtn:hover{border-color:#ffb3cd}
+.charbtn.on{border-color:var(--pink);background:#fff0f6;box-shadow:0 0 0 3px rgba(233,30,99,.20),0 10px 24px rgba(233,30,99,.18)}
+.charbtn.on::after{top:8px;right:8px;width:29px;height:29px;line-height:29px;background:var(--pink);color:#fff}
+.charbtn .av{width:min(22vw,94px);height:min(22vw,94px);border:3px solid #ffffff;
+  box-shadow:0 7px 20px rgba(92,58,0,.22)}
+.charbtn .cname{margin-top:10px;font-size:15px;color:#2b2118}
+.joinbar{bottom:calc(8px + env(safe-area-inset-bottom,0px));margin-top:16px;padding:10px;
+  background:rgba(255,255,255,.96);border:2.5px solid #ffd9a8;border-radius:24px}
+.joinbar .btn{min-height:66px;border-radius:18px;font-size:clamp(22px,5.6vw,27px);
+  background:linear-gradient(135deg,#e91e63,#7c3aed);box-shadow:0 12px 30px rgba(233,30,99,.34)}
+@media(max-width:720px),(orientation:portrait){
+  .wrap.phase-home{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  body[data-phase="home"] .hero{padding-top:0}
+  body[data-phase="home"] .loungebadge{margin-bottom:8px;padding:6px 14px;font-size:11px}
+  body[data-phase="home"] .hero h1{font-size:clamp(29px,8.4vw,40px)}
+  body[data-phase="home"] .hero .tagline{display:none}
+  .choices{margin-top:14px}
+  .choices .joincard{padding:24px 18px 18px}
+  .playingas .av{width:94px;height:94px}
+  .charbtn .av{width:min(22.5vw,90px);height:min(22.5vw,90px)}
+}
 </style>
 
 </head>
@@ -1468,9 +1520,12 @@ function validStoredSession(s){
   if(s.role==='player' && s.playerId) return {role:'player',code,playerId:s.playerId};
   return null;
 }
+const forceHome = new URLSearchParams(location.search).get('home')==='1';
+if(forceHome){ try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
+  sessionStorage.removeItem('kvmAvatarSession'); }catch(e){} }
 let me = null;
-try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
-if(!me){
+if(!forceHome) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
+if(!me && !forceHome){
   try{
     const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
     if(r) me=validStoredSession({role:'player',code:r.code,playerId:r.playerId});
@@ -1983,17 +2038,18 @@ function leave(notifyServer=true){
         body:JSON.stringify({code:sess.code,playerId:sess.playerId,hostToken:sess.hostToken})}).catch(()=>{});
     }catch(e){}
   }
-  sessionGen++; // invalidate any in-flight poll/action so it cannot pull us back in
+  sessionGen++; // stop polling: in-flight poll/action cannot pull us back in
+  pollQueued=false;
   releaseWakeLock(); // session over: let the screen sleep again
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0;
-  try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect'); }catch(e){}
+  try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
+    sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
-  joinDraft={code:'',selfieName:joinDraft.selfieName||''};
   const pop=$('#popups'); if(pop) pop.innerHTML='';
-  try{ history.replaceState(null,'',location.pathname); }catch(e){}
-  try{ renderHome(''); }
-  catch(e){ location.replace(location.pathname); return; } // TV fallback: clean home load
-  requestAnimationFrame(()=>{ const b=$('#hostBtn')||$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
+  // Hard navigate home (TV fix): soft render left the lobby on screen while
+  // the home song played. A fresh /?home=1 load ignores any stored session
+  // and always lands on the main page; opening clip/lofi may play there.
+  location.replace('/?home=1');
 }
 // Delegated handlers (capture): survive every re-render. TV remotes send
 // Enter/Space on the focused button; some TV browsers deliver pointerup
@@ -2067,7 +2123,7 @@ function renderHome(err, unlockCode=false){
   const joinCard = `
       <div class="choice joincard">
         <h2>Party-yil keru!</h2>
-        <label class="flabel" for="joinCode">Room code</label>
+        <label class="flabel" for="joinCode">ROOM CODE</label>
         ${codeField}
         <div class="playingas">
           <span id="selfiePreview">${avatarHtml({name:playingName,avatar:selectedAvatar},'av-lg')}</span>
@@ -2080,7 +2136,7 @@ function renderHome(err, unlockCode=false){
         <div class="avtabs" role="tablist" aria-label="Avatar">
           <button type="button" role="tab" aria-selected="${avatarTab==='stars'}" class="avtab ${avatarTab==='stars'?'on':''}" data-avtab="stars">Movie Stars</button>
           <button type="button" role="tab" aria-selected="${avatarTab==='classics'}" class="avtab ${avatarTab==='classics'?'on':''}" data-avtab="classics">Kerala Classics</button>
-          <label class="avtab" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
+          <label class="avtab ${isSelfie?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
           <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
         </div>
         <div class="chargrid">
