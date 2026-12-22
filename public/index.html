@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Keri Vaada">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" as="image" href="/kerala-bg.webp" type="image/webp">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -1104,10 +1105,56 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .stepcard .sname{font-size:19px}
 }
 
+/* ===== Kerala movie theme: main/home screen background (NEBIN) =====
+   Painted Kerala theatre / backwaters / Theyyam / chenda / houseboat,
+   full-cover behind a soft cream wash (strongest in the centre, where the
+   title sits) so the art shows at the edges and text stays readable.
+   Fixed layer = true full-cover on TV and phone, even when the phone
+   join page scrolls. Other screens keep the plain light theme. */
+body[data-phase="home"]::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 74% 60% at 50% 40%,
+      rgba(255,251,240,.88) 0%, rgba(255,249,236,.62) 52%,
+      rgba(255,249,236,.16) 78%, rgba(255,249,236,0) 100%),
+    linear-gradient(180deg,
+      rgba(255,249,236,.72) 0%, rgba(255,246,229,.52) 36%,
+      rgba(255,241,220,.62) 68%, rgba(255,232,210,.82) 100%),
+    url('/kerala-bg.webp') center / cover no-repeat;
+  background-color:#ffe8d2;
+}
+/* dialogue quotes would clutter the painting — home only */
+body[data-phase="home"] .bgart{display:none}
+/* title / tagline / footer readable over the art */
+body[data-phase="home"] .hero h1{
+  text-shadow:0 2px 0 rgba(255,251,240,.95),0 6px 28px rgba(255,246,229,.95),
+    0 10px 44px rgba(255,179,0,.45)}
+body[data-phase="home"] .hero .tagline{
+  display:inline-block;color:#5c3a00;font-weight:700;
+  background:rgba(255,251,240,.72);border-radius:999px;padding:7px 20px;
+  box-shadow:0 4px 18px rgba(146,90,20,.14)}
+body[data-phase="home"] .foot{
+  color:#5c4632;font-weight:700;
+  text-shadow:0 1px 0 rgba(255,251,240,.95),0 4px 18px rgba(255,246,229,.95)}
+body[data-phase="home"] .modelink{
+  background:rgba(255,255,255,.72);border-radius:999px;
+  box-shadow:0 4px 16px rgba(146,90,20,.16)}
+/* cards: slightly translucent white over the painting */
+body[data-phase="home"] .choice{
+  background:rgba(255,255,255,.88);
+  -webkit-backdrop-filter:blur(7px) saturate(1.12);
+  backdrop-filter:blur(7px) saturate(1.12);
+  border-color:rgba(255,255,255,.8);
+  box-shadow:0 16px 42px rgba(92,58,0,.26)}
+body[data-phase="home"] .hostcard{
+  background:linear-gradient(165deg,rgba(255,255,255,.93),rgba(255,240,246,.86))}
+body[data-phase="home"] .joincard{
+  background:linear-gradient(165deg,rgba(255,255,255,.93),rgba(255,248,238,.87))}
+
 </style>
 
 </head>
-<body>
+<body data-phase="home">
 <div class="bgart" aria-hidden="true">
   <div class="quote q-tl">Keri vaada makkale!<small>Nebin Brode Lounge</small></div>
   <div class="quote bubble q-tr">Appo engana,<br>thudangaam alle?</div>
