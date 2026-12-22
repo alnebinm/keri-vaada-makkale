@@ -7,6 +7,8 @@ import MANIFEST from './public/manifest.webmanifest';
 import ICON_SVG from './public/icon.svg';
 import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
+import AVATARS_MOVIE from './public/avatars-movie.webp';
+import AVATARS_CLASSICS from './public/avatars-classics.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -608,6 +610,8 @@ const STATIC = {
   '/icon.svg': [ICON_SVG, 'image/svg+xml'],
   '/keri-vaada-open.mp3': [OPEN_MP3, 'audio/mpeg'],
   '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
+  '/avatars-movie.webp': [AVATARS_MOVIE, 'image/webp'],
+  '/avatars-classics.webp': [AVATARS_CLASSICS, 'image/webp'],
 };
 
 export default {

@@ -323,6 +323,16 @@ async function api(path, body) {
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
       'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi']
       .every(nm => home.includes(nm)), 'expanded character roster present');
+  ok(home.includes('/avatars-movie.webp') && home.includes('/avatars-classics.webp')
+     && home.includes('charSpriteStyle') && home.includes('av-sprite') && !home.includes('charSvg'),
+     'painted avatar sprite sheets wired (no SVG caricatures)');
+  for (const img of ['avatars-movie.webp','avatars-classics.webp']) {
+    const r = await fetch(BASE + '/' + img);
+    const buf = Buffer.from(await r.arrayBuffer());
+    ok(r.status === 200 && (r.headers.get('content-type')||'').includes('image/webp')
+       && buf.length > 50000 && buf.toString('ascii',0,4) === 'RIFF',
+       img + ' served 200 image/webp (' + buf.length + ' bytes)');
+  }
 
 
   // ---- QR deep-link join (?code=XXXX) ----

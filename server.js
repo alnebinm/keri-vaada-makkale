@@ -543,7 +543,7 @@ const api = {
 
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
   '.png':'image/png', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.webmanifest':'application/manifest+json',
-  '.mp3':'audio/mpeg' };
+  '.mp3':'audio/mpeg', '.webp':'image/webp' };
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
