@@ -2211,6 +2211,95 @@ html{scroll-padding-bottom:132px}
   .joinbar{bottom:calc(8px + env(safe-area-inset-bottom,0px));margin-top:12px}
   .joinbar .btn{min-height:60px}
 }
+
+/* ===== Punishment TV fit v8 (NEBIN: Truth/Dare hidden below Veendum,
+   scroll avunnilla, play pattunnilla) =====
+   Finished screens (charades / Kallan / mini) fit ONE TV screen:
+   winner + words compact one row, wheel/Truth-Dare visible,
+   Veendum kalikku small at the very bottom. No scroll needed. */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-finished,.wrap.phase-imp-finished,.wrap.phase-mini-finished{
+    height:100dvh;max-height:100dvh;overflow:hidden}
+  .phase-imp-finished .impwrap,.phase-mini-finished .miniwrap{
+    flex:1;min-height:0;overflow:hidden}
+  .phase-finished .commentary,.phase-imp-finished .commentary,
+  .phase-mini-finished .commentary{display:none}
+  .phase-imp-finished .turnline,.phase-mini-finished .turnline{
+    font-size:13px;margin:2px 0 4px;flex:none}
+  .punishscreen{display:flex;flex-direction:column;align-items:center;
+    flex:1;min-height:0;width:100%;overflow:hidden;
+    gap:.5vh;padding:1vh 2vw;margin:0}
+  .punishscreen>.loserspill{font-size:clamp(14px,2.4vh,19px);
+    padding:4px 16px;flex:none}
+  /* Kalicha words: one compact row, not 3 stacked bars */
+  .punishscreen .impwords{display:flex;flex-wrap:wrap;align-items:center;
+    justify-content:center;gap:5px;max-width:100%;margin:2px 0;flex:none}
+  .punishscreen .impwords .lbl{font-size:13px}
+  .punishscreen .impwords .impwordrow{display:inline-block;margin:0;
+    padding:3px 12px;border-radius:999px;font-size:clamp(12.5px,2vh,16px)}
+  .punishscreen .wheelwrap{flex:1;min-height:0;width:100%;
+    gap:.55vh;margin-top:2px;justify-content:flex-start}
+  .punishscreen .loserlbl{font-size:clamp(20px,3.6vh,30px);line-height:1.1}
+  .punishscreen .loserspill{font-size:clamp(13px,2.2vh,17px);padding:3px 14px}
+  .punishscreen .punishqueue{gap:5px}
+  .punishscreen .pqchip{font-size:13px;padding:2px 10px 2px 3px}
+  .punishscreen .pqchip .av{width:24px;height:24px}
+  .punishscreen .wheelwrap>p.muted{font-size:13.5px;line-height:1.25}
+  .punishscreen .stepsummary{font-size:13.5px;padding:3px 14px}
+  .punishscreen .steplbl{font-size:15px}
+  .punishscreen .stepback{min-height:34px;font-size:13.5px;padding:4px 16px}
+  .punishscreen .punishperson{flex-direction:row;gap:8px;font-size:17px}
+  .punishscreen .punishperson .av{width:40px;height:40px}
+  /* Truth/Dare + step cards: always on screen */
+  .punishscreen .tdcards{max-width:560px;gap:10px;flex:none}
+  .punishscreen .tdcard{min-height:clamp(72px,15vh,118px);padding:1vh 1vw}
+  .punishscreen .tdcard .tdicon{font-size:clamp(26px,5vh,40px)}
+  .punishscreen .tdcard .tdname{font-size:clamp(20px,3.8vh,30px)}
+  .punishscreen .tdcard .tdsub{font-size:13px}
+  .punishscreen .stepcards{max-width:560px;gap:10px;flex:none}
+  .punishscreen .stepcard{min-height:clamp(72px,15vh,118px);padding:1vh 1vw}
+  .punishscreen .stepcard .sicon{font-size:clamp(26px,5vh,40px)}
+  .punishscreen .stepcard .sname{font-size:clamp(18px,3.4vh,27px)}
+  .punishscreen .stepcard .ssub{font-size:13px}
+  /* Wheel + result card share the screen */
+  .punishscreen .wheelstage{width:min(230px,27vh,24vw);flex:none}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{
+    width:min(170px,20vh,18vw)}
+  .punishscreen .punishcard{padding:1vh 1.6vw;max-width:640px;flex:none}
+  .punishscreen .punishcard .ptask{font-size:clamp(17px,3.4vh,26px);
+    line-height:1.25;margin:4px 0 2px}
+  .punishscreen .punishcard .punishperson .av{width:34px;height:34px}
+  .punishscreen .punishlist{display:none}
+  .punishscreen .punishactions{flex-direction:row;align-items:center;
+    justify-content:center;gap:8px;flex:none}
+  .punishscreen .punishnextbtn{min-height:46px;
+    font-size:clamp(17px,3vh,22px)!important;padding:10px 22px!important}
+  .punishscreen .punishrespinbtn{min-height:38px;font-size:13.5px}
+  .punishscreen #punishBtn{min-height:46px;max-width:480px;width:100%}
+  /* Veendum kalikku: small, pinned bottom, never covers the cards */
+  .punishscreen .restartwrap{position:static;margin-top:auto;flex:none;
+    width:100%;display:flex;justify-content:center;padding-top:.6vh}
+  .punishscreen #restartBtn{min-height:40px;max-width:400px;width:100%;
+    font-size:16px;padding:8px 18px}
+  .punishscreen>p.muted{margin:0;font-size:14px;flex:none}
+  /* Charades winner screen (pre-punishment): same one-screen rule */
+  .phase-finished .winner{flex:1;min-height:0;overflow:hidden}
+  .phase-finished .winner .restartwrap{display:flex;justify-content:center}
+  .phase-finished .winner #restartBtn{min-height:40px;max-width:400px;
+    width:100%;font-size:16px;padding:8px 18px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .punishscreen{gap:.35vh;padding:.7vh 1.6vw}
+  .punishscreen .loserlbl{font-size:19px}
+  .punishscreen .tdcard,.punishscreen .stepcard{min-height:64px}
+  .punishscreen .tdcard .tdicon,.punishscreen .stepcard .sicon{font-size:24px}
+  .punishscreen .wheelstage{width:min(190px,25vh,22vw)}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{
+    width:min(140px,18vh,16vw)}
+  .punishscreen .punishperson .av{width:34px;height:34px}
+  .punishscreen .stepback{min-height:30px}
+  .punishscreen #restartBtn{min-height:36px;font-size:15px}
+}
 </style>
 
 </head>
