@@ -357,7 +357,134 @@ input::placeholder{color:#5d637e}
 .award:last-child{border-bottom:0}
 .award b{font-weight:700;text-align:right}
 .award .val{color:var(--muted)}
+
+/* ===== TV fit-to-screen: no scroll on landscape, Leave on top ===== */
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin:0 0 14px;padding:8px 64px 8px 0;
+  background:linear-gradient(180deg,rgba(13,15,26,.92),rgba(13,15,26,.75));backdrop-filter:blur(8px);border-radius:0 0 14px 14px}
+.topbar .name{flex:1;text-align:center}
+.topbar .leavebtn{margin:0;padding:9px 16px;font-size:15px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);border-radius:999px;white-space:nowrap}
+.topbar .topspacer{width:118px;flex:none}
+#entryScreen{height:100dvh;overflow:hidden}
+.entrytitle{font-size:clamp(34px,min(9vw,13vh),88px)}
+#entryBtn{margin-top:min(36px,4vh);padding:min(20px,2.6vh) 52px}
+
+@media (min-width:900px) and (orientation:landscape){
+  html,body{height:100dvh;overflow:hidden}
+  .wrap{height:100dvh;max-width:min(1560px,100%);display:flex;flex-direction:column;
+    padding:10px max(24px,env(safe-area-inset-right,0px)) 12px max(24px,env(safe-area-inset-left,0px))}
+  .topbar{margin-bottom:8px;padding-top:4px;padding-bottom:6px}
+  .card{margin:8px 0;padding:clamp(12px,2.2vh,22px)}
+  .btn{padding:clamp(10px,1.8vh,16px) 20px;margin:6px 0;font-size:clamp(16px,2.6vh,21px)}
+  .chip{padding:clamp(7px,1.4vh,11px) 14px}
+  .card h3{margin:12px 0 8px}
+  /* home */
+  .hero{padding-top:1vh}
+  .loungebadge{margin-bottom:10px;padding:6px 16px}
+  .hero h1{font-size:clamp(36px,min(6vw,9vh),76px)}
+  .hero .tagline{margin-top:8px;font-size:clamp(15px,2.6vh,21px)}
+  .choices{margin-top:2.4vh;max-width:min(1180px,100%);flex:1;min-height:0;align-items:stretch}
+  .choice{padding:clamp(14px,2.4vh,26px)}
+  .choice h2{font-size:clamp(20px,3.4vh,28px);margin-bottom:4px}
+  .choice p{margin-bottom:12px;font-size:15px;line-height:1.4}
+  .choice input{padding:11px 14px;margin:4px 0}
+  #joinCode{font-size:24px}
+  .avpick{margin-top:10px}
+  .avpick .sub{margin-bottom:8px}
+  .selfierow{margin-bottom:10px}
+  .chargrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .charbtn{padding:7px 2px 6px}
+  .charbtn .av{width:clamp(36px,6vh,52px);height:clamp(36px,6vh,52px);font-size:26px}
+  .charbtn .cdial{display:none}
+  .foot{margin-top:12px}
+  .err{min-height:0;margin-top:4px}
+  /* lobby: code+QR left, teams under it, settings right — all in viewport */
+  .lobbygrid{flex:1;min-height:0;gap:16px;align-items:stretch;
+    grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr)}
+  .lobbygrid>div{display:flex;flex-direction:column;min-height:0}
+  .codecard{padding:clamp(12px,2.4vh,26px);margin-top:0}
+  .code{font-size:clamp(48px,min(13vh,10vw),118px);line-height:1.05}
+  .codecard p{margin-top:6px}
+  .qrjoin{margin-top:12px;gap:16px;flex-wrap:nowrap}
+  .qrbox svg{width:clamp(104px,19vh,176px)}
+  .teams{margin:8px 0;gap:12px}
+  .team{min-height:0;padding:clamp(10px,2vh,18px) 18px}
+  .team .score{font-size:clamp(30px,6.5vh,54px)}
+  .team .players{margin-top:6px}
+  .player{padding:4px 11px;font-size:14px}
+  .team .players{max-height:10vh;overflow:hidden}
+  .waiting{padding:clamp(16px,4vh,40px) 26px;flex:1;display:flex;flex-direction:column;justify-content:center}
+  /* gameplay */
+  .commentary{font-size:clamp(16px,3vh,23px);margin:0 0 4px}
+  .team.compact{padding:10px 18px}
+  .team.compact .score{font-size:clamp(26px,5.5vh,42px)}
+  .turnline{margin-top:10px}
+  .actorwrap{flex-direction:row;justify-content:center;gap:16px;margin-top:4px}
+  .actorwrap .av-lg{width:clamp(48px,8vh,76px);height:clamp(48px,8vh,76px);font-size:36px}
+  .actorname{font-size:clamp(26px,5.5vh,46px);margin:2px 0}
+  .timernum{font-size:clamp(52px,min(15vh,10vw),124px);margin-top:2px}
+  .timerbar{margin:8px auto 2px}
+  .bigline{margin:8px 0;font-size:clamp(18px,3.4vh,26px)}
+  .hintline{padding:10px;margin:8px auto}
+  .stealbanner{margin:8px 0 2px;font-size:clamp(22px,4.6vh,34px)}
+  .secretcard{margin:12px auto;padding:clamp(14px,3vh,30px) 26px}
+  .secret{font-size:clamp(30px,min(6vw,8.5vh),64px);margin:8px 0 2px}
+  .revealcard{padding:clamp(16px,3.4vh,34px) 26px}
+  .revealcard .result{margin:10px 0 4px}
+  .stickers{gap:7px}
+  .sticker{padding:8px 14px}
+  /* winner: two columns so wheel + awards fit without scroll */
+  .phase-finished .winner{flex:1;min-height:0;display:grid;align-content:center;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:28px;
+    padding:clamp(12px,2.4vh,28px) 26px;margin:4px 0}
+  .winner .trophy{font-size:clamp(38px,7vh,72px)}
+  .winnername{font-size:clamp(28px,5.6vh,52px);margin:8px 0 2px}
+  .winner .teams{margin:10px 0}
+  .awards{margin-top:10px;padding-top:4px;width:100%}
+  .award{padding:5px 4px;font-size:clamp(15px,2.6vh,20px)}
+  .winner .wheelwrap{grid-column:2;grid-row:1/span 6;margin-top:0;gap:10px;justify-content:center}
+  .wheel{width:min(300px,36vh,30vw)}
+  .wheel::after{font-size:36px}
+  .punishcard{padding:16px}
+  .punishcard .ptask{font-size:clamp(20px,3.8vh,32px);margin:8px 0 4px}
+  .loserpick{gap:8px}
+  .loserpick .chip{padding:9px 10px;font-size:16px}
+  .tdcard{aspect-ratio:auto;padding:16px;gap:6px}
+  .tdcard .tdicon{font-size:40px}
+  #restartBtn{margin-top:12px!important}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .codecard p{display:none}
+  .code{font-size:clamp(42px,11vh,72px)}
+  .qrbox svg{width:clamp(88px,16vh,120px)}
+  .qrjoin .qrtxt span{display:none}
+  .team .swapleft{display:none}
+  .hero h1{font-size:clamp(32px,8vh,52px)}
+  .choice p{display:none}
+  .charbtn .cname{font-size:11px}
+  .commentary{min-height:0}
+  .wheel{width:min(220px,32vh)}
+  .winner .trophy{display:none}
+}
+/* phone portrait: sticky top bar, compact, minimal scroll */
+@media (max-width:899px){
+  .wrap{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:28px}
+  .topbar{padding-right:58px;margin-bottom:10px}
+  .topbar .name{font-size:14px;text-align:left}
+  .topbar .topspacer{display:none}
+  .hero{padding-top:2vh}
+  .choices{margin-top:24px}
+  .charbtn .cdial{display:none}
+  .charbtn .av{width:46px;height:46px}
+  .card{margin:12px 0}
+  .codecard{padding:22px 18px}
+  .waiting{padding:28px 20px}
+  .winner{padding:28px 18px 22px}
+  .wheel{width:min(280px,74vw)}
+}
 </style>
+
 </head>
 <body>
 <div class="bgart" aria-hidden="true">
@@ -631,6 +758,7 @@ async function selfieDataUrl(file){
 }
 
 function renderHome(err=''){
+  app.className = 'wrap phase-home';
   app.innerHTML = `
     <div class="hero">
       <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; Chayayum kaliyum free!</div>
@@ -725,7 +853,7 @@ function render(){
   if(!state) return;
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><span class="name">KERI VAADA MAKKALE</span></div>`;
+  let h = `<div class="topbar"><button class="btn small ghost leavebtn" id="leaveBtn">← Purathu poku</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -846,7 +974,7 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
-  h += `<div class="center"><button class="btn small ghost" id="leaveBtn">Purathu poku</button></div>`;
+  app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   app.innerHTML = h;
   bind();
 }
