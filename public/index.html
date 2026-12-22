@@ -1287,6 +1287,8 @@ body[data-phase="home"] .joincard{
 .impscores{max-width:560px;margin:14px auto;text-align:left}
 .impscorerow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 14px;margin:6px 0;font-weight:800}
 .impscorerow b{margin-left:auto;font-size:22px;color:#7c3aed}
+.impwords{max-width:560px;margin:10px auto;text-align:center;font-weight:800}
+.impwords .impwordrow{background:#fff;border:2px solid #f0ddc4;border-radius:14px;padding:7px 14px;margin:6px 0}
 .gamepick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 
 /* ===== Game cards picker + segmented grid fix (NEBIN) =====
@@ -2477,7 +2479,7 @@ function spyNote(){
 function syncSpyMusic(){
   const ph=state && state.phase;
   const want=(!muted && me && me.role==='host' && state && state.gameType==='imposter')
-    ? (['imp-clue','imp-discuss'].includes(ph)?2:ph==='imp-vote'?1:0) : 0;
+    ? (ph==='imp-clue'?2:ph==='imp-vote'?1:0) : 0;
   spyLevel=want;
   if(want && !spyTimer){ spyStep=0; spyNote(); spyTimer=setInterval(spyNote,300); }
   if(!want && spyTimer){ clearInterval(spyTimer); spyTimer=null; }
@@ -3205,11 +3207,11 @@ function render(){
         ` : state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
         ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['dialogue','Dialogue'],['paattu','Paattu'],['sthalam','Sthalam'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
-        <h3>Ethra round?</h3><div class="seg">
-        ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} round</button>`).join('')}</div>
+        <h3>Ethra word?</h3><div class="seg">
+        ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} word</button>`).join('')}</div>
         <h3>Ethra imposter?</h3><div class="seg">
         ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (6+ per, 8+ best)':''}</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Clue paranjhu imposter-ine pidikku!</p>
+        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round (timer illa!), pinne direct vote — imposter-ine pidikku!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Kallan Kappalil Thanne thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
@@ -3465,25 +3467,30 @@ function impScoreList(){
   const list=(state.imposter&&state.imposter.scores)||[];
   return `<div class="impscores">${list.map((x,i)=>`<div class="impscorerow"><span>${i+1}.</span>${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>`;
 }
+function impWordsHtml(im){
+  const hist=(im&&im.history)||[];
+  if(!hist.length) return '';
+  return `<div class="impwords"><div class="lbl">📜 Kalicha words (${hist.length})</div>${hist.map(w=>`<div class="impwordrow">Word ${w.round}: <b>${esc(w.secretWord)}</b> · Imposter word: <b>${esc(w.similarWord)}</b></div>`).join('')}</div>`;
+}
 function imposterHtml(isHost){
   const im=state.imposter||{};
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let h=`<div class="impwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🕵️ Kallan Kappalil Thanne · Round ${im.round||1}/${im.rounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
+    <div class="turnline">🕵️ Kallan Kappalil Thanne · Word ${im.round||1}/${im.rounds||3} · Clue round ${im.clueRound||1}/${im.clueRounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
   const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">Word parayaruthu, clue mathram parayu!</p></div>` : '';
   if(state.phase==='imp-clue'){
     const cur=impPlayer(im.currentClueId);
     h+=wordCard;
     h+=`<div class="impplayers">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
-    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! ${remain!==null?'(<span id="timerNum">'+remain+'</span> sec)':''}</p>`;
+    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! (timer illa 😌)</p>`;
     if(state.you && state.you.id===im.currentClueId)
       h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
     else if(isHost)
-      h+=`<button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">Ellarum clue paranjhu → Discussion</button>`;
+      h+=`<button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">${(im.clueRound||1)<(im.clueRounds||3)?'Ellarum clue paranjhu → Clue round '+((im.clueRound||1)+1)+'/'+(im.clueRounds||3):'Ellarum clue paranjhu → Vote thudangu 🗳️'}</button>`;
   }
   if(state.phase==='imp-discuss'){
     h+=wordCard;
-    h+=`<div class="timernum" id="timerNum">${remain===null?'–':remain}</div><p class="bigline">Discussion time! Aara imposter? 🕵️</p>`;
+    h+=`<p class="bigline">Vote cheyyu makkale! Aara imposter? 🕵️</p>`;
     if(isHost) h+=`<button class="btn" id="impVotingBtn" style="max-width:420px;margin:0 auto">Vote thudangu 🗳️</button>`;
   }
   if(state.phase==='imp-vote'){
@@ -3512,14 +3519,15 @@ function imposterHtml(isHost){
       <p style="font-weight:800">Sherikkulla word: <b>${esc(r.secretWord)}</b><br>Imposter word: <b>${esc(r.similarWord)}</b></p>
       ${im.guessResult?`<p style="font-weight:800">${im.guessResult.correct?'Word guess sheriyaayi! +5 🎯':'Word guess thetti 😄'}</p>`:''}
       <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> · ${r.counts[pl.id]||0} vote${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
-      </div>${impScoreList()}`;
-    if(isHost) h+=`<button class="btn impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
-    else h+=`<button class="btn soft impnextbtn" id="impNextBtn">Adutha round 👉</button>`;
+      </div>${impWordsHtml(im)}${impScoreList()}`;
+    if(isHost) h+=`<button class="btn impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
+    else h+=`<button class="btn soft impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
   }
   if(state.phase==='imp-finished'){
     const iw=(im.scores||[])[0];
     h+=`<div class="card punishscreen">
       ${iw?`<div class="loserspill">🏆 ${esc(iw.name)} jayichu! · ${iw.score} point</div>`:''}
+      ${impWordsHtml(im)}
       ${punishmentHtml(isHost)}
       ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
       </div>`;
@@ -4065,7 +4073,6 @@ function effects(){
     }
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
-    if(state.phase==='imp-discuss') sfx.heartbeat(0.2);
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
       if(im.guessResult) (im.guessResult.correct?sfx.guessGood():sfx.guessBad());
@@ -4197,7 +4204,7 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['acting','steal','imp-clue','imp-discuss','imp-guess','mini-clue','mini-question','mini-vote'].includes(state.phase)){
+  if(state && state.deadline && ['acting','steal','imp-guess','mini-clue','mini-question','mini-vote'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
     const fill=$('#timerFill'); if(fill) fill.style.width=Math.max(0,Math.min(100,remain/state.timerSec*100))+'%';
@@ -4206,7 +4213,6 @@ setInterval(()=>{
       lastTickKey=key;
       const impPhase=state.phase.startsWith('imp-');
       if(remain>0 && remain<=(impPhase?10:5)) sfx.tick();
-      else if(state.phase==='imp-discuss' && remain>10 && remain%2===0) sfx.heartbeat(0.1);
     }
   }
 },250);
