@@ -37,33 +37,35 @@ node test.js              # end-to-end test (server must be on :3210, or set BAS
 No dependencies — plain Node.js 18+ only. Rooms live in memory, so restarting
 the server clears active rooms (fine for a party game).
 
-## Deploy free permanently (recommended: Render free tier)
+## Deploy free permanently (recommended: Cloudflare Workers, £0, no card)
 
-The server is a single dependency-free Node app that listens on `PORT`,
-so it deploys as-is on free Node hosts.
+The game also runs as a Cloudflare Worker (`worker.js` + `wrangler.toml`).
+Room state lives in a Durable Object (SQLite-backed, included in the free
+plan), so it stays consistent and never sleeps. No card required.
 
-### Option A — Render (free, easiest)
-1. Create a free account at render.com (sign in with GitHub).
-2. Put this folder in a GitHub repo.
-3. Render → **New → Web Service** → pick the repo. It reads `render.yaml`
-   automatically (free plan, `node server.js`, health check `/health`).
-4. Deploy. You get a permanent link like
-   `https://keri-vaada-makkale.onrender.com` — share that one link with
-   everyone; TV and phones all open the same link.
-5. Note: Render's free tier sleeps after ~15 min idle; first open after a
-   break takes ~30–60s to wake. Open it a minute before the party.
+### Deploy from GitHub via the Cloudflare dashboard
+1. Push this folder to a GitHub repo (including `worker.js` and
+   `wrangler.toml`).
+2. Cloudflare dashboard → **Workers & Pages** → **Create** →
+   **Import a repository** (connect GitHub if asked) → pick the repo.
+3. Settings: project name `keri-vaada-makkale`, root directory `/`,
+   build command: *(leave empty)*, deploy command: `npx wrangler deploy`.
+4. **Save and Deploy.** You get a permanent link like
+   `https://keri-vaada-makkale.<your-subdomain>.workers.dev` — share that
+   one link with everyone; TV and phones all open the same link.
+5. Every push to the repo redeploys automatically.
 
-### Option B — Koyeb / Railway / Fly.io free allowances
-Same idea: point the service at this folder, start command `node server.js`,
-expose the `PORT` env var. No build step, no database needed.
+Or from a terminal: `npx wrangler dev` to test locally,
+`npx wrangler deploy` to publish.
 
 ### Custom domain (optional, ~£8–12/year)
-Buy a domain (e.g. kerivaadamakkale.com) and add it in Render →
-Settings → Custom Domains. The game itself stays free to run.
+Buy a domain (e.g. kerivaadamakkale.com) and add it in the Worker's
+**Settings → Domains & Routes**. The game itself stays free to run.
 
 ## Files
 
-- `server.js` — game server (rooms, turns, scoring, timers, reactions)
+- `worker.js` + `wrangler.toml` — Cloudflare Worker version (Durable Object rooms)
+- `server.js` — plain Node version of the same game (local / any Node host)
 - `films.js` — famous-film pools (182 Malayalam, 93 Tamil, 99 Hindi, 94 English)
 - `public/index.html` — the whole game UI (TV + phone, sounds, confetti, stickers)
 - `public/manifest.webmanifest`, `public/icon.svg` — home-screen install

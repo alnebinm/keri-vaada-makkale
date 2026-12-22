@@ -1,0 +1,19 @@
+name = "keri-vaada-makkale"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# One Durable Object holds all rooms (SQLite-backed, free plan supported).
+[[durable_objects.bindings]]
+name = "GAME"
+class_name = "GameDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameDO"]
+
+# Import the static page/assets as text so the Worker can serve them.
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.webmanifest", "**/*.svg"]
+fallthrough = true
