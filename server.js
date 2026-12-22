@@ -377,7 +377,10 @@ const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','pa
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
 function normalizeImposter(room){
-  if(!ALL_GAME_TYPES.includes(room.gameType)) room.gameType='keri';
+  if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
+    // Deleted/unknown game: back to lobby, never stuck.
+    if(String(room.phase||'').startsWith('mini-')){ room.phase='lobby'; room.deadline=null;
+      room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
   if(!IMP_CATEGORIES.includes(im.category)) im.category='mixed';
@@ -543,9 +546,9 @@ function impRemovePlayer(room, playerId){
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
 
-// ---- Seven inbuilt mini games (same room/players) ----
-const MINI_GAMES = ['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha'];
-const MINI_LABELS = {dialogue:'Dialogue Master',thallu:'Thallu Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil',paattu:'Reverse Paattu',pazhamchollu:'Pazhamchollu',kallankatha:'Kallan Katha'};
+// ---- Six inbuilt mini games (same room/players) ----
+const MINI_GAMES = ['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha'];
+const MINI_LABELS = {dialogue:'Dialogue Master',thallu:'Thallu Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil',paattu:'Reverse Paattu',kallankatha:'Kallan Katha'};
 const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
@@ -577,7 +580,7 @@ function setupMiniRound(room){
     const order=impShuffle(room.players.map(p=>p.id));
     m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
   }
-  if(['dialogue','emoji','paattu','pazhamchollu'].includes(room.gameType)){
+  if(['dialogue','emoji','paattu'].includes(room.gameType)){
     const s=miniShuffleOptions(item);
     m.prompt=item.q; m.options=s.options; m.answer=s.answer;
     room.phase='mini-question'; room.deadline=Date.now()+45000;

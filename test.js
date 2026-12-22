@@ -1417,12 +1417,13 @@ async function api(path, body) {
      'dialogue pair secret/similar matched');
 
 
-  // ---- Seven mini games E2E ----
-  ok(['Dialogue Master','Thallu Master','Emoji Padam','Oru Vakkil','Reverse Paattu','Pazhamchollu','Kallan Katha']
-     .every(n=>home.includes(n)), 'home game cards: all 7 mini games');
+  // ---- Six mini games E2E (Pazhamchollu deleted) ----
+  ok(['Dialogue Master','Thallu Master','Emoji Padam','Oru Vakkil','Reverse Paattu','Kallan Katha']
+     .every(n=>home.includes(n)), 'home game cards: all 6 mini games');
+  ok(!home.includes('Pazhamchollu') && !home.includes('pazhamchollu'), 'Pazhamchollu deleted from home/lobby');
   ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
      'client mini screens wired');
-  for (const gt of ['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha']) {
+  for (const gt of ['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha']) {
     const cr = await api('/api/create', { gameType: gt });
     const code = cr.json.code, host = cr.json.hostToken, pls = [];
     for (const nm of ['M1','M2','M3','M4']) {
