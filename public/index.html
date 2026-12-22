@@ -118,6 +118,9 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .roomlock input:focus{border:0}
 .selfiename{margin:0 0 4px}
 .selfiename input{font-size:17px;padding:12px 14px;text-align:left}
+.joinname{margin:0 0 4px}
+.joinname input{font-size:17px;padding:12px 14px;text-align:left}
+.uploadhint{font-size:13px;font-weight:600;opacity:.75;margin:-6px 0 12px;text-align:center}
 .choices.deepjoin #joinBtn{font-size:clamp(21px,4.6vw,25px);padding:19px 20px;margin-top:18px}
 .waiting.keri{border-color:rgba(255,122,41,.55);background:linear-gradient(160deg,rgba(255,122,41,.14),var(--surface))}
 .waiting .kerititle{font-size:clamp(30px,6vw,44px);font-weight:800;color:var(--accent);line-height:1.15;margin:14px 0 8px}
@@ -2714,57 +2717,48 @@ let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sess
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
+/* New character set uploaded by NEBIN (26 caricatures, face-cropped
+   sprite sheet avatars-new.webp, 5x6). To swap sets later: replace the
+   sheet, CHARACTERS entries, and CHARACTER_NAMES in worker.js+server.js.
+   Character is optional: join = nickname (required) + character OR
+   selfie/photo upload OR default initial avatar. */
+const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp',cols:5,rows:6}};
 const CHARACTERS = [
-  // Movie Stars
-  {id:'aadu-thoma',name:'Aadu Thoma',tab:'stars',color:'#b45309',dial:'Aadu Thoma!'},
-  {id:'sethurama-iyer',name:'Sethurama Iyer',tab:'stars',color:'#334155',dial:'Iyer vannu!'},
-  {id:'nagavalli',name:'Nagavalli',tab:'stars',color:'#7f1d3a',dial:'Nagavalli!'},
-  {id:'cid-moosa',name:'CID Moosa',tab:'stars',color:'#0e7490',dial:'CID Moosa!'},
-  {id:'ramanan',name:'Ramanan',tab:'stars',color:'#db2777',dial:'Ramanan!'},
-  {id:'manavalan',name:'Manavalan',tab:'stars',color:'#a16207',dial:'Manavalan!'},
-  {id:'dasan',name:'Dasan',tab:'stars',color:'#2563eb',dial:'Gafoorka dosth!'},
-  {id:'shaji-pappan',name:'Shaji Pappan',tab:'stars',color:'#ff7a29',dial:'Daa... keri vaada!'},
-  {id:'shammi',name:'Shammi',tab:'stars',color:'#0f766e',dial:'Shammi!'},
-  {id:'bilal',name:'Bilal',tab:'stars',color:'#1f2937',dial:'Bilal!'},
-  {id:'anappara-achamma',name:'Anappara Achamma',tab:'stars',color:'#854d0e',dial:'Achamma vannu!'},
-  {id:'malar',name:'Malar',tab:'stars',color:'#ec4899',dial:'Malar!'},
-  {id:'nandini',name:'Nandini',tab:'stars',color:'#be185d',dial:'Nandini!'},
-  {id:'aisha',name:'Aisha',tab:'stars',color:'#0369a1',dial:'Aisha!'},
-  {id:'clara',name:'Clara',tab:'stars',color:'#9d174d',dial:'Clara!'},
-  // Movie Stars extra sheet (avatars-extra.webp, 4x2)
-  {id:'sivakaami-devi',name:'Sivakaami Devi',tab:'stars',sheet:'extra',color:'#7f1d3a',dial:'Sivakaami Devi!'},
-  {id:'kattappa',name:'Kattappa',tab:'stars',sheet:'extra',color:'#57534e',dial:'Kattappa!'},
-  {id:'thangabali',name:'Thangabali',tab:'stars',sheet:'extra',color:'#991b1b',dial:'Thangabali!'},
-  {id:'kaalkeyan',name:'Kaalkeyan',tab:'stars',sheet:'extra',color:'#713f12',dial:'Kaalkeyan!'},
-  {id:'gaandhaari',name:'Gaandhaari',tab:'stars',sheet:'extra',color:'#831843',dial:'Gaandhaari!'},
-  {id:'aanappara-achamma-2',name:'Aanappara Achamma',tab:'stars',sheet:'extra',color:'#854d0e',dial:'Achamma vannu!'},
-  {id:'kulappulli-leela',name:'Kulappulli Leela',tab:'stars',sheet:'extra',color:'#166534',dial:'Leela vannu!'},
-  {id:'yodhavu',name:'Yodhavu',tab:'stars',sheet:'extra',color:'#7c2d12',dial:'Yodhavu!'},
-  // Kerala Classics
-  {id:'saathan-xavier',name:'Saathan Xavier',tab:'classics',color:'#7c3aed',dial:'Saathaan!'},
-  {id:'vaasu-annan',name:'Vaasu Annan',tab:'classics',color:'#b45309',dial:'Annan vannu!'},
-  {id:'vijayan',name:'Vijayan',tab:'classics',color:'#0891b2',dial:'Dasaa...'},
-  {id:'pavanayi',name:'Pavanayi',tab:'classics',color:'#475569',dial:'Pavanayi shavamayi!'},
-  {id:'bellari-raja',name:'Bellari Raja',tab:'classics',color:'#ca8a04',dial:'Raja vannu!'},
-  {id:'kanchanamala',name:'Kanchanamala',tab:'classics',color:'#e11d48',dial:'Kanchanamala!'},
-  {id:'bhanumathi',name:'Bhanumathi',tab:'classics',color:'#9333ea',dial:'Bhanumathi!'},
-  {id:'sarojini',name:'Sarojini',tab:'classics',color:'#d97706',dial:'Sarojini!'},
-  {id:'thankam',name:'Thankam',tab:'classics',color:'#0d9488',dial:'Thankam!'},
-  {id:'lathika',name:'Lathika',tab:'classics',color:'#f472b6',dial:'Lathika!'},
-  {id:'annie',name:'Annie',tab:'classics',color:'#6366f1',dial:'Annie!'},
-  {id:'molly',name:'Molly',tab:'classics',color:'#65a30d',dial:'Molly!'},
+  {id:'thengakkaran',name:'Thengakkaran',tab:'new',sheet:'new',color:'#0e7490',dial:'Thengakkaran!'},
+  {id:'gafoor-ka-dosth',name:'Gafoor Ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoorka dosth!'},
+  {id:'thrivikraman-pideli',name:'Thrivikraman Pideli',tab:'new',sheet:'new',color:'#db2777',dial:'Pideli!'},
+  {id:'ramanan',name:'Ramanan',tab:'new',sheet:'new',color:'#ca8a04',dial:'Ramanan!'},
+  {id:'braanthu',name:'Braanthu',tab:'new',sheet:'new',color:'#475569',dial:'Braanthu!'},
+  {id:'violet-annan',name:'Violet Annan',tab:'new',sheet:'new',color:'#7c3aed',dial:'Violet Annan!'},
+  {id:'moythootty',name:'Moythootty',tab:'new',sheet:'new',color:'#b45309',dial:'Moythootty!'},
+  {id:'pipe-saab',name:'Pipe Saab',tab:'new',sheet:'new',color:'#65a30d',dial:'Pipe Saab!'},
+  {id:'kittunni',name:'Kittunni',tab:'new',sheet:'new',color:'#ea580c',dial:'Kittunni!'},
+  {id:'rdp-annan',name:'RDP Annan',tab:'new',sheet:'new',color:'#dc2626',dial:'RDP Annan!'},
+  {id:'chain-annan',name:'Chain Annan',tab:'new',sheet:'new',color:'#d97706',dial:'Chain Annan!'},
+  {id:'mundu-annan',name:'Mundu Annan',tab:'new',sheet:'new',color:'#0891b2',dial:'Mundu Annan!'},
+  {id:'kuda-annan',name:'Kuda Annan',tab:'new',sheet:'new',color:'#059669',dial:'Kuda Annan!'},  {id:'manja-annan',name:'Manja Annan',tab:'new',sheet:'new',color:'#eab308',dial:'Manja Annan!'},
+  {id:'orange-annan',name:'Orange Annan',tab:'new',sheet:'new',color:'#f97316',dial:'Orange Annan!'},
+  {id:'police-annan',name:'Police Annan',tab:'new',sheet:'new',color:'#b45309',dial:'Police Annan!'},
+  {id:'chuvappu-annan',name:'Chuvappu Annan',tab:'new',sheet:'new',color:'#dc2626',dial:'Chuvappu Annan!'},
+  {id:'pink-annan',name:'Pink Annan',tab:'new',sheet:'new',color:'#db2777',dial:'Pink Annan!'},
+  {id:'chair-annan',name:'Chair Annan',tab:'new',sheet:'new',color:'#991b1b',dial:'Chair Annan!'},
+  {id:'neela-annan',name:'Neela Annan',tab:'new',sheet:'new',color:'#2563eb',dial:'Neela Annan!'},
+  {id:'meesha-annan',name:'Meesha Annan',tab:'new',sheet:'new',color:'#16a34a',dial:'Meesha Annan!'},
+  {id:'pacha-annan',name:'Pacha Annan',tab:'new',sheet:'new',color:'#65a30d',dial:'Pacha Annan!'},
+  {id:'thoppi-annan',name:'Thoppi Annan',tab:'new',sheet:'new',color:'#9333ea',dial:'Thoppi Annan!'},
+  {id:'aadu-annan',name:'Aadu Annan',tab:'new',sheet:'new',color:'#0f766e',dial:'Aadu Annan!'},
+  {id:'penkutty',name:'Penkutty',tab:'new',sheet:'new',color:'#e11d48',dial:'Penkutty!'},
+  {id:'kannada-saab',name:'Kannada Saab',tab:'new',sheet:'new',color:'#57534e',dial:'Kannada Saab!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
-/* Fresh load / QR scan: no character is auto-selected. The player
-   must tap a character (or take a selfie) themselves before joining;
-   any avatar saved by an older version is ignored and cleared. */
+/* Join = nickname (required) + optional selfie/photo upload.
+   No character set right now; any avatar saved by an older version
+   is ignored and cleared. */
 localStorage.removeItem('kvmAvatar');
 sessionStorage.removeItem('kvmAvatarSession');
-let selectedAvatar = null;
-let avatarTab = 'stars';
-if(!['stars','classics'].includes(avatarTab)) avatarTab = 'stars';
+let uploadedAvatar = null; // character | selfie/upload | null (initial)
 let joinScroll = {page:0, grid:0};
-let joinDraft = {code:'',selfieName:localStorage.getItem('kvmSelfieName')||''};
+let joinDraft = {code:'',name:localStorage.getItem('kvmName')||localStorage.getItem('kvmSelfieName')||''};
 // QR deep link (?code=XXXX): straight to player details, no host card,
 // no manual code typing. A saved player session for the same room resumes
 // into the waiting screen instead of joining twice.
@@ -2778,25 +2772,22 @@ let joinError = (deepJoin && !codeLocked)
 let deepFocusDone = false;
 if(deepJoin) joinDraft.code = deepJoinCode;
 
-/* Painted avatar sprite sheets, row-major: movie 5x3, extra 4x2
-   (appended to Movie Stars tab), classics 4x3. */
+/* Sprite style for a future character set (see CHARACTER_SHEETS). */
 function charSpriteStyle(c){
-  const sheet = c.sheet || (c.tab==='stars' ? 'movie' : 'classics');
-  const sheetChars = CHARACTERS.filter(x=>(x.sheet || (x.tab==='stars' ? 'movie' : 'classics'))===sheet);
+  const sheet = CHARACTER_SHEETS[c.sheet || c.tab];
+  if(!sheet) return '';
+  const sheetChars = CHARACTERS.filter(x=>(x.sheet || x.tab)===(c.sheet || c.tab));
   const i = sheetChars.findIndex(x=>x.id===c.id);
-  const cols = sheet==='movie' ? 5 : 4;
-  const rows = sheet==='extra' ? 2 : 3;
-  const col = i % cols, row = Math.floor(i / cols);
-  const x = cols===1 ? 0 : (col/(cols-1))*100;
-  const y = rows===1 ? 0 : (row/(rows-1))*100;
-  const img = {movie:'/avatars-movie.webp',extra:'/avatars-extra.webp',classics:'/avatars-classics.webp'}[sheet];
-  return `background-image:url(${img});background-size:${cols*100}% ${rows*100}%;background-position:${x}% ${y}%`;
+  const col = i % sheet.cols, row = Math.floor(i / sheet.cols);
+  const x = sheet.cols===1 ? 0 : (col/(sheet.cols-1))*100;
+  const y = sheet.rows===1 ? 0 : (row/(sheet.rows-1))*100;
+  return `background-image:url(${sheet.img});background-size:${sheet.cols*100}% ${sheet.rows*100}%;background-position:${x}% ${y}%`;
 }
 function avatarHtml(player, cls='av-sm'){
   const a = player && player.avatar;
   const rawName = player && player.name;
   const name = (!rawName || rawName==='null' || rawName==='undefined') ? '?' : String(rawName);
-  if(a && a.type==='selfie' && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
+  if(a && (a.type==='selfie' || a.type==='upload') && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
     return `<span class="av ${cls}"><img src="${esc(a.dataUrl)}" alt=""></span>`;
   if(a && a.type==='character'){ const c=charById(a.id);
     if(c) return `<span class="av av-sprite ${cls}" style="${charSpriteStyle(c)}" title="${esc(c.name)}" role="img" aria-label="${esc(c.name)}"></span>`; }
@@ -2818,10 +2809,8 @@ const GAME_META={
 };
 const MINI_GAME_TYPES=['dialogue','emoji','oruvakkil'];
 function gameCardsHtml(selected, attr){
-  const faces = ['cid-moosa','nagavalli','shaji-pappan'].map(id=>{
-    const c=charById(id);
-    return c?`<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`:'';
-  }).join('');
+  const faces = CHARACTERS.slice(0,3).map(c=>
+    `<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`).join('');
   const icons={dialogue:'💬',emoji:'😀🎬',oruvakkil:'☝️'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
@@ -3335,37 +3324,36 @@ function renderHome(err, unlockCode=false){
   const codeField = codeLocked
     ? `<label class="roomlock"><input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
     : `<input id="joinCode" placeholder="TV-yile code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
-  const selChar = selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
-  const isSelfie = !!(selectedAvatar && selectedAvatar.type==='selfie');
-  const playingName = selChar ? selChar.name
-    : (isSelfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Character choose cheyyu');
-  const tabChars = CHARACTERS.filter(c=>c.tab===avatarTab);
+  const playingName = joinDraft.name.trim() || 'Peru adikku';
+  const hasName = !!joinDraft.name.trim();
   const joinCard = `
       <div class="choice joincard">
         <h2>Party-yil keru!</h2>
         <label class="flabel" for="joinCode">ROOM CODE</label>
         ${codeField}
         <div class="playingas">
-          <span id="selfiePreview">${avatarHtml({name:selectedAvatar?playingName:'?',avatar:selectedAvatar},'av-lg')}</span>
+          <span id="selfiePreview">${avatarHtml({name:hasName?playingName:'?',avatar:uploadedAvatar},'av-lg')}</span>
           <div><div class="palbl">Playing as</div><div class="paname">${esc(playingName)}</div></div>
         </div>
-        ${isSelfie ? `<div class="selfiename">
-          <label class="flabel" for="selfieName">Selfie peru (optional)</label>
-          <input id="selfieName" placeholder="Peru venel adikku, allenkil Selfie Star" maxlength="20" autocomplete="name" enterkeyhint="go" value="${esc(joinDraft.selfieName)}">
-        </div>` : ''}
-        <div class="avtabs" role="tablist" aria-label="Avatar">
-          <button type="button" role="tab" aria-selected="${avatarTab==='stars'}" class="avtab ${avatarTab==='stars'?'on':''}" data-avtab="stars">Movie Stars</button>
-          <button type="button" role="tab" aria-selected="${avatarTab==='classics'}" class="avtab ${avatarTab==='classics'?'on':''}" data-avtab="classics">Kerala Classics</button>
-          <label class="avtab ${isSelfie?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
-          <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
+        <div class="joinname">
+          <label class="flabel" for="joinName">NINTE PERU *</label>
+          <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" value="${esc(joinDraft.name)}">
         </div>
-        <div class="chargrid">
-          ${tabChars.map(c=>`<button type="button" class="charbtn ${selChar&&selChar.id===c.id?'on':''}" data-char="${c.id}" aria-pressed="${!!(selChar&&selChar.id===c.id)}">
+        <div class="chargrid" role="group" aria-label="Character choose cheyyu (optional)">
+          ${CHARACTERS.map(c=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
             <span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>
             <span class="cname">${c.name}</span></button>`).join('')}
         </div>
+        <div class="avtabs" role="group" aria-label="Avatar photo (optional)">
+          <label class="avtab ${uploadedAvatar?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
+          <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
+          <label class="avtab ${uploadedAvatar?'on':''}" for="uploadInput" title="Photo upload cheyyu">🖼️ Photo upload</label>
+          <input id="uploadInput" type="file" accept="image/*" hidden>
+          ${uploadedAvatar ? '<button type="button" class="avtab" id="removeAvatarBtn">✕ Avatar venda</button>' : '<span class="avtab" aria-hidden="true">Photo optional</span>'}
+        </div>
+        <div class="uploadhint">Peru must aanu bhai. Character allenkil selfie/photo choose cheyyam — onnum illenkil perinte first letter avatar aavum.</div>
         <div class="joinbar">
-          <button class="btn" id="joinBtn" ${selectedAvatar ? '' : 'disabled aria-disabled="true"'}>${selectedAvatar ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam character choose cheyyu'}</button>
+          <button class="btn" id="joinBtn" ${hasName ? '' : 'disabled aria-disabled="true"'}>${hasName ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam peru adikku'}</button>
           <div class="err" role="alert">${esc(joinError)}</div>
         </div>
         <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
@@ -3396,81 +3384,54 @@ function renderHome(err, unlockCode=false){
     try{ const r = await api('/api/create',{gameType:homeGame}); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
     catch(e){ renderHome(e.message); }
   };
-  const keepDraft=()=>{ const sn=$('#selfieName');
-    joinDraft={code:$('#joinCode').value,selfieName:sn?sn.value:(joinDraft.selfieName||'')};
-    localStorage.setItem('kvmSelfieName',joinDraft.selfieName);
-    const g=document.querySelector('.chargrid');
-    joinScroll={page:window.scrollY||0, grid:g?g.scrollTop:0}; };
+  const keepDraft=()=>{ const nm=$('#joinName');
+    joinDraft={code:$('#joinCode').value,name:nm?nm.value:(joinDraft.name||'')};
+    localStorage.setItem('kvmName',joinDraft.name);
+    joinScroll={page:window.scrollY||0, grid:0}; };
   document.querySelectorAll('[data-homegame]').forEach(b=>b.onclick=()=>{ homeGame=b.dataset.homegame; renderHome(); });
   const hostToggle = $('#hostToggle');
   if(hostToggle) hostToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   const joinToggle = $('#joinToggle');
   if(joinToggle) joinToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
-  const paintSelection=()=>{
-    const c=selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
-    const selfie=!!(selectedAvatar && selectedAvatar.type==='selfie');
-    const name=c ? c.name : (selfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Character choose cheyyu');
+  const paintJoin=()=>{ // in place: typing never re-renders / jumps
+    const name=joinDraft.name.trim();
     const prev=$('#selfiePreview');
-    if(prev) prev.innerHTML=avatarHtml({name:selectedAvatar?name:'?',avatar:selectedAvatar},'av-lg');
-    const pn=document.querySelector('.paname'); if(pn) pn.textContent=name;
-    document.querySelectorAll('[data-char]').forEach(x=>{
-      const on=!!(c && x.dataset.char===c.id);
-      x.classList.toggle('on',on); x.setAttribute('aria-pressed',String(on));
-    });
-    document.querySelectorAll('[data-avtab]').forEach(x=>{
-      const on=x.dataset.avtab===avatarTab;
-      x.classList.toggle('on',on); x.setAttribute('aria-selected',String(on));
-    });
-    const sl=document.querySelector('label.avtab[for="selfieInput"]');
-    if(sl) sl.classList.toggle('on',selfie);
-    if(!selfie){ const sn=document.querySelector('.selfiename'); if(sn) sn.remove(); }
+    if(prev) prev.innerHTML=avatarHtml({name:name||'?',avatar:uploadedAvatar},'av-lg');
+    const pn=document.querySelector('.paname'); if(pn) pn.textContent=name||'Peru adikku';
     const jb=$('#joinBtn');
-    if(jb){ jb.disabled=!selectedAvatar;
-      jb.setAttribute('aria-disabled',String(!selectedAvatar));
-      jb.textContent=selectedAvatar ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu')
-        : 'Aadyam character choose cheyyu'; }
-    const er=document.querySelector('.joinbar .err'); if(er && selectedAvatar) er.textContent='';
+    if(jb){ jb.disabled=!name;
+      jb.setAttribute('aria-disabled',String(!name));
+      jb.textContent=name ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu')
+        : 'Aadyam peru adikku'; }
+    const er=document.querySelector('.joinbar .err'); if(er && name) er.textContent='';
   };
-  const bindCharButtons=()=>{
-    document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
-      keepDraft();
-      selectedAvatar={type:'character',id:b.dataset.char};
-      paintSelection(); // in place: page/grid scroll never jumps
-    });
-  };
-  bindCharButtons();
-  document.querySelectorAll('[data-avtab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
-    avatarTab=b.dataset.avtab;
-    const g=document.querySelector('.chargrid');
-    if(g){ // rebuild grid only, keep page scroll where the player is
-      g.innerHTML=CHARACTERS.filter(c=>c.tab===avatarTab).map(c=>
-        `<button type="button" class="charbtn" data-char="${c.id}" aria-pressed="false">`+
-        `<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`+
-        `<span class="cname">${c.name}</span></button>`).join('');
-      g.scrollTop=0;
-      bindCharButtons();
-    }
-    paintSelection();
+    uploadedAvatar={type:'character',id:b.dataset.char};
+    renderHome(); // scroll restored via joinScroll
   });
-  $('#selfieInput').onchange = async (ev) => {
+  const onAvatarFile = async (ev) => {
     const file = ev.target.files && ev.target.files[0];
     if(!file) return;
     keepDraft();
     try{
-      selectedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
-        renderHome();
+      uploadedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
+      renderHome();
     }catch(e){ renderHome('Photo vaayikkan pattiyilla, veendum shramikku'); }
   };
+  $('#selfieInput').onchange = onAvatarFile;
+  $('#uploadInput').onchange = onAvatarFile;
+  const removeBtn = $('#removeAvatarBtn');
+  if(removeBtn) removeBtn.onclick = () => { keepDraft(); uploadedAvatar=null; renderHome(); };
   const doJoin = async () => {
     keepDraft();
-    if(!selectedAvatar){
-      renderHome('Aadyam oru character choose cheyyu bhai!');
+    const name=joinDraft.name.trim();
+    if(!name){
+      renderHome('Aadyam ninte peru adikku bhai!');
+      const n=$('#joinName'); if(n) n.focus();
       return;
     }
     const code=joinDraft.code.toUpperCase().trim();
-    const name=(selectedAvatar && selectedAvatar.type==='selfie')
-      ? joinDraft.selfieName.trim() : '';
     if(!/^[A-Z0-9]{4}$/.test(code)){
       deepFocusDone=false;
       renderHome('Ee code sheriyalla bhai. TV-yile room code nokki veendum adikku!', true);
@@ -3481,7 +3442,7 @@ function renderHome(err, unlockCode=false){
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
-      const r = await api('/api/join',{code,name:name||undefined,avatar:selectedAvatar||undefined,playerId:storedReconnect(code)||undefined});
+      const r = await api('/api/join',{code,name,avatar:uploadedAvatar||undefined,playerId:storedReconnect(code)||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
       syncWakeLock(); // in the game now: keep screen + session alive
@@ -3493,21 +3454,19 @@ function renderHome(err, unlockCode=false){
     }
   };
   $('#joinBtn').onclick = doJoin;
-  const selfieNameEl = $('#selfieName');
-  if(selfieNameEl){
-    selfieNameEl.addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
-    selfieNameEl.addEventListener('input', ()=>{ keepDraft();
-      const pn=document.querySelector('.paname');
-      if(pn) pn.textContent = joinDraft.selfieName.trim() || 'Selfie Star'; });
+  const joinNameEl = $('#joinName');
+  if(joinNameEl){
+    joinNameEl.addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
+    joinNameEl.addEventListener('input', ()=>{ keepDraft(); paintJoin(); });
   }
   if(joinScroll.page || joinScroll.grid){
     const sc=joinScroll; joinScroll={page:0,grid:0};
     requestAnimationFrame(()=>{ window.scrollTo(0,sc.page);
-      const g=document.querySelector('.chargrid'); if(g) g.scrollTop=sc.grid; });
+      });
   }
   if(deep && !deepFocusDone){
     deepFocusDone=true;
-    requestAnimationFrame(()=>{ const b=selectedAvatar ? $('#joinBtn') : document.querySelector('[data-char]');
+    requestAnimationFrame(()=>{ const b=joinDraft.name.trim() ? $('#joinBtn') : $('#joinName');
       if(b) b.focus({preventScroll:true}); });
   }
   syncLofi(); // back on main page: lofi loop resumes
@@ -3697,7 +3656,7 @@ function render(){
         <div class="code">${state.code}</div>
         <div class="count">${state.players.length} kalikkar</div>
         <p>${isHost?'Phone camera QR-il scan cheyyu — code type cheyyanda!':'Nee TV lobby-yil keri!'}</p>
-        ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal perum avatar-um ulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
+        ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal peru adikkanulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
       </div>
       ${state.gameType!=='keri'
         ? `<div class="card"><h3>🎮 Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer" title="${esc(pl.name)}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
@@ -4407,10 +4366,10 @@ const TEST_TRUTH_DARE = {
 };
 function testPunishmentState(){
   const players=[
-    {id:'test-1',name:'Shaji Pappan',team:0,avatar:{type:'character',id:'shaji-pappan'}},
-    {id:'test-2',name:'Malar',team:0,avatar:{type:'character',id:'malar'}},
-    {id:'test-3',name:'Shammi',team:1,avatar:{type:'character',id:'shammi'}},
-    {id:'test-4',name:'Dasan',team:1,avatar:{type:'character',id:'dasan'}},
+    {id:'test-1',name:'Shammi',team:0,avatar:null},
+    {id:'test-2',name:'Dasan',team:0,avatar:null},
+    {id:'test-3',name:'Malar',team:1,avatar:null},
+    {id:'test-4',name:'Nebin',team:1,avatar:null},
   ];
   return { code:'TEST', phase:'finished', gameType:'keri', players,
     scores:[30,10], teamCount:2, moviesPerTeam:5, totalTurns:10, turnIndex:10,
