@@ -1196,6 +1196,15 @@ async function api(path, body) {
      && home.includes('.chip{min-width:0;white-space:normal')
      && /@media \(max-width:720px\)\{[^}]*\.gamecards\{grid-template-columns:minmax\(0,1fr\)\}/.test(home),
      'segmented controls wrap as grid (no pill overflow); game cards stack on phone');
+  ok(home.includes('Main page big game cards v11')
+     && home.includes('.wrap.phase-home .hostcard .gamecards{\n  grid-template-columns:repeat(6,minmax(0,1fr))')
+     && home.includes('.wrap.phase-home .hostcard .gamecard:nth-child(-n+2){grid-column:span 3}')
+     && home.includes('.wrap.phase-home .hostcard .gamecard:nth-child(n+3){grid-column:span 2}')
+     && home.includes('grid-auto-rows:minmax(0,1fr)')
+     && home.includes('.wrap.phase-home:not(.phase-deepjoin){\n    height:100dvh;max-height:100dvh;overflow:hidden}')
+     && home.includes('min-height:clamp(156px,20dvh,196px)')
+     && home.includes('.wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:span 2}'),
+     'main page big game cards v11: 5 games fill TV one screen (2 big + 3 wide), tall phone cards');
 
   const impCreated = await api('/api/create', { gameType: 'imposter' });
   const impCode = impCreated.json.code, impHost = impCreated.json.hostToken;
