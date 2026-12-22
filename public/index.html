@@ -2275,19 +2275,13 @@ const CHARACTERS = [
   {id:'molly',name:'Molly',tab:'classics',color:'#65a30d',dial:'Molly!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
-/* Fresh load: random character, no fixed default. Only an explicit
-   pick in this browser session is remembered (sessionStorage);
-   the old localStorage avatar is ignored and cleared. */
+/* Fresh load / QR scan: no character is auto-selected. The player
+   must tap a character (or take a selfie) themselves before joining;
+   any avatar saved by an older version is ignored and cleared. */
 localStorage.removeItem('kvmAvatar');
+sessionStorage.removeItem('kvmAvatarSession');
 let selectedAvatar = null;
-try{ selectedAvatar = JSON.parse(sessionStorage.getItem('kvmAvatarSession')||'null'); }catch(e){}
-if(!selectedAvatar || !['character','selfie'].includes(selectedAvatar.type)
-   || (selectedAvatar.type==='character' && !charById(selectedAvatar.id))
-   || (selectedAvatar.type==='selfie' && !selectedAvatar.dataUrl))
-  selectedAvatar = {type:'character',
-    id: CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)].id};
-let avatarTab = (selectedAvatar.type==='character'
-  ? (charById(selectedAvatar.id)||{}).tab : null) || 'stars';
+let avatarTab = 'stars';
 if(!['stars','classics'].includes(avatarTab)) avatarTab = 'stars';
 let joinScroll = {page:0, grid:0};
 let joinDraft = {code:'',selfieName:localStorage.getItem('kvmSelfieName')||''};
@@ -2868,7 +2862,7 @@ function renderHome(err, unlockCode=false){
   const selChar = selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
   const isSelfie = !!(selectedAvatar && selectedAvatar.type==='selfie');
   const playingName = selChar ? selChar.name
-    : (isSelfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Avatar thiranjedukku');
+    : (isSelfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Character choose cheyyu');
   const tabChars = CHARACTERS.filter(c=>c.tab===avatarTab);
   const joinCard = `
       <div class="choice joincard">
@@ -2876,7 +2870,7 @@ function renderHome(err, unlockCode=false){
         <label class="flabel" for="joinCode">ROOM CODE</label>
         ${codeField}
         <div class="playingas">
-          <span id="selfiePreview">${avatarHtml({name:playingName,avatar:selectedAvatar},'av-lg')}</span>
+          <span id="selfiePreview">${avatarHtml({name:selectedAvatar?playingName:'?',avatar:selectedAvatar},'av-lg')}</span>
           <div><div class="palbl">Playing as</div><div class="paname">${esc(playingName)}</div></div>
         </div>
         ${isSelfie ? `<div class="selfiename">
@@ -2895,7 +2889,7 @@ function renderHome(err, unlockCode=false){
             <span class="cname">${c.name}</span></button>`).join('')}
         </div>
         <div class="joinbar">
-          <button class="btn" id="joinBtn">${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
+          <button class="btn" id="joinBtn" ${selectedAvatar ? '' : 'disabled aria-disabled="true"'}>${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
           <div class="err" role="alert">${esc(joinError)}</div>
         </div>
         <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
@@ -2944,7 +2938,6 @@ function renderHome(err, unlockCode=false){
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
     selectedAvatar={type:'character',id:b.dataset.char};
-    sessionStorage.setItem('kvmAvatarSession',JSON.stringify(selectedAvatar));
     renderHome();
   });
   $('#selfieInput').onchange = async (ev) => {
@@ -2953,12 +2946,15 @@ function renderHome(err, unlockCode=false){
     keepDraft();
     try{
       selectedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
-      sessionStorage.setItem('kvmAvatarSession',JSON.stringify(selectedAvatar));
-      renderHome();
+        renderHome();
     }catch(e){ renderHome('Photo vaayikkan pattiyilla, veendum shramikku'); }
   };
   const doJoin = async () => {
     keepDraft();
+    if(!selectedAvatar){
+      renderHome('Aadyam oru character choose cheyyu bhai!');
+      return;
+    }
     const code=joinDraft.code.toUpperCase().trim();
     const name=(selectedAvatar && selectedAvatar.type==='selfie')
       ? joinDraft.selfieName.trim() : '';
@@ -2998,7 +2994,8 @@ function renderHome(err, unlockCode=false){
   }
   if(deep && !deepFocusDone){
     deepFocusDone=true;
-    requestAnimationFrame(()=>{ const b=$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
+    requestAnimationFrame(()=>{ const b=selectedAvatar ? $('#joinBtn') : document.querySelector('[data-char]');
+      if(b) b.focus({preventScroll:true}); });
   }
   syncLofi(); // back on main page: lofi loop resumes
   syncWakeLock(); // no session on home: screen may sleep
