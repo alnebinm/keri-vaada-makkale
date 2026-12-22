@@ -1,0 +1,337 @@
+// Keri Vaada Makkale — standalone multiplayer party game server.
+// No external dependencies. Run: node server.js  (PORT env var respected)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const FILMS = require('./films');
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, 'public');
+
+// Dedupe film pools by title
+for (const k of Object.keys(FILMS)) {
+  const seen = new Set();
+  FILMS[k] = FILMS[k].filter(f => !seen.has(f.title.toLowerCase()) && seen.add(f.title.toLowerCase()));
+}
+
+// Films used today (server-wide, resets at midnight) so nothing repeats same day.
+let usedDay = new Date().toDateString();
+let usedToday = new Set();
+function markUsed(title) {
+  const today = new Date().toDateString();
+  if (today !== usedDay) { usedDay = today; usedToday = new Set(); }
+  usedToday.add(title.toLowerCase());
+}
+function isUsed(title) {
+  if (new Date().toDateString() !== usedDay) { usedDay = new Date().toDateString(); usedToday = new Set(); }
+  return usedToday.has(title.toLowerCase());
+}
+
+const COMMENTARY = {
+  start: ["Keri vaada makkale! Show thudangam!", "Lights, camera... abhinayam!", "Ellavarum ready aano? Padam pidicho!"],
+  correct: ["Adipoli! Team super aanu!", "Kidu! Ithaanu abhinayam!", "Poli sanam! Point urappu!", "Ente ponno, entha oru guess!"],
+  wrong: ["Ayyo! Athalla makkale!", "Close aanu... pakshe alla!", "Enthuva ithu? Veendum try cheyyu!"],
+  timeout: ["Samayam kazhinju! Ayyo paavam!", "Time up! Steal chance varunnu!", "Buzzer adichu! Ini matte teaminte chance!"],
+  steal: ["Steal cheytho? Kalakki!", "Mattoru team point thookki!", "Ayyo, point poyi makkale!"],
+  pass: ["Pass cheythu! Paavam actor!", "Ariyilla alle? Saramilla, next!"],
+  swap: ["Swap! Puthiya padam varunnu!", "Aa padam venda, vere onnu!"],
+  super: ["SUPER ROUND! Double points makkale!", "Ippo kalichaal double! Keri vaada!"],
+  winner: ["Champions! Keri vaada makkale, cup edutho!", "Vijayikal ethiyirikkunnu! Adipoli!"],
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rand = n => crypto.randomBytes(n).toString('hex');
+const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for (let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; };
+
+const rooms = new Map(); // code -> room
+
+function newRoom() {
+  let code; do { code = code4(); } while (rooms.has(code));
+  const room = {
+    code, hostToken: rand(8), created: Date.now(),
+    players: [], // {id,name,team,avatar,stats}
+    phase: 'lobby', // lobby | ready | acting | steal | reveal | finished
+    language: 'malayalam', timerSec: 90,
+    scores: [0, 0], swapsLeft: [1, 1],
+    turnIndex: 0, totalTurns: 20, suddenDeath: false,
+    actorId: null, film: null, hintUsed: false, deadline: null,
+    commentary: 'Keri vaada makkale!', lastReveal: null,
+    reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
+    actorCursor: [0, 0],
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+function teamPlayers(room, t) { return room.players.filter(p => p.team === t); }
+function balanceTeams(room) {
+  const shuffled = [...room.players].sort(() => Math.random() - 0.5);
+  shuffled.forEach((p, i) => p.team = i % 2);
+}
+function poolFor(room) {
+  if (room.language === 'mixed') return [...FILMS.malayalam, ...FILMS.tamil, ...FILMS.hindi, ...FILMS.english];
+  return FILMS[room.language] || FILMS.malayalam;
+}
+function drawFilm(room) {
+  const pool = poolFor(room).filter(f => !isUsed(f.title) && !room.history.some(h => h.title === f.title));
+  const src = pool.length ? pool : poolFor(room);
+  const film = src[Math.floor(Math.random() * src.length)];
+  markUsed(film.title);
+  return film;
+}
+function currentTeam(room) { return room.turnIndex % 2; }
+function isSuperRound(room) { return !room.suddenDeath && room.turnIndex >= room.totalTurns - 2; }
+
+function setupTurn(room) {
+  const team = currentTeam(room);
+  const members = teamPlayers(room, team);
+  if (!members.length) return;
+  const actor = members[room.actorCursor[team] % members.length];
+  room.actorCursor[team]++;
+  room.actorId = actor.id;
+  room.film = drawFilm(room);
+  room.hintUsed = false;
+  room.phase = 'ready';
+  room.deadline = null;
+  room.lastReveal = null;
+  room.commentary = isSuperRound(room) ? pick(COMMENTARY.super)
+    : room.suddenDeath ? 'Sudden death! Aaru jayikkum?' : pick(COMMENTARY.start);
+}
+
+function finishGame(room) {
+  room.phase = 'finished';
+  room.deadline = null;
+  room.winner = room.scores[0] === room.scores[1] ? -1 : (room.scores[0] > room.scores[1] ? 0 : 1);
+  room.commentary = pick(COMMENTARY.winner);
+  const by = key => [...room.players].sort((a,b) => b.stats[key] - a.stats[key])[0];
+  const awards = [];
+  const add = (label, p, val) => { if (p && val > 0) awards.push({label, name: p.name, value: val}); };
+  add('Best Actor', by('actedCorrect'), by('actedCorrect')?.stats.actedCorrect);
+  add('Most Passes', by('passes'), by('passes')?.stats.passes);
+  add('Steal King/Queen', by('steals'), by('steals')?.stats.steals);
+  add('Sticker Star', by('stickers'), by('stickers')?.stats.stickers);
+  room.awards = awards;
+}
+
+function endTurn(room, result, pointsTeam, points) {
+  const actor = room.players.find(p => p.id === room.actorId);
+  room.history.push({ title: room.film.title, team: currentTeam(room), actor: actor?.name, result });
+  room.lastReveal = { title: room.film.title, year: room.film.year, result, points, pointsTeam };
+  room.phase = 'reveal';
+  room.deadline = Date.now() + 6000; // auto-advance after 6s (or host taps next)
+}
+
+function advance(room) {
+  room.turnIndex++;
+  if (!room.suddenDeath && room.turnIndex >= room.totalTurns) {
+    if (room.scores[0] === room.scores[1]) { room.suddenDeath = true; setupTurn(room); }
+    else finishGame(room);
+  } else if (room.suddenDeath && room.turnIndex % 2 === 0 && room.scores[0] !== room.scores[1]) {
+    finishGame(room);
+  } else {
+    setupTurn(room);
+  }
+}
+
+// Timer engine: check deadlines every 500ms
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (!room.deadline || now < room.deadline) continue;
+    if (room.phase === 'acting') {
+      room.phase = 'steal';
+      room.deadline = now + 15000;
+      room.commentary = pick(COMMENTARY.timeout);
+    } else if (room.phase === 'steal') {
+      endTurn(room, 'timeout', null, 0);
+    } else if (room.phase === 'reveal') {
+      advance(room);
+    }
+  }
+  // Clean rooms older than 6 hours
+  for (const [code, room] of rooms) if (now - room.created > 6 * 3600 * 1000) rooms.delete(code);
+}, 500);
+
+function publicState(room, viewer) {
+  // viewer: {host:boolean, playerId}
+  const actor = room.players.find(p => p.id === room.actorId);
+  const isActor = viewer.playerId && viewer.playerId === room.actorId;
+  return {
+    code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
+    players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
+    scores: room.scores, swapsLeft: room.swapsLeft,
+    turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
+    superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
+    actorId: room.actorId, actorName: actor?.name || null,
+    deadline: room.deadline, serverNow: Date.now(),
+    commentary: room.commentary, lastReveal: room.lastReveal,
+    hintUsed: room.hintUsed,
+    // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
+    secretFilm: isActor && room.film && ['ready','acting','steal'].includes(room.phase)
+      ? { title: room.film.title, year: room.film.year } : null,
+    hint: room.hintUsed && room.film ? `${room.film.year} film, lead: ${room.film.hint}` : null,
+    reactions: room.reactions.slice(-12),
+    history: room.history.slice(-20),
+    winner: room.winner, awards: room.awards,
+    you: viewer.playerId ? (() => { const p = room.players.find(x => x.id === viewer.playerId);
+      return p ? { id: p.id, name: p.name, team: p.team } : null; })() : null,
+    isHost: !!viewer.host,
+  };
+}
+
+function send(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+const AVATARS = ['🦁','🐯','🦊','🐼','🦉','🐸','🦄','🐙','🦋','🐢','🦜','🐳','🦩','🐝','🦚','🐺'];
+
+const api = {
+  'POST /api/create': (req, res) => {
+    const room = newRoom();
+    send(res, 200, { code: room.code, hostToken: room.hostToken });
+  },
+  'POST /api/join': (req, res, body) => {
+    const room = rooms.get((body.code || '').toUpperCase().trim());
+    if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
+    if (room.phase !== 'lobby') return send(res, 409, { error: 'Game thudangi kazhinju!' });
+    const name = String(body.name || '').trim().slice(0, 20);
+    if (!name) return send(res, 400, { error: 'Peru adikku!' });
+    if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
+    const player = { id: rand(8), name, team: room.players.length % 2,
+      avatar: AVATARS[room.players.length % AVATARS.length],
+      stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
+    room.players.push(player);
+    send(res, 200, { code: room.code, playerId: player.id });
+  },
+  'POST /api/state': (req, res, body) => {
+    const room = rooms.get((body.code || '').toUpperCase().trim());
+    if (!room) return send(res, 404, { error: 'Room illa' });
+    const host = body.hostToken && body.hostToken === room.hostToken;
+    send(res, 200, publicState(room, { host, playerId: body.playerId }));
+  },
+  'POST /api/host': (req, res, body) => {
+    const room = rooms.get((body.code || '').toUpperCase().trim());
+    if (!room || body.hostToken !== room.hostToken) return send(res, 403, { error: 'Host alla' });
+    const a = body.action;
+    if (a === 'settings' && room.phase === 'lobby') {
+      if (['malayalam','tamil','hindi','english','mixed'].includes(body.language)) room.language = body.language;
+      if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
+    } else if (a === 'shuffle' && room.phase === 'lobby') {
+      balanceTeams(room);
+    } else if (a === 'start' && room.phase === 'lobby') {
+      if (room.players.length < 4) return send(res, 400, { error: 'Minimum 4 players venam!' });
+      if (!teamPlayers(room,0).length || !teamPlayers(room,1).length) balanceTeams(room);
+      room.turnIndex = 0; room.scores = [0,0]; room.swapsLeft = [1,1];
+      room.history = []; room.suddenDeath = false; room.winner = null;
+      setupTurn(room);
+    } else if (a === 'next' && room.phase === 'reveal') {
+      advance(room);
+    } else if (a === 'restart' && room.phase === 'finished') {
+      room.phase = 'lobby'; room.scores = [0,0]; room.swapsLeft = [1,1];
+      room.turnIndex = 0; room.history = []; room.winner = null; room.awards = null;
+      room.suddenDeath = false; room.actorId = null; room.film = null;
+      room.players.forEach(p => p.stats = { actedCorrect:0, passes:0, steals:0, stickers:0 });
+    } else if (a === 'kick' && room.phase === 'lobby') {
+      room.players = room.players.filter(p => p.id !== body.playerId);
+    }
+    send(res, 200, publicState(room, { host: true }));
+  },
+  'POST /api/act': (req, res, body) => {
+    const room = rooms.get((body.code || '').toUpperCase().trim());
+    if (!room) return send(res, 404, { error: 'Room illa' });
+    const player = room.players.find(p => p.id === body.playerId);
+    if (!player) return send(res, 403, { error: 'Player alla' });
+    const isActor = player.id === room.actorId;
+    const team = currentTeam(room);
+    const mult = isSuperRound(room) ? 2 : 1;
+    const a = body.action;
+
+    if (a === 'reaction') {
+      const text = String(body.text || '').slice(0, 60);
+      if (text) {
+        room.reactions.push({ id: ++room.reactionSeq, name: player.name, text, at: Date.now() });
+        player.stats.stickers++;
+      }
+    } else if (a === 'begin' && isActor && room.phase === 'ready') {
+      room.phase = 'acting';
+      room.deadline = Date.now() + room.timerSec * 1000;
+      room.commentary = 'Abhinayam thudangi! Guess cheyyu makkale!';
+    } else if (a === 'swap' && isActor && ['ready','acting'].includes(room.phase)) {
+      if (room.swapsLeft[team] > 0) {
+        room.swapsLeft[team]--;
+        room.film = drawFilm(room);
+        room.hintUsed = false;
+        room.commentary = pick(COMMENTARY.swap);
+        if (room.phase === 'acting') room.deadline = Date.now() + room.timerSec * 1000;
+      }
+    } else if (a === 'hint' && isActor && room.phase === 'acting' && !room.hintUsed) {
+      room.hintUsed = true;
+      room.commentary = 'Hint eduthu! Points kurayum ketto!';
+    } else if (a === 'correct' && isActor && room.phase === 'acting') {
+      const pts = Math.max(1, (10 - (room.hintUsed ? 3 : 0)) * mult);
+      room.scores[team] += pts;
+      player.stats.actedCorrect++;
+      room.commentary = pick(COMMENTARY.correct);
+      endTurn(room, 'correct', team, pts);
+    } else if (a === 'pass' && isActor && room.phase === 'acting') {
+      room.scores[team] = Math.max(0, room.scores[team] - 2);
+      player.stats.passes++;
+      room.commentary = pick(COMMENTARY.pass);
+      endTurn(room, 'pass', team, -2);
+    } else if ((a === 'stealCorrect' || a === 'stealFail') && room.phase === 'steal') {
+      // Actor or any player of the stealing team can mark it; actor is the referee.
+      const stealTeam = 1 - team;
+      if (isActor || player.team === stealTeam) {
+        if (a === 'stealCorrect') {
+          const pts = 5 * mult;
+          room.scores[stealTeam] += pts;
+          const sp = room.players.find(p => p.team === stealTeam);
+          if (sp) sp.stats.steals++;
+          room.commentary = pick(COMMENTARY.steal);
+          endTurn(room, 'steal', stealTeam, pts);
+        } else {
+          room.commentary = pick(COMMENTARY.wrong);
+          endTurn(room, 'timeout', null, 0);
+        }
+      }
+    }
+    send(res, 200, publicState(room, { playerId: player.id }));
+  },
+};
+
+const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
+  '.png':'image/png', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.webmanifest':'application/manifest+json' };
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const key = `${req.method} ${url.pathname}`;
+  if (api[key]) {
+    let data = '';
+    req.on('data', c => { data += c; if (data.length > 1e6) req.destroy(); });
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(data || '{}'); } catch {}
+      try { api[key](req, res, body); } catch (e) { send(res, 500, { error: 'Server error' }); }
+    });
+    return;
+  }
+  if (url.pathname === '/health') return send(res, 200, { ok: true, rooms: rooms.size });
+  let file = url.pathname === '/' ? '/index.html' : url.pathname;
+  const fp = path.join(PUBLIC, path.normalize(file));
+  if (!fp.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.readFile(fp, (err, buf) => {
+    if (err) { // SPA fallback
+      return fs.readFile(path.join(PUBLIC, 'index.html'), (e2, b2) => {
+        if (e2) { res.writeHead(404); return res.end('Not found'); }
+        res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(b2);
+      });
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=3600' });
+    res.end(buf);
+  });
+});
+
+server.listen(PORT, () => console.log(`Keri Vaada Makkale running on http://localhost:${PORT}`));
