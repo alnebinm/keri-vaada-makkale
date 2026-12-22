@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keri Vaada Makkale</title>
+<meta name="theme-color" content="#2a0a12">
+<meta name="application-name" content="Keri Vaada Makkale">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keri Vaada Makkale">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:radial-gradient(1200px 700px at 50% -10%,#7a1830,#2a0a12 65%);color:#fff3d6;min-height:100dvh}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:clamp(34px,7vw,64px);margin:10px 0 4px;text-align:center;letter-spacing:.5px;text-shadow:0 4px 0 #00000055}
+h1 .gold{color:#f4c542}
+.sub{text-align:center;opacity:.9;margin:0 0 22px;font-size:clamp(15px,2.6vw,20px)}
+.card{background:#3d0d1acc;border:2px solid #f4c54255;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 12px 30px #0008}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:18px;font-size:clamp(19px,3.4vw,26px);font-weight:800;cursor:pointer;margin:10px 0;background:#f4c542;color:#3d0d1a;box-shadow:0 6px 0 #a97c14}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a97c14}
+.btn.alt{background:#fff3d6;box-shadow:0 6px 0 #b8a888}
+.btn.pink{background:#ff5d8f;color:#fff;box-shadow:0 6px 0 #b2335c}
+.btn.purple{background:#8b5cf6;color:#fff;box-shadow:0 6px 0 #5b34b8}
+.btn.small{width:auto;display:inline-block;padding:12px 20px;font-size:18px;margin:6px 4px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;padding:16px;font-size:22px;border-radius:16px;border:2px solid #f4c54288;background:#20060d;color:#fff3d6;margin:8px 0;text-align:center;font-weight:700}
+input::placeholder{color:#fff3d688}
+.code{font-size:clamp(56px,14vw,120px);font-weight:900;letter-spacing:.18em;text-align:center;color:#f4c542;margin:8px 0;text-shadow:0 5px 0 #0009}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.team{border-radius:20px;padding:16px;min-height:130px}
+.team0{background:linear-gradient(160deg,#5b34b8,#3b1d7a)}
+.team1{background:linear-gradient(160deg,#c2185b,#7a0e3a)}
+.team h2{margin:0 0 6px;font-size:clamp(20px,4vw,30px)}
+.score{font-size:clamp(36px,8vw,60px);font-weight:900}
+.player{display:inline-block;background:#ffffff2a;border-radius:999px;padding:6px 12px;margin:3px;font-weight:700}
+.chips{text-align:center}
+.chip{display:inline-block;border:2px solid #f4c54288;background:transparent;color:#fff3d6;border-radius:999px;padding:11px 18px;font-size:18px;font-weight:800;margin:5px;cursor:pointer}
+.chip.on{background:#f4c542;color:#3d0d1a}
+.commentary{text-align:center;font-size:clamp(20px,4.4vw,34px);font-weight:800;margin:16px 0;color:#ffd97a;min-height:1.3em}
+.timerbar{height:22px;background:#ffffff26;border-radius:999px;overflow:hidden;margin:12px 0}
+.timerfill{height:100%;background:linear-gradient(90deg,#ff5d8f,#f4c542);transition:width .25s linear}
+.timernum{text-align:center;font-size:clamp(44px,10vw,84px);font-weight:900}
+.secret{text-align:center;font-size:clamp(30px,7vw,52px);font-weight:900;color:#f4c542;margin:18px 0;line-height:1.15}
+.center{text-align:center}
+.muted{opacity:.85}
+.stickers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sticker{border:0;border-radius:16px;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;background:#fff3d6;color:#3d0d1a;box-shadow:0 4px 0 #b8a888}
+.sticker:active{transform:scale(.95)}
+#popups{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.pop{position:absolute;bottom:-80px;background:#fff3d6;color:#3d0d1a;font-weight:900;border-radius:18px;padding:12px 16px;font-size:clamp(17px,3.4vw,26px);box-shadow:0 10px 24px #000a;animation:floatUp 3.4s ease-out forwards;max-width:80vw}
+.pop small{display:block;font-size:.62em;opacity:.7}
+@keyframes floatUp{0%{transform:translateY(0) rotate(-3deg);opacity:0}12%{opacity:1}100%{transform:translateY(-88vh) rotate(4deg);opacity:0}}
+.confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.mute{position:fixed;top:12px;right:12px;z-index:70;border:0;border-radius:999px;width:52px;height:52px;font-size:24px;background:#3d0d1acc;color:#fff3d6;cursor:pointer}
+.award{font-size:clamp(18px,3.6vw,26px);font-weight:800;margin:8px 0}
+.err{color:#ffb3c2;text-align:center;font-weight:800;min-height:1.2em}
+@media(max-width:560px){.teams{grid-template-columns:1fr 1fr;gap:9px}.team{padding:12px}}
+</style>
+</head>
+<body>
+<button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
+<div id="popups"></div>
+<div class="wrap" id="app"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $('#app');
+let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
+let state = null, lastReactionId = 0, lastPhase = '', muted = localStorage.getItem('kvmMute')==='1';
+const TEAM_NAMES = ['Team Chakka 🍈','Team Manga 🥭'];
+const STICKERS = ['😂','🔥','👏','😱','🤣','❤️','🎬 Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyil undo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
+let audioCtx = null;
+function beep(freq, dur=0.15, type='sine', vol=0.18){
+  if (muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=vol;
+    o.connect(g); g.connect(audioCtx.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfx = {
+  correct(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.22),i*110)); },
+  buzzer(){ beep(160,.7,'sawtooth',.25); },
+  tick(){ beep(880,.07,'square',.08); },
+  pop(){ beep(660,.09,'sine',.12); },
+  win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.22),i*150)); },
+};
+function confetti(n=90){
+  const colors=['#f4c542','#ff5d8f','#8b5cf6','#fff3d6','#4dd0e1'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='confetti';
+    d.style.left=Math.random()*100+'vw'; d.style.background=colors[i%colors.length];
+    d.style.animationDuration=(2.2+Math.random()*1.8)+'s'; d.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(d); setTimeout(()=>d.remove(),4600);
+  }
+}
+$('#muteBtn').textContent = muted ? '🔇' : '🔊';
+$('#muteBtn').onclick = () => { muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊'; };
+
+async function api(path, body){
+  const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||'Error');
+  return j;
+}
+function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
+function leave(){ me=null; state=null; localStorage.removeItem('kvm'); renderHome(); }
+
+function renderHome(err=''){
+  app.innerHTML = `
+    <h1>KERI VAADA<br><span class="gold">MAKKALE</span> 🎬</h1>
+    <p class="sub">Padam abhinayikku, team guess cheyyatte!<br>TV host cheyyu, ellavarum phone-il join cheyyu.</p>
+    <div class="card">
+      <button class="btn" id="hostBtn">📺 TV-il Host Cheyyu</button>
+      <p class="center muted">TV / laptop screen-il host cheyyan</p>
+    </div>
+    <div class="card">
+      <input id="joinCode" placeholder="ROOM CODE" maxlength="4" style="text-transform:uppercase">
+      <input id="joinName" placeholder="Ninte peru" maxlength="20">
+      <button class="btn pink" id="joinBtn">📱 Join Cheyyu</button>
+      <div class="err">${err}</div>
+    </div>`;
+  $('#hostBtn').onclick = async () => {
+    try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
+    catch(e){ renderHome(e.message); }
+  };
+  $('#joinBtn').onclick = async () => {
+    try{
+      const code=$('#joinCode').value.toUpperCase().trim(), name=$('#joinName').value.trim();
+      const r = await api('/api/join',{code,name});
+      me={role:'player',code:r.code,playerId:r.playerId}; save(); poll();
+    }catch(e){ renderHome(e.message); }
+  };
+}
+
+function teamCard(t){
+  const players = state.players.filter(p=>p.team===t);
+  return `<div class="team team${t}"><h2>${TEAM_NAMES[t]}</h2>
+    <div class="score">${state.scores[t]}</div>
+    <div>${players.length?players.map(p=>`<span class="player">${p.avatar} ${esc(p.name)}</span>`).join(''):'<span class="muted">Aarum illa 👀</span>'}</div>
+    <div class="muted">Swap baaki: ${state.swapsLeft[t]}</div></div>`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  if(!state) return;
+  const isHost = me.role==='host';
+  const isActor = state.you && state.you.id===state.actorId;
+  let h = `<h1 style="font-size:clamp(26px,5vw,42px)">KERI VAADA <span class="gold">MAKKALE</span></h1>`;
+
+  if(state.phase==='lobby'){
+    h += `<div class="card center"><div class="muted">Phone-il join cheyyan ee code adikku 👇</div>
+      <div class="code">${state.code}</div>
+      <div>${state.players.length} players join cheythu</div></div>
+      <div class="teams">${teamCard(0)}${teamCard(1)}</div>`;
+    if(isHost){
+      const langs=[['malayalam','Malayalam 🎬'],['tamil','Tamil 🌟'],['hindi','Hindi 🎤'],['english','English 🍿'],['mixed','Mixed 🔀']];
+      h += `<div class="card"><h3 class="center">🎬 Ethu language films?</h3><div class="chips">
+        ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
+        <h3 class="center">⏱️ Time</h3><div class="chips">
+        ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s}s</button>`).join('')}</div>
+        <button class="btn alt" id="shuffleBtn">🔀 Shuffle Teams</button>
+        <button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'4 players venam start cheyyan':'▶️ Game Start Cheyyu!'}</button></div>`;
+    } else {
+      h += `<div class="card center"><h2>${state.you?esc(state.you.name):''}, nee ${state.you?TEAM_NAMES[state.you.team]:''}-il aanu!</h2>
+        <p class="muted">Host start cheyyumbol game thudangum. Ready aayi irikku!</p></div>`;
+    }
+  }
+
+  if(['ready','acting','steal'].includes(state.phase)){
+    const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
+    h += `<div class="commentary">${esc(state.commentary)}</div>
+      <div class="teams">${teamCard(0)}${teamCard(1)}</div>
+      <div class="card center">
+      <div class="muted">${state.suddenDeath?'⚡ SUDDEN DEATH':state.superRound?'🌟 SUPER ROUND — DOUBLE POINTS':'Turn '+(state.turnIndex+1)+' / '+state.totalTurns} · ${TEAM_NAMES[state.currentTeam]}</div>
+      <h2>🎭 Actor: ${esc(state.actorName||'')}</h2>`;
+    if(state.phase==='ready'){
+      h += isActor
+        ? `<div class="muted">Ninte secret padam:</div><div class="secret">${esc(state.secretFilm?.title||'')}</div>
+           <button class="btn" id="beginBtn">▶️ Abhinayam Thudangu!</button>
+           <button class="btn alt" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>🔀 Swap (${state.swapsLeft[state.currentTeam]} baaki)</button>`
+        : `<p style="font-size:22px">${esc(state.actorName)} ready aakunnu... ellavarum nokku! 👀</p>`;
+    }
+    if(state.phase==='acting'){
+      const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
+      h += `<div class="timernum" id="timerNum">${remain}</div>
+        <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>
+        <p style="font-size:22px;font-weight:800">${TEAM_NAMES[state.currentTeam]}, guess cheyyu makkale! 📣</p>`;
+      if(state.hint) h += `<p>💡 Hint: ${esc(state.hint)}</p>`;
+      if(isActor){
+        h += `<div class="muted">Secret padam (ninakku mathram):</div><div class="secret">${esc(state.secretFilm?.title||'')}</div>
+          <button class="btn" id="correctBtn">✅ Kitti! Correct!</button>
+          <button class="btn alt" id="hintBtn" ${state.hintUsed?'disabled':''}>💡 Hint (-3 points)</button>
+          <button class="btn alt" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>🔀 Swap (${state.swapsLeft[state.currentTeam]} baaki)</button>
+          <button class="btn pink" id="passBtn">⏭️ Pass (-2 points)</button>`;
+      }
+    }
+    if(state.phase==='steal'){
+      h += `<div class="timernum" id="timerNum">${remain}</div>
+        <p style="font-size:24px;font-weight:900">⏰ Time up! ${TEAM_NAMES[1-state.currentTeam]} — STEAL chance! Guess cheyyu!</p>`;
+      if(isActor || (state.you && state.you.team===1-state.currentTeam)){
+        h += `<button class="btn purple" id="stealBtn">🏴‍☠️ Steal Kitti!</button>
+              <button class="btn alt" id="stealFailBtn">❌ Kittiyilla</button>`;
+      }
+      if(isActor && state.secretFilm) h += `<div class="muted">Padam: ${esc(state.secretFilm.title)}</div>`;
+    }
+    h += `</div>`;
+    if(!isHost) h += stickerCard();
+  }
+
+  if(state.phase==='reveal' && state.lastReveal){
+    const r = state.lastReveal;
+    h += `<div class="commentary">${esc(state.commentary)}</div>
+      <div class="teams">${teamCard(0)}${teamCard(1)}</div>
+      <div class="card center"><div class="muted">Padam ithaayirunnu:</div>
+      <div class="secret">${esc(r.title)} (${r.year})</div>
+      <p style="font-size:22px;font-weight:800">${r.result==='correct'?'✅ Correct! +'+r.points+' points':r.result==='steal'?'🏴‍☠️ Steal! +'+r.points+' points':r.result==='pass'?'⏭️ Pass cheythu':'⏰ Aarkkum kittiyilla!'}</p>
+      ${isHost?'<button class="btn" id="nextBtn">➡️ Next Turn</button>':'<p class="muted">Next turn varunnu...</p>'}
+      </div>`;
+    if(!isHost) h += stickerCard();
+  }
+
+  if(state.phase==='finished'){
+    h += `<div class="card center"><div style="font-size:70px">🏆</div>
+      <h2 style="font-size:clamp(28px,6vw,48px)">${state.winner===-1?'Draw! Randu team-um champions!':TEAM_NAMES[state.winner]+' JAYICHU!'}</h2>
+      <div class="teams">${teamCard(0)}${teamCard(1)}</div>
+      ${(state.awards||[]).map(a=>`<div class="award">🏅 ${esc(a.label)}: ${esc(a.name)} (${a.value})</div>`).join('')}
+      ${isHost?'<button class="btn" id="restartBtn">🔁 Veendum Kalikku</button>':''}
+      </div>`;
+    if(!isHost) h += stickerCard();
+  }
+
+  h += `<div class="center"><button class="btn small alt" id="leaveBtn">Leave</button></div>`;
+  app.innerHTML = h;
+  bind();
+}
+
+function stickerCard(){
+  return `<div class="card"><h3 class="center">🎭 Dialogue stickers — TV-il pop cheyyum!</h3>
+    <div class="stickers">${STICKERS.map(s=>`<button class="sticker" data-sticker="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+}
+
+async function hostAction(action, extra={}){
+  try{ state = await api('/api/host',{code:me.code,hostToken:me.hostToken,action,...extra}); state._fetchedAt=Date.now(); render(); }
+  catch(e){ alert(e.message); }
+}
+async function act(action, extra={}){
+  try{ state = await api('/api/act',{code:me.code,playerId:me.playerId,action,...extra}); state._fetchedAt=Date.now(); render(); }
+  catch(e){ alert(e.message); }
+}
+function bind(){
+  const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
+  on('#leaveBtn',leave);
+  on('#shuffleBtn',()=>hostAction('shuffle'));
+  on('#startBtn',()=>hostAction('start'));
+  on('#nextBtn',()=>hostAction('next'));
+  on('#restartBtn',()=>hostAction('restart'));
+  on('#beginBtn',()=>act('begin'));
+  on('#correctBtn',()=>act('correct'));
+  on('#passBtn',()=>act('pass'));
+  on('#hintBtn',()=>act('hint'));
+  on('#swapBtn',()=>act('swap'));
+  on('#stealBtn',()=>act('stealCorrect'));
+  on('#stealFailBtn',()=>act('stealFail'));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>hostAction('settings',{language:b.dataset.lang}));
+  document.querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>hostAction('settings',{timerSec:+b.dataset.timer}));
+  document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
+}
+
+function showReactions(){
+  if(!state) return;
+  for(const r of state.reactions){
+    if(r.id>lastReactionId){
+      lastReactionId=r.id;
+      const d=document.createElement('div'); d.className='pop';
+      d.style.left=(5+Math.random()*65)+'vw';
+      d.innerHTML=`${esc(r.text)}<small>${esc(r.name)}</small>`;
+      $('#popups').appendChild(d); setTimeout(()=>d.remove(),3500);
+      if(me.role==='host') sfx.pop();
+    }
+  }
+}
+let prevScores=[0,0], prevPhase='';
+function effects(){
+  if(!state) return;
+  if(state.phase!==prevPhase){
+    if(state.phase==='steal') sfx.buzzer();
+    if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(70); }
+    if(state.phase==='finished'){ sfx.win(); confetti(180); }
+    prevPhase=state.phase;
+  }
+}
+
+async function poll(){
+  if(!me) return;
+  try{
+    state = await api('/api/state',{code:me.code,hostToken:me.hostToken,playerId:me.playerId});
+    state._fetchedAt=Date.now();
+    render(); showReactions(); effects();
+  }catch(e){
+    if(String(e.message).includes('Room')){ leave(); }
+  }
+}
+setInterval(()=>{ if(me) poll(); }, 1000);
+// Local timer tick between polls
+setInterval(()=>{
+  if(state && state.deadline && ['acting','steal'].includes(state.phase)){
+    const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
+    const num=$('#timerNum'); if(num && num.textContent!=remain){ num.textContent=remain; if(remain<=5&&remain>0) sfx.tick(); }
+    const fill=$('#timerFill'); if(fill) fill.style.width=Math.max(0,Math.min(100,remain/state.timerSec*100))+'%';
+  }
+},250);
+
+if(me) poll(); else renderHome();
+</script>
+</body>
+</html>
