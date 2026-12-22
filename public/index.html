@@ -957,6 +957,7 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   box-shadow:inset 0 0 0 3px rgba(59,29,143,.25),inset 0 0 34px rgba(0,0,0,.18);
   transition:transform 4.6s cubic-bezier(.1,.75,.05,1);overflow:hidden}
 .wheel::after{content:none}
+.wheel.wheelstopped{transition:none!important}
 .wheellabel{position:absolute;inset:0;transform:rotate(var(--a));pointer-events:none}
 .wheellabel span{position:absolute;top:6%;left:50%;transform:translateX(-50%);
   color:#fff;font-weight:900;font-size:clamp(11px,3.4cqw,16px);line-height:1.1;text-align:center;
@@ -3761,7 +3762,22 @@ function showAwardPops(){
   }
 }
 let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='', lastTdRevealKey='';
+let wheelStopTimer=null;
 let lastClueKey='', lastSuperKey='', lastVoteCount=-1, lastDiscussBeat=0;
+// Fallback force-stop: whatever the TV browser does with the 4.6s CSS
+// transition, the wheel is pinned at its final angle ~4.7s after a spin
+// and the task card + Adutha aal button (already in the DOM) are marked
+// revealed/ready. Never leaves the wheel karangi kondee irikkunnu.
+function stopPunishmentWheel(targetDeg){
+  wheelStopTimer=null;
+  const w=$('#punishWheel'); if(!w) return;
+  w.classList.remove('wheelspinning');
+  w.classList.add('wheelstopped');
+  w.style.transition='none';
+  w.style.transform=`rotate(${targetDeg==null?wheelDeg:targetDeg}deg)`;
+  const card=$('.punishcard'); if(card) card.classList.add('punishrevealed');
+  const next=$('#punishNextBtn'); if(next) next.classList.add('punishready');
+}
 function effects(){
   if(!state) return;
   showAwardPops();
@@ -3810,23 +3826,40 @@ function effects(){
     prevPhase=state.phase;
   }
   const spins = state.punishment ? (state.punishment.totalSpins || state.punishment.spins || 0) : 0;
+  // Restart / new game: spin count drops back (usually to 0) — re-arm so
+  // the next game's first spin animates. NEVER reset lastPunishSpins just
+  // because of the phase: mini-finished (Thallu Master etc.) was missing
+  // from the old finished-phase list, so every 1s poll reset it to 0 and
+  // effects() re-spun the wheel forever, theerunnilla. Polls with an
+  // unchanged spin count must be a no-op (render-skip already covers the
+  // DOM; this guard covers the animation + tick sounds).
+  if(spins<lastPunishSpins) lastPunishSpins=spins;
   if(spins>lastPunishSpins){
     lastPunishSpins=spins;
     if(!state.punishment.mode || state.punishment.mode==='wheel'){
       wheelDeg += 1800 + Math.floor(Math.random()*360);
+      const targetDeg=wheelDeg;
       const w=$('#punishWheel');
-      if(w){ requestAnimationFrame(()=>{ w.style.transform=`rotate(${wheelDeg}deg)`; }); }
-      let ticks=0, tickDelay=70;
-      const tickFn=()=>{ sfx.tick(); if(++ticks<30){ tickDelay*=1.13; setTimeout(tickFn,tickDelay); } };
+      if(w){
+        w.classList.remove('wheelstopped');
+        w.classList.add('wheelspinning');
+        w.style.transition='transform 4.6s cubic-bezier(.1,.75,.05,1)';
+        requestAnimationFrame(()=>{ const el=$('#punishWheel')||w;
+          el.style.transform=`rotate(${targetDeg}deg)`; });
+      }
+      // Tick sounds only while the wheel actually spins (~4.6s).
+      const spinStart=Date.now(); let tickDelay=70;
+      const tickFn=()=>{ if(Date.now()-spinStart>=4500) return;
+        sfx.tick(); tickDelay*=1.13; setTimeout(tickFn,tickDelay); };
       tickFn();
-      setTimeout(()=>sfx.correct(),4700);
+      if(wheelStopTimer) clearTimeout(wheelStopTimer);
+      wheelStopTimer=setTimeout(()=>{ stopPunishmentWheel(targetDeg); sfx.correct(); },4700);
     } else {
       // Truth/Dare card flip is CSS; just a short drum-roll + jingle.
       let ticks=0; const iv=setInterval(()=>{ sfx.tick(); if(++ticks>5) clearInterval(iv); },110);
       setTimeout(()=>sfx.correct(),750);
     }
   }
-  if(!['finished','imp-finished'].includes(state.phase)) lastPunishSpins=0;
 }
 
 
