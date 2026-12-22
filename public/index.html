@@ -1184,6 +1184,108 @@ body[data-phase="home"] .joincard{
 .awardpop .apaward{font-size:clamp(18px,3.6vw,28px);font-weight:800;color:#ffd23f;margin-top:4px}
 @keyframes awardpop{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.05)}
   16%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-24px)}}
+
+/* ===== Final punishment compact UI (NEBIN): small fonts, TV one screen ===== */
+.wheelwrap{gap:8px;margin-top:12px;min-width:0;max-width:100%}
+.loserlbl{font-size:clamp(15px,3vw,19px);line-height:1.15}
+.loserspill{font-size:clamp(14px,3vw,17px);padding:5px 14px}
+.steplbl{font-size:clamp(15px,3vw,19px)}
+.stepcards{gap:10px;max-width:560px}
+.stepcard{padding:14px 10px;border-radius:20px;gap:3px}
+.stepcard .sicon{font-size:clamp(32px,6vw,44px)}
+.stepcard .sname{font-size:clamp(17px,3.6vw,22px);white-space:normal}
+.stepcard .ssub{font-size:13px}
+.stepback{font-size:14px;padding:7px 16px}
+.stepsummary{font-size:14px;padding:5px 14px}
+.genrebadge{font-size:13px;padding:3px 10px}
+.punishqueue{gap:5px;max-width:560px}
+.pqchip{font-size:13px;padding:3px 10px 3px 4px}
+.pqchip .av{width:24px;height:24px}
+.punishperson{font-size:15px;gap:3px}
+.punishperson .av{width:42px;height:42px}
+.punishcard{max-width:560px;padding:12px 16px;border-radius:18px}
+.punishcard .plbl{font-size:12px}
+.punishcard .ptask{font-size:clamp(18px,4vw,24px);line-height:1.25;margin:6px 0 3px}
+.punishcard .pteam{font-size:14px}
+.punishcard .punishperson{font-size:16px}
+.punishcard .punishperson .av{width:36px;height:36px}
+.wheelstage{width:min(270px,68vw)}
+.wheelwrap:has(.punishcard) .wheelstage{width:min(205px,52vw)}
+#punishBtn{font-size:clamp(15px,3.4vw,18px);padding:11px 16px;border-radius:14px}
+.punishactions{gap:7px;max-width:560px;flex-direction:column;align-items:center}
+.punishactions .btn{flex:none;width:100%}
+.punishnextbtn{max-width:460px;font-size:clamp(19px,4.2vw,24px)!important;padding:14px 20px!important;
+  border-radius:16px;background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;
+  box-shadow:0 10px 24px rgba(233,30,99,.35)}
+.punishnextbtn:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
+.punishrespinbtn{max-width:340px;font-size:14px!important;padding:8px 14px!important;opacity:.92}
+.punishwait{font-size:14px}
+.tdcards{gap:10px;max-width:500px}
+.tdcard{padding:12px;border-radius:18px;gap:3px}
+.tdcard .tdicon{font-size:34px}
+.tdcard .tdname{font-size:clamp(18px,4vw,24px)}
+.tdcard .tdsub{font-size:13px}
+.punishlist{gap:5px;max-width:560px;max-height:22vh;overflow-y:auto;padding-right:2px}
+.punishrow{padding:5px 10px;border-radius:12px;gap:8px}
+.punishrow .av{width:28px;height:28px}
+.punishrow .prwho b{font-size:13px}
+.punishrow .prwho span{font-size:13px;line-height:1.25}
+@media (min-width:900px) and (orientation:landscape){
+  .phase-finished .winner{padding:1vh 1.6vw;column-gap:1.8vw;row-gap:.6vh;overflow:hidden}
+  .winner-eyebrow{font-size:11px;padding:4px 12px}
+  .winner .trophy{font-size:clamp(28px,4.8vh,44px)}
+  .winnername{font-size:clamp(24px,4.4vh,40px)}
+  .winner .shubham{font-size:clamp(13px,2vh,16px)}
+  .winner-avatars{margin-top:5px;gap:6px}
+  .winner-person .av{width:clamp(36px,5.6vh,52px);height:clamp(36px,5.6vh,52px)}
+  .winner-person span{font-size:12px}
+  .winner .scorechips{margin-top:5px}
+  .winner .scorechip{font-size:clamp(13px,2.1vh,17px);padding:4px 13px}
+  .awards{margin-top:2px}.awards h3{font-size:12px;margin-bottom:5px}
+  .awardgrid{gap:6px}.award{padding:6px 9px;border-radius:13px}
+  .award .aicon{font-size:18px}.award .alabel{font-size:13px}
+  .award .aname{font-size:13px;margin-top:2px}.award .aname .av{width:24px;height:24px}
+  .winner .wheelwrap{gap:6px;overflow:hidden;min-height:0}
+  .loserlbl{font-size:clamp(15px,2.4vh,19px)}
+  .loserspill{font-size:clamp(13px,2.1vh,16px);padding:4px 14px}
+  .stepcard{padding:1.6vh 10px}
+  .stepcard .sicon{font-size:clamp(30px,5vh,42px)}
+  .stepcard .sname{font-size:clamp(16px,2.7vh,21px)}
+  .wheelstage{width:min(250px,27vh,24vw)}
+  .wheelwrap:has(.punishcard) .wheelstage{width:min(185px,21vh,19vw)}
+  .punishcard{padding:9px 13px}
+  .punishcard .ptask{font-size:clamp(16px,2.9vh,22px);margin:5px 0 2px}
+  .punishcard .pteam{font-size:13px}
+  #punishBtn{font-size:clamp(14px,2.3vh,17px);padding:9px 14px}
+  .punishnextbtn{font-size:clamp(17px,2.9vh,22px)!important;padding:11px 18px!important}
+  .punishrespinbtn{font-size:13px!important;padding:6px 12px!important}
+  .punishlist{max-height:17vh}
+  .restartwrap{margin-top:0}
+  #restartBtn{font-size:clamp(15px,2.6vh,20px);padding:10px 16px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wheelstage{width:min(190px,24vh,22vw)}
+  .wheelwrap:has(.punishcard) .wheelstage{width:min(145px,19vh,17vw)}
+  .punishcard .ptask{font-size:15px}
+  .punishlist{display:none}
+  .stepcard{padding:8px}
+  .stepcard .sicon{font-size:28px}
+}
+
+.impwrap{max-width:900px;margin:0 auto;text-align:center}
+.impword{background:#fff;border:3px dashed #e91e63;border-radius:22px;padding:18px;margin:14px auto;max-width:560px}
+.impword .secret{font-size:clamp(34px,7vw,58px)}
+.impplayers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.impplayer{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #eee;border-radius:999px;padding:7px 14px 7px 7px;font-weight:800}
+.impplayer.now{border-color:#e91e63;box-shadow:0 0 0 3px #ffd6e7;transform:scale(1.05)}
+.impplayer.done{opacity:.55}
+.impvote{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:760px;margin:16px auto}
+.impvotebtn{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:3px solid #ddd;border-radius:20px;padding:16px;font-weight:900;font-size:18px;cursor:pointer}
+.impvotebtn.on{border-color:#e91e63;background:#fff0f6}
+.impscores{max-width:560px;margin:14px auto;text-align:left}
+.impscorerow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 14px;margin:6px 0;font-weight:800}
+.impscorerow b{margin-left:auto;font-size:22px;color:#7c3aed}
+.gamepick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 </style>
 
 </head>
@@ -1684,7 +1786,8 @@ function friendlyJoinError(e){
   return msg || 'Join cheyyan pattiyilla, veendum shramikku!';
 }
 
-let homeAlt = false; // phone: reveal host; small desktop: reveal join
+let homeAlt = false;
+let homeGame = 'keri'; // phone: reveal host; small desktop: reveal join
 function renderHome(err, unlockCode=false){
   if(err !== undefined) joinError = err;
   if(unlockCode) codeLocked = false;
@@ -1733,6 +1836,10 @@ function renderHome(err, unlockCode=false){
       <div class="choice hostcard">
         <h2>TV-yil host cheyyu</h2>
         <p>Host cheythaal room code-um QR-um screen-il varum.<br>Ellavarum phone-il QR scan cheythu join cheyyatte!</p>
+        <div class="gamepick">
+          <button type="button" class="chip ${homeGame==='keri'?'on':''}" data-homegame="keri">🎬 Keri Vaada Makkale</button>
+          <button type="button" class="chip ${homeGame==='imposter'?'on':''}" data-homegame="imposter">🕵️ Mallu Imposter</button>
+        </div>
         <button class="btn" id="hostBtn">📺 TV-il Host cheyyu</button>
         <button type="button" class="modelink" id="joinToggle">Phone-il join cheyyano?</button>
       </div>`;
@@ -1751,7 +1858,7 @@ function renderHome(err, unlockCode=false){
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     stopLofi();
-    try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
+    try{ const r = await api('/api/create',{gameType:homeGame}); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
     catch(e){ renderHome(e.message); }
   };
   const keepDraft=()=>{ const sn=$('#selfieName');
@@ -1759,6 +1866,7 @@ function renderHome(err, unlockCode=false){
     localStorage.setItem('kvmSelfieName',joinDraft.selfieName);
     const g=document.querySelector('.chargrid');
     joinScroll={page:window.scrollY||0, grid:g?g.scrollTop:0}; };
+  document.querySelectorAll('[data-homegame]').forEach(b=>b.onclick=()=>{ homeGame=b.dataset.homegame; renderHome(); });
   const hostToggle = $('#hostToggle');
   if(hostToggle) hostToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   const joinToggle = $('#joinToggle');
@@ -2005,7 +2113,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'MALLU IMPOSTER':'KERI VAADA MAKKALE'}</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -2016,12 +2124,28 @@ function render(){
         <p>${isHost?'Phone camera QR-il scan cheyyu — code type cheyyanda!':'Nee TV lobby-yil keri!'}</p>
         ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal perum avatar-um ulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
       </div>
-      ${allTeamCards()}
+      ${state.gameType==='imposter'
+        ? `<div class="card"><h3>🕵️ Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer"><span class="livedot"></span>${avatarHtml(pl)}${esc(pl.name)}</span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
+        : allTeamCards()}
     </div>`;
     let right = '';
     if(isHost){
       const langs=[['malayalam','Malayalam'],['tamil','Tamil'],['hindi','Hindi'],['english','English'],['mixed','Mixed']];
+      const imp = state.imposter || {};
       right = `<div class="card">
+        <h3>Ethu game kalikkam?</h3><div class="seg">
+        <button class="chip ${state.gameType!=='imposter'?'on':''}" data-game="keri">🎬 Keri Vaada Makkale</button>
+        <button class="chip ${state.gameType==='imposter'?'on':''}" data-game="imposter">🕵️ Mallu Imposter</button></div>
+        ${state.gameType==='imposter' ? `
+        <h3>Category etha?</h3><div class="seg">
+        ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
+        <h3>Ethra round?</h3><div class="seg">
+        ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} round</button>`).join('')}</div>
+        <h3>Ethra imposter?</h3><div class="seg">
+        ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (8+ per)':''}</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Clue paranjhu imposter-ine pidikku!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Mallu Imposter thudangu 🕵️'}</button></div>
+        ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
         ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
         <h3>Oru turn-inu samayam</h3><div class="seg">
@@ -2033,13 +2157,14 @@ function render(){
         <div class="shufflehint">Ishtam alla? Teams kalakku!</div>
         <div class="lobbyactions"><button class="btn shufflebtn" id="shuffleBtn">🔀 Teams Kalakku</button>
         <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button></div>
+        `}
       </div>`;
     } else {
       right = `<div class="card waiting keri">
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
-        <p>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>
+        ${state.gameType==='imposter'?'<p>🕵️ Mallu Imposter kalikkam!</p>':`<p>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
@@ -2047,6 +2172,7 @@ function render(){
     h += `<div class="lobbygrid">${left}${right}</div>`;
   }
 
+  if(state.phase && state.phase.startsWith('imp-')) h += imposterHtml(isHost);
   if(['ready','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -2166,13 +2292,82 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
-  if(isHost) h += awardPanelHtml();
+  if(isHost && state.gameType!=='imposter') h += awardPanelHtml();
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
   app.innerHTML = h;
   bind();
 }
 
+
+function impPlayer(id){ return state.players.find(p=>p.id===id); }
+function impScoreList(){
+  const list=(state.imposter&&state.imposter.scores)||[];
+  return `<div class="impscores">${list.map((x,i)=>`<div class="impscorerow"><span>${i+1}.</span>${avatarHtml({name:x.name,avatar:x.avatar})}<span>${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>`;
+}
+function imposterHtml(isHost){
+  const im=state.imposter||{};
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let h=`<div class="impwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🕵️ Mallu Imposter · Round ${im.round||1}/${im.rounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
+  const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">Word parayaruthu, clue mathram parayu!</p></div>` : '';
+  if(state.phase==='imp-clue'){
+    const cur=impPlayer(im.currentClueId);
+    h+=wordCard;
+    h+=`<div class="impplayers">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}${esc(pl.name)}${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
+    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! ${remain!==null?'('+remain+' sec)':''}</p>`;
+    if(state.you && state.you.id===im.currentClueId)
+      h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
+    else if(isHost)
+      h+=`<button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">Ellarum clue paranjhu → Discussion</button>`;
+  }
+  if(state.phase==='imp-discuss'){
+    h+=wordCard;
+    h+=`<div class="timernum" id="timerNum">${remain}</div><p class="bigline">Discussion time! Aara imposter? 🕵️</p>`;
+    if(isHost) h+=`<button class="btn" id="impVotingBtn" style="max-width:420px;margin:0 auto">Vote thudangu 🗳️</button>`;
+  }
+  if(state.phase==='imp-vote'){
+    h+=wordCard;
+    h+=`<p class="bigline">Aara imposter ennu thonnunnu? Vote cheyyu! (${(im.votedIds||[]).length}/${state.players.length} vote cheythu)</p>`;
+    if(!isHost && state.you){
+      h+=`<div class="impvote">${state.players.filter(pl=>pl.id!==state.you.id).map(pl=>
+        `<button class="impvotebtn ${im.myVote===pl.id?'on':''}" data-impvote="${pl.id}">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span>${im.myVote===pl.id?'<span>Vote cheythu ✅</span>':''}</button>`).join('')}</div>`;
+    }
+    if(isHost) h+=`<button class="btn soft" id="impRevealBtn" style="max-width:420px;margin:0 auto">Vote result kaanikku</button>`;
+  }
+  if(state.phase==='imp-guess'){
+    const guesser=impPlayer(im.guessBy);
+    h+=`<p class="bigline">Imposter pidichu! 🎉 ${guesser?esc(guesser.name):''}</p>
+        <p class="muted" style="font-weight:800">Sherikkulla word guess cheythaal +5 point ${remain!==null?'('+remain+' sec)':''}</p>`;
+    if(im.guessOptions)
+      h+=`<div class="impvote">${im.guessOptions.map(w=>`<button class="impvotebtn" data-impguess="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    else h+=`<p class="muted" style="font-weight:700">Imposter word guess cheyyunnu...</p>`;
+  }
+  if(state.phase==='imp-reveal' && im.reveal){
+    const r=im.reveal;
+    const impNames=r.imposterIds.map(id=>impPlayer(id)?.name||'').join(' + ');
+    h+=`<div class="card revealcard"><div class="lbl">🕵️ Imposter</div><div class="secret">${esc(impNames)}</div>
+      <p class="result">${r.caughtIds.length?'Pidichu! 🎉 Correct vote-inu +5':'Rakshapettu! 😈 Imposter-inu +10'}</p>
+      <p style="font-weight:800">Sherikkulla word: <b>${esc(r.secretWord)}</b><br>Imposter word: <b>${esc(r.similarWord)}</b></p>
+      ${im.guessResult?`<p style="font-weight:800">${im.guessResult.correct?'Word guess sheriyaayi! +5 🎯':'Word guess thetti 😄'}</p>`:''}
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}${esc(pl.name)} · ${r.counts[pl.id]||0} vote${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
+      </div>${impScoreList()}`;
+    if(isHost) h+=`<button class="btn" id="impNextBtn" style="max-width:420px;margin:0 auto">${im.round>=im.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
+    else h+=`<button class="btn soft" id="impNextBtn" style="max-width:420px;margin:0 auto">Adutha round 👉</button>`;
+  }
+  if(state.phase==='imp-finished'){
+    const winners=im.winners||[];
+    h+=`<div class="card winner"><section class="winner-hero">
+      <div><span class="winner-eyebrow">🎉 Mallu Imposter kazhinju!</span></div>
+      <div><span class="trophy">🏆</span><span class="winnername">${winners.map(w=>esc(w.name)).join(' + ')} jayichu!</span></div>
+      <div class="winner-avatars">${winners.map(w=>`<div class="winner-person">${avatarHtml({name:w.name,avatar:w.avatar},'av-lg')}<span>${esc(w.name)}</span></div>`).join('')}</div>
+      </section>${impScoreList()}
+      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='imp-finished') h+=stickerCard();
+  return h+'</div>';
+}
 
 function loserTeamIdx(){
   const tc=teamCount(), low=Math.min(...state.scores.slice(0,tc));
@@ -2271,13 +2466,17 @@ function punishmentHtml(isHost){
       <div class="ptask">${esc(currentResult.task)}</div>
       <div class="pteam">${esc(current.name)} — cheythe pattu!</div>
     </div>`;
-    if(isHost){
-      h += `<div class="punishactions">`;
-      if(currentResult.spins<2)
-        h += `<button class="btn soft" id="punishBtn">${mode==='wheel'?'🎡 Veendum karakku':'🔥 Veendum edukku'} (Double risk!)</button>`;
-      h += `<button class="btn" id="punishNextBtn">${idx+1<queue.length?'👉 Adutha aal: '+esc(queue[idx+1].name):'✅ Kazhinju!'}</button></div>`;
+    const isCurrentPlayer = !!(me && me.role==='player' && current && me.playerId===current.playerId);
+    if(isHost || isCurrentPlayer){
+      // One spin/draw is enough: big Adutha aal appears immediately.
+      // Re-spin is only a small optional button, never required to advance.
+      h += `<div class="punishactions">
+        <button class="btn punishnextbtn" id="punishNextBtn">${idx+1<queue.length?'Adutha aal 👉 '+esc(queue[idx+1].name):'Kazhinju ✅'}</button>`;
+      if(isHost && currentResult.spins<2)
+        h += `<button class="btn soft punishrespinbtn" id="punishBtn">${mode==='wheel'?'🎡 Veendum karakku':'🔥 Veendum edukku'} (Double risk, optional)</button>`;
+      h += `</div>`;
     } else {
-      h += `<p class="muted" style="font-weight:700;margin:0">${idx+1<queue.length?'Adutha aal: '+esc(queue[idx+1].name)+' — host next adikkum...':'Ellam kazhinju!'}</p>`;
+      h += `<p class="muted punishwait" style="font-weight:700;margin:0">${idx+1<queue.length?'Adutha aal: '+esc(queue[idx+1].name)+' — '+esc(current.name)+' / host next adikkum...':'Ellam kazhinju!'}</p>`;
     }
   } else if(mode==='truthdare'){
     const card = (kind,icon,name,sub) => isHost
@@ -2374,17 +2573,28 @@ function bind(){
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
     hostAction('shuffle'); });
-  on('#startBtn',()=>{ playStartLine(); hostAction('start'); });
+  on('#startBtn',()=>{ if(state.gameType!=='imposter') playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
   const wn=$('#winnerNextBtn'); if(wn) requestAnimationFrame(()=>wn.focus({preventScroll:true}));
   on('#punishBtn',()=>hostAction('punishmentSpin'));
-  on('#punishNextBtn',()=>hostAction('punishmentNext'));
+  on('#punishNextBtn',()=>{ if(me && me.role==='host') hostAction('punishmentNext'); else act('punishmentNext'); });
   on('#punishBackBtn',()=>hostAction('punishmentBack'));
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
+  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>hostAction('settings',{gameType:b.dataset.game}));
+  document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
+  document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
+  document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
+  on('#impClueBtn',()=>act('impClueDone'));
+  on('#impDiscussBtn',()=>hostAction('impDiscuss'));
+  on('#impVotingBtn',()=>hostAction('impVoting'));
+  on('#impRevealBtn',()=>hostAction('impReveal'));
+  on('#impNextBtn',()=>{ if(me && me.role==='host') hostAction('impNext'); else act('impNext'); });
+  document.querySelectorAll('[data-impvote]').forEach(b=>b.onclick=()=>act('impVote',{targetId:b.dataset.impvote}));
+  document.querySelectorAll('[data-impguess]').forEach(b=>b.onclick=()=>act('impGuess',{word:b.dataset.impguess}));
   on('#beginBtn',()=>act('begin'));
   on('#correctBtn',()=>act('correct'));
   on('#passBtn',()=>act('pass'));
@@ -2450,7 +2660,8 @@ function effects(){
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.buzzer();
     if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(50); }
-    if(state.phase==='finished'){ sfx.win(); confetti(120); }
+    if(state.phase==='finished' || state.phase==='imp-finished'){ sfx.win(); confetti(120); }
+    if(state.phase==='imp-reveal'){ sfx.correct(); confetti(50); }
     prevPhase=state.phase;
   }
   const spins = state.punishment ? (state.punishment.totalSpins || state.punishment.spins || 0) : 0;
