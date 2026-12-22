@@ -274,6 +274,7 @@ input::placeholder{color:#5d637e}
 .av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;
   overflow:hidden;font-weight:800;color:#fff;vertical-align:middle;line-height:1}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
+.av svg{width:100%;height:100%;display:block}
 .av-sm{width:26px;height:26px;font-size:15px}
 .av-md{width:40px;height:40px;font-size:22px}
 .av-lg{width:76px;height:76px;font-size:42px;border:3px solid var(--border)}
@@ -288,13 +289,13 @@ input::placeholder{color:#5d637e}
 .selfierow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .selfiebtn{flex:1;margin:0}
 .chargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.charbtn{background:var(--surface2);border:2px solid transparent;border-radius:16px;padding:10px 4px 8px;
+.charbtn{background:var(--surface2);border:2px solid transparent;border-radius:16px;padding:10px 4px 8px;min-width:0;overflow:hidden;
   cursor:pointer;color:var(--text);font-family:inherit;text-align:center;transition:border-color .15s ease}
 .charbtn:hover{border-color:rgba(255,255,255,.3)}
 .charbtn.on{border-color:var(--accent);background:rgba(255,122,41,.14)}
 .charbtn .av{width:52px;height:52px;font-size:29px}
-.charbtn .cname{display:block;margin-top:6px;font-size:12.5px;font-weight:700;line-height:1.25}
-.charbtn .cdial{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.3}
+.charbtn .cname{display:block;margin-top:6px;font-size:11.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
+.charbtn .cdial{display:block;font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
 @media(max-width:420px){.chargrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.charbtn .av{width:44px;height:44px;font-size:24px}}
 /* punishment wheel */
 .wheelwrap{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:26px}
@@ -538,26 +539,98 @@ const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
 const CHARACTERS = [
-  {id:'shaji-pappan',name:'Shaji Pappan',icon:'🕶️',color:'#ff7a29',dial:'Daa... keri vaada!'},
-  {id:'saathan-xavier',name:'Saathan Xavier',icon:'😈',color:'#7c3aed',dial:'Saathaan!'},
-  {id:'vaasu-annan',name:'Vaasu Annan',icon:'🧔',color:'#b45309',dial:'Annan vannu!'},
-  {id:'dasan',name:'Dasan',icon:'🎓',color:'#2563eb',dial:'Gafoorka dosth!'},
-  {id:'vijayan',name:'Vijayan',icon:'🧳',color:'#0891b2',dial:'Dasaa...'},
-  {id:'ramanan',name:'Ramanan',icon:'📸',color:'#db2777',dial:'Ramanan!'},
-  {id:'pavanayi',name:'Pavanayi',icon:'💀',color:'#475569',dial:'Pavanayi shavamayi!'},
-  {id:'bellari-raja',name:'Bellari Raja',icon:'👑',color:'#ca8a04',dial:'Raja vannu!'},
-  {id:'malar',name:'Malar',icon:'🌸',color:'#ec4899',dial:'Malar!'},
-  {id:'kanchanamala',name:'Kanchanamala',icon:'💌',color:'#e11d48',dial:'Kanchanamala!'},
-  {id:'bhanumathi',name:'Bhanumathi',icon:'🌺',color:'#9333ea',dial:'Bhanumathi!'},
-  {id:'sarojini',name:'Sarojini',icon:'🪔',color:'#d97706',dial:'Sarojini!'},
-  {id:'thankam',name:'Thankam',icon:'✨',color:'#0d9488',dial:'Thankam!'},
-  {id:'lathika',name:'Lathika',icon:'🎀',color:'#f472b6',dial:'Lathika!'},
-  {id:'annie',name:'Annie',icon:'🦋',color:'#6366f1',dial:'Annie!'},
-  {id:'molly',name:'Molly',icon:'🌻',color:'#65a30d',dial:'Molly!'},
+  {id:'shaji-pappan',name:'Shaji Pappan',color:'#ff7a29',dial:'Daa... keri vaada!'},
+  {id:'saathan-xavier',name:'Saathan Xavier',color:'#7c3aed',dial:'Saathaan!'},
+  {id:'vaasu-annan',name:'Vaasu Annan',color:'#b45309',dial:'Annan vannu!'},
+  {id:'dasan',name:'Dasan',color:'#2563eb',dial:'Gafoorka dosth!'},
+  {id:'vijayan',name:'Vijayan',color:'#0891b2',dial:'Dasaa...'},
+  {id:'ramanan',name:'Ramanan',color:'#db2777',dial:'Ramanan!'},
+  {id:'pavanayi',name:'Pavanayi',color:'#475569',dial:'Pavanayi shavamayi!'},
+  {id:'bellari-raja',name:'Bellari Raja',color:'#ca8a04',dial:'Raja vannu!'},
+  {id:'malar',name:'Malar',color:'#ec4899',dial:'Malar!'},
+  {id:'kanchanamala',name:'Kanchanamala',color:'#e11d48',dial:'Kanchanamala!'},
+  {id:'bhanumathi',name:'Bhanumathi',color:'#9333ea',dial:'Bhanumathi!'},
+  {id:'sarojini',name:'Sarojini',color:'#d97706',dial:'Sarojini!'},
+  {id:'thankam',name:'Thankam',color:'#0d9488',dial:'Thankam!'},
+  {id:'lathika',name:'Lathika',color:'#f472b6',dial:'Lathika!'},
+  {id:'annie',name:'Annie',color:'#6366f1',dial:'Annie!'},
+  {id:'molly',name:'Molly',color:'#65a30d',dial:'Molly!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 let selectedAvatar = JSON.parse(localStorage.getItem('kvmAvatar')||'null');
 let joinDraft = {code:'',name:''};
+
+/* Original cartoon caricature faces: recognisable by signature traits, no actor likeness */
+function charSvg(c){
+  const F={
+    'shaji-pappan':{skin:'#c68642',hair:'#1a1a1a',style:'slick',shirt:'#7f1d1d'},
+    'saathan-xavier':{skin:'#b85450',hair:'#2a0a2e',style:'slick',shirt:'#3b0764'},
+    'vaasu-annan':{skin:'#d9a066',hair:'#d1d5db',style:'grey',shirt:'#f5f0e1'},
+    'dasan':{skin:'#e0ac69',hair:'#26221f',style:'short',shirt:'#1d4ed8'},
+    'vijayan':{skin:'#c68642',hair:'#26221f',style:'short',shirt:'#0e7490'},
+    'ramanan':{skin:'#e0ac69',hair:'#3b2f2f',style:'curly',shirt:'#be185d'},
+    'pavanayi':{skin:'#e8e4d8',hair:'#9ca3af',style:'bald',shirt:'#374151'},
+    'bellari-raja':{skin:'#c68642',hair:'#1a1a1a',style:'slick',shirt:'#92400e'},
+    'malar':{skin:'#e8b88a',hair:'#241a16',style:'long',shirt:'#ec4899',lady:1},
+    'kanchanamala':{skin:'#f0c297',hair:'#1f1512',style:'long',shirt:'#e11d48',lady:1},
+    'bhanumathi':{skin:'#d9a066',hair:'#170f0d',style:'long',shirt:'#7e22ce',lady:1},
+    'sarojini':{skin:'#c68642',hair:'#26221f',style:'bun',shirt:'#b45309',lady:1},
+    'thankam':{skin:'#e8b88a',hair:'#241a16',style:'bun',shirt:'#0f766e',lady:1},
+    'lathika':{skin:'#f0c297',hair:'#3b2416',style:'long',shirt:'#f472b6',lady:1},
+    'annie':{skin:'#f0c297',hair:'#26221f',style:'bob',shirt:'#4f46e5',lady:1},
+    'molly':{skin:'#d9a066',hair:'#2b1a12',style:'curlylong',shirt:'#4d7c0f',lady:1},
+  }[c.id]||{skin:'#e0ac69',hair:'#26221f',style:'short',shirt:'#334155'};
+  const id=c.id;
+  const flower=(x,y,r,petal,core)=>[0,72,144,216,288].map(a=>{const t=a*Math.PI/180;return `<circle cx="${(x+r*Math.cos(t)).toFixed(1)}" cy="${(y+r*Math.sin(t)).toFixed(1)}" r="${(r*.72).toFixed(1)}" fill="${petal}"/>`}).join('')+`<circle cx="${x}" cy="${y}" r="${(r*.55).toFixed(1)}" fill="${core}"/>`;
+  const spark=(x,y,r)=>`<path d="M${x} ${y-r} L${x+r*.28} ${y-r*.28} L${x+r} ${y} L${x+r*.28} ${y+r*.28} L${x} ${y+r} L${x-r*.28} ${y+r*.28} L${x-r} ${y} L${x-r*.28} ${y-r*.28}Z" fill="#fde68a"/>`;
+  let back='',top='',extra='',mouth='',brows='';
+  if(F.style==='long'||F.style==='bob') back=`<ellipse cx="50" cy="54" rx="35" ry="40" fill="${F.hair}"/>`;
+  if(F.style==='curly'||F.style==='curlylong') back=[22,32,42,52,62,72,80].map(x=>`<circle cx="${x}" cy="${x<30||x>72?48:30}" r="11" fill="${F.hair}"/>`).join('')+(F.style==='curlylong'?`<circle cx="20" cy="66" r="11" fill="${F.hair}"/><circle cx="80" cy="66" r="11" fill="${F.hair}"/>`:'');
+  if(id==='saathan-xavier') back+=`<path d="M28 30 Q18 8 34 14 Q28 22 36 30Z" fill="#7f1d1d"/><path d="M72 30 Q82 8 66 14 Q72 22 64 30Z" fill="#7f1d1d"/>`;
+  if(F.style==='short'||F.style==='slick') top=`<path d="M24 50 Q22 20 50 19 Q78 20 76 50 Q74 32 50 31 Q26 32 24 50Z" fill="${F.hair}"/>`;
+  if(F.style==='grey') top=`<path d="M24 52 Q24 26 38 21 Q30 34 31 52Z" fill="${F.hair}"/><path d="M76 52 Q76 26 62 21 Q70 34 69 52Z" fill="${F.hair}"/>`;
+  if(F.style==='bun') top=`<circle cx="50" cy="16" r="10" fill="${F.hair}"/><path d="M24 50 Q24 20 50 20 Q76 20 76 50 Q72 31 50 31 Q28 31 24 50Z" fill="${F.hair}"/>`;
+  if(F.style==='long'||F.style==='bob'||F.style==='curlylong') top=`<path d="M24 52 Q26 20 50 20 Q74 20 76 52 Q68 30 50 30 Q32 30 24 52Z" fill="${F.hair}"/>`;
+  if(F.style==='curly') top=[32,43,54,65].map(x=>`<circle cx="${x}" cy="27" r="10" fill="${F.hair}"/>`).join('');
+  // brows / mouth personality
+  if(id==='saathan-xavier'||id==='bhanumathi') brows=`<path d="M33 44 L45 48 M67 44 L55 48" stroke="#1a1a1a" stroke-width="3.4" stroke-linecap="round"/>`;
+  else if(id==='vijayan') brows=`<path d="M33 47 L45 43 M67 47 L55 43" stroke="#26221f" stroke-width="3" stroke-linecap="round"/>`;
+  else brows=`<path d="M34 45 Q39 42 45 45 M55 45 Q61 42 66 45" stroke="#3b2f2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if(id==='shaji-pappan'||id==='bellari-raja') mouth=`<path d="M39 66 Q50 76 61 66 L59 72 Q50 78 41 72Z" fill="#fff" stroke="#7c2d12" stroke-width="1.6"/>`;
+  else if(id==='saathan-xavier') mouth=`<path d="M38 65 Q50 77 62 65 Q50 71 38 65Z" fill="#450a0a"/><path d="M42 67 L44 72 L46 67 M54 67 L56 72 L58 67" fill="#fff"/>`;
+  else if(id==='vijayan') mouth=`<path d="M41 70 Q45 66 50 70 Q55 74 59 70" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  else if(id==='bhanumathi') mouth=`<ellipse cx="50" cy="68" rx="7" ry="3.6" fill="#be123c"/>`;
+  else if(id==='kanchanamala'||id==='lathika') mouth=`<path d="M44 67 Q50 72 56 67" stroke="#9f1239" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="33" cy="62" r="5" fill="#fda4af" opacity=".65"/><circle cx="67" cy="62" r="5" fill="#fda4af" opacity=".65"/>`;
+  else mouth=`<path d="M41 66 Q50 74 59 66" stroke="#7c2d12" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const beard=(col)=>`<path d="M27 52 Q28 84 50 87 Q72 84 73 52 Q70 76 50 77 Q30 76 27 52Z" fill="${col}"/>`;
+  const moustache=(col,big)=>`<ellipse cx="42" cy="63" rx="${big?11:8}" ry="${big?4.6:3.4}" fill="${col}" transform="rotate(14 42 63)"/><ellipse cx="58" cy="63" rx="${big?11:8}" ry="${big?4.6:3.4}" fill="${col}" transform="rotate(-14 58 63)"/>`;
+  const chain=`<path d="M36 82 Q50 94 64 82" stroke="#fbbf24" stroke-width="3.4" fill="none"/><circle cx="50" cy="91" r="3.4" fill="#f59e0b"/>`;
+  const earrings=`<circle cx="23" cy="60" r="3" fill="#fbbf24"/><circle cx="77" cy="60" r="3" fill="#fbbf24"/>`;
+  const bindi=`<circle cx="50" cy="43" r="2.6" fill="#be123c"/>`;
+  switch(id){
+    case 'shaji-pappan': extra=beard('#1a1a1a')+`<path d="M41 68 Q50 76 59 68 L57 73 Q50 78 43 73Z" fill="#fff"/>`+`<rect x="28" y="45" width="19" height="11" rx="4" fill="#111"/><rect x="53" y="45" width="19" height="11" rx="4" fill="#111"/><path d="M47 49 H53 M28 48 L22 44 M72 48 L78 44" stroke="#111" stroke-width="3"/>`+chain; break;
+    case 'saathan-xavier': extra=`<path d="M42 72 Q50 88 58 72 Q50 78 42 72Z" fill="#2a0a2e"/>`; break;
+    case 'vaasu-annan': extra=`<path d="M50 29 V40" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M50 31 V39" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/><path d="M34 36 Q39 34 44 36 M56 36 Q61 34 66 36" stroke="#b07a45" stroke-width="1.6" fill="none"/>`+moustache('#e5e7eb',1); break;
+    case 'dasan': extra=`<polygon points="50,8 82,22 50,36 18,22" fill="#1f2937"/><path d="M36 29 V40 Q50 47 64 40 V29 L50 36Z" fill="#111827"/><path d="M82 22 V38" stroke="#fbbf24" stroke-width="3"/><circle cx="82" cy="41" r="3.4" fill="#fbbf24"/>`; break;
+    case 'vijayan': extra=`<path d="M78 40 Q84 48 78 52 Q72 48 78 40Z" fill="#7dd3fc"/><rect x="60" y="74" width="34" height="24" rx="3" fill="#92400e"/><path d="M70 74 V67 H84 V74" stroke="#78350f" stroke-width="3.4" fill="none"/><path d="M60 85 H94" stroke="#fbbf24" stroke-width="2.6"/><rect x="74" y="82" width="6" height="6" fill="#fbbf24"/>`; break;
+    case 'ramanan': extra=`<path d="M34 78 L46 88 M66 78 L54 88" stroke="#111" stroke-width="2.6"/><rect x="35" y="80" width="30" height="18" rx="4" fill="#1f2937"/><circle cx="50" cy="89" r="6.4" fill="#0ea5e9"/><circle cx="50" cy="89" r="3" fill="#082f49"/><rect x="41" y="76" width="9" height="5" rx="1.6" fill="#374151"/>`; break;
+    case 'pavanayi': extra=`<ellipse cx="39" cy="51" rx="7" ry="8.6" fill="#111827"/><ellipse cx="61" cy="51" rx="7" ry="8.6" fill="#111827"/><circle cx="39" cy="51" r="1.8" fill="#f8fafc"/><circle cx="61" cy="51" r="1.8" fill="#f8fafc"/><path d="M50 57 L46 64 H54Z" fill="#6b7280"/><path d="M38 72 H62 M42 68 V76 M50 68 V76 M58 68 V76" stroke="#374151" stroke-width="2.4"/><path d="M60 24 L55 34 L62 38" stroke="#9ca3af" stroke-width="2" fill="none"/>`; break;
+    case 'bellari-raja': extra=`<path d="M28 30 L34 12 L45 24 L50 8 L55 24 L66 12 L72 30Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="50" cy="24" r="3.4" fill="#dc2626"/><circle cx="36" cy="25" r="2.6" fill="#2563eb"/><circle cx="64" cy="25" r="2.6" fill="#059669"/>`+moustache('#1a1a1a',1)+earrings+chain; break;
+    case 'malar': extra=bindi+earrings+flower(74,34,6,'#f9a8d4','#fde047')+flower(79,46,5,'#fbcfe8','#fde047')+`<path d="M22 100 L62 76 L78 84 L44 100Z" fill="#f59e0b" opacity=".9"/>`; break;
+    case 'kanchanamala': extra=bindi+earrings+`<rect x="34" y="80" width="32" height="17" rx="2.6" fill="#fff7ed"/><path d="M34 82 L50 93 L66 82" stroke="#e11d48" stroke-width="2.4" fill="none"/><path d="M50 94 C44 88 38 92 41 96 C43 99 50 101 50 101 C50 101 57 99 59 96 C62 92 56 88 50 94Z" fill="#e11d48" transform="translate(0,-5) scale(.92) translate(4,4)"/>`; break;
+    case 'bhanumathi': extra=bindi+earrings+flower(75,32,8,'#e11d48','#fde047')+`<path d="M20 100 L58 76 L76 86 L42 100Z" fill="#fbbf24" opacity=".92"/>`; break;
+    case 'sarojini': extra=bindi+earrings+`<circle cx="39" cy="59" r="2.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><path d="M30 88 Q50 100 70 88 L65 97 Q50 104 35 97Z" fill="#92400e"/><path d="M50 72 Q58 82 50 89 Q42 82 50 72Z" fill="#f59e0b"/><path d="M50 79 Q54 84 50 88 Q46 84 50 79Z" fill="#fde68a"/>`; break;
+    case 'thankam': extra=bindi+earrings+chain+spark(20,34,6)+spark(81,28,7)+spark(84,58,5); break;
+    case 'lathika': extra=bindi+`<path d="M50 20 L34 10 Q30 24 42 27Z M50 20 L66 10 Q70 24 58 27Z" fill="#ec4899"/><circle cx="50" cy="21" r="5" fill="#be185d"/>`; break;
+    case 'annie': extra=`<ellipse cx="71" cy="27" rx="8" ry="5.4" fill="#38bdf8" transform="rotate(-32 71 27)"/><ellipse cx="83" cy="27" rx="8" ry="5.4" fill="#a78bfa" transform="rotate(32 83 27)"/><ellipse cx="72" cy="36" rx="6.4" ry="4.4" fill="#f472b6" transform="rotate(28 72 36)"/><ellipse cx="82" cy="36" rx="6.4" ry="4.4" fill="#fbbf24" transform="rotate(-28 82 36)"/><rect x="75.6" y="23" width="3" height="15" rx="1.5" fill="#1f2937"/>`; break;
+    case 'molly': extra=bindi+earrings+flower(77,34,7.4,'#facc15','#92400e'); break;
+  }
+  const eyes=(id==='shaji-pappan'||id==='pavanayi')?'':`<circle cx="39" cy="52" r="3.1" fill="#1f2937"/><circle cx="61" cy="52" r="3.1" fill="#1f2937"/><circle cx="40" cy="51" r="1" fill="#fff"/><circle cx="62" cy="51" r="1" fill="#fff"/>`;
+  const nose=(id==='pavanayi')?'':`<path d="M50 54 Q53 60 49 62" stroke="#a16207" stroke-width="2" fill="none" stroke-linecap="round" opacity=".65"/>`;
+  const finalMouth=(id==='pavanayi')?'':mouth;
+  const finalBrows=(id==='shaji-pappan'||id==='pavanayi')?'':brows;
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(c.name)}" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="${c.color}"/>${back}<path d="M14 100 Q22 78 50 78 Q78 78 86 100Z" fill="${F.shirt}"/><rect x="43" y="68" width="14" height="14" rx="5" fill="${F.skin}"/><circle cx="24" cy="54" r="6" fill="${F.skin}"/><circle cx="76" cy="54" r="6" fill="${F.skin}"/><ellipse cx="50" cy="52" rx="26" ry="30" fill="${F.skin}"/>${top}${finalBrows}${eyes}${nose}${finalMouth}${extra}</svg>`;
+}
 function avatarHtml(player, cls='av-sm'){
   const a = player && player.avatar;
   const rawName = player && player.name;
@@ -565,7 +638,7 @@ function avatarHtml(player, cls='av-sm'){
   if(a && a.type==='selfie' && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
     return `<span class="av ${cls}"><img src="${esc(a.dataUrl)}" alt=""></span>`;
   if(a && a.type==='character'){ const c=charById(a.id);
-    if(c) return `<span class="av ${cls}" style="background:${c.color}" title="${esc(c.name)}">${c.icon}</span>`; }
+    if(c) return `<span class="av ${cls}" style="background:${c.color}" title="${esc(c.name)}">${charSvg(c)}</span>`; }
   if(typeof a==='string' && a && !['null','undefined'].includes(a.trim().toLowerCase()))
     return `<span class="av ${cls}" style="background:var(--surface2)">${esc(a)}</span>`;
   const hues=['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488'];
@@ -749,7 +822,7 @@ function renderHome(err=''){
           </div>
           <div class="chargrid">
             ${CHARACTERS.map(c=>`<button type="button" class="charbtn ${selectedAvatar&&selectedAvatar.type==='character'&&selectedAvatar.id===c.id?'on':''}" data-char="${c.id}">
-              <span class="av" style="background:${c.color}">${c.icon}</span>
+              <span class="av" style="background:${c.color}">${charSvg(c)}</span>
               <span class="cname">${c.name}</span><span class="cdial">${c.dial}</span></button>`).join('')}
           </div>
         </div>
