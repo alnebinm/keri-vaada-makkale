@@ -62,24 +62,24 @@ const PUNISHMENTS = [
   '🛺 Auto driver aayi horn adichu "Chetta, evidekka?" ennu chodikkkanam!',
 ];
 const NAUGHTY_WHEEL = [
-  '🌶️ Jayichavar thiranjedukkunna partner-ude koode oru romantic paattinu slow dance cheyyanam! (sammathathode mathram)',
-  '🌶️ Jayichavaril oraalude cheviyil oru cinema romantic dialogue manthrikkanam!',
-  '🌶️ Jayicha team-ile oraalkku shoulder massage kodukkanam!',
-  '🌶️ Jayichavaril oraalkku snacks vaayil vechu kodukkanam!',
-  '🌶️ Oru partner-ude koode famous romantic scene abhinayikkanam!',
-  '🌶️ Oro jayichavarkkum kannirukki flying kiss kodukkanam!',
-  '🌶️ Ninte crush type enganeyaanennu vishadamayi parayanam!',
-  '🌶️ Jayichavaril oraalodu cinema style-il propose cheyyanam!',
-  '🌶️ Partner-ude kai pidichu 30 second kannil nokki chirikkaathe irikkanam!',
-  '🌶️ Jayichavaril oraalude ettavum aakarshakamaaya kaaryam paranju prashamsikkanam!',
-  '🌶️ Oru item dance style-il kidilan dance cheyyanam!',
-  '🌶️ Partner-e nokki oru romantic paattu paadanam!',
-  '🌶️ First date scene abhinayikkanam — partner-e impress cheyyanam!',
-  '🌶️ Jayichavar parayunna perinodu oru love letter urakke vaayikkanam!',
-  '🌶️💌 Winners ezhuthunna love letter vaayichu kaanikkanam!',
-  '🌶️📸 Partner-ude koode romantic pose photo edukanam! (sammathathode mathram)',
-  '🌶️🤝 Kai pidichu oru romantic dialogue parayanam! (sammathathode mathram)',
-  '🌶️🫶 Randu kai kondum heart shape pose koduthu photo edukanam!',
+  '🌶️ Winners choose cheyyunna partner-ude aduthu ninnu slow dance — kannil nokki, chirikkaathe! (sammathathode mathram)',
+  '🌶️ Partner-ude cheviyil ettavum hot romantic dialogue whisper cheyyanam, ellavarum reaction kaananam!',
+  '🌶️ Winners-il oraalkku shoulder + neck massage 1 minute kodukkanam! (sammathathode mathram)',
+  '🌶️ Partner-inu snack vaayil vechu kodukkanam — kai upayogikkaathe alla, style-il! (sammathathode mathram)',
+  '🌶️ First kiss scene abhinayikkanam partner-ude koode — close aayi, pakshe kiss venda! (sammathathode mathram)',
+  '🌶️ Ellaa winners-inum oru wink + flying kiss, ettavum seductive style-il!',
+  '🌶️ Ninte crush type full details parayanam — look, style, enthaanu attract cheyyunnathu!',
+  '🌶️ Winners-il oraalodu knee-il irunnu filmy proposal, ring illathe thanne!',
+  '🌶️ Partner-ude kai pidichu 1 minute kannil nokkanam — aadyam chirikkunnavan tholkum! (sammathathode mathram)',
+  '🌶️ Winners-il oraalude ettavum hot aaya kaaryam loud aayi parayanam!',
+  '🌶️ Item dance style-il full energy dance — ellavarum kai adikkanam!',
+  '🌶️ Partner-e nokki oru romantic paattu paadanam, aduthu chennu ninnu!',
+  '🌶️ First date-il impress cheyyan cheytha pole oru scene abhinayikkanam!',
+  '🌶️ Winners parayunna perinodu oru love letter urakke vaayikkanam — expressionode!',
+  '🌶️ Phone gallery-ile ettavum embarrassing photo ellavareyum kaanikkanam! (nee choose cheyyunnathu mathram)',
+  '🌶️ Partner-ude koode romantic pose photo — aduthu ninnu, heart pose! (sammathathode mathram)',
+  '🌶️ Kai pidichu slow walk cheythu oru romantic dialogue parayanam! (sammathathode mathram)',
+  '🌶️ Winners-inu oru hot compliment oro aalkkum — kannil nokki parayanam!',
 ];
 const TRUTH_DARE = {
   truth: {
@@ -101,21 +101,21 @@ const TRUTH_DARE = {
       '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
     ],
     naughty: [
-      '🔥 Ninte aadyathe crush aaraayirunnu? Katha parayoo!',
-      '🔥 Aadyathe kiss-inte katha parayoo — evide, eppol?',
-      '🔥 Ettavum naanakkedaaya romantic nimisham ethaanu?',
-      '🔥 Ippol manassil oru crush undo? Soochana tharoo!',
-      '🔥 Oru celebrity crush aaraanu? Enthukondu?',
-      '🔥 Ettavum romantic aayi cheytha kaaryam enthaanu?',
-      '🔥 Date-il poyi paalippoya oru anubhavam parayoo!',
-      '🔥 Ninne ettavum aakarshikkunnathu enthaanu — chiriyo, kannukalo, shabdhomo?',
-      '🔥 Aarenkilum ninnodu propose cheythittundo? Enthu marupadi koduthu?',
-      '🔥 Ninte dream date enganeyaayirikkum?',
-      '🔥 Oru rahasya pranaya kathu ezhuthiyittundo? Aarkku?',
-      '🔥 Ettavum hot aaya cinema scene ethaanu ninte abhiprayathil?',
-      '🔥 Oru romantic paattu kelkkumbol aareya orma varunnathu?',
-      '🔥 Valentine day-kku ettavum nalla gift enthaanu ninte abhiprayathil?',
-      '🔥 Kannil nokki samsaarikkan pattatha oraal aaraanu?',
+      '🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?',
+      '🔥 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!',
+      '🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!',
+      '🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?',
+      '🔥 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?',
+      '🔥 Date-il poyi ettavum mosham aaya experience parayoo!',
+      '🔥 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!',
+      '🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?',
+      '🔥 Celebrity crush aaraanu, enthukondu avar thanne?',
+      '🔥 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?',
+      '🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?',
+      '🔥 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?',
+      '🔥 Dream date full plan parayoo — evide, enthu, engane end aavum?',
+      '🔥 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?',
+      '🔥 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?',
     ],
   },
   dare: {
@@ -166,42 +166,109 @@ function loserPool(mode, genre, kind) {
   if (mode === 'wheel') return genre === 'naughty' ? NAUGHTY_WHEEL : PUNISHMENTS;
   return TRUTH_DARE[kind][genre];
 }
-// Host picks mode/genre before the draw; invalid values are ignored.
-function selectPunishment(room, body) {
-  const prev = room.punishment;
-  if (prev && prev.spins >= 1) return; // locked once drawn
-  if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
-  if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
-  room.punishment = {
-    mode: body.mode || (prev && prev.mode) || 'wheel',
-    genre: body.genre || (prev && prev.genre) || 'funny',
-    kind: null, task: null, teams: loserTeams(room), spins: 0, double: false,
+function loserPlayers(room) {
+  const teams = loserTeams(room);
+  return room.players.filter(p => teams.includes(p.team));
+}
+function punishmentQueue(room) {
+  return loserPlayers(room).map(p => ({ playerId: p.id, name: p.name, avatar: p.avatar || null, team: p.team }));
+}
+// Fresh per-player punishment state: one task for EACH losing player, in queue order.
+function freshPunishment(room, mode, genre) {
+  return {
+    mode, genre, kind: null, task: null, teams: loserTeams(room),
+    queue: punishmentQueue(room), currentIndex: 0, results: [],
+    playerId: null, name: null, avatar: null, team: null,
+    spins: 0, totalSpins: 0, double: false, done: false,
   };
 }
+// Migrate old single-task punishment state (saved rooms) to the per-player shape.
+function ensurePunishment(room) {
+  const p = room.punishment;
+  if (!p) return null;
+  if (Array.isArray(p.queue) && Array.isArray(p.results)) return p;
+  const fresh = freshPunishment(room, p.mode || 'wheel', p.genre || 'funny');
+  if (p.task && fresh.queue.length) {
+    const first = fresh.queue[0];
+    fresh.results = [{ ...first, kind: p.kind || 'wheel', task: p.task, spins: p.spins || 1, double: !!p.double }];
+    fresh.kind = p.kind || 'wheel'; fresh.task = p.task;
+    fresh.playerId = first.playerId; fresh.name = first.name; fresh.avatar = first.avatar; fresh.team = first.team;
+    fresh.spins = p.spins || 1; fresh.totalSpins = p.spins || 1; fresh.double = !!p.double;
+  }
+  room.punishment = fresh;
+  return fresh;
+}
+function mirrorCurrent(p) {
+  const cur = p.results[p.currentIndex] || null;
+  const who = p.queue[p.currentIndex] || null;
+  p.kind = cur ? cur.kind : null;
+  p.task = cur ? cur.task : null;
+  p.spins = cur ? cur.spins : 0;
+  p.double = cur ? !!cur.double : false;
+  p.playerId = who ? who.playerId : null;
+  p.name = who ? who.name : null;
+  p.avatar = who ? who.avatar : null;
+  p.team = who ? who.team : null;
+  p.done = p.currentIndex >= p.queue.length;
+  return p;
+}
+// Host picks mode/genre before the first draw; invalid values are ignored.
+function selectPunishment(room, body) {
+  const prev = ensurePunishment(room);
+  if (prev && prev.totalSpins >= 1) return; // locked once drawn
+  if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
+  if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
+  room.punishment = freshPunishment(room,
+    body.mode || (prev && prev.mode) || 'wheel',
+    body.genre || (prev && prev.genre) || 'funny');
+}
 function spinPunishment(room, body = {}) {
-  const prev = room.punishment;
-  if (prev && prev.spins >= 2) return; // one re-draw only
-  const drawn = !!(prev && prev.spins >= 1);
+  let p = ensurePunishment(room);
+  const anyDrawn = !!(p && p.totalSpins >= 1);
   // Mode/genre lock after the first draw; before that the spin call may set them.
-  if (!drawn) {
+  if (!anyDrawn) {
     if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
     if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
   }
-  const mode = drawn ? (prev.mode || 'wheel') : (body.mode || (prev && prev.mode) || 'wheel');
-  const genre = drawn ? (prev.genre || 'funny') : (body.genre || (prev && prev.genre) || 'funny');
-  let kind;
-  if (mode === 'wheel') kind = 'wheel';
-  else {
-    kind = drawn ? prev.kind : body.kind;
-    if (!['truth', 'dare'].includes(kind)) return; // must pick Truth or Dare
+  if (!p) {
+    p = freshPunishment(room, body.mode || 'wheel', body.genre || 'funny');
+    room.punishment = p;
+  } else if (!anyDrawn) {
+    if (body.mode) p.mode = body.mode;
+    if (body.genre) p.genre = body.genre;
   }
-  const pool = loserPool(mode, genre, kind);
+  if (p.done || p.currentIndex >= p.queue.length) return; // everyone punished
+  const who = p.queue[p.currentIndex];
+  const existing = p.results[p.currentIndex] || null;
+  if (existing && existing.spins >= 2) return; // one re-draw per player only
+  let kind;
+  if (p.mode === 'wheel') kind = 'wheel';
+  else {
+    kind = existing ? existing.kind : body.kind; // each player picks Truth or Dare
+    if (!['truth', 'dare'].includes(kind)) return;
+  }
+  const pool = loserPool(p.mode, p.genre, kind);
+  // Avoid repeating tasks already given to other losers (and own task on re-draw).
+  const used = new Set(p.results.map(r => r.task));
   let task = pick(pool);
-  if (drawn) { while (task === prev.task) task = pick(pool); }
-  room.punishment = {
-    mode, genre, kind, task, teams: loserTeams(room),
-    spins: drawn ? prev.spins + 1 : 1, double: drawn,
+  let guard = 0;
+  while (used.has(task) && guard++ < 60) task = pick(pool);
+  const result = {
+    ...who, kind, task,
+    spins: existing ? existing.spins + 1 : 1,
+    double: !!existing,
   };
+  p.results[p.currentIndex] = result;
+  p.totalSpins += 1;
+  mirrorCurrent(p);
+}
+// Move to the next losing player (only after the current one has a task).
+function nextPunishment(room) {
+  const p = ensurePunishment(room);
+  if (!p || p.done) return;
+  if (!p.results[p.currentIndex]) return; // current player not drawn yet
+  p.currentIndex += 1;
+  mirrorCurrent(p);
 }
 const rand = n => crypto.randomBytes(n).toString('hex');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for (let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; };
@@ -497,6 +564,8 @@ const api = {
       selectPunishment(room, body);
     } else if (a === 'punishmentSpin' && room.phase === 'finished') {
       spinPunishment(room, body);
+    } else if (a === 'punishmentNext' && room.phase === 'finished') {
+      nextPunishment(room);
     } else if (a === 'kick' && room.phase === 'lobby') {
       room.players = room.players.filter(p => p.id !== body.playerId);
     }

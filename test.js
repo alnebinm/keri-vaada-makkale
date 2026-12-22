@@ -201,6 +201,17 @@ async function api(path, body) {
   const spin3 = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
   ok(spin3.punishment.spins === 2 && spin3.punishment.task === spin2.punishment.task,
      'third spin blocked (re-spin once only)');
+  // per-player queue: 2 losing teams x 2 players = 4 punishments, one each
+  ok(spin1.punishment.queue.length === 4, 'punishment queue has all 4 losing players');
+  ok(spin1.punishment.results.length === 1 && spin1.punishment.name === spin1.punishment.queue[0].name,
+     'first task belongs to first losing player ' + spin1.punishment.name);
+  let nxt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentNext' })).json;
+  ok(nxt.punishment.currentIndex === 1 && !nxt.punishment.task
+     && nxt.punishment.name === nxt.punishment.queue[1].name, 'next moves to second losing player');
+  nxt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(nxt.punishment.results.length === 2 && nxt.punishment.results[1].task
+     && nxt.punishment.results[1].playerId !== nxt.punishment.results[0].playerId,
+     'second losing player gets own task');
 
 
   // ---- loser feature: wheel/truth-or-dare x funny/naughty ----
@@ -280,8 +291,41 @@ async function api(path, body) {
      && pC.punishment.genre === 'naughty' && pC.punishment.task !== taskC, 'naughty dare re-draw once, different task');
   pC = await hostAct(rC, { action: 'punishmentSpin' });
   ok(pC.punishment.spins === 2, 'third draw blocked');
+  // second losing player: next, then must pick truth/dare again
+  ok(pC.punishment.queue.length === 2, '2-player losing team queue has 2 players');
+  pC = await hostAct(rC, { action: 'punishmentNext' });
+  ok(pC.punishment.currentIndex === 1 && !pC.punishment.task, 'next losing player up');
+  pC = await hostAct(rC, { action: 'punishmentSpin' });
+  ok(!pC.punishment.task && pC.punishment.results.length === 1, 'second player must pick truth/dare');
+  pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'truth' });
+  ok(pC.punishment.kind === 'truth' && pC.punishment.results.length === 2
+     && pC.punishment.results[0].playerId !== pC.punishment.results[1].playerId,
+     'second player own truth task');
+  pC = await hostAct(rC, { action: 'punishmentNext' });
+  ok(pC.punishment.done === true, 'punishment done after both players');
+  pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
+  ok(pC.punishment.results.length === 2, 'spin blocked when done');
   pC = await hostAct(rC, { action: 'restart' });
   ok(pC.phase === 'lobby' && pC.punishment === null, 'restart clears punishment');
+
+  // explicit: losing team of 2 gets 2 separate wheel punishments
+  const rD = await finishRoom();
+  let pD = await hostAct(rD, { action: 'punishmentSpin' });
+  const loserPlayersD = pD.players.filter(pl => pD.punishment.teams.includes(pl.team));
+  ok(loserPlayersD.length === 2 && pD.punishment.queue.length === 2,
+     'losing team has 2 players in queue');
+  ok(pD.punishment.results.length === 1
+     && loserPlayersD.some(pl => pl.id === pD.punishment.results[0].playerId),
+     'first punishment for a losing player');
+  const firstTaskD = pD.punishment.task;
+  pD = await hostAct(rD, { action: 'punishmentNext' });
+  pD = await hostAct(rD, { action: 'punishmentSpin' });
+  ok(pD.punishment.results.length === 2
+     && pD.punishment.results[0].playerId !== pD.punishment.results[1].playerId
+     && pD.punishment.results[1].task !== firstTaskD,
+     'both losing players get separate tasks');
+  const phoneD = (await api('/api/state', { code: rD.code, playerId: rD.players[0] })).json;
+  ok(phoneD.punishment.results.length === 2, 'punishment list visible to phones');
 
   // invalid avatar shapes in a fresh room
   const c4 = await api('/api/create');
