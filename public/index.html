@@ -242,6 +242,48 @@ input::placeholder{color:#5d637e}
   .bgart .bub-ml{top:auto;bottom:24vh}
 }
 
+
+/* avatars */
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;
+  overflow:hidden;font-weight:800;color:#fff;vertical-align:middle;line-height:1}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av-sm{width:26px;height:26px;font-size:15px}
+.av-md{width:40px;height:40px;font-size:22px}
+.av-lg{width:76px;height:76px;font-size:42px;border:3px solid var(--border)}
+.player{display:inline-flex;align-items:center;gap:7px}
+.stripavs{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}
+.actorwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.award .who{display:inline-flex;align-items:center;gap:9px}
+/* avatar picker */
+.avpick{margin-top:18px;text-align:left}
+.avpick h3{margin:0 0 4px;font-size:16px;color:var(--muted);font-weight:600}
+.avpick .sub{color:var(--muted);font-size:14px;font-weight:500;margin:0 0 12px}
+.selfierow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.selfiebtn{flex:1;margin:0}
+.chargrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.charbtn{background:var(--surface2);border:2px solid transparent;border-radius:16px;padding:10px 4px 8px;
+  cursor:pointer;color:var(--text);font-family:inherit;text-align:center;transition:border-color .15s ease}
+.charbtn:hover{border-color:rgba(255,255,255,.3)}
+.charbtn.on{border-color:var(--accent);background:rgba(255,122,41,.14)}
+.charbtn .av{width:52px;height:52px;font-size:29px}
+.charbtn .cname{display:block;margin-top:6px;font-size:12.5px;font-weight:700;line-height:1.25}
+.charbtn .cdial{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.3}
+@media(max-width:420px){.chargrid{grid-template-columns:repeat(4,1fr);gap:7px}.charbtn .av{width:44px;height:44px;font-size:24px}}
+/* punishment wheel */
+.wheelwrap{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:26px}
+.wheel{width:min(320px,78vw);aspect-ratio:1;border-radius:50%;position:relative;flex:none;
+  border:6px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.45);
+  transition:transform 4.2s cubic-bezier(.12,.8,.08,1)}
+.wheel::after{content:"🎡";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:44px;background:radial-gradient(circle,#1b1f38 0 17%,transparent 18%)}
+.wheelpointer{width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;
+  border-top:24px solid var(--accent);margin-bottom:-8px;z-index:2}
+.punishcard{max-width:620px;width:100%;background:rgba(255,77,126,.10);border:1px solid rgba(255,77,126,.4);
+  border-radius:var(--radius);padding:24px;text-align:center}
+.punishcard .plbl{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ff8fab}
+.punishcard .ptask{font-size:clamp(22px,5vw,32px);font-weight:800;line-height:1.35;margin:12px 0 6px}
+.punishcard .pteam{color:var(--muted);font-weight:600;font-size:17px}
+
 /* winner */
 .winner{text-align:center;padding:40px 26px 30px}
 .winner .trophy{font-size:clamp(52px,12vw,80px);line-height:1}
@@ -321,6 +363,42 @@ let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostTo
 let state = null, lastReactionId = 0, lastPhase = '', muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['അടിപൊളി!','Pavanayi shavamayi!','Nee po mone Dinesha!','സാധനം കയ്യിലുണ്ടോ?','എന്റെ പൊന്നോ!','കിടു!','പൊളി സാനം!','അയ്യോ പാവം!','മാസ്സ് ഡാ!','ചുമ്മാ ഇരു!','വീണ്ടും വാടാ!','സൂപ്പർ മച്ചാനേ!'];
+
+const CHARACTERS = [
+  {id:'shaji-pappan',name:'Shaji Pappan',icon:'🕶️',color:'#ff7a29',dial:'ടാ... കയറി വാടാ!'},
+  {id:'saathan-xavier',name:'Saathan Xavier',icon:'😈',color:'#7c3aed',dial:'സാത്താൻ!'},
+  {id:'vaasu-annan',name:'Vaasu Annan',icon:'🧔',color:'#b45309',dial:'അണ്ണൻ വന്നു!'},
+  {id:'dasan',name:'Dasan',icon:'🎓',color:'#2563eb',dial:'ഗഫൂർകാ ദോസ്ത്!'},
+  {id:'vijayan',name:'Vijayan',icon:'🧳',color:'#0891b2',dial:'ദാസാ...'},
+  {id:'ramanan',name:'Ramanan',icon:'📸',color:'#db2777',dial:'റമണൻ!'},
+  {id:'pavanayi',name:'Pavanayi',icon:'💀',color:'#475569',dial:'പവനായി ശവമായി!'},
+  {id:'bellari-raja',name:'Bellari Raja',icon:'👑',color:'#ca8a04',dial:'രാജാ വന്നു!'},
+  {id:'malar',name:'Malar',icon:'🌸',color:'#ec4899',dial:'മലർ!'},
+  {id:'kanchanamala',name:'Kanchanamala',icon:'💌',color:'#e11d48',dial:'കാഞ്ചനമാല!'},
+  {id:'bhanumathi',name:'Bhanumathi',icon:'🌺',color:'#9333ea',dial:'ഭാനുമതി!'},
+  {id:'sarojini',name:'Sarojini',icon:'🪔',color:'#d97706',dial:'സരോജിനി!'},
+  {id:'thankam',name:'Thankam',icon:'✨',color:'#0d9488',dial:'തങ്കം!'},
+  {id:'lathika',name:'Lathika',icon:'🎀',color:'#f472b6',dial:'ലതിക!'},
+  {id:'annie',name:'Annie',icon:'🦋',color:'#6366f1',dial:'ആനി!'},
+  {id:'molly',name:'Molly',icon:'🌻',color:'#65a30d',dial:'മോളി!'},
+];
+const charById = id => CHARACTERS.find(c=>c.id===id);
+let selectedAvatar = JSON.parse(localStorage.getItem('kvmAvatar')||'null');
+let joinDraft = {code:'',name:''};
+function avatarHtml(player, cls='av-sm'){
+  const a = player && player.avatar;
+  const name = (player && player.name) || '?';
+  if(a && a.type==='selfie' && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
+    return `<span class="av ${cls}"><img src="${esc(a.dataUrl)}" alt=""></span>`;
+  if(a && a.type==='character'){ const c=charById(a.id);
+    if(c) return `<span class="av ${cls}" style="background:${c.color}" title="${esc(c.name)}">${c.icon}</span>`; }
+  if(typeof a==='string' && a) return `<span class="av ${cls}" style="background:var(--surface2)">${esc(a)}</span>`;
+  const hues=['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488'];
+  const hue=hues[[...name].reduce((x,ch)=>x+ch.charCodeAt(0),0)%hues.length];
+  return `<span class="av ${cls}" style="background:${hue}">${esc(name.trim().charAt(0).toUpperCase()||'?')}</span>`;
+}
+function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
+
 let audioCtx = null;
 function beep(freq, dur=0.15, type='sine', vol=0.18){
   if (muted) return;
@@ -362,6 +440,29 @@ function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
 function leave(){ me=null; state=null; localStorage.removeItem('kvm'); renderHome(); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+
+// Downscale/crop a selfie to a small square JPEG data URL (<30KB)
+async function selfieDataUrl(file){
+  const bmp = await createImageBitmap(file).catch(()=>null);
+  let src=bmp, w, h;
+  if(bmp){ w=bmp.width; h=bmp.height; }
+  else{
+    src = await new Promise((res,rej)=>{ const i=new Image();
+      i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(file); });
+    w=src.naturalWidth; h=src.naturalHeight;
+  }
+  const side=Math.min(w,h), sx=(w-side)/2, sy=(h-side)/2;
+  for(const [size,q] of [[96,.72],[96,.55],[72,.5],[56,.45]]){
+    const cv=document.createElement('canvas'); cv.width=cv.height=size;
+    cv.getContext('2d').drawImage(src,sx,sy,side,side,0,0,size,size);
+    const url=cv.toDataURL('image/jpeg',q);
+    if(url.length<40000) return url;
+  }
+  const cv=document.createElement('canvas'); cv.width=cv.height=48;
+  cv.getContext('2d').drawImage(src,sx,sy,side,side,0,0,48,48);
+  return cv.toDataURL('image/jpeg',.4);
+}
+
 function renderHome(err=''){
   app.innerHTML = `
     <div class="hero">
@@ -378,8 +479,22 @@ function renderHome(err=''){
       <div class="choice">
         <h2>ഫോണിൽ ജോയിൻ ചെയ്യൂ</h2>
         <p>TV-യിലെ കോഡും നിന്റെ പേരും അടിക്കൂ.</p>
-        <input id="joinCode" placeholder="കോഡ്" maxlength="4" autocomplete="off">
-        <input id="joinName" placeholder="നിന്റെ പേര്" maxlength="20" autocomplete="off">
+        <input id="joinCode" placeholder="കോഡ്" maxlength="4" autocomplete="off" value="${esc(joinDraft.code)}">
+        <input id="joinName" placeholder="നിന്റെ പേര്" maxlength="20" autocomplete="off" value="${esc(joinDraft.name)}">
+        <div class="avpick">
+          <h3>നിന്റെ അവതാർ</h3>
+          <p class="sub">സെൽഫി എടുക്കൂ, അല്ലെങ്കിൽ ഒരു സിനിമാ കഥാപാത്രത്തെ തിരഞ്ഞെടുക്കൂ</p>
+          <div class="selfierow">
+            <span id="selfiePreview">${selectedAvatar?avatarHtml({name:joinDraft.name||'?',avatar:selectedAvatar},'av-md'):avatarHtml({name:'?'},'av-md')}</span>
+            <label class="btn soft selfiebtn" for="selfieInput" style="text-align:center;cursor:pointer">📸 സെൽഫി എടുക്കൂ</label>
+            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
+          </div>
+          <div class="chargrid">
+            ${CHARACTERS.map(c=>`<button type="button" class="charbtn ${selectedAvatar&&selectedAvatar.type==='character'&&selectedAvatar.id===c.id?'on':''}" data-char="${c.id}">
+              <span class="av" style="background:${c.color}">${c.icon}</span>
+              <span class="cname">${c.name}</span><span class="cdial">${c.dial}</span></button>`).join('')}
+          </div>
+        </div>
         <button class="btn" id="joinBtn">ജോയിൻ ചെയ്യൂ</button>
         <div class="err">${esc(err)}</div>
       </div>
@@ -389,10 +504,28 @@ function renderHome(err=''){
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
   };
-  $('#joinBtn').onclick = async () => {
+  const keepDraft=()=>{ joinDraft={code:$('#joinCode').value,name:$('#joinName').value}; };
+  document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
+    keepDraft();
+    selectedAvatar={type:'character',id:b.dataset.char};
+    localStorage.setItem('kvmAvatar',JSON.stringify(selectedAvatar));
+    renderHome();
+  });
+  $('#selfieInput').onchange = async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    keepDraft();
     try{
-      const code=$('#joinCode').value.toUpperCase().trim(), name=$('#joinName').value.trim();
-      const r = await api('/api/join',{code,name});
+      selectedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
+      localStorage.setItem('kvmAvatar',JSON.stringify(selectedAvatar));
+      renderHome();
+    }catch(e){ renderHome('ഫോട്ടോ വായിക്കാൻ പറ്റിയില്ല, വീണ്ടും ശ്രമിക്കൂ'); }
+  };
+  $('#joinBtn').onclick = async () => {
+    keepDraft();
+    try{
+      const code=joinDraft.code.toUpperCase().trim(), name=joinDraft.name.trim();
+      const r = await api('/api/join',{code,name,avatar:selectedAvatar||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save(); poll();
     }catch(e){ renderHome(e.message); }
   };
@@ -407,13 +540,13 @@ function teamCard(t, compact=false){
   const players = state.players.filter(p=>p.team===t);
   if(compact){
     return `<div class="team team${t} compact">
-      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
+      <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2><span class="stripavs">${players.map(p=>avatarHtml(p)).join('')}</span></div>
       <div class="score">${state.scores[t]}</div></div>`;
   }
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player">${p.avatar} ${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">ആരും ഇല്ല</span>'}</div>
+    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">ആരും ഇല്ല</span>'}</div>
     <div class="swapleft">പടം മാറ്റം ബാക്കി: ${state.swapsLeft[t]}</div></div>`;
 }
 
@@ -448,6 +581,7 @@ function render(){
       </div>`;
     } else {
       right = `<div class="card waiting">
+        <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
         <p>നീ <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-ൽ ആണ്</p>
         <p>ഹോസ്റ്റ് തുടങ്ങാൻ കാത്തിരിക്കൂ</p>
@@ -461,7 +595,8 @@ function render(){
     h += `<div class="commentary">${esc(state.commentary)}</div>
       ${allTeamCards(true)}
       <div class="turnline">${state.suddenDeath?'<span class="hot">അവസാന അവസരം</span>':state.superRound?'<span class="hot">സൂപ്പർ റൗണ്ട് · ഡബിൾ പോയിന്റ്</span>':'രംഗം '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${TEAM_NAMES[state.currentTeam]}</div>
-      <div class="actorname">${esc(state.actorName||'')}</div>`;
+      <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
+      <div class="actorname">${esc(state.actorName||'')}</div></div>`;
     if(state.phase==='ready'){
       h += isActor
         ? `<div class="secretcard">
@@ -531,8 +666,9 @@ function render(){
       ${allTeamCards()}
       <div class="awards">
         <h3>അവാർഡുകൾ</h3>
-        ${(state.awards||[]).map(a=>`<div class="award"><span>${esc(a.label)}</span><b>${esc(a.name)} <span class="val">(${a.value})</span></b></div>`).join('')}
+        ${(state.awards||[]).map(a=>`<div class="award"><span>${esc(a.label)}</span><b class="who">${avatarHtml({name:a.name,avatar:a.avatar})}${esc(a.name)} <span class="val">(${a.value})</span></b></div>`).join('')}
       </div>
+      ${punishmentHtml(isHost)}
       ${isHost?'<button class="btn" id="restartBtn" style="max-width:420px;margin:24px auto 0">വീണ്ടും കളിക്കൂ</button>':''}
     </div>`;
     if(!isHost) h += stickerCard();
@@ -541,6 +677,37 @@ function render(){
   h += `<div class="center"><button class="btn small ghost" id="leaveBtn">പുറത്തു പോകൂ</button></div>`;
   app.innerHTML = h;
   bind();
+}
+
+
+function loserTeamIdx(){
+  const tc=teamCount(), low=Math.min(...state.scores.slice(0,tc));
+  return state.scores.map((v,i)=>v===low?i:-1).filter(i=>i>=0);
+}
+function punishmentHtml(isHost){
+  const p = state.punishment;
+  const losers = (p && p.teams && p.teams.length ? p.teams : loserTeamIdx())
+    .map(t=>TEAM_NAMES[t]).join(' + ');
+  const seg = ['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488','#e11d48','#65a30d']
+    .map((c,i)=>`${c} ${i*45}deg ${(i+1)*45}deg`).join(',');
+  let h = `<div class="wheelwrap">
+    <div class="wheelpointer"></div>
+    <div class="wheel" id="punishWheel" style="background:conic-gradient(${seg});transform:rotate(${wheelDeg}deg)"></div>`;
+  if(p){
+    h += `<div class="punishcard">
+      <div class="plbl">തോറ്റവർക്കുള്ള ശിക്ഷ${p.double?' · ഡബിൾ റിസ്ക്':''}</div>
+      <div class="ptask">${esc(p.task)}</div>
+      <div class="pteam">${esc(losers)} — ചെയ്തേ പറ്റൂ!</div>
+    </div>`;
+    if(isHost && p.spins<2)
+      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">വീണ്ടും കറക്ക് (ഡബിൾ റിസ്ക്!)</button>`;
+  } else if(isHost){
+    h += `<button class="btn" id="punishBtn" style="max-width:420px">തോറ്റവർക്കുള്ള ശിക്ഷ 🎡</button>
+      <p class="muted" style="font-weight:600;margin:0">${esc(losers)} — ചക്രം കറക്കൂ!</p>`;
+  } else {
+    h += `<p class="muted" style="font-weight:600;margin:0">തോറ്റവർക്കുള്ള ശിക്ഷ വരുന്നു…</p>`;
+  }
+  return h + '</div>';
 }
 
 function stickerCard(){
@@ -563,6 +730,7 @@ function bind(){
   on('#startBtn',()=>hostAction('start'));
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
+  on('#punishBtn',()=>hostAction('punishmentSpin'));
   on('#beginBtn',()=>act('begin'));
   on('#correctBtn',()=>act('correct'));
   on('#passBtn',()=>act('pass'));
@@ -589,7 +757,7 @@ function showReactions(){
     }
   }
 }
-let prevScores=[0,0], prevPhase='';
+let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='';
 function effects(){
   if(!state) return;
   if(state.phase!==prevPhase){
@@ -598,6 +766,16 @@ function effects(){
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     prevPhase=state.phase;
   }
+  const spins = state.punishment ? state.punishment.spins : 0;
+  if(spins>lastPunishSpins){
+    lastPunishSpins=spins;
+    wheelDeg += 1800 + Math.floor(Math.random()*360);
+    const w=$('#punishWheel');
+    if(w){ requestAnimationFrame(()=>{ w.style.transform=`rotate(${wheelDeg}deg)`; }); }
+    let ticks=0; const iv=setInterval(()=>{ sfx.tick(); if(++ticks>22) clearInterval(iv); },180);
+    setTimeout(()=>sfx.correct(),4300);
+  }
+  if(state.phase!=='finished') lastPunishSpins=0;
 }
 
 async function poll(){
@@ -605,7 +783,9 @@ async function poll(){
   try{
     state = await api('/api/state',{code:me.code,hostToken:me.hostToken,playerId:me.playerId});
     state._fetchedAt=Date.now();
-    render(); showReactions(); effects();
+    const sig = JSON.stringify({...state,serverNow:0});
+    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ lastSig=sig; render(); }
+    showReactions(); effects();
   }catch(e){
     if(String(e.message).includes('Room')){ leave(); }
   }
