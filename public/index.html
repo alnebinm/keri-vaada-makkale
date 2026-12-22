@@ -2665,14 +2665,18 @@ html{scroll-padding-bottom:132px}
   .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12px}
 }
 
-/* ===== Character grid: no name labels v12 (NEBIN: characters name
-   venda, remove all names) =====
-   Photo-only cards: name label removed from markup, avatar circle
-   enlarged to fill the card. Grid columns/alignment and the player
-   nickname entry (NINTE PERU) are unchanged. */
-.charbtn .cname{display:none!important}
-.chargrid .charbtn{display:flex;align-items:center;justify-content:center;
-  padding:6px;min-height:0}
+/* ===== Character grid: named labels v14 (NEBIN names 1-44) =====
+   Named avatars show their name under the photo; PLAYER avatars
+   (name:'') show no label and the player types their own name.
+   Avatar circle size/zoom and grid columns/alignment unchanged. */
+.chargrid .charbtn{display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;padding:6px;min-height:0}
+.charbtn .cname{display:flex;align-items:flex-start;justify-content:center;
+  margin-top:6px;font-size:12.5px;font-weight:800;line-height:1.15;
+  min-height:2.3em;text-align:center;overflow-wrap:anywhere;color:#2b2118}
+@media (max-width:899px){
+  .charbtn .cname{font-size:11.5px;margin-top:5px}
+}
 .chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;
   aspect-ratio:1/1;margin:0 auto}
 @media (max-width:899px){
@@ -2685,7 +2689,7 @@ html{scroll-padding-bottom:132px}
    Root cause: sheet served max-age=3600 under one URL while rows grew
    3->8, so phones paired a STALE cached sheet with NEW row math and
    each circle showed parts of two faces. Fix: versioned sheet URL
-   (?v=43-zoomout, bump whenever sheet changes) + square-locked circles.
+   (?v=44-names, bump whenever sheet changes) + square-locked circles.
    Images themselves untouched, original aspect, face centred. */
 .av-sprite{aspect-ratio:1/1;background-origin:border-box;
   background-clip:border-box}
@@ -2694,6 +2698,115 @@ body[data-phase="home"] .chargrid .charbtn .av{flex:none;
   width:100%;height:auto;aspect-ratio:1/1}
 @media (min-width:900px){
   body[data-phase="home"] .chargrid .charbtn .av{width:min(100%,132px)}
+}
+
+/* ===== Lobby redesign v15 (NEBIN: lobby boring, empty space) =====
+   Big colourful game cards fill the screen, vibrant cinema theme,
+   light only, TV one screen. Static flow + flex shrink: no overlap. */
+body[data-phase="lobby"]{background:
+  radial-gradient(900px 520px at 8% -6%,rgba(255,179,0,.45),transparent 60%),
+  radial-gradient(820px 520px at 96% 0%,rgba(233,30,99,.22),transparent 58%),
+  radial-gradient(760px 560px at 50% 112%,rgba(124,58,237,.18),transparent 60%),
+  linear-gradient(160deg,#fff6e5,#ffe9f2 55%,#eef4ff)}
+.wrap.phase-lobby .codecard{background:linear-gradient(150deg,#ffffff,#fff0d6 58%,#ffe4ef)!important;
+  border:3px solid #ffc98a;border-radius:24px;box-shadow:0 14px 34px rgba(190,90,20,.18)}
+.wrap.phase-lobby .code{color:#7c2d12;letter-spacing:.06em;
+  text-shadow:0 3px 0 #ffe1b8}
+.wrap.phase-lobby .lobbygrid>.card{background:linear-gradient(165deg,#ffffff,#fff7e8 60%,#ffeef6)!important;
+  border:3px solid #ffd9a8;border-radius:24px;box-shadow:0 14px 34px rgba(190,90,20,.16)}
+.wrap.phase-lobby .lobbygrid .card h3{color:#6d28d9;font-weight:900;letter-spacing:.01em}
+.wrap.phase-lobby .gamecard{border-width:3px;border-radius:20px;background:#ffffff;
+  box-shadow:0 10px 24px rgba(120,53,15,.16)}
+.wrap.phase-lobby .gamecard.on{border-color:#e91e63;
+  box-shadow:0 0 0 4px #ffd6e7,0 16px 34px rgba(233,30,99,.32)}
+.wrap.phase-lobby .gamecard .gc-check{width:30px;height:30px;font-size:17px;top:8px;right:8px}
+.wrap.phase-lobby .gamecard.mini:nth-child(3) .gc-art{
+  background:linear-gradient(140deg,#7c3aed,#e91e63)}
+.wrap.phase-lobby .gamecard.mini:nth-child(4) .gc-art{
+  background:linear-gradient(140deg,#f59e0b,#f97316 60%,#e11d48)}
+.wrap.phase-lobby .gamecard.mini:nth-child(5) .gc-art{
+  background:linear-gradient(140deg,#0d9488,#2563eb)}
+.wrap.phase-lobby .gamecard .gc-body{background:#ffffff}
+.wrap.phase-lobby .gamecard .gc-title{color:#3b1d8f}
+.wrap.phase-lobby .seg{background:#fff1dc!important;border:2px solid #f3d3a7;border-radius:16px}
+.wrap.phase-lobby .chip{background:#ffffff;border:2px solid #f0ddc4;color:#3b2a1a;font-weight:800}
+.wrap.phase-lobby .chip.on{background:linear-gradient(135deg,#e91e63,#7c3aed);color:#ffffff;border-color:transparent}
+.wrap.phase-lobby .team{border:3px solid rgba(255,255,255,.9);border-radius:20px;
+  box-shadow:0 10px 24px rgba(120,53,15,.14)}
+.wrap.phase-lobby .player,.wrap.phase-lobby .impplayer{background:#ffffff;
+  box-shadow:0 4px 12px rgba(120,53,15,.12)}
+.wrap.phase-lobby .waiting{background:linear-gradient(160deg,#ffffff,#ffe4ef 60%,#e0e7ff)!important;
+  border:3px solid #f9a8d4;border-radius:24px}
+.wrap.phase-lobby #startBtn{background:linear-gradient(135deg,#e91e63,#7c3aed);color:#ffffff}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby{padding:1vh 2vw calc(1vh + 46px)!important}
+  .wrap.phase-lobby .lobbygrid{flex:1;min-height:0;gap:14px;align-items:stretch;
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.35fr)}
+  .wrap.phase-lobby .lobbygrid>div{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .wrap.phase-lobby .lobbygrid>div:first-child{overflow:hidden}
+  .wrap.phase-lobby .codecard{flex:none;padding:1.4vh 1.4vw}
+  .wrap.phase-lobby .code{font-size:clamp(46px,9vh,86px);line-height:1.02}
+  .wrap.phase-lobby .qrbox svg{width:clamp(112px,18vh,162px)}
+  .wrap.phase-lobby .teams{flex:1;min-height:0;margin:0;align-items:stretch}
+  .wrap.phase-lobby .team{min-height:0;overflow:hidden}
+  .wrap.phase-lobby .team .players{min-height:0;overflow-y:auto;scrollbar-width:none}
+  .wrap.phase-lobby .lobbygrid>div:first-child>.card:not(.codecard){flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .wrap.phase-lobby .lobbygrid>.card{display:flex;flex-direction:column;height:100%;
+    min-height:0;overflow:hidden;padding:1.2vh 1.2vw}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:clamp(16px,2.5vh,21px);
+    margin:.8vh 0 .5vh;flex:none}
+  .wrap.phase-lobby .lobbygrid .card h3:first-child{margin-top:0}
+  .wrap.phase-lobby .lobbygrid .gamecards{flex:1 1 auto;min-height:0;
+    grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;margin:.4vh 0}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(-n+2){grid-column:span 3}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n+3){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard{height:100%;min-height:0}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-art{flex:1 1 auto;min-height:0;height:auto}
+  .wrap.phase-lobby .lobbygrid .gamecard.mini .gc-art{font-size:clamp(36px,7.5vh,68px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av{
+    width:clamp(46px,9.5vh,80px);height:clamp(46px,9.5vh,80px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av:nth-child(2){
+    width:clamp(56px,11.5vh,96px);height:clamp(56px,11.5vh,96px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.keri .gc-mltitle{font-size:clamp(21px,4.2vh,36px)}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{flex:none;padding:.9vh 14px 1.1vh}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:clamp(17px,2.7vh,23px);line-height:1.12}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:block;font-size:13px;margin-top:2px}
+  .wrap.phase-lobby .seg{flex:none;grid-auto-rows:minmax(34px,auto)!important;padding:5px;gap:5px}
+  .wrap.phase-lobby .chip{min-height:clamp(34px,5.2vh,42px)!important;
+    font-size:clamp(14.5px,2.3vh,18px);padding:6px 10px;border-radius:12px}
+  .wrap.phase-lobby .lobbygrid .card>p.muted{flex:none;font-size:14.5px;margin:.6vh 0}
+  .wrap.phase-lobby .shufflehint{flex:none;font-size:14px;margin:.5vh 0}
+  .wrap.phase-lobby .lobbyactions{flex:none;margin-top:.9vh;position:static;
+    background:transparent;padding-top:0}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:54px;font-size:clamp(17px,2.7vh,22px);
+    padding:12px;border-radius:16px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:14.5px;margin:.5vh 0 .3vh}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:15px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{padding:5px 10px 6px}
+  .wrap.phase-lobby .lobbygrid .gamecard.mini .gc-art{font-size:32px}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av{width:38px;height:38px}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av:nth-child(2){width:46px;height:46px}
+  .wrap.phase-lobby .lobbygrid .gamecard.keri .gc-mltitle{font-size:19px}
+  .wrap.phase-lobby .seg{grid-auto-rows:minmax(28px,auto)!important}
+  .wrap.phase-lobby .chip{min-height:30px!important;font-size:13.5px}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:44px;font-size:16px}
+  .wrap.phase-lobby .code{font-size:clamp(38px,8vh,54px)}
+  .wrap.phase-lobby .qrbox svg{width:clamp(84px,16vh,104px)}
+}
+@media (max-width:899px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:84px}
+  .wrap.phase-lobby .lobbygrid .gamecard.mini .gc-art{font-size:44px}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av{width:48px;height:48px}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av:nth-child(2){width:58px;height:58px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{padding:9px 12px 11px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:16.5px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:block;font-size:12.5px}
+  .wrap.phase-lobby .chip{min-height:44px}
 }
 </style>
 
@@ -2748,55 +2861,56 @@ let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sess
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
-/* New character set uploaded by NEBIN (43 caricatures, zoom-out cropped
+/* New character set uploaded by NEBIN (44 caricatures, zoom-out cropped
    sprite sheet avatars-new.webp, 5x9). To swap sets later: replace the
    sheet, CHARACTERS entries, and CHARACTER_NAMES in worker.js+server.js.
    Character is optional: join = nickname (required) + character OR
    selfie/photo upload OR default initial avatar. */
-const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp?v=43-zoomout',cols:5,rows:9}};
+const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp?v=44-names',cols:5,rows:9}};
 const CHARACTERS = [
-  {id:'thengakkaran',name:'Thengakkaran',tab:'new',sheet:'new',color:'#0e7490',dial:'Thengakkaran!'},
-  {id:'gafoor-ka-dosth',name:'Gafoor Ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoorka dosth!'},
-  {id:'thrivikraman-pideli',name:'Thrivikraman Pideli',tab:'new',sheet:'new',color:'#db2777',dial:'Pideli!'},
+  {id:'thengakkaran',name:'Mr Ponjikkara',tab:'new',sheet:'new',color:'#0e7490',dial:'Mr Ponjikkara!'},
+  {id:'gafoor-ka-dosth',name:'Gafoor ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoor ka Dosth!'},
+  {id:'thrivikraman-pideli',name:'Member',tab:'new',sheet:'new',color:'#db2777',dial:'Member!'},
   {id:'ramanan',name:'Ramanan',tab:'new',sheet:'new',color:'#ca8a04',dial:'Ramanan!'},
-  {id:'braanthu',name:'Braanthu',tab:'new',sheet:'new',color:'#475569',dial:'Braanthu!'},
-  {id:'violet-annan',name:'Violet Annan',tab:'new',sheet:'new',color:'#7c3aed',dial:'Violet Annan!'},
-  {id:'moythootty',name:'Moythootty',tab:'new',sheet:'new',color:'#b45309',dial:'Moythootty!'},
-  {id:'pipe-saab',name:'Pipe Saab',tab:'new',sheet:'new',color:'#65a30d',dial:'Pipe Saab!'},
-  {id:'kittunni',name:'Kittunni',tab:'new',sheet:'new',color:'#ea580c',dial:'Kittunni!'},
-  {id:'rdp-annan',name:'RDP Annan',tab:'new',sheet:'new',color:'#dc2626',dial:'RDP Annan!'},
-  {id:'chain-annan',name:'Chain Annan',tab:'new',sheet:'new',color:'#d97706',dial:'Chain Annan!'},
-  {id:'mundu-annan',name:'Mundu Annan',tab:'new',sheet:'new',color:'#0891b2',dial:'Mundu Annan!'},
-  {id:'kuda-annan',name:'Kuda Annan',tab:'new',sheet:'new',color:'#059669',dial:'Kuda Annan!'},  {id:'manja-annan',name:'Manja Annan',tab:'new',sheet:'new',color:'#eab308',dial:'Manja Annan!'},
-  {id:'orange-annan',name:'Orange Annan',tab:'new',sheet:'new',color:'#f97316',dial:'Orange Annan!'},
-  {id:'police-annan',name:'Police Annan',tab:'new',sheet:'new',color:'#b45309',dial:'Police Annan!'},
-  {id:'chuvappu-annan',name:'Chuvappu Annan',tab:'new',sheet:'new',color:'#dc2626',dial:'Chuvappu Annan!'},
-  {id:'pink-annan',name:'Pink Annan',tab:'new',sheet:'new',color:'#db2777',dial:'Pink Annan!'},
-  {id:'chair-annan',name:'Chair Annan',tab:'new',sheet:'new',color:'#991b1b',dial:'Chair Annan!'},
-  {id:'neela-annan',name:'Neela Annan',tab:'new',sheet:'new',color:'#2563eb',dial:'Neela Annan!'},
-  {id:'meesha-annan',name:'Meesha Annan',tab:'new',sheet:'new',color:'#16a34a',dial:'Meesha Annan!'},
-  {id:'pacha-annan',name:'Pacha Annan',tab:'new',sheet:'new',color:'#65a30d',dial:'Pacha Annan!'},
-  {id:'thoppi-annan',name:'Thoppi Annan',tab:'new',sheet:'new',color:'#9333ea',dial:'Thoppi Annan!'},
-  {id:'aadu-annan',name:'Aadu Annan',tab:'new',sheet:'new',color:'#0f766e',dial:'Aadu Annan!'},
-  {id:'penkutty',name:'Penkutty',tab:'new',sheet:'new',color:'#e11d48',dial:'Penkutty!'},
-  {id:'kannada-saab',name:'Kannada Saab',tab:'new',sheet:'new',color:'#57534e',dial:'Kannada Saab!'},
-  {id:'raktha-kannu',name:'Raktha Kannu',tab:'new',sheet:'new',color:'#1d4ed8',dial:'Raktha Kannu!'},
-  {id:'iruttu-yakshi',name:'Iruttu Yakshi',tab:'new',sheet:'new',color:'#7f1d1d',dial:'Iruttu Yakshi!'},
-  {id:'vampire-chechi',name:'Vampire Chechi',tab:'new',sheet:'new',color:'#581c87',dial:'Vampire Chechi!'},
-  {id:'karthumbi',name:'Karthumbi',tab:'new',sheet:'new',color:'#dc2626',dial:'Karthumbi!'},
-  {id:'chembarathi-annan',name:'Chembarathi Annan',tab:'new',sheet:'new',color:'#e11d48',dial:'Chembarathi Annan!'},
-  {id:'chuvanna-chechi',name:'Chuvanna Chechi',tab:'new',sheet:'new',color:'#991b1b',dial:'Chuvanna Chechi!'},
-  {id:'violet-chechi',name:'Violet Chechi',tab:'new',sheet:'new',color:'#a21caf',dial:'Violet Chechi!'},
-  {id:'churuli-chechi',name:'Churuli Chechi',tab:'new',sheet:'new',color:'#b45309',dial:'Churuli Chechi!'},
-  {id:'alari-annan',name:'Alari Annan',tab:'new',sheet:'new',color:'#78350f',dial:'Alari Annan!'},
-  {id:'yodha-annan',name:'Yodha Annan',tab:'new',sheet:'new',color:'#92400e',dial:'Yodha Annan!'},
-  {id:'vella-saree-ammachi',name:'Vella Saree Ammachi',tab:'new',sheet:'new',color:'#a16207',dial:'Vella Saree Ammachi!'},
-  {id:'rani-chechi',name:'Rani Chechi',tab:'new',sheet:'new',color:'#991b1b',dial:'Rani Chechi!'},
-  {id:'manja-kannada-chechi',name:'Manja Kannada Chechi',tab:'new',sheet:'new',color:'#ca8a04',dial:'Manja Kannada Chechi!'},
+  {id:'braanthu',name:'Anjooraan',tab:'new',sheet:'new',color:'#475569',dial:'Anjooraan!'},
+  {id:'violet-annan',name:'',tab:'new',sheet:'new',color:'#7c3aed',dial:''},
+  {id:'moythootty',name:'Sulaimaan',tab:'new',sheet:'new',color:'#b45309',dial:'Sulaimaan!'},
+  {id:'pipe-saab',name:'',tab:'new',sheet:'new',color:'#65a30d',dial:''},
+  {id:'kittunni',name:'',tab:'new',sheet:'new',color:'#ea580c',dial:''},
+  {id:'rdp-annan',name:'Sakhaav',tab:'new',sheet:'new',color:'#dc2626',dial:'Sakhaav!'},
+  {id:'chain-annan',name:'Maayinkutty',tab:'new',sheet:'new',color:'#d97706',dial:'Maayinkutty!'},
+  {id:'mundu-annan',name:'Kunjikoonan',tab:'new',sheet:'new',color:'#0891b2',dial:'Kunjikoonan!'},
+  {id:'kuda-annan',name:'Sir C P',tab:'new',sheet:'new',color:'#059669',dial:'Sir C P!'},  {id:'manja-annan',name:'Appukuttan',tab:'new',sheet:'new',color:'#eab308',dial:'Appukuttan!'},
+  {id:'orange-annan',name:'Shammi',tab:'new',sheet:'new',color:'#f97316',dial:'Shammi!'},
+  {id:'police-annan',name:'Raayamaanikyam',tab:'new',sheet:'new',color:'#b45309',dial:'Raayamaanikyam!'},
+  {id:'chuvappu-annan',name:'Aadu thoma',tab:'new',sheet:'new',color:'#dc2626',dial:'Aadu thoma!'},
+  {id:'pink-annan',name:'Kunjiraman',tab:'new',sheet:'new',color:'#db2777',dial:'Kunjiraman!'},
+  {id:'chair-annan',name:'Sakhaav',tab:'new',sheet:'new',color:'#991b1b',dial:'Sakhaav!'},
+  {id:'neela-annan',name:'Thalathil Dineshan',tab:'new',sheet:'new',color:'#2563eb',dial:'Thalathil Dineshan!'},
+  {id:'meesha-annan',name:'Daasan',tab:'new',sheet:'new',color:'#16a34a',dial:'Daasan!'},
+  {id:'pacha-annan',name:'Dashamoolam Damu',tab:'new',sheet:'new',color:'#65a30d',dial:'Dashamoolam Damu!'},
+  {id:'thoppi-annan',name:'Arakkal Abu',tab:'new',sheet:'new',color:'#9333ea',dial:'Arakkal Abu!'},
+  {id:'aadu-annan',name:'Shaji Pappan',tab:'new',sheet:'new',color:'#0f766e',dial:'Shaji Pappan!'},
+  {id:'penkutty',name:'Naagavalli',tab:'new',sheet:'new',color:'#e11d48',dial:'Naagavalli!'},
+  {id:'kannada-saab',name:'Poland',tab:'new',sheet:'new',color:'#57534e',dial:'Poland!'},
+  {id:'raktha-kannu',name:'Neeli',tab:'new',sheet:'new',color:'#1d4ed8',dial:'Neeli!'},
+  {id:'iruttu-yakshi',name:'Ganga',tab:'new',sheet:'new',color:'#7f1d1d',dial:'Ganga!'},
+  {id:'vampire-chechi',name:'Rosy',tab:'new',sheet:'new',color:'#581c87',dial:'Rosy!'},
+  {id:'karthumbi',name:'Kaarthumbi',tab:'new',sheet:'new',color:'#dc2626',dial:'Kaarthumbi!'},
+  {id:'chembarathi-annan',name:'Dasappettan',tab:'new',sheet:'new',color:'#e11d48',dial:'Dasappettan!'},
+  {id:'chuvanna-chechi',name:'',tab:'new',sheet:'new',color:'#991b1b',dial:''},
+  {id:'violet-chechi',name:'Maya Mohini',tab:'new',sheet:'new',color:'#a21caf',dial:'Maya Mohini!'},
+  {id:'churuli-chechi',name:'Gunda Binu',tab:'new',sheet:'new',color:'#b45309',dial:'Gunda Binu!'},
+  {id:'alari-annan',name:'Kaalakeyan',tab:'new',sheet:'new',color:'#78350f',dial:'Kaalakeyan!'},
+  {id:'yodha-annan',name:'Bahubali',tab:'new',sheet:'new',color:'#92400e',dial:'Bahubali!'},
+  {id:'vella-saree-ammachi',name:'Aanapaara Ammachi',tab:'new',sheet:'new',color:'#a16207',dial:'Aanapaara Ammachi!'},
+  {id:'rani-chechi',name:'Sivagaami Devi',tab:'new',sheet:'new',color:'#991b1b',dial:'Sivagaami Devi!'},
+  {id:'manja-kannada-chechi',name:'UDC Kumari',tab:'new',sheet:'new',color:'#ca8a04',dial:'UDC Kumari!'},
   {id:'delulu',name:'Delulu',tab:'new',sheet:'new',color:'#db2777',dial:'Delulu!'},
-  {id:'clara',name:'Clara',tab:'new',sheet:'new',color:'#be185d',dial:'Clara!'},
-  {id:'tessa',name:'Tessa',tab:'new',sheet:'new',color:'#0f766e',dial:'Tessa!'},
-  {id:'vella-shirt-chechi',name:'Vella Shirt Chechi',tab:'new',sheet:'new',color:'#475569',dial:'Vella Shirt Chechi!'},
+  {id:'clara',name:'Thangamma',tab:'new',sheet:'new',color:'#be185d',dial:'Thangamma!'},
+  {id:'tessa',name:'Clara',tab:'new',sheet:'new',color:'#0f766e',dial:'Clara!'},
+  {id:'vella-shirt-chechi',name:'Tessa',tab:'new',sheet:'new',color:'#475569',dial:'Tessa!'},
+  {id:'dude',name:'Dude',tab:'new',sheet:'new',color:'#dc2626',dial:'Dude!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 /* Join = nickname (required) + optional selfie/photo upload.
@@ -3388,8 +3502,8 @@ function renderHome(err, unlockCode=false){
           <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" value="${esc(joinDraft.name)}">
         </div>
         <div class="chargrid" role="group" aria-label="Character choose cheyyu (optional)">
-          ${CHARACTERS.map((c,i)=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-label="Avatar ${i+1} choose cheyyu" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
-            <span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span></button>`).join('')}
+          ${CHARACTERS.map((c,i)=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-label="${c.name?esc(c.name)+' choose cheyyu':'Avatar '+(i+1)+' choose cheyyu, peru nee thanne idu'}" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
+            <span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>${c.name?`<span class="cname">${esc(c.name)}</span>`:''}</button>`).join('')}
         </div>
         <div class="avtabs" role="group" aria-label="Avatar photo (optional)">
           <label class="avtab ${uploadedAvatar?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
@@ -3398,7 +3512,7 @@ function renderHome(err, unlockCode=false){
           <input id="uploadInput" type="file" accept="image/*" hidden>
           ${uploadedAvatar ? '<button type="button" class="avtab" id="removeAvatarBtn">✕ Avatar venda</button>' : '<span class="avtab" aria-hidden="true">Photo optional</span>'}
         </div>
-        <div class="uploadhint">Avatar choose cheyyu, peru nee thanne idu — aa peru thanne ellayidathum kaanikkum. Peru must aanu bhai; photo optional aanu.</div>
+        <div class="uploadhint">Peru ulla avatar choose cheythaal aa peru fill aavum, edit-um cheyyam. Peru illathathinu nee thanne peru idu. Peru must aanu bhai; photo optional aanu.</div>
         <div class="joinbar">
           <button class="btn" id="joinBtn" ${hasName ? '' : 'disabled aria-disabled="true"'}>${hasName ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam peru adikku'}</button>
           <div class="err" role="alert">${esc(joinError)}</div>
@@ -3455,6 +3569,11 @@ function renderHome(err, unlockCode=false){
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
     uploadedAvatar={type:'character',id:b.dataset.char};
+    const c=charById(b.dataset.char);
+    if(c && c.name) joinDraft.name=c.name; // named: fill, still editable
+    else if(CHARACTERS.some(x=>x.name && x.name===joinDraft.name.trim()))
+      joinDraft.name=''; // PLAYER avatar: player must enter own name
+    localStorage.setItem('kvmName',joinDraft.name);
     renderHome(); // scroll restored via joinScroll
   });
   const onAvatarFile = async (ev) => {
