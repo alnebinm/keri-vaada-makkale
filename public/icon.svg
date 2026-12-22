@@ -1,18 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="80" fill="#f7ead0"/>
-<rect x="0" y="0" width="56" height="512" fill="#4a0e1c"/>
-<rect x="456" y="0" width="56" height="512" fill="#4a0e1c"/>
-<g fill="#f7ead0">
-<circle cx="28" cy="48" r="13"/><circle cx="28" cy="128" r="13"/><circle cx="28" cy="208" r="13"/><circle cx="28" cy="288" r="13"/><circle cx="28" cy="368" r="13"/><circle cx="28" cy="448" r="13"/>
-<circle cx="484" cy="48" r="13"/><circle cx="484" cy="128" r="13"/><circle cx="484" cy="208" r="13"/><circle cx="484" cy="288" r="13"/><circle cx="484" cy="368" r="13"/><circle cx="484" cy="448" r="13"/>
-</g>
-<rect x="86" y="52" width="340" height="64" rx="10" fill="#6d1226"/>
-<text x="256" y="96" font-family="Arial Black,Arial" font-size="30" font-weight="900" fill="#f4c542" text-anchor="middle" letter-spacing="4">★ NOW SHOWING ★</text>
-<circle cx="256" cy="222" r="72" fill="#3d0d1a"/>
-<circle cx="256" cy="222" r="16" fill="#f4c542"/>
-<circle cx="256" cy="180" r="17" fill="#f7ead0"/><circle cx="292" cy="243" r="17" fill="#f7ead0"/><circle cx="220" cy="243" r="17" fill="#f7ead0"/>
-<text x="259" y="383" font-family="Impact,Arial Black,Arial" font-size="66" font-weight="900" fill="#f4c542" text-anchor="middle">KERI VAADA</text>
-<text x="256" y="380" font-family="Impact,Arial Black,Arial" font-size="66" font-weight="900" fill="#6d1226" text-anchor="middle">KERI VAADA</text>
-<text x="259" y="453" font-family="Impact,Arial Black,Arial" font-size="66" font-weight="900" fill="#f4c542" text-anchor="middle">MAKKALE</text>
-<text x="256" y="450" font-family="Impact,Arial Black,Arial" font-size="66" font-weight="900" fill="#3d0d1a" text-anchor="middle">MAKKALE</text>
+  <rect width="512" height="512" rx="110" fill="#3b1d8f"/>
+  <circle cx="90" cy="80" r="16" fill="#ff2e7e"/>
+  <circle cx="430" cy="70" r="13" fill="#ffb800"/>
+  <circle cx="455" cy="430" r="16" fill="#ff6b1a"/>
+  <circle cx="65" cy="440" r="12" fill="#29b6f6"/>
+  <circle cx="256" cy="238" r="150" fill="#ffb800"/>
+  <circle cx="256" cy="238" r="150" fill="none" stroke="#ff2e7e" stroke-width="14" stroke-dasharray="4 26" stroke-linecap="round"/>
+  <text x="256" y="300" text-anchor="middle" font-family="system-ui,sans-serif" font-size="150" font-weight="900" fill="#3b1d8f">കേ</text>
+  <rect x="96" y="408" width="320" height="58" rx="29" fill="#ff2e7e"/>
+  <text x="256" y="448" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="900" fill="#ffffff">വാടാ മക്കളേ</text>
 </svg>
