@@ -518,6 +518,63 @@ async function api(path, body) {
   ok(st8.players.length === 3 && st8.phase === 'reveal',
      'actor left mid-turn: turn ended (reveal), 3 players remain');
 
+  // ---- presence: fast heartbeat, lobby expiry, reconnect same team ----
+  {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const cP = await api('/api/create');
+    const codeP = cP.json.code, hostP = cP.json.hostToken;
+    const jp = [];
+    for (const id of ['clara','shammi','aadu-thoma','sethurama-iyer','dasan','malar'])
+      jp.push((await api('/api/join', { code: codeP, avatar: { type: 'character', id } })).json);
+    // teams by join order: 0,1,0,1,0,1. Keep 0,1,2,4 polling (heartbeat);
+    // 3 (Sethurama Iyer, team 1) and 5 (Malar, team 1) go silent.
+    const active = [jp[0], jp[1], jp[2], jp[4]];
+    const stale = [jp[3], jp[5]];
+    const t0 = Date.now();
+    let mid = null;
+    while (Date.now() - t0 < 7300) {
+      for (const a of active) await api('/api/state', { code: codeP, playerId: a.playerId });
+      mid = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+      if (Date.now() - t0 > 4200 && mid.players.length === 6) break;
+      await sleep(700);
+    }
+    ok(mid.players.length === 6, 'presence: silent players still listed before expiry');
+    ok(stale.every(sp => mid.players.find(p => p.id === sp.playerId)?.connected === false),
+       'presence: silent players marked disconnected quickly (no green dot)');
+    ok(active.every(ap => mid.players.find(p => p.id === ap.playerId)?.connected === true),
+       'presence: polling players connected (green dot)');
+    while (Date.now() - t0 < 7400) {
+      for (const a of active) await api('/api/state', { code: codeP, playerId: a.playerId });
+      await api('/api/state', { code: codeP, hostToken: hostP });
+      await sleep(700);
+    }
+    let stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(stP.players.length === 4 && stale.every(sp => !stP.players.some(p => p.id === sp.playerId)),
+       'presence: lobby players removed after ~6s no heartbeat, active stay');
+    ok(stP.players.filter(p => p.team === 0).length === 2
+       && stP.players.filter(p => p.team === 1).length === 2,
+       'presence: teams rebalanced 2v2 after expiry removal');
+    // Reconnect: same code + stored playerId restores same player/team.
+    const rec = await api('/api/join', { code: codeP, playerId: stale[0].playerId });
+    ok(rec.status === 200 && rec.json.reconnected === true
+       && rec.json.playerId === stale[0].playerId && rec.json.team === 1
+       && rec.json.name === 'Sethurama Iyer',
+       'reconnect after expiry: same player, same team (Team Manga)');
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(stP.players.length === 5
+       && stP.players.find(p => p.id === stale[0].playerId)?.team === 1,
+       'reconnect: player back in room on original team');
+    // Mid-game reconnect allowed for existing player; new join blocked.
+    const startedP = await api('/api/host', { code: codeP, hostToken: hostP, action: 'start' });
+    ok(startedP.json.phase === 'ready', 'presence room game started');
+    const rec2 = await api('/api/join', { code: codeP, playerId: active[0].playerId });
+    ok(rec2.status === 200 && rec2.json.reconnected === true
+       && rec2.json.playerId === active[0].playerId,
+       'reconnect mid-game: existing player allowed back');
+    const newJoin = await api('/api/join', { code: codeP, avatar: { type: 'character', id: 'bilal' } });
+    ok(newJoin.status === 409, 'new player join still blocked after game started');
+  }
+
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('🥤 NEBIN BRODE LOUNGE') && home.includes('Pepsiyum kaliyum free!') && !home.includes('Chayayum kaliyum'), 'homepage serves game with Nebin Brode Lounge badge');
@@ -552,6 +609,13 @@ async function api(path, body) {
      && lofiBuf.length > 100000, 'lofi mp3 served audio/mpeg (' + lofiBuf.length + ' bytes)');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
+  ok(home.includes('livedot') && home.includes('offline') && home.includes('connection illa'),
+     'live green dot + offline marking in team pills');
+  ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
+     && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId})"),
+     'client stores playerId+code and reconnects to same team');
+  ok(home.includes('setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000)'),
+     'client heartbeat poll every 1s');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
      && home.includes('Movie Stars') && home.includes('Kerala Classics')
      && home.includes('data-avtab') && home.includes('joinbar'),

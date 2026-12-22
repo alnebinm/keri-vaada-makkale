@@ -289,12 +289,21 @@ function nextPunishment(room) {
 const rand = n => crypto.randomBytes(n).toString('hex');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for (let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; };
 
+
+// Presence: clients poll/heartbeat every 1s. A player is "connected"
+// (green dot) if seen in the last 3.5s; in the lobby, no heartbeat for
+// 6s (3+ missed polls) removes them. Removed players are remembered
+// for 15 minutes so re-entering the same room code reconnects them
+// to the same player and team.
+const PRESENCE = { connectedMs: 3500, lobbyMs: 6000, actorMs: 15000,
+  reconnectMs: 15 * 60 * 1000, roomMs: 2 * 3600 * 1000 };
+
 const rooms = new Map(); // code -> room
 
 function newRoom() {
   let code; do { code = code4(); } while (rooms.has(code));
   const room = {
-    code, hostToken: rand(8), created: Date.now(),
+    code, hostToken: rand(8), created: Date.now(), hostLastSeen: Date.now(), lastActivity: Date.now(), reconnect: {},
     players: [], // {id,name,team,avatar,stats}
     phase: 'lobby', // lobby | ready | acting | steal | reveal | finished
     language: 'malayalam', timerSec: 90, teamCount: 2, moviesPerTeam: 5, punishmentOpen: false, punishmentReady: false,
@@ -324,6 +333,9 @@ function normalizeRoom(room) {
   if (!Array.isArray(room.sdTeams)) room.sdTeams = [];
   if (room.sdIndex == null) room.sdIndex = 0;
   if (room.currentTeamIdx == null) room.currentTeamIdx = room.turnIndex % tc;
+  if (!room.reconnect || typeof room.reconnect !== 'object') room.reconnect = {};
+  if (room.hostLastSeen == null) room.hostLastSeen = room.created || 0;
+  if (room.lastActivity == null) room.lastActivity = room.created || 0;
   return room;
 }
 function balanceTeams(room) {
@@ -372,6 +384,49 @@ function removePlayer(room, playerId) {
   }
   return true;
 }
+// ---- presence (live heartbeat) ----
+function isConnected(p, now = Date.now()) { return !!(p && p.lastSeen && now - p.lastSeen <= PRESENCE.connectedMs); }
+function touchPlayer(room, playerId, now = Date.now()) {
+  const p = room.players.find(x => x.id === playerId);
+  if (p) { p.lastSeen = now; room.lastActivity = now; }
+  return p || null;
+}
+function touchHost(room, now = Date.now()) { room.hostLastSeen = now; room.lastActivity = now; }
+function roomLastActivity(room) {
+  let t = Math.max(room.created || 0, room.hostLastSeen || 0, room.lastActivity || 0);
+  for (const p of room.players || []) if (p.lastSeen && p.lastSeen > t) t = p.lastSeen;
+  return t;
+}
+function prunePresence(room, now = Date.now()) {
+  normalizeRoom(room);
+  for (const [pid, snap] of Object.entries(room.reconnect))
+    if (!snap || now - snap.removedAt > PRESENCE.reconnectMs) delete room.reconnect[pid];
+  if (room.phase === 'lobby') {
+    const stale = room.players.filter(p => !p.lastSeen || now - p.lastSeen > PRESENCE.lobbyMs);
+    if (stale.length) {
+      for (const p of stale)
+        room.reconnect[p.id] = { player: JSON.parse(JSON.stringify(p)), removedAt: now };
+      room.players = room.players.filter(p => !stale.includes(p));
+      rebalanceCounts(room);
+    }
+  } else if (room.phase === 'ready' && room.film) {
+    const actor = room.players.find(p => p.id === room.actorId);
+    if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+      room.commentary = 'Actor connection poyi! Adutha turn.';
+      endTurn(room, 'timeout', null, 0);
+    }
+  }
+}
+function touchFromBody(path, body) {
+  if (!['/api/state', '/api/host', '/api/act', '/api/join'].includes(path)) return;
+  const room = rooms.get(String((body && body.code) || '').toUpperCase().trim());
+  if (!room) return;
+  const now = Date.now();
+  if (now - roomLastActivity(room) > PRESENCE.roomMs) { rooms.delete(room.code); return; }
+  if (body.hostToken && body.hostToken === room.hostToken) touchHost(room, now);
+  if (body.playerId) touchPlayer(room, body.playerId, now);
+  prunePresence(room, now);
+}
 function smallestTeam(room) {
   const tc = teamCountOf(room); let best = 0;
   for (let t = 1; t < tc; t++) if (teamPlayers(room, t).length < teamPlayers(room, best).length) best = t;
@@ -402,7 +457,9 @@ function setupTurn(room) {
   room.currentTeamIdx = team;
   const members = teamPlayers(room, team);
   if (!members.length) return;
-  const actor = members[room.actorCursor[team] % members.length];
+  const live = members.filter(p => isConnected(p));
+  const pool = live.length ? live : members;
+  const actor = pool[room.actorCursor[team] % pool.length];
   room.actorCursor[team]++;
   room.actorId = actor.id;
   room.film = drawFilm(room);
@@ -468,7 +525,9 @@ function advance(room) {
 // Timer engine: check deadlines every 500ms
 setInterval(() => {
   const now = Date.now();
-  for (const room of rooms.values()) {
+  for (const room of [...rooms.values()]) {
+    if (now - roomLastActivity(room) > PRESENCE.roomMs) { rooms.delete(room.code); continue; }
+    prunePresence(room, now);
     if (!room.deadline || now < room.deadline) continue;
     if (room.phase === 'acting') {
       room.phase = 'steal';
@@ -480,8 +539,6 @@ setInterval(() => {
       advance(room);
     }
   }
-  // Clean rooms older than 6 hours
-  for (const [code, room] of rooms) if (now - room.created > 6 * 3600 * 1000) rooms.delete(code);
 }, 500);
 
 function publicState(room, viewer) {
@@ -492,7 +549,8 @@ function publicState(room, viewer) {
     code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
-    players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
+    players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
+    hostConnected: !!(room.hostLastSeen && Date.now() - room.hostLastSeen <= PRESENCE.connectedMs),
     scores: room.scores, swapsLeft: room.swapsLeft,
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
     superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
@@ -509,7 +567,7 @@ function publicState(room, viewer) {
     history: room.history.slice(-40),
     winner: room.winner, awards: room.awards, punishment: room.punishment || null,
     you: viewer.playerId ? (() => { const p = room.players.find(x => x.id === viewer.playerId);
-      return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null } : null; })() : null,
+      return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null, connected: isConnected(p) } : null; })() : null,
     isHost: !!viewer.host,
   };
 }
@@ -570,15 +628,35 @@ const api = {
   'POST /api/join': (req, res, body) => {
     const room = rooms.get((body.code || '').toUpperCase().trim());
     if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
+    normalizeRoom(room);
+    // Reconnect: same room code + stored playerId restores the same
+    // player/team, even mid-game or after live-expiry removal (15 min).
+    if (body.playerId) {
+      const existing = room.players.find(p => p.id === body.playerId);
+      if (existing) {
+        touchPlayer(room, existing.id);
+        return send(res, 200, { code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
+      }
+      const snap = room.reconnect[body.playerId];
+      if (snap && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
+        if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
+        const player = snap.player;
+        player.name = joinPlayerName(room, { name: player.name }, player.avatar);
+        player.lastSeen = Date.now(); room.lastActivity = Date.now();
+        room.players.push(player);
+        delete room.reconnect[body.playerId];
+        return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true });
+      }
+      if (snap) delete room.reconnect[body.playerId];
+    }
     if (room.phase !== 'lobby') return send(res, 409, { error: 'Game thudangi kazhinju!' });
     if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
-    normalizeRoom(room);
     const avatar = sanitizeAvatar(body.avatar);
     const player = { id: rand(8), name: joinPlayerName(room, body, avatar), team: smallestTeam(room),
-      avatar,
+      avatar, lastSeen: Date.now(),
       stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
-    room.players.push(player);
-    send(res, 200, { code: room.code, playerId: player.id, name: player.name });
+    room.players.push(player); room.lastActivity = Date.now();
+    send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team });
   },
   'POST /api/leave': (req, res, body) => {
     const room = rooms.get((body.code || '').toUpperCase().trim());
@@ -637,6 +715,7 @@ const api = {
       room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
       room.actorId = null; room.film = null;
       room.players.forEach(p => p.stats = { actedCorrect:0, passes:0, steals:0, stickers:0 });
+      prunePresence(room);
     } else if (a === 'winnerNext' && room.phase === 'finished') {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
@@ -730,7 +809,7 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       let body = {};
       try { body = JSON.parse(data || '{}'); } catch {}
-      try { api[key](req, res, body); } catch (e) { send(res, 500, { error: 'Server error' }); }
+      try { touchFromBody(url.pathname, body); api[key](req, res, body); } catch (e) { send(res, 500, { error: 'Server error' }); }
     });
     return;
   }

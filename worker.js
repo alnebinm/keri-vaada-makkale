@@ -324,6 +324,14 @@ function joinPlayerName(room, body, avatar) {
   }
 }
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+// Presence: clients poll/heartbeat every 1s. A player is "connected"
+// (green dot) if seen in the last 3.5s; in the lobby, no heartbeat for
+// 6s (3+ missed polls) removes them. Removed players are remembered
+// for 15 minutes so re-entering the same room code reconnects them
+// to the same player and team.
+const PRESENCE = { connectedMs: 3500, lobbyMs: 6000, actorMs: 15000,
+  reconnectMs: 15 * 60 * 1000, roomMs: 2 * 3600 * 1000 };
+
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -355,10 +363,18 @@ export class GameDO {
     await this.state.storage.put('game', {
       rooms: this.rooms, usedDay: this.usedDay, usedToday: this.usedToday,
     });
-    // Wake up at the next deadline even if nobody is polling.
+    // Wake up at the next deadline / presence expiry even if nobody polls.
     let next = null;
+    const consider = t => { if (t && (next === null || t < next)) next = t; };
     for (const room of Object.values(this.rooms)) {
-      if (room.deadline && (next === null || room.deadline < next)) next = room.deadline;
+      consider(room.deadline);
+      consider(this.roomLastActivity(room) + PRESENCE.roomMs);
+      if (room.phase === 'lobby')
+        for (const p of room.players) if (p.lastSeen) consider(p.lastSeen + PRESENCE.lobbyMs + 1);
+      if (room.phase === 'ready') {
+        const actor = room.players.find(p => p.id === room.actorId);
+        if (actor && actor.lastSeen) consider(actor.lastSeen + PRESENCE.actorMs + 1);
+      }
     }
     if (next !== null) await this.state.storage.setAlarm(Math.max(next, Date.now() + 250));
   }
@@ -392,6 +408,9 @@ export class GameDO {
     if (!Array.isArray(room.sdTeams)) room.sdTeams = [];
     if (room.sdIndex == null) room.sdIndex = 0;
     if (room.currentTeamIdx == null) room.currentTeamIdx = room.turnIndex % tc;
+    if (!room.reconnect || typeof room.reconnect !== 'object') room.reconnect = {};
+    if (room.hostLastSeen == null) room.hostLastSeen = room.created || 0;
+    if (room.lastActivity == null) room.lastActivity = room.created || 0;
     return room;
   }
   balanceTeams(room) {
@@ -440,6 +459,52 @@ export class GameDO {
     }
     return true;
   }
+  // ---- presence (live heartbeat) ----
+  isConnected(p, now = Date.now()) { return !!(p && p.lastSeen && now - p.lastSeen <= PRESENCE.connectedMs); }
+  touchPlayer(room, playerId, now = Date.now()) {
+    const p = room.players.find(x => x.id === playerId);
+    if (p) { p.lastSeen = now; room.lastActivity = now; }
+    return p || null;
+  }
+  touchHost(room, now = Date.now()) { room.hostLastSeen = now; room.lastActivity = now; }
+  roomLastActivity(room) {
+    let t = Math.max(room.created || 0, room.hostLastSeen || 0, room.lastActivity || 0);
+    for (const p of room.players || []) if (p.lastSeen && p.lastSeen > t) t = p.lastSeen;
+    return t;
+  }
+  prunePresence(room, now = Date.now()) {
+    this.normalizeRoom(room);
+    for (const [pid, snap] of Object.entries(room.reconnect))
+      if (!snap || now - snap.removedAt > PRESENCE.reconnectMs) delete room.reconnect[pid];
+    if (room.phase === 'lobby') {
+      const stale = room.players.filter(p => !p.lastSeen || now - p.lastSeen > PRESENCE.lobbyMs);
+      if (stale.length) {
+        for (const p of stale)
+          room.reconnect[p.id] = { player: JSON.parse(JSON.stringify(p)), removedAt: now };
+        room.players = room.players.filter(p => !stale.includes(p));
+        this.rebalanceCounts(room);
+      }
+    } else if (room.phase === 'ready' && room.film) {
+      // Actor phone died before starting: don't hang the game forever.
+      const actor = room.players.find(p => p.id === room.actorId);
+      if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+        room.commentary = 'Actor connection poyi! Adutha turn.';
+        this.endTurn(room, 'timeout', null, 0);
+      }
+    }
+  }
+  // Touch the requester first (their poll IS the heartbeat), then prune
+  // everyone else. Rooms idle >2h are deleted before any touch.
+  touchFromBody(path, body) {
+    if (!['/api/state', '/api/host', '/api/act', '/api/join'].includes(path)) return;
+    const room = this.getRoom(body);
+    if (!room) return;
+    const now = Date.now();
+    if (now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; return; }
+    if (body.hostToken && body.hostToken === room.hostToken) this.touchHost(room, now);
+    if (body.playerId) this.touchPlayer(room, body.playerId, now);
+    this.prunePresence(room, now);
+  }
   smallestTeam(room) {
     const tc = this.teamCountOf(room); let best = 0;
     for (let t = 1; t < tc; t++) if (this.teamPlayers(room, t).length < this.teamPlayers(room, best).length) best = t;
@@ -470,7 +535,9 @@ export class GameDO {
     room.currentTeamIdx = team;
     const members = this.teamPlayers(room, team);
     if (!members.length) return;
-    const actor = members[room.actorCursor[team] % members.length];
+    const live = members.filter(p => this.isConnected(p));
+    const pool = live.length ? live : members;
+    const actor = pool[room.actorCursor[team] % pool.length];
     room.actorCursor[team]++;
     room.actorId = actor.id;
     room.film = this.drawFilm(room);
@@ -538,6 +605,8 @@ export class GameDO {
   processDeadlines() {
     const now = Date.now();
     for (const room of Object.values(this.rooms)) {
+      if (now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; continue; }
+      this.prunePresence(room, now);
       if (!room.deadline || now < room.deadline) continue;
       if (room.phase === 'acting') {
         room.phase = 'steal';
@@ -549,10 +618,6 @@ export class GameDO {
         this.advance(room);
       }
     }
-    // Clean rooms older than 6 hours
-    for (const [code, room] of Object.entries(this.rooms)) {
-      if (now - room.created > 6 * 3600 * 1000) delete this.rooms[code];
-    }
   }
 
   publicState(room, viewer) {
@@ -562,7 +627,8 @@ export class GameDO {
       code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
       teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
       punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
-      players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
+      players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: this.isConnected(p) })),
+      hostConnected: !!(room.hostLastSeen && Date.now() - room.hostLastSeen <= PRESENCE.connectedMs),
       scores: room.scores, swapsLeft: room.swapsLeft,
       turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
       superRound: this.isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : this.currentTeam(room),
@@ -580,7 +646,7 @@ export class GameDO {
       winner: room.winner, awards: room.awards, punishment: room.punishment || null,
       you: viewer.playerId ? (() => {
         const p = room.players.find(x => x.id === viewer.playerId);
-        return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null } : null;
+        return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null, connected: this.isConnected(p) } : null;
       })() : null,
       isHost: !!viewer.host,
     };
@@ -594,6 +660,7 @@ export class GameDO {
     const url = new URL(request.url);
     let body = {};
     try { body = await request.json(); } catch { body = {}; }
+    this.touchFromBody(url.pathname, body);
     this.processDeadlines();
     let res;
     try {
@@ -611,7 +678,7 @@ export class GameDO {
     if (path === '/api/create') {
       let code; do { code = code4(); } while (this.rooms[code]);
       const room = {
-        code, hostToken: rand(8), created: Date.now(),
+        code, hostToken: rand(8), created: Date.now(), hostLastSeen: Date.now(), lastActivity: Date.now(), reconnect: {},
         players: [],
         phase: 'lobby',
         language: 'malayalam', timerSec: 90, teamCount: 2, moviesPerTeam: 5, punishmentOpen: false, punishmentReady: false,
@@ -629,17 +696,37 @@ export class GameDO {
     if (path === '/api/join') {
       const room = this.getRoom(body);
       if (!room) return json({ error: 'Room kittiyilla. Code check cheyyu!' }, 404);
+      this.normalizeRoom(room);
+      // Reconnect: same room code + stored playerId restores the same
+      // player/team, even mid-game or after live-expiry removal (15 min).
+      if (body.playerId) {
+        const existing = room.players.find(p => p.id === body.playerId);
+        if (existing) {
+          this.touchPlayer(room, existing.id);
+          return json({ code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
+        }
+        const snap = room.reconnect[body.playerId];
+        if (snap && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
+          if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
+          const player = snap.player;
+          player.name = joinPlayerName(room, { name: player.name }, player.avatar);
+          player.lastSeen = Date.now(); room.lastActivity = Date.now();
+          room.players.push(player);
+          delete room.reconnect[body.playerId];
+          return json({ code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true });
+        }
+        if (snap) delete room.reconnect[body.playerId];
+      }
       if (room.phase !== 'lobby') return json({ error: 'Game thudangi kazhinju!' }, 409);
       if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
-      this.normalizeRoom(room);
       const avatar = sanitizeAvatar(body.avatar);
       const player = {
         id: rand(8), name: joinPlayerName(room, body, avatar), team: this.smallestTeam(room),
-        avatar,
+        avatar, lastSeen: Date.now(),
         stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 },
       };
-      room.players.push(player);
-      return json({ code: room.code, playerId: player.id, name: player.name });
+      room.players.push(player); room.lastActivity = Date.now();
+      return json({ code: room.code, playerId: player.id, name: player.name, team: player.team });
     }
 
     if (path === '/api/leave') {
@@ -701,6 +788,7 @@ export class GameDO {
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
+        this.prunePresence(room);
       } else if (a === 'winnerNext' && room.phase === 'finished') {
         room.punishmentOpen = true;
       } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
