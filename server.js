@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const FILMS = require('./films');
 const IMPOSTER_WORDS = require('./imposter-words');
+const MINI_DATA = require('./mini-games');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -168,8 +169,8 @@ function loserPool(mode, genre, kind) {
   return TRUTH_DARE[kind][genre];
 }
 function loserPlayers(room) {
-  if (room.gameType === 'imposter' && room.phase === 'imp-finished') {
-    const im = room.imposter || {};
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
@@ -188,7 +189,7 @@ function freshPunishment(room, mode = null, genre = null) {
     // 2 = choose genre, 3 = punishment starts.
     step: mode && genre ? 3 : mode ? 2 : 1,
     mode, genre, kind: null, task: null,
-    teams: room.gameType === 'imposter' ? [] : loserTeams(room),
+    teams: room.gameType === 'keri' ? loserTeams(room) : [],
     queue: punishmentQueue(room), currentIndex: 0, results: [],
     playerId: null, name: null, avatar: null, team: null,
     spins: 0, totalSpins: 0, double: false, done: false,
@@ -365,7 +366,7 @@ const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','pa
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
 function normalizeImposter(room){
-  if(!['keri','imposter'].includes(room.gameType)) room.gameType='keri';
+  if(!ALL_GAME_TYPES.includes(room.gameType)) room.gameType='keri';
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
   if(!IMP_CATEGORIES.includes(im.category)) im.category='mixed';
@@ -502,6 +503,171 @@ function impRemovePlayer(room, playerId){
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
+
+// ---- Seven inbuilt mini games (same room/players) ----
+const MINI_GAMES = ['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha'];
+const MINI_LABELS = {dialogue:'Dialogue Master',thallu:'Thallu Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil',paattu:'Reverse Paattu',pazhamchollu:'Pazhamchollu',kallankatha:'Kallan Katha'};
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES];
+function normalizeMini(room){
+  if(!room.mini || typeof room.mini!=='object') room.mini={};
+  const m=room.mini;
+  if(![3,5,10].includes(m.rounds)) m.rounds=5;
+  if(!m.scores || typeof m.scores!=='object') m.scores={};
+  if(!Array.isArray(m.used)) m.used=[];
+  if(!m.votes || typeof m.votes!=='object') m.votes={};
+  if(m.round==null) m.round=0;
+  if(m.actorIndex==null) m.actorIndex=0;
+  return m;
+}
+function miniPool(room){ return MINI_DATA[room.gameType] || []; }
+function miniShuffleOptions(item){
+  const opts=item.options.map((text,i)=>({text,correct:i===item.a}));
+  const shuffled=impShuffle(opts);
+  return {options:shuffled.map(o=>o.text), answer:shuffled.findIndex(o=>o.correct)};
+}
+function setupMiniRound(room){
+  const m=normalizeMini(room);
+  const pool=miniPool(room);
+  let idxs=pool.map((_,i)=>i).filter(i=>!m.used.includes(i));
+  if(!idxs.length){ m.used=[]; idxs=pool.map((_,i)=>i); }
+  const idx=pick(idxs); m.used.push(idx);
+  const item=pool[idx];
+  m.votes={}; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
+  m.secretWord=null; m.speakerTruth=null; m.actorId=null;
+  if(room.gameType==='oruvakkil' || room.gameType==='kallankatha'){
+    const order=impShuffle(room.players.map(p=>p.id));
+    m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
+  }
+  if(['dialogue','emoji','paattu','pazhamchollu'].includes(room.gameType)){
+    const s=miniShuffleOptions(item);
+    m.prompt=item.q; m.options=s.options; m.answer=s.answer;
+    room.phase='mini-question'; room.deadline=Date.now()+45000;
+    room.commentary=MINI_LABELS[room.gameType]+'! Phone-il answer thiranjedukku.';
+  } else if(room.gameType==='thallu'){
+    m.prompt=item.q; m.options=['Sathyam ✅','Thallu 😂']; m.answer=item.truth?0:1;
+    room.phase='mini-question'; room.deadline=Date.now()+45000;
+    room.commentary='Thallu Master! Sathyam aano, thallu aano?';
+  } else if(room.gameType==='oruvakkil'){
+    m.secretWord=item;
+    const others=impShuffle(pool.filter(w=>w!==item)).slice(0,3);
+    const opts=impShuffle([item,...others]);
+    m.options=opts; m.answer=opts.indexOf(item);
+    room.phase='mini-clue'; room.deadline=Date.now()+45000;
+    room.commentary='Oru Vakkil! Actor oru vakkil clue tharum.';
+  } else if(room.gameType==='kallankatha'){
+    m.prompt=item; m.speakerTruth=Math.random()<0.5;
+    m.options=['Sathyam ✅','Kallam 😈']; m.answer=m.speakerTruth?0:1;
+    room.phase='mini-vote'; room.deadline=Date.now()+60000;
+    room.commentary='Kallan Katha! Speaker parayunnathu sathyam aano kallam aano?';
+  }
+  room.lastActivity=Date.now();
+}
+function startMini(room){
+  const m=normalizeMini(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam '+MINI_LABELS[room.gameType]+'-inu!';
+  m.round=1; m.scores={}; m.used=[]; m.actorIndex=0;
+  room.players.forEach(p=>m.scores[p.id]=0);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  setupMiniRound(room);
+  return null;
+}
+function miniVoters(room){
+  const m=normalizeMini(room);
+  if(room.gameType==='oruvakkil') return room.players.filter(p=>p.id!==m.actorId);
+  if(room.gameType==='kallankatha') return room.players.filter(p=>p.id!==m.actorId);
+  return room.players;
+}
+function miniReveal(room){
+  const m=normalizeMini(room);
+  if(!['mini-question','mini-vote','mini-clue'].includes(room.phase)) return;
+  const points={};
+  const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; m.scores[id]=(m.scores[id]||0)+n; } };
+  let correctCount=0;
+  for(const [pid,choice] of Object.entries(m.votes)){
+    if(choice===m.answer){ add(pid,10); correctCount++; }
+  }
+  if(room.gameType==='oruvakkil' && correctCount>0) add(m.actorId,5);
+  if(room.gameType==='kallankatha'){
+    const voters=miniVoters(room);
+    const fooled=voters.length-correctCount;
+    if(fooled>correctCount) add(m.actorId,10);
+    else if(m.speakerTruth && correctCount>0) add(m.actorId,5);
+  }
+  m.reveal={ answer:m.answer, answerText:m.options?m.options[m.answer]:null,
+    secretWord:room.gameType==='oruvakkil'?m.secretWord:null,
+    speakerTruth:room.gameType==='kallankatha'?m.speakerTruth:null,
+    actorId:m.actorId, clue:m.clue, votes:{...m.votes}, points, correctCount };
+  room.phase='mini-reveal'; room.deadline=null;
+  room.commentary=correctCount?'Adipoli! Correct answer kitti!':'Aarkkum kittiyilla makkale!';
+  room.lastActivity=Date.now();
+}
+function miniAnswer(room, player, choice){
+  const m=normalizeMini(room);
+  if(!['mini-question','mini-vote'].includes(room.phase)) return;
+  if(!miniVoters(room).some(p=>p.id===player.id)) return;
+  if(!Number.isInteger(choice) || !m.options || choice<0 || choice>=m.options.length) return;
+  m.votes[player.id]=choice;
+  if(miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
+  room.lastActivity=Date.now();
+}
+function miniClue(room, player, clue){
+  const m=normalizeMini(room);
+  if(room.phase!=='mini-clue' || room.gameType!=='oruvakkil' || m.actorId!==player.id) return;
+  const clean=String(clue||'').trim().split(/\s+/)[0].slice(0,24);
+  if(!clean) return;
+  // Clue cannot be the secret word itself.
+  if(clean.toLowerCase()===String(m.secretWord).toLowerCase()) return;
+  m.clue=clean;
+  room.phase='mini-question'; room.deadline=Date.now()+45000;
+  room.commentary='Clue: '+clean+' — enthaanu word?';
+  room.lastActivity=Date.now();
+}
+function miniNextRound(room){
+  const m=normalizeMini(room);
+  if(room.phase!=='mini-reveal') return;
+  if(m.round>=m.rounds){
+    room.phase='mini-finished'; room.deadline=null;
+    room.commentary=MINI_LABELS[room.gameType]+' kazhinju!';
+    room.punishment=freshPunishment(room);
+    room.punishmentOpen=true; room.punishmentReady=true;
+  } else { m.round++; setupMiniRound(room); }
+  room.lastActivity=Date.now();
+}
+function miniDeadline(room, now){
+  if(!room.deadline || now<room.deadline) return false;
+  if(['mini-question','mini-vote','mini-clue'].includes(room.phase)){ miniReveal(room); return true; }
+  return false;
+}
+function miniRemovePlayer(room, playerId){
+  const m=normalizeMini(room);
+  delete m.votes[playerId];
+  if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
+  else if(['mini-question','mini-vote'].includes(room.phase) && miniVoters(room).length
+      && miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
+}
+function publicMini(room, viewer){
+  const m=normalizeMini(room);
+  const meId=viewer.playerId||null;
+  const scoreList=room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:m.scores[p.id]||0}))
+    .sort((a,b)=>b.score-a.score);
+  const isActor=!!(meId && meId===m.actorId);
+  return {
+    label:MINI_LABELS[room.gameType]||null, rounds:m.rounds, round:m.round||0,
+    prompt:m.prompt||null,
+    // Oru Vakkil options only after clue; secret word only actor phone.
+    options: room.gameType==='oruvakkil' && room.phase==='mini-clue' ? null : (m.options||null),
+    clue:m.clue||null, actorId:m.actorId||null,
+    mySecret: isActor && room.gameType==='oruvakkil' && ['mini-clue','mini-question'].includes(room.phase) ? m.secretWord : null,
+    speakerTruth: isActor && room.gameType==='kallankatha' && room.phase==='mini-vote' ? m.speakerTruth : null,
+    myVote: meId && m.votes[meId]!=null ? m.votes[meId] : null,
+    votedIds:Object.keys(m.votes), voterCount:miniVoters(room).length,
+    scores:scoreList,
+    reveal: ['mini-reveal','mini-finished'].includes(room.phase) ? m.reveal : null,
+    winners: room.phase==='mini-finished' && scoreList.length
+      ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
+  };
+}
+
 function publicImposter(room, viewer){
   const im=normalizeImposter(room);
   const meId=viewer.playerId||null;
@@ -544,7 +710,7 @@ function newRoom() {
     actorId: null, film: null, hintUsed: false, deadline: null,
     commentary: 'Keri vaada makkale!', lastReveal: null,
     reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 },
+    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], votes:{}, round:0, actorIndex:0 },
   };
   rooms.set(code, room);
   return room;
@@ -571,7 +737,7 @@ function normalizeRoom(room) {
   if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
   if (room.awardSeq == null) room.awardSeq = 0;
   if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
-  normalizeImposter(room);
+  normalizeImposter(room); normalizeMini(room);
   return room;
 }
 function balanceTeams(room) {
@@ -600,7 +766,7 @@ function removePlayer(room, playerId) {
   if (idx < 0) return false;
   const wasActor = room.actorId === playerId;
   room.players.splice(idx, 1);
-    impRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId);
   if (room.phase === 'lobby') {
     normalizeRoom(room);
     rebalanceCounts(room);
@@ -761,6 +927,7 @@ setInterval(() => {
     prunePresence(room, now);
     if (!room.deadline || now < room.deadline) continue;
     if (impDeadline(room, now)) continue;
+    if (miniDeadline(room, now)) continue;
     if (room.phase === 'acting') {
       room.phase = 'steal';
       room.deadline = now + 15000;
@@ -778,7 +945,7 @@ function publicState(room, viewer) {
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
-    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), language: room.language, timerSec: room.timerSec,
+    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), language: room.language, timerSec: room.timerSec,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
@@ -855,7 +1022,7 @@ function joinPlayerName(room, body, avatar) {
 const api = {
   'POST /api/create': (req, res, body) => {
     const room = newRoom();
-    if (body && ['keri','imposter'].includes(body.gameType)) room.gameType=body.gameType;
+    if (body && ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
     send(res, 200, { code: room.code, hostToken: room.hostToken });
   },
   'POST /api/join': (req, res, body) => {
@@ -916,8 +1083,8 @@ const api = {
       if (['malayalam','tamil','hindi','english','mixed'].includes(body.language)) room.language = body.language;
       if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
       if ([5,10,15,20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
-        if (['keri','imposter'].includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; }
+        if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; }
       room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
       if ([2,3,4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
         room.teamCount = body.teamCount;
@@ -929,7 +1096,8 @@ const api = {
       balanceTeams(room);
     } else if (a === 'start' && room.phase === 'lobby') {
       normalizeRoom(room);
-      if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+      if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
@@ -946,7 +1114,7 @@ const api = {
       setupTurn(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
-    } else if (a === 'restart' && ['finished','imp-finished'].includes(room.phase)) {
+    } else if (a === 'restart' && ['finished','imp-finished','mini-finished'].includes(room.phase)) {
       normalizeRoom(room);
       const tc = teamCountOf(room);
       room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -960,15 +1128,19 @@ const api = {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
       room.punishmentReady = true;
-    } else if (a === 'punishmentSelect' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       selectPunishment(room, body);
-    } else if (a === 'punishmentSpin' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       spinPunishment(room, body);
-    } else if (a === 'punishmentBack' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       backPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       nextPunishment(room);
-    } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
+    } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
+        miniNextRound(room);
+      } else if (a === 'miniReveal' && ['mini-question','mini-vote','mini-clue'].includes(room.phase)) {
+        miniReveal(room);
+      } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
       } else if (a === 'impVoting' && room.phase === 'imp-discuss') {
         impToVoting(room);
@@ -999,7 +1171,13 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
+    if (a === 'miniAnswer') {
+        miniAnswer(room, player, body.choice);
+      } else if (a === 'miniClue') {
+        miniClue(room, player, body.clue);
+      } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
+        miniNextRound(room);
+      } else if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
         impAdvanceClue(room);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {
         const target=room.players.find(x=>x.id===body.targetId);
@@ -1011,7 +1189,7 @@ const api = {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       // Current losing player can tap Adutha aal on their own phone;
       // host can also advance from TV via /api/host. Nobody else can.
       const pun = ensurePunishment(room);

@@ -1219,6 +1219,65 @@ async function api(path, body) {
   ok(impWords.dialogue.some(([a,b])=>a===dblNorm[0].st.imposter.myWord && b===dblImps[0].st.imposter.myWord),
      'dialogue pair secret/similar matched');
 
+
+  // ---- Seven mini games E2E ----
+  ok(['Dialogue Master','Thallu Master','Emoji Padam','Oru Vakkil','Reverse Paattu','Pazhamchollu','Kallan Katha']
+     .every(n=>home.includes(n)), 'home game cards: all 7 mini games');
+  ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
+     'client mini screens wired');
+  for (const gt of ['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha']) {
+    const cr = await api('/api/create', { gameType: gt });
+    const code = cr.json.code, host = cr.json.hostToken, pls = [];
+    for (const nm of ['M1','M2','M3','M4']) {
+      const j = await api('/api/join', { code, name: nm + gt });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
+    for (let round = 1; round <= 3; round++) {
+      if (gt === 'oruvakkil') {
+        ok(st.phase === 'mini-clue', 'oruvakkil clue phase round ' + round);
+        const actorId = st.mini.actorId;
+        const actorView = (await api('/api/state', { code, playerId: actorId })).json;
+        const secret = actorView.mini.mySecret;
+        ok(!!secret, 'oruvakkil secret only actor: ' + secret);
+        ok(!JSON.stringify(st).includes(secret), 'oruvakkil secret absent host payload');
+        const other = pls.find(p=>p.id!==actorId);
+        const otherView = (await api('/api/state', { code, playerId: other.id })).json;
+        ok(!otherView.mini.mySecret && !JSON.stringify(otherView.mini).includes(secret),
+           'oruvakkil secret absent other player');
+        st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue', clue: 'HintWord extra' })).json;
+        ok(st.phase === 'mini-question' && st.mini.clue === 'HintWord', 'oruvakkil one-word clue accepted');
+      }
+      if (gt === 'kallankatha') {
+        ok(st.phase === 'mini-vote', 'kallankatha vote phase round ' + round);
+        const speakerId = st.mini.actorId;
+        const spView = (await api('/api/state', { code, playerId: speakerId })).json;
+        ok(typeof spView.mini.speakerTruth === 'boolean', 'kallankatha speaker knows sathyam/kallam');
+        ok(st.mini.speakerTruth === null, 'kallankatha truth absent host payload');
+        const other = pls.find(p=>p.id!==speakerId);
+        const oView = (await api('/api/state', { code, playerId: other.id })).json;
+        ok(oView.mini.speakerTruth === null, 'kallankatha truth absent other player');
+      }
+      // All voters answer choice 0; actor/speaker excluded where applicable
+      const voters = pls.filter(p=>p.id!==st.mini.actorId || !['oruvakkil','kallankatha'].includes(gt));
+      for (const v of voters)
+        st = (await api('/api/act', { code, playerId: v.id, action: 'miniAnswer', choice: 0 })).json;
+      ok(st.phase === 'mini-reveal' && st.mini.reveal && st.mini.reveal.answerText,
+         gt + ' reveal round ' + round + ': ' + (st.mini.reveal && st.mini.reveal.answerText));
+      st = (await api('/api/host', { code, hostToken: host, action: 'miniNext' })).json;
+    }
+    ok(st.phase === 'mini-finished' && st.mini.winners.length >= 1, gt + ' finished, winner present');
+    ok(st.punishment && st.punishment.queue.length >= 1 && st.punishmentOpen && st.punishmentReady,
+       gt + ' punishment lowest-score queue ready');
+    const low = Math.min(...st.mini.scores.map(x=>x.score));
+    ok(st.punishment.queue.every(q=>st.mini.scores.find(x=>x.playerId===q.playerId).score===low),
+       gt + ' punishment queue is lowest score');
+    st = (await api('/api/host', { code, hostToken: host, action: 'restart' })).json;
+    ok(st.phase === 'lobby' && st.gameType === gt && !st.punishment, gt + ' restart lobby game kept');
+  }
+
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
