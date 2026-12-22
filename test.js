@@ -1130,6 +1130,14 @@ async function api(path, body) {
      && home.includes('syncSpyMusic') && home.includes('Original light spy background')
      && home.includes("me.role==='host'") && home.includes('lastClueKey'),
      'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
+  ok(home.includes('TV one-screen v5')
+     && home.includes('.wrap.phase-home #hostBtn{margin-top:auto;position:sticky;bottom:0')
+     && home.includes('.wrap.phase-lobby .lobbyactions{margin-top:auto;position:sticky;bottom:0')
+     && home.includes('.wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:clamp(22px,4vh,30px)}')
+     && home.includes('.wrap.phase-acting .actions')
+     && home.includes('.impnextbtn,#miniNextBtn')
+     && home.includes('.restartwrap{margin-top:auto;position:sticky;bottom:0'),
+     'TV one-screen v5: home/lobby/charades/imposter/mini/winner fit, buttons sticky bottom');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
      && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
