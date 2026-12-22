@@ -805,7 +805,7 @@ async function api(path, body) {
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
      && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId})"),
      'client stores playerId+code and reconnects to same team');
-  ok(home.includes('setInterval(()=>{ if(me && !deepJoinPending) poll(); }, 1000)'),
+  ok(home.includes('setInterval(()=>{ if(!testPunishment && me && !deepJoinPending) poll(); }, 1000)'),
      'client heartbeat poll every 1s');
   ok(home.includes("navigator.wakeLock.request('screen')")
      && home.includes('function syncWakeLock()')
@@ -930,6 +930,47 @@ async function api(path, body) {
      && home.includes('lastTdRevealKey')
      && home.includes("const tdFlip = mode==='truthdare' && tdKey!==lastTdRevealKey;"),
      'render-skip strips volatile poll fields, truth flip once only');
+  ok(home.includes("get('test')==='punishment'")
+     && home.includes('function renderTestPunishment()')
+     && home.includes('href="/?test=punishment"')
+     && home.includes('if(testPunishment || !me || deepJoinPending) return;')
+     && home.includes("if(testPunishment){ location.replace('/'); return; }"),
+     'punishment test screen URL, home link, no server polling, safe leave');
+  // Run the dummy punishment flow locally with render/effects stubbed.
+  const testSrc = home.slice(home.indexOf('// ---- Punishment test screen'),
+                             home.indexOf('async function hostAction'));
+  const tp = new Function(
+    'let state=null, me=null, wheelDeg=0, lastPunishSpins=0, lastTdRevealKey="", prevPhase="", lastSig="";'
+    + 'const render=()=>{}, effects=()=>{}, stateSig=st=>JSON.stringify(st);'
+    + testSrc
+    + '; return {renderTestPunishment, testPunishmentAction, TEST_PUNISHMENTS, TEST_TRUTH_DARE, get state(){return state}};')();
+  tp.renderTestPunishment();
+  ok(tp.state.phase==='finished' && tp.state.punishmentOpen && tp.state.punishmentReady
+     && tp.state.punishment.step===1
+     && tp.state.punishment.queue.map(q=>q.name).join(',')==='Shammi,Dasan',
+     'test screen dummy losers queue at step 1');
+  tp.testPunishmentAction('punishmentSelect',{mode:'wheel'});
+  ok(tp.state.punishment.step===2, 'test screen mode -> genre step');
+  tp.testPunishmentAction('punishmentSelect',{genre:'funny'});
+  tp.testPunishmentAction('punishmentSpin');
+  ok(tp.state.punishment.step===3 && tp.state.punishment.results.length===1
+     && tp.TEST_PUNISHMENTS.includes(tp.state.punishment.results[0].task),
+     'test screen wheel spin gives funny task');
+  tp.testPunishmentAction('punishmentNext');
+  ok(tp.state.punishment.currentIndex===1, 'test screen Adutha aal advances queue');
+  tp.testPunishmentAction('punishmentSpin');
+  tp.testPunishmentAction('punishmentNext');
+  ok(tp.state.punishment.done===true && tp.state.punishment.results.filter(Boolean).length===2,
+     'test screen both dummy players punished, done');
+  tp.testPunishmentAction('restart');
+  ok(tp.state.punishment.step===1 && tp.state.punishment.results.length===0,
+     'test screen restart resets to step 1');
+  tp.testPunishmentAction('punishmentSelect',{mode:'truthdare'});
+  tp.testPunishmentAction('punishmentSelect',{genre:'naughty'});
+  tp.testPunishmentAction('punishmentSpin',{kind:'truth'});
+  ok(tp.state.punishment.results[0].kind==='truth'
+     && tp.TEST_TRUTH_DARE.truth.naughty.includes(tp.state.punishment.results[0].task),
+     'test screen truth card draws naughty truth');
   ok(JSON.stringify(qrMatrix(sampleUrl)) !== JSON.stringify(qrMatrix(sampleUrl.replace('MYVX','ABCD'))),
      'different room codes produce different QR matrices');
   // Decode: read format bits -> mask, unmask, zigzag-read codewords,
