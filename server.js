@@ -724,7 +724,12 @@ function publicImposter(room, viewer){
     myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
     isImposter: inRound && meId ? isImp : null,
     myVote: meId ? (im.votes[meId]||null) : null,
-    votedIds:Object.keys(im.votes),
+    // Real-time voting status: WHO has voted (never their target) so TV +
+    // phones can show Vote cheythu / Waiting live. Targets stay hidden
+    // until reveal (only own myVote above is exposed, to oneself).
+    votedIds:room.players.filter(p=>im.votes[p.id]).map(p=>p.id),
+    waitingIds:room.players.filter(p=>!im.votes[p.id]).map(p=>p.id),
+    votedCount:room.players.filter(p=>im.votes[p.id]).length,
     scores:scoreList,
     reveal: revealed ? im.reveal : null,
     // All words played so far — only after a reveal, never during clue rounds.

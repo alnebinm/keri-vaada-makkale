@@ -1226,6 +1226,10 @@ async function api(path, body) {
   ok(home.includes('impVoteBreakdown') && home.includes('Aaru aarkku vote cheythu')
      && home.includes('✓ Sheri +5') && home.includes('Oru correct vote mathi'),
      'client vote breakdown voter->target + one-correct-vote rule text');
+  ok(home.includes('impVoteStatus') && home.includes('Voting status')
+     && home.includes('Vote cheythu ✅') && home.includes('Waiting ⏳')
+     && home.includes('h+=impVoteStatus(im);'),
+     'client real-time voting status list (who voted / waiting) on TV + phones');
   ok(impSt.imposter.myWord === null, 'TV/host has NO imposter word');
   const impViews = [];
   for (const pl of impPlayers)
@@ -1274,6 +1278,19 @@ async function api(path, body) {
     impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: imposterView.pl.id })).json;
   ok(impSt.phase === 'imp-vote' && impSt.imposter.votedIds.length === 4, 'votes hidden till all voted (still voting)');
   ok(impSt.imposter.reveal === null, 'no reveal before all votes in');
+  // Real-time voting status: who voted / waiting live, targets hidden.
+  const hostVoteSt = (await api('/api/state', { code: impCode, hostToken: impHost })).json;
+  const waitVoteSt = (await api('/api/state', { code: impCode, playerId: imposterView.pl.id })).json;
+  ok(hostVoteSt.imposter.votedCount === 4
+     && JSON.stringify([...hostVoteSt.imposter.votedIds].sort()) === JSON.stringify(normalViews.map(v=>v.pl.id).sort())
+     && JSON.stringify(hostVoteSt.imposter.waitingIds) === JSON.stringify([imposterView.pl.id]),
+     'voting status: 4 voted, imposter waiting (host/TV view)');
+  ok(waitVoteSt.imposter.votedCount === 4 && waitVoteSt.imposter.myVote === null
+     && JSON.stringify(waitVoteSt.imposter.waitingIds) === JSON.stringify([imposterView.pl.id]),
+     'voting status same on waiting player phone');
+  ok(!('votes' in hostVoteSt.imposter) && !('votes' in waitVoteSt.imposter)
+     && hostVoteSt.imposter.myVote === null && hostVoteSt.imposter.reveal === null,
+     'vote targets hidden until reveal (no votes map in payload)');
   impSt = (await api('/api/act', { code: impCode, playerId: imposterView.pl.id, action: 'impVote', targetId: normalViews[0].pl.id })).json;
   ok(impSt.phase === 'imp-guess', 'imposter caught -> guess chance');
   const guessView = (await api('/api/state', { code: impCode, playerId: imposterView.pl.id })).json;
