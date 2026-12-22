@@ -1172,7 +1172,11 @@ async function api(path, body) {
   ok(impSt.gameType === 'imposter' && impSt.imposter.category === 'food' && impSt.imposter.rounds === 3,
      'imposter settings synced (food, 3 rounds)');
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'start' })).json;
-  ok(impSt.phase === 'imp-clue' && impSt.imposter.round === 1, 'imposter game started, clue phase');
+  ok(impSt.deadline === null, 'clue phase has NO timer deadline');
+  ok(impSt.phase === 'imp-clue' && impSt.imposter.round === 1 && impSt.imposter.clueRound === 1 && impSt.imposter.clueRounds === 3,
+     'imposter game started, word 1 clue round 1/3');
+  ok(home.includes('Clue round') && home.includes('Ethra word?') && home.includes('Kalicha words'),
+     'client shows Word + Clue round 1/3 and kalicha words list');
   ok(impSt.imposter.myWord === null, 'TV/host has NO imposter word');
   const impViews = [];
   for (const pl of impPlayers)
@@ -1194,14 +1198,24 @@ async function api(path, body) {
   ok(!JSON.stringify(imposterView.st).includes(secretWord),
      'secret word absent from imposter payload');
 
-  // Clue turns in order, then discussion -> voting
-  for (let i = 0; i < 5; i++) {
-    const cur = impSt.imposter.currentClueId;
-    impSt = (await api('/api/act', { code: impCode, playerId: cur, action: 'impClueDone' })).json;
+  // Same word goes 3 clue rounds (everyone clues each round), then discussion
+  for (let cr = 1; cr <= 3; cr++) {
+    ok(impSt.phase === 'imp-clue' && impSt.imposter.clueRound === cr && impSt.imposter.round === 1,
+       'word 1 clue round ' + cr + '/3');
+    const seen = new Set();
+    for (let i = 0; i < 5; i++) {
+      const cur = impSt.imposter.currentClueId;
+      seen.add(cur);
+      impSt = (await api('/api/act', { code: impCode, playerId: cur, action: 'impClueDone' })).json;
+    }
+    ok(seen.size === 5, 'clue round ' + cr + ': all 5 players clued');
+    if (cr < 3) {
+      const v = (await api('/api/state', { code: impCode, playerId: normalViews[0].pl.id })).json;
+      ok(v.imposter.myWord === secretWord && v.imposter.history.length === 0,
+         'clue round ' + (cr + 1) + ': same secret word, history still hidden');
+    }
   }
-  ok(impSt.phase === 'imp-discuss', 'all clues done -> discussion');
-  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impVoting' })).json;
-  ok(impSt.phase === 'imp-vote', 'discussion -> voting');
+  ok(impSt.phase === 'imp-vote' && impSt.deadline === null, '3 clue rounds done -> straight voting, no discussion/timer');
   // Everyone votes the imposter; imposter votes a normal player
   for (const v of normalViews)
     impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: imposterView.pl.id })).json;
@@ -1218,6 +1232,8 @@ async function api(path, body) {
   ok(impSt.phase === 'imp-reveal' && impSt.imposter.guessResult.correct === true, 'imposter guessed word +5');
   ok(impSt.imposter.reveal.secretWord === secretWord && impSt.imposter.reveal.caughtIds.includes(imposterView.pl.id),
      'reveal shows imposter + words');
+  ok(impSt.imposter.history.length === 1 && impSt.imposter.history[0].secretWord === secretWord,
+     'reveal history lists word 1');
   const scoreOf = id => impSt.imposter.scores.find(x => x.playerId === id).score;
   ok(normalViews.every(v => scoreOf(v.pl.id) === 5), 'correct voters +5 each');
   ok(scoreOf(imposterView.pl.id) === 5, 'caught imposter guess +5');
@@ -1231,8 +1247,13 @@ async function api(path, body) {
       views2.push({ pl, st: (await api('/api/state', { code: impCode, playerId: pl.id })).json });
     const imp2 = views2.find(v => v.st.imposter.isImposter);
     const norm2 = views2.filter(v => !v.st.imposter.isImposter);
+    // Host skip advances one clue round at a time: 3 skips -> discussion
     impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impDiscuss' })).json;
-    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impVoting' })).json;
+    ok(impSt.phase === 'imp-clue' && impSt.imposter.clueRound === 2, 'word ' + round + ' host skip -> clue round 2/3');
+    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impDiscuss' })).json;
+    ok(impSt.phase === 'imp-clue' && impSt.imposter.clueRound === 3, 'word ' + round + ' host skip -> clue round 3/3');
+    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impDiscuss' })).json;
+    ok(impSt.phase === 'imp-vote' && impSt.deadline === null, 'word ' + round + ' 3 clue rounds -> straight voting');
     // All vote one normal player (wrong), imposter joins in
     for (const v of views2) {
       const target = v.pl.id === norm2[0].pl.id ? norm2[1].pl.id : norm2[0].pl.id;
@@ -1244,7 +1265,9 @@ async function api(path, body) {
   }
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
   ok(impSt.phase === 'imp-finished' && impSt.imposter.winners.length >= 1,
-     'imposter finished after 3 rounds, winner: ' + impSt.imposter.winners.map(w=>w.name).join('+'));
+     'imposter finished after 3 words, winner: ' + impSt.imposter.winners.map(w=>w.name).join('+'));
+  ok(impSt.imposter.history.length === 3 && impSt.imposter.history.every((w,i) => w.round === i + 1 && w.secretWord && w.similarWord),
+     'finished screen history reveals all 3 words: ' + impSt.imposter.history.map(w=>w.secretWord).join(', '));
   // Imposter punishment: lowest score queue, wheel/truth-dare reuse
   ok(impSt.punishment && impSt.punishment.step === 1 && impSt.punishment.queue.length >= 1
      && impSt.punishmentOpen && impSt.punishmentReady,

@@ -389,6 +389,12 @@ function normalizeImposter(room){
   if(!im.votes || typeof im.votes!=='object') im.votes={};
   if(im.round==null) im.round=0;
   if(im.clueIndex==null) im.clueIndex=0;
+  // Each word goes 3 clue rounds before discussion/vote/reveal.
+  im.clueRounds=3;
+  if(![1,2,3].includes(im.clueRound)) im.clueRound=1;
+  if(!Array.isArray(im.history)) im.history=[];
+  // No clue timer / discussion phase: old rooms lose any clue deadline.
+  if(room.phase==='imp-clue') room.deadline=null;
   return im;
 }
 function impPool(im){
@@ -404,16 +410,16 @@ function setupImpRound(room){
   const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
   im.imposterIds=impShuffle(room.players.map(p=>p.id)).slice(0,count);
   im.order=impShuffle(room.players.map(p=>p.id));
-  im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
-  room.phase='imp-clue'; room.deadline=Date.now()+45000;
-  room.commentary='Kallan Kappalil Thanne! Oro aalum oru clue parayu.';
+  im.clueIndex=0; im.clueRound=1; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
+  room.phase='imp-clue'; room.deadline=null;
+  room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — oro aalum oru clue parayu.';
   room.lastActivity=Date.now();
 }
 function startImposter(room){
   const im=normalizeImposter(room);
   if(room.players.length<4) return 'Minimum 4 kalikkar venam Kallan Kappalil Thanne-inu!';
   if(im.imposterCount===2 && room.players.length<6) return 'Double imposter-inu minimum 6 kalikkar venam (8+ aanu best)!';
-  im.round=1; im.scores={}; im.usedWords=[];
+  im.round=1; im.scores={}; im.usedWords=[]; im.history=[];
   room.players.forEach(p=>im.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   setupImpRound(room);
@@ -425,11 +431,20 @@ function impAdvanceClue(room){
   im.clueIndex++;
   // Skip anyone who left mid-round.
   while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
-  if(im.clueIndex>=im.order.length){
-    room.phase='imp-discuss'; room.deadline=Date.now()+90000;
-    room.commentary='Discussion time! Aara imposter ennu kandu pidikku.';
+  if(im.clueIndex>=im.order.length && im.clueRound<im.clueRounds){
+    // Same secret/similar word, next clue round: everyone clues again.
+    im.clueRound++;
+    im.order=impShuffle(room.players.map(p=>p.id));
+    im.clueIndex=0;
+    while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
+    room.phase='imp-clue'; room.deadline=null;
+    room.commentary='Clue round '+im.clueRound+'/3! Ore word thanne — veendum oro clue parayu.';
+  } else if(im.clueIndex>=im.order.length){
+    // 3 clue rounds done: straight to voting, no discussion timer.
+    impToVoting(room);
+    room.commentary='3 clue round kazhinju! Vote cheyyu makkale — aara imposter?';
   } else {
-    room.deadline=Date.now()+45000;
+    room.deadline=null;
     room.commentary='Adutha clue parayu!';
   }
   room.lastActivity=Date.now();
@@ -459,6 +474,9 @@ function impReveal(room){
   }
   im.reveal={ secretWord:im.secretWord, similarWord:im.similarWord,
     imposterIds:[...im.imposterIds], caughtIds:caught, votes:{...im.votes}, counts, points };
+  if(!im.history.some(h=>h.round===im.round))
+    im.history.push({ round:im.round, secretWord:im.secretWord, similarWord:im.similarWord,
+      imposterIds:[...im.imposterIds], caughtIds:caught });
   if(caught.length){
     // Caught imposter gets one guess from 4 options for +5.
     const others=impShuffle(impPool(im).map(p=>p[0]).filter(w=>w!==im.secretWord && w!==im.similarWord)).slice(0,3);
@@ -498,9 +516,9 @@ function impNextRound(room){
   room.lastActivity=Date.now();
 }
 function impDeadline(room, now){
-  if(!room.deadline || now<room.deadline) return false;
-  if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
+  // Legacy discussion rooms go straight to voting; clue has no timer.
   if(room.phase==='imp-discuss'){ impToVoting(room); return true; }
+  if(!room.deadline || now<room.deadline) return false;
   if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
     im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
     room.phase='imp-reveal'; room.deadline=null; room.commentary='Guess time kazhinju!'; return true; }
@@ -688,7 +706,7 @@ function publicImposter(room, viewer){
     .sort((a,b)=>b.score-a.score);
   return {
     category:im.category, categoryLabel:IMP_CATEGORY_LABELS[im.category],
-    rounds:im.rounds, round:im.round||0, imposterCount:im.imposterCount,
+    rounds:im.rounds, round:im.round||0, clueRound:im.clueRound||1, clueRounds:im.clueRounds||3, imposterCount:im.imposterCount,
     order:im.order.filter(id=>room.players.some(p=>p.id===id)),
     clueIndex:im.clueIndex, currentClueId:room.phase==='imp-clue'?impCurrentClueId(room):null,
     // Private word ONLY on own phone. TV/host and other players never get it.
@@ -698,6 +716,8 @@ function publicImposter(room, viewer){
     votedIds:Object.keys(im.votes),
     scores:scoreList,
     reveal: revealed ? im.reveal : null,
+    // All words played so far — only after a reveal, never during clue rounds.
+    history: revealed ? im.history : [],
     guessOptions: room.phase==='imp-guess' && meId===im.guessBy ? im.guessOptions : null,
     guessBy: revealed ? im.guessBy : null,
     guessResult: room.phase==='imp-reveal' ? im.guessResult : null,
@@ -1152,14 +1172,14 @@ const api = {
         miniReveal(room);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
-      } else if (a === 'impVoting' && room.phase === 'imp-discuss') {
+      } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
         impToVoting(room);
       } else if (a === 'impReveal' && room.phase === 'imp-vote') {
         impReveal(room);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
       } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
-        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.votes={}; im.reveal=null;
+        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.reveal=null;
       } else if (a === 'awardMark') {
       // Host can mark an award anytime: lobby, game, or winner screen.
       markAward(room, body);
