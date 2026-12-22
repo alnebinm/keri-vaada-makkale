@@ -964,6 +964,26 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 #punishBtn{max-width:460px;font-size:clamp(19px,4.4vw,24px);padding:17px 22px;border-radius:18px}
 .tdcards{max-width:560px}
 .tdcard{border-radius:24px}
+
+.punishqueue{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px}
+.pqchip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:2px solid #f0ddc4;
+  border-radius:999px;padding:5px 14px 5px 6px;font-weight:900;font-size:15px;color:#75665a}
+.pqchip .av{width:30px;height:30px}
+.pqchip.now{border-color:#e91e63;color:#2b2118;box-shadow:0 6px 16px rgba(233,30,99,.3);transform:scale(1.06)}
+.pqchip.done{border-color:#0d9488;color:#0d9488}
+.punishperson{display:inline-flex;flex-direction:column;align-items:center;gap:5px;font-size:19px;color:#3b1d8f}
+.punishperson .av{width:64px;height:64px;border:3px solid #e91e63;background:#fff}
+.punishcard .punishperson{flex-direction:row;font-size:20px}
+.punishcard .punishperson .av{width:46px;height:46px}
+.punishactions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:640px;width:100%}
+.punishactions .btn{flex:1 1 220px;max-width:420px}
+.punishlist{max-width:640px;width:100%;display:flex;flex-direction:column;gap:8px}
+.punishrow{display:flex;align-items:center;gap:11px;text-align:left;background:#fff;
+  border:2px solid #f6ead6;border-radius:16px;padding:9px 13px}
+.punishrow .av{width:40px;height:40px;flex:none}
+.punishrow .prwho{min-width:0;flex:1;display:flex;flex-direction:column}
+.punishrow .prwho b{font-size:16px;color:#3b1d8f}
+.punishrow .prwho span{font-size:15px;font-weight:600;color:#2b2118;overflow-wrap:anywhere}
 /* TV: celebration left, wheel right, one screen, overscan-safe */
 @media (min-width:900px) and (orientation:landscape){
   .phase-finished .winner{flex:1;min-height:0;display:grid;align-content:center;
@@ -1003,6 +1023,8 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .punishcard .pteam{font-size:15px}
   #punishBtn{font-size:clamp(16px,2.7vh,21px);padding:12px 18px}
   .tdcard{padding:12px;gap:4px}
+  .punishqueue{gap:5px}.pqchip{font-size:13px;padding:3px 10px 3px 4px}.pqchip .av{width:24px;height:24px}
+  .punishperson .av{width:44px;height:44px}.punishlist{gap:5px}.punishrow{padding:6px 10px}.punishrow .av{width:30px;height:30px}.punishrow .prwho span{font-size:13px}
   .tdcard .tdicon{font-size:34px}
   .tdcard .tdname{font-size:clamp(20px,3.6vh,30px)}
   .restartwrap{grid-area:restart;margin-top:2px}
@@ -1825,10 +1847,22 @@ function punishmentHtml(isHost){
   const p = state.punishment;
   const mode = (p && p.mode) || 'wheel';
   const genre = (p && p.genre) || 'funny';
-  const spins = p ? (p.spins || 0) : 0;
-  const losers = (p && p.teams && p.teams.length ? p.teams : loserTeamIdx())
+  const totalSpins = p ? (p.totalSpins || p.spins || 0) : 0;
+  const locked = totalSpins >= 1;
+  // Queue of losing players (fallback: derive from state for old rooms)
+  let queue = (p && Array.isArray(p.queue) && p.queue.length) ? p.queue : null;
+  if(!queue){
+    const lt = (p && p.teams && p.teams.length ? p.teams : loserTeamIdx());
+    queue = state.players.filter(pl=>lt.includes(pl.team))
+      .map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar,team:pl.team}));
+  }
+  const results = (p && Array.isArray(p.results)) ? p.results : [];
+  const idx = p && p.currentIndex != null ? p.currentIndex : 0;
+  const done = !!(p && p.done) || idx >= queue.length;
+  const current = done ? null : queue[idx];
+  const currentResult = (!done && results[idx]) ? results[idx] : null;
+  const losers = ((p && p.teams && p.teams.length ? p.teams : loserTeamIdx()))
     .map(t=>TEAM_NAMES[t]).join(' + ');
-  const locked = spins >= 1;
   const segColors = ['#ff7a29','#e91e63','#ffb300','#0288d1','#7c3aed','#0d9488','#e11d48','#65a30d'];
   const seg = segColors.map((c,i)=>`${c} ${i*45}deg ${(i+1)*45}deg`).join(',');
   const segLabels = genre==='naughty'
@@ -1839,16 +1873,23 @@ function punishmentHtml(isHost){
   const wheelBulbs = Array.from({length:16},(_,i)=>
     `<span class="wheelbulb${i%2?' alt':''}" style="--a:${i*22.5}deg"></span>`).join('');
   const genreBadge = `<span class="genrebadge${genre==='naughty'?' naughty':''}">${genre==='naughty'?'🌶️ Naughty':'😂 Funny'}</span>`;
+  const personHtml = (who, cls) => who
+    ? `<span class="punishperson">${avatarHtml({name:who.name,avatar:who.avatar}, cls||'av-md')}<b>${esc(who.name)}</b></span>` : '';
 
   let h = `<div class="wheelwrap">
     <div class="loserlbl">😈 Thottavarkku oru cheriya paripaadi</div>
-    <div><span class="loserspill">${esc(losers)}</span></div>`;
+    <div><span class="loserspill">${esc(losers)}</span></div>
+    <div class="punishqueue">${queue.map((q,i)=>{
+      const r = results[i];
+      const cls = r ? 'done' : (!done && i===idx ? 'now' : 'wait');
+      return `<span class="pqchip ${cls}">${avatarHtml({name:q.name,avatar:q.avatar})}${esc(q.name)}${r?' ✓':(!done && i===idx?' 👈':'')}</span>`;
+    }).join('')}</div>
+    <p class="muted" style="font-weight:800;margin:0">Oro aalkkum oro punishment! (${Math.min(results.filter(Boolean).length + (done?0:0), queue.length)}/${queue.length} kazhinju)</p>`;
 
-  // Mode + genre pickers (host taps before the draw; everyone sees the choice)
   h += `<div class="loserpick">
     <div class="picklbl">Entha paripaadi?</div>
     <div class="seg">
-      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Shiksha Chakram</button>
+      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Punishment Wheel</button>
       <button class="chip ${mode==='truthdare'?'on':''}" data-pmode="truthdare" ${(!isHost||locked)?'disabled':''}>🔥 Truth or Dare</button>
     </div>
     <div class="picklbl">Genre etha?</div>
@@ -1859,7 +1900,7 @@ function punishmentHtml(isHost){
     ${locked?'<p class="muted" style="font-weight:700;margin:0">Paripaadi urappichu kazhinju 😈</p>':(!isHost?'<p class="muted" style="font-weight:700;margin:0">Host thiranjedukkum, kaathirikku...</p>':'')}
   </div>`;
 
-  if(mode==='wheel'){
+  if(mode==='wheel' && !done){
     h += `<div class="wheelstage">
       <div class="wheelrim"></div>${wheelBulbs}
       <div class="wheel" id="punishWheel" style="background:conic-gradient(${seg});transform:rotate(${wheelDeg}deg)">${wheelLabels}</div>
@@ -1868,30 +1909,52 @@ function punishmentHtml(isHost){
     </div>`;
   }
 
-  if(p && p.task){
-    const kindLbl = p.kind==='truth' ? '🤔 Truth' : p.kind==='dare' ? '🎯 Dare' : '🎡 Shiksha Chakram result';
+  if(done){
+    h += `<div class="punishcard"><div class="plbl">🎉 Ellavarkkum punishment kitti!</div>
+      <div class="ptask">Ini cheythu kaanikku makkale 😈</div></div>`;
+  } else if(currentResult){
+    const kindLbl = currentResult.kind==='truth' ? '🤔 Truth' : currentResult.kind==='dare' ? '🎯 Dare' : '🎡 Punishment Wheel result';
     h += `<div class="punishcard${mode==='truthdare'?' tdreveal':''}">
-      <div class="plbl">${kindLbl}${p.double?' · Double risk':''}</div>
-      <div style="margin-top:10px">${genreBadge}</div>
-      <div class="ptask">${esc(p.task)}</div>
-      <div class="pteam">${esc(losers)} — cheythe pattu!</div>
+      <div class="plbl">${kindLbl}${currentResult.double?' · Double risk':''}</div>
+      <div style="margin-top:10px">${personHtml(current)} ${genreBadge}</div>
+      <div class="ptask">${esc(currentResult.task)}</div>
+      <div class="pteam">${esc(current.name)} — cheythe pattu!</div>
     </div>`;
-    if(isHost && spins<2)
-      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">${mode==='wheel'?'🎡 Veendum karakku':'🔥 Veendum edukku'} (Double risk!)</button>`;
+    if(isHost){
+      h += `<div class="punishactions">`;
+      if(currentResult.spins<2)
+        h += `<button class="btn soft" id="punishBtn">${mode==='wheel'?'🎡 Veendum karakku':'🔥 Veendum edukku'} (Double risk!)</button>`;
+      h += `<button class="btn" id="punishNextBtn">${idx+1<queue.length?'👉 Adutha aal: '+esc(queue[idx+1].name):'✅ Kazhinju!'}</button></div>`;
+    } else {
+      h += `<p class="muted" style="font-weight:700;margin:0">${idx+1<queue.length?'Adutha aal: '+esc(queue[idx+1].name)+' — host next adikkum...':'Ellam kazhinju!'}</p>`;
+    }
   } else if(mode==='truthdare'){
     const card = (kind,icon,name,sub) => isHost
       ? `<button class="tdcard${genre==='naughty'?' naughty':''}" data-pkind="${kind}"><span class="tdicon">${icon}</span><span class="tdname">${name}</span><span class="tdsub">${sub}</span></button>`
       : `<div class="tdcard static${genre==='naughty'?' naughty':''}"><span class="tdicon">${icon}</span><span class="tdname">${name}</span><span class="tdsub">${sub}</span></div>`;
-    h += `<div class="tdcards">
+    h += `<div>${personHtml(current,'av-lg')}</div>
+    <div class="tdcards">
       ${card('truth','🤔','Truth','Sathyam parayanam')}
       ${card('dare','🎯','Dare','Cheythu kaanikkanam')}
     </div>
-    <p class="muted" style="font-weight:600;margin:0">${isHost?esc(losers)+' — Truth aano Dare aano? Thiranjedukku!':'Thottavar Truth / Dare thiranjedukkunnu...'}</p>`;
+    <p class="muted" style="font-weight:600;margin:0">${esc(current.name)} — Truth aano Dare aano?${isHost?' Thiranjedukku!':' Thiranjedukkunnu...'}</p>`;
   } else if(isHost){
-    h += `<button class="btn" id="punishBtn">🎡 Chakram karakku!</button>
-      <p class="muted" style="font-weight:700;margin:0">${esc(losers)} — enthu kittum ennu kaanaam 😈</p>`;
+    h += `<div>${personHtml(current,'av-lg')}</div>
+      <button class="btn" id="punishBtn">🎡 ${esc(current.name)}-inu wheel karakku!</button>
+      <p class="muted" style="font-weight:700;margin:0">${esc(current.name)} — enthu kittum ennu kaanaam 😈</p>`;
   } else {
-    h += `<p class="muted" style="font-weight:700;margin:0">Shiksha chakram karangaan pokunnu... 🎡</p>`;
+    h += `<div>${personHtml(current,'av-lg')}</div>
+      <p class="muted" style="font-weight:700;margin:0">${esc(current.name)}-inte Punishment Wheel karangaan pokunnu... 🎡</p>`;
+  }
+
+  // Done punishments list
+  const doneList = results.filter(Boolean);
+  if(doneList.length){
+    h += `<div class="punishlist"><div class="picklbl" style="text-align:center">😈 Punishment list</div>
+      ${doneList.map(r=>`<div class="punishrow">${avatarHtml({name:r.name,avatar:r.avatar})}
+        <div class="prwho"><b>${esc(r.name)}</b><span>${esc(r.task)}</span></div>
+        ${r.double?'<span class="aval">Double</span>':''}</div>`).join('')}
+    </div>`;
   }
   return h + '</div>';
 }
@@ -1922,6 +1985,7 @@ function bind(){
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
   on('#punishBtn',()=>hostAction('punishmentSpin'));
+  on('#punishNextBtn',()=>hostAction('punishmentNext'));
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
@@ -1964,7 +2028,7 @@ function effects(){
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     prevPhase=state.phase;
   }
-  const spins = state.punishment ? state.punishment.spins : 0;
+  const spins = state.punishment ? (state.punishment.totalSpins || state.punishment.spins || 0) : 0;
   if(spins>lastPunishSpins){
     lastPunishSpins=spins;
     if(!state.punishment.mode || state.punishment.mode==='wheel'){
