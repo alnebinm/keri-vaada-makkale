@@ -325,7 +325,7 @@ function joinPlayerName(room, body, avatar) {
 }
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 // Presence: clients poll/heartbeat every 1s. A player is "connected"
-// (green dot) if seen in the last 3.5s, red dot otherwise. Screen off /
+// if seen in the last 3.5s (internal only; UI always shows active). Screen off /
 // disconnected NEVER exits a player: once joined they stay in their
 // team/session till the game ends. Only Kadakk Purathu (or host kick)
 // removes a player. Re-entering the same room code reconnects them to
@@ -356,6 +356,32 @@ function markAward(room, body) {
   room.commentary = `🏆 ${player.name} — ${body.award}!`;
   room.lastActivity = Date.now();
   return entry;
+}
+
+// Host manual score correction: point mark cheyyan miss cheythaal
+// host add/subtract cheyyam. Applies immediately on every screen.
+function scoreAdjust(room, body) {
+  const tc = [2, 3, 4].includes(room.teamCount) ? room.teamCount : 2;
+  const team = body && body.team, delta = body && body.delta;
+  if (!Number.isInteger(team) || team < 0 || team >= tc) return null;
+  if (!Number.isInteger(delta) || delta === 0 || delta < -20 || delta > 20) return null;
+  if (!Array.isArray(room.scores)) room.scores = Array(tc).fill(0);
+  const before = room.scores[team] || 0;
+  room.scores[team] = Math.max(0, before + delta);
+  const applied = room.scores[team] - before;
+  if (room.phase === 'lobby') {
+    // Lobby correction survives the score reset at game start.
+    if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
+    room.lobbyScoreAdjust[team] = (room.lobbyScoreAdjust[team] || 0) + applied;
+  }
+  if (room.phase === 'finished') {
+    const top = Math.max(...room.scores);
+    const leaders = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+    room.winner = leaders.length === 1 ? leaders[0] : -1;
+  }
+  room.commentary = `✏️ Point mark cheythu: ${applied > 0 ? '+' : ''}${applied} point`;
+  room.lastActivity = Date.now();
+  return applied;
 }
 
 
@@ -437,6 +463,7 @@ export class GameDO {
     if (room.lastActivity == null) room.lastActivity = room.created || 0;
     if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
     if (room.awardSeq == null) room.awardSeq = 0;
+    if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
     return room;
   }
   balanceTeams(room) {
@@ -706,7 +733,7 @@ export class GameDO {
         turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
-        reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0,
+        reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
         actorCursor: [0, 0], punishment: null,
       };
       this.rooms[code] = room;
@@ -798,6 +825,8 @@ export class GameDO {
         room.winner = null; room.awards = null;
         // Lobby-marked award bonuses survive the score reset (player's current team).
         for (const ma of (room.markedAwards || [])) { const mp = room.players.find(x => x.id === ma.playerId); if (mp && ma.points) room.scores[mp.team] += ma.points; }
+        for (let t = 0; t < tc; t++) room.scores[t] = Math.max(0, room.scores[t] + ((room.lobbyScoreAdjust || [])[t] || 0));
+        room.lobbyScoreAdjust = Array(tc).fill(0);
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
@@ -806,7 +835,7 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
         room.actorCursor = Array(tc).fill(0);
-        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
+        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
@@ -826,6 +855,9 @@ export class GameDO {
       } else if (a === 'awardMark') {
         // Host can mark an award anytime: lobby, game, or winner screen.
         markAward(room, body);
+      } else if (a === 'scoreAdjust') {
+        // Host manual point correction (missed point add/subtract).
+        scoreAdjust(room, body);
       } else if (a === 'kick' && room.phase === 'lobby') {
         this.removePlayer(room, body.playerId);
       }

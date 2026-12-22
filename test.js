@@ -540,7 +540,7 @@ async function api(path, body) {
     }
     ok(mid.players.length === 6, 'presence: silent players still listed (screen off)');
     ok(stale.every(sp => mid.players.find(p => p.id === sp.playerId)?.connected === false),
-       'presence: silent players marked disconnected quickly (no green dot)');
+       'presence: silent players connected=false internally (UI always active)');
     ok(active.every(ap => mid.players.find(p => p.id === ap.playerId)?.connected === true),
        'presence: polling players connected (green dot)');
     while (Date.now() - t0 < 7400) {
@@ -556,7 +556,7 @@ async function api(path, body) {
        && stale.every(sp => stP.players.find(p => p.id === sp.playerId)?.team === 1),
        'session till end: teams unchanged 3v3, silent players keep their team');
     ok(stale.every(sp => stP.players.find(p => p.id === sp.playerId)?.connected === false),
-       'session till end: silent players red dot but still in team');
+       'session till end: silent players still in team (UI always green active)');
     // Reconnect: same code + stored playerId restores same player/team.
     const rec = await api('/api/join', { code: codeP, playerId: stale[0].playerId });
     ok(rec.status === 200 && rec.json.reconnected === true
@@ -616,19 +616,34 @@ async function api(path, body) {
     // all phones see marked awards
     const phoneView = (await api('/api/state', { code: codeA, playerId: ja[2].playerId })).json;
     ok(phoneView.markedAwards.length === 2, 'awardMark: visible to all phones');
+    // host manual point correction: miss aaya point add / kurakku
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 1, delta: 5 })).json;
+    ok(stA.scores[1] === 5, 'scoreAdjust lobby: +5 to Team Manga');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 1, delta: -2 })).json;
+    ok(stA.scores[1] === 3, 'scoreAdjust lobby: -2 correction');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 1, delta: 99 })).json;
+    ok(stA.scores[1] === 3, 'scoreAdjust: out-of-range delta ignored');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 9, delta: 10 })).json;
+    ok(stA.scores[1] === 3 && stA.scores[0] === 10, 'scoreAdjust: invalid team ignored');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 0, delta: 0 })).json;
+    ok(stA.scores[0] === 10, 'scoreAdjust: zero delta ignored');
+    const notHostScore = await api('/api/host', { code: codeA, hostToken: 'wrong', action: 'scoreAdjust', team: 1, delta: 10 });
+    ok(notHostScore.status === 403, 'scoreAdjust: non-host blocked');
+    const phoneScore = (await api('/api/state', { code: codeA, playerId: ja[2].playerId })).json;
+    ok(phoneScore.scores[1] === 3, 'scoreAdjust: visible to all phones immediately');
     // start preserves lobby bonus
     stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'start' })).json;
-    ok(stA.phase === 'ready' && stA.scores[0] === 10, 'awardMark: lobby bonus survives game start');
+    ok(stA.phase === 'ready' && stA.scores[0] === 10 && stA.scores[1] === 3, 'awardMark + scoreAdjust: lobby bonus/correction survive game start');
     // mid-game award +5 (ja[1] team 1)
     stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'awardMark',
       playerId: ja[1].playerId, award: 'Super Guess', points: 5 })).json;
-    ok(stA.markedAwards.length === 3 && stA.scores[1] === 5, 'awardMark mid-game: +5 to team');
+    ok(stA.markedAwards.length === 3 && stA.scores[1] === 8, 'awardMark mid-game: +5 to team (3+5)');
     // screen-off player stays mid-game too: ja[3] never polls again
     const sleepA = ms => new Promise(r => setTimeout(r, ms));
     await sleepA(4200);
     stA = (await api('/api/state', { code: codeA, hostToken: hostA })).json;
     ok(stA.players.length === 4 && stA.players.find(p => p.id === ja[3].playerId)?.connected === false,
-       'session till end: mid-game screen-off player stays, red dot');
+       'session till end: mid-game screen-off player stays (UI always active)');
     // play out the game (all correct, no tie) to winner screen
     for (let guard = 0; guard < 40 && stA.phase !== 'finished'; guard++) {
       if (stA.phase === 'ready') await api('/api/act', { code: codeA, playerId: stA.actorId, action: 'begin' });
@@ -644,9 +659,18 @@ async function api(path, body) {
       playerId: ja[2].playerId, award: 'Best Actor', points: 0 })).json;
     ok(stA.markedAwards.length === 4 && stA.markedAwards[3].award === 'Best Actor',
        'awardMark winner screen: stored');
+    // winner-screen point correction recomputes winner
+    const beforeAdj = stA.scores[0];
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 0, delta: 20 })).json;
+    const topAdj = Math.max(...stA.scores);
+    const leadersAdj = stA.scores.map((v,i)=>v===topAdj?i:-1).filter(i=>i>=0);
+    ok(stA.scores[0] === beforeAdj + 20 && stA.winner === (leadersAdj.length===1?leadersAdj[0]:-1),
+       'scoreAdjust finished: +20 applied, winner recomputed');
+    stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'scoreAdjust', team: 0, delta: -20 })).json;
+    ok(stA.scores[0] === beforeAdj, 'scoreAdjust finished: -20 correction back');
     // restart clears marked awards
     stA = (await api('/api/host', { code: codeA, hostToken: hostA, action: 'restart' })).json;
-    ok(stA.phase === 'lobby' && stA.markedAwards.length === 0 && stA.players.length === 4,
+    ok(stA.phase === 'lobby' && stA.markedAwards.length === 0 && stA.players.length === 4 && stA.scores[0] === 0 && stA.scores[1] === 0,
        'restart: marked awards cleared, players stay for next game');
   }
 
@@ -691,13 +715,18 @@ async function api(path, body) {
      && lofiBuf.length > 100000, 'lofi mp3 served audio/mpeg (' + lofiBuf.length + ' bytes)');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
-  ok(home.includes('livedot') && home.includes('offline') && home.includes('connection illa'),
-     'live green dot + offline marking in team pills');
+  ok(home.includes('livedot') && !home.includes('offline') && !home.includes('connection illa')
+     && !home.includes('livedot off') && home.includes('<span class="livedot"></span>'),
+     'always green active dot, no offline/grey UI until Kadakk Purathu');
   ok(home.includes('🏆 Award kodukku') && home.includes('awardPanelHtml') && home.includes('awardFabBtn')
      && home.includes("hostAction('awardMark'") && home.includes('data-awardplayer')
      && home.includes('data-awardname') && home.includes('data-awardpoints')
      && ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'].every(a => home.includes(a)),
      'host award panel: player + preset + bonus points, host-only floating');
+  ok(home.includes('✏️ Point mark cheyyu') && home.includes('data-scoreteam')
+     && home.includes('data-scoredelta') && home.includes('[10,5,2,-2,-5,-10]')
+     && home.includes("hostAction('scoreAdjust'"),
+     'host point mark panel: team choose + +/- point buttons');
   ok(home.includes('showAwardPops') && home.includes('awardpop') && home.includes('markedAwards'),
      'award popup banner for TV + phones, marked awards in winner section');
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
