@@ -366,21 +366,54 @@ input::placeholder{color:#5d637e}
 .stripavs{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}
 .actorwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
 .award .who{display:inline-flex;align-items:center;gap:9px}
-/* avatar picker */
-.avpick{margin-top:18px;text-align:left}
-.avpick h3{margin:0 0 4px;font-size:16px;color:var(--muted);font-weight:600}
-.avpick .sub{color:var(--muted);font-size:14px;font-weight:500;margin:0 0 12px}
-.selfierow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.selfiebtn{flex:1;margin:0}
-.chargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.charbtn{background:var(--surface2);border:2px solid transparent;border-radius:16px;padding:10px 4px 8px;min-width:0;overflow:hidden;
-  cursor:pointer;color:var(--text);font-family:inherit;text-align:center;transition:border-color .15s ease}
+/* avatar picker — simple phone join: Playing as + tabs + 3-col grid */
+.avpick{margin-top:16px;text-align:left}
+.flabel{display:block;margin:16px 0 7px;font-size:12.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.joincard .flabel:first-of-type{margin-top:4px}
+.joincard input{margin:0;text-align:left;padding:17px 16px;font-size:20px;border-radius:16px}
+.joincard #joinCode{text-align:center}
+.joincard .roomlock{margin:0}
+.joincard .roomlock input{padding:4px 0;font-size:32px}
+.playingas{display:flex;align-items:center;gap:16px;margin:20px 0 16px}
+.playingas .av{width:88px;height:88px;font-size:44px;border:3px solid var(--accent);box-shadow:0 8px 26px rgba(255,122,41,.35)}
+.playingas .palbl{color:var(--muted);font-size:15px;font-weight:600}
+.playingas .paname{font-size:clamp(25px,6.4vw,34px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.avtabs{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin-bottom:12px}
+.avtab{border:2px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;
+  padding:13px 10px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:center;
+  display:flex;align-items:center;justify-content:center;min-height:52px}
+.avtab.on{background:#ffd23f;border-color:#ffd23f;color:#241a02}
+.avtab:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.chargrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;
+  max-height:47dvh;overflow-y:auto;padding:4px 2px 10px;scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch}
+.charbtn{position:relative;background:var(--surface2);border:3px solid transparent;border-radius:20px;
+  padding:13px 5px 11px;min-width:0;overflow:hidden;cursor:pointer;color:var(--text);
+  font-family:inherit;text-align:center;transition:border-color .15s ease,transform .15s ease}
+.charbtn:active{transform:scale(.97)}
 .charbtn:hover{border-color:rgba(255,255,255,.3)}
-.charbtn.on{border-color:var(--accent);background:rgba(255,122,41,.14)}
-.charbtn .av{width:52px;height:52px;font-size:29px}
-.charbtn .cname{display:block;margin-top:6px;font-size:11.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
-.charbtn .cdial{display:block;font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
-@media(max-width:420px){.chargrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.charbtn .av{width:44px;height:44px;font-size:24px}}
+.charbtn.on{border-color:var(--accent);background:rgba(255,122,41,.16)}
+.charbtn.on::after{content:"✓";position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);color:#20100a;font-weight:900;font-size:16px;line-height:26px}
+.charbtn .av{width:min(21vw,86px);height:min(21vw,86px);font-size:40px;border:2px solid rgba(255,255,255,.22)}
+.charbtn .cname{display:block;margin-top:8px;font-size:14.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.joinbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;margin-top:14px;
+  padding:10px;background:rgba(19,22,42,.92);backdrop-filter:blur(10px);
+  border:1px solid var(--border);border-radius:20px;box-shadow:0 -8px 34px rgba(0,0,0,.45)}
+.joinbar .btn{margin:0;font-size:clamp(21px,5.4vw,25px);padding:19px 20px;border-radius:16px}
+.joinbar .err{margin:8px 0 2px;min-height:0}
+.joinbar .err:empty{display:none}
+@media(max-width:720px),(orientation:portrait){
+  .hero{padding-top:1.2vh}
+  .hero h1{font-size:clamp(30px,8.6vw,44px)}
+  .hero .tagline{display:none}
+  .loungebadge{margin-bottom:10px}
+  .choices{margin-top:14px}
+  .choices .choice{padding:22px 18px 16px}
+  .joincard h2{font-size:clamp(30px,8vw,40px);margin-bottom:2px}
+  .playingas .av{width:82px;height:82px}
+  .foot{margin-top:18px}
+}
 /* punishment wheel */
 .wheelwrap{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:26px}
 .wheel{width:min(320px,78vw);aspect-ratio:1;border-radius:50%;position:relative;flex:none;
@@ -467,16 +500,14 @@ input::placeholder{color:#5d637e}
   .choice input{padding:11px 14px;margin:4px 0}
   #joinCode{font-size:24px}
   .avpick{margin-top:10px}
-  .avpick .sub{margin-bottom:8px}
   .selfierow{margin-bottom:10px}
-  .chargrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .chargrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-height:52vh}
   .charbtn{padding:7px 2px 6px}
-  .charbtn .av{width:clamp(36px,6vh,52px);height:clamp(36px,6vh,52px);font-size:26px}
-  .charbtn .cdial{display:none}
+  .charbtn .av{width:clamp(52px,9vh,84px);height:clamp(52px,9vh,84px);font-size:36px}
   .foot{margin-top:12px}
   .err{min-height:0;margin-top:4px}
   .choices.deepjoin{max-width:min(820px,100%);margin-top:1.6vh}
-  .choices.deepjoin .chargrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .choices.deepjoin .chargrid{grid-template-columns:repeat(5,minmax(0,1fr))}
   .hero.compact{padding-top:.6vh}
   .hero.compact h1{font-size:clamp(32px,min(5vw,7vh),58px)}
   /* lobby: code+QR left, teams under it, settings right — all in viewport */
@@ -588,7 +619,6 @@ input::placeholder{color:#5d637e}
   .topbar .topspacer{display:none}
   .hero{padding-top:2vh}
   .choices{margin-top:24px}
-  .charbtn .cdial{display:none}
   .charbtn .av{width:46px;height:46px}
   .card{margin:12px 0}
   .codecard{padding:22px 18px}
@@ -781,25 +811,46 @@ const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
 const CHARACTERS = [
-  {id:'shaji-pappan',name:'Shaji Pappan',color:'#ff7a29',dial:'Daa... keri vaada!'},
-  {id:'saathan-xavier',name:'Saathan Xavier',color:'#7c3aed',dial:'Saathaan!'},
-  {id:'vaasu-annan',name:'Vaasu Annan',color:'#b45309',dial:'Annan vannu!'},
-  {id:'dasan',name:'Dasan',color:'#2563eb',dial:'Gafoorka dosth!'},
-  {id:'vijayan',name:'Vijayan',color:'#0891b2',dial:'Dasaa...'},
-  {id:'ramanan',name:'Ramanan',color:'#db2777',dial:'Ramanan!'},
-  {id:'pavanayi',name:'Pavanayi',color:'#475569',dial:'Pavanayi shavamayi!'},
-  {id:'bellari-raja',name:'Bellari Raja',color:'#ca8a04',dial:'Raja vannu!'},
-  {id:'malar',name:'Malar',color:'#ec4899',dial:'Malar!'},
-  {id:'kanchanamala',name:'Kanchanamala',color:'#e11d48',dial:'Kanchanamala!'},
-  {id:'bhanumathi',name:'Bhanumathi',color:'#9333ea',dial:'Bhanumathi!'},
-  {id:'sarojini',name:'Sarojini',color:'#d97706',dial:'Sarojini!'},
-  {id:'thankam',name:'Thankam',color:'#0d9488',dial:'Thankam!'},
-  {id:'lathika',name:'Lathika',color:'#f472b6',dial:'Lathika!'},
-  {id:'annie',name:'Annie',color:'#6366f1',dial:'Annie!'},
-  {id:'molly',name:'Molly',color:'#65a30d',dial:'Molly!'},
+  // Movie Stars
+  {id:'aadu-thoma',name:'Aadu Thoma',tab:'stars',color:'#b45309',dial:'Aadu Thoma!'},
+  {id:'sethurama-iyer',name:'Sethurama Iyer',tab:'stars',color:'#334155',dial:'Iyer vannu!'},
+  {id:'nagavalli',name:'Nagavalli',tab:'stars',color:'#7f1d3a',dial:'Nagavalli!'},
+  {id:'cid-moosa',name:'CID Moosa',tab:'stars',color:'#0e7490',dial:'CID Moosa!'},
+  {id:'ramanan',name:'Ramanan',tab:'stars',color:'#db2777',dial:'Ramanan!'},
+  {id:'manavalan',name:'Manavalan',tab:'stars',color:'#a16207',dial:'Manavalan!'},
+  {id:'dasan',name:'Dasan',tab:'stars',color:'#2563eb',dial:'Gafoorka dosth!'},
+  {id:'shaji-pappan',name:'Shaji Pappan',tab:'stars',color:'#ff7a29',dial:'Daa... keri vaada!'},
+  {id:'shammi',name:'Shammi',tab:'stars',color:'#0f766e',dial:'Shammi!'},
+  {id:'bilal',name:'Bilal',tab:'stars',color:'#1f2937',dial:'Bilal!'},
+  {id:'anappara-achamma',name:'Anappara Achamma',tab:'stars',color:'#854d0e',dial:'Achamma vannu!'},
+  {id:'malar',name:'Malar',tab:'stars',color:'#ec4899',dial:'Malar!'},
+  {id:'nandini',name:'Nandini',tab:'stars',color:'#be185d',dial:'Nandini!'},
+  {id:'aisha',name:'Aisha',tab:'stars',color:'#0369a1',dial:'Aisha!'},
+  {id:'clara',name:'Clara',tab:'stars',color:'#9d174d',dial:'Clara!'},
+  // Kerala Classics
+  {id:'saathan-xavier',name:'Saathan Xavier',tab:'classics',color:'#7c3aed',dial:'Saathaan!'},
+  {id:'vaasu-annan',name:'Vaasu Annan',tab:'classics',color:'#b45309',dial:'Annan vannu!'},
+  {id:'vijayan',name:'Vijayan',tab:'classics',color:'#0891b2',dial:'Dasaa...'},
+  {id:'pavanayi',name:'Pavanayi',tab:'classics',color:'#475569',dial:'Pavanayi shavamayi!'},
+  {id:'bellari-raja',name:'Bellari Raja',tab:'classics',color:'#ca8a04',dial:'Raja vannu!'},
+  {id:'kanchanamala',name:'Kanchanamala',tab:'classics',color:'#e11d48',dial:'Kanchanamala!'},
+  {id:'bhanumathi',name:'Bhanumathi',tab:'classics',color:'#9333ea',dial:'Bhanumathi!'},
+  {id:'sarojini',name:'Sarojini',tab:'classics',color:'#d97706',dial:'Sarojini!'},
+  {id:'thankam',name:'Thankam',tab:'classics',color:'#0d9488',dial:'Thankam!'},
+  {id:'lathika',name:'Lathika',tab:'classics',color:'#f472b6',dial:'Lathika!'},
+  {id:'annie',name:'Annie',tab:'classics',color:'#6366f1',dial:'Annie!'},
+  {id:'molly',name:'Molly',tab:'classics',color:'#65a30d',dial:'Molly!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 let selectedAvatar = JSON.parse(localStorage.getItem('kvmAvatar')||'null');
+if(!selectedAvatar || !['character','selfie'].includes(selectedAvatar.type)
+   || (selectedAvatar.type==='character' && !charById(selectedAvatar.id))
+   || (selectedAvatar.type==='selfie' && !selectedAvatar.dataUrl))
+  selectedAvatar = {type:'character', id:'shaji-pappan'};
+let avatarTab = localStorage.getItem('kvmAvatarTab')
+  || (selectedAvatar.type==='character' ? (charById(selectedAvatar.id)||{}).tab : null) || 'stars';
+if(!['stars','classics'].includes(avatarTab)) avatarTab = 'stars';
+let joinScroll = {page:0, grid:0};
 let joinDraft = {code:'',name:''};
 // QR deep link (?code=XXXX): straight to player details, no host card,
 // no manual code typing. A saved player session for the same room resumes
@@ -814,76 +865,224 @@ let joinError = (deepJoin && !codeLocked)
 let deepFocusDone = false;
 if(deepJoin) joinDraft.code = deepJoinCode;
 
-/* Original cartoon caricature faces: recognisable by signature traits, no actor likeness */
+/* Original detailed illustrated caricature portraits: recognisable by
+   signature traits (costume, hair, props), no actor likeness or copied art. */
 function charSvg(c){
   const F={
-    'shaji-pappan':{skin:'#c68642',hair:'#1a1a1a',style:'slick',shirt:'#7f1d1d'},
-    'saathan-xavier':{skin:'#b85450',hair:'#2a0a2e',style:'slick',shirt:'#3b0764'},
-    'vaasu-annan':{skin:'#d9a066',hair:'#d1d5db',style:'grey',shirt:'#f5f0e1'},
-    'dasan':{skin:'#e0ac69',hair:'#26221f',style:'short',shirt:'#1d4ed8'},
-    'vijayan':{skin:'#c68642',hair:'#26221f',style:'short',shirt:'#0e7490'},
-    'ramanan':{skin:'#e0ac69',hair:'#3b2f2f',style:'curly',shirt:'#be185d'},
-    'pavanayi':{skin:'#e8e4d8',hair:'#9ca3af',style:'bald',shirt:'#374151'},
-    'bellari-raja':{skin:'#c68642',hair:'#1a1a1a',style:'slick',shirt:'#92400e'},
-    'malar':{skin:'#e8b88a',hair:'#241a16',style:'long',shirt:'#ec4899',lady:1},
-    'kanchanamala':{skin:'#f0c297',hair:'#1f1512',style:'long',shirt:'#e11d48',lady:1},
-    'bhanumathi':{skin:'#d9a066',hair:'#170f0d',style:'long',shirt:'#7e22ce',lady:1},
-    'sarojini':{skin:'#c68642',hair:'#26221f',style:'bun',shirt:'#b45309',lady:1},
-    'thankam':{skin:'#e8b88a',hair:'#241a16',style:'bun',shirt:'#0f766e',lady:1},
-    'lathika':{skin:'#f0c297',hair:'#3b2416',style:'long',shirt:'#f472b6',lady:1},
-    'annie':{skin:'#f0c297',hair:'#26221f',style:'bob',shirt:'#4f46e5',lady:1},
-    'molly':{skin:'#d9a066',hair:'#2b1a12',style:'curlylong',shirt:'#4d7c0f',lady:1},
-  }[c.id]||{skin:'#e0ac69',hair:'#26221f',style:'short',shirt:'#334155'};
-  const id=c.id;
-  const flower=(x,y,r,petal,core)=>[0,72,144,216,288].map(a=>{const t=a*Math.PI/180;return `<circle cx="${(x+r*Math.cos(t)).toFixed(1)}" cy="${(y+r*Math.sin(t)).toFixed(1)}" r="${(r*.72).toFixed(1)}" fill="${petal}"/>`}).join('')+`<circle cx="${x}" cy="${y}" r="${(r*.55).toFixed(1)}" fill="${core}"/>`;
+    'aadu-thoma':{skin:'#c68642',shade:'#9a5f2c',hair:'#211712',style:'curly',shirt:'#c2410c',shirt2:'#7c2d12',bg:'#f59e0b'},
+    'sethurama-iyer':{skin:'#e0ac69',shade:'#b97f45',hair:'#1c1917',style:'sidepart',shirt:'#64748b',shirt2:'#334155',bg:'#94a3b8'},
+    'nagavalli':{skin:'#e8b88a',shade:'#c98d5f',hair:'#170f0d',style:'long',shirt:'#9f1239',shirt2:'#500724',bg:'#e11d48',lady:1},
+    'cid-moosa':{skin:'#d9a066',shade:'#a96f3a',hair:'#26221f',style:'short',shirt:'#0e7490',shirt2:'#164e63',bg:'#22d3ee'},
+    'ramanan':{skin:'#e0ac69',shade:'#b97f45',hair:'#2b211c',style:'messy',shirt:'#9ca3af',shirt2:'#4b5563',bg:'#f472b6'},
+    'manavalan':{skin:'#c68642',shade:'#9a5f2c',hair:'#1a1512',style:'slick',shirt:'#c026d3',shirt2:'#701a75',bg:'#facc15'},
+    'dasan':{skin:'#e0ac69',shade:'#b97f45',hair:'#26221f',style:'short',shirt:'#1d4ed8',shirt2:'#172554',bg:'#60a5fa'},
+    'shaji-pappan':{skin:'#c68642',shade:'#9a5f2c',hair:'#1a1512',style:'short',shirt:'#365314',shirt2:'#1a2e05',bg:'#fb923c'},
+    'shammi':{skin:'#e8b88a',shade:'#c98d5f',hair:'#211712',style:'sidepart',shirt:'#0f766e',shirt2:'#042f2e',bg:'#2dd4bf'},
+    'bilal':{skin:'#b97a4a',shade:'#8a5527',hair:'#171210',style:'longm',shirt:'#1f2937',shirt2:'#030712',bg:'#64748b'},
+    'anappara-achamma':{skin:'#c98d5f',shade:'#9a6535',hair:'#d6d3d1',style:'oldbun',shirt:'#e7e5e4',shirt2:'#a8a29e',bg:'#fbbf24',lady:1},
+    'malar':{skin:'#e8b88a',shade:'#c98d5f',hair:'#241a16',style:'wavy',shirt:'#ec4899',shirt2:'#831843',bg:'#f9a8d4',lady:1},
+    'nandini':{skin:'#f0c297',shade:'#cf9a6b',hair:'#2b1a12',style:'wavy',shirt:'#be185d',shirt2:'#500724',bg:'#fda4af',lady:1},
+    'aisha':{skin:'#f0c297',shade:'#cf9a6b',hair:'#f8fafc',style:'scarf',shirt:'#0369a1',shirt2:'#082f49',bg:'#7dd3fc',lady:1},
+    'clara':{skin:'#d9a066',shade:'#a96f3a',hair:'#241a16',style:'wavy',shirt:'#9d174d',shirt2:'#500724',bg:'#f472b6',lady:1},
+    'saathan-xavier':{skin:'#b85450',shade:'#8c3733',hair:'#2a0a2e',style:'slick',shirt:'#3b0764',shirt2:'#17052e',bg:'#a78bfa'},
+    'vaasu-annan':{skin:'#d9a066',shade:'#a96f3a',hair:'#d1d5db',style:'grey',shirt:'#f5f0e1',shirt2:'#d6c9a8',bg:'#fbbf24'},
+    'vijayan':{skin:'#c68642',shade:'#9a5f2c',hair:'#26221f',style:'short',shirt:'#0e7490',shirt2:'#083344',bg:'#67e8f9'},
+    'pavanayi':{skin:'#e8e4d8',shade:'#b8b2a4',hair:'#9ca3af',style:'bald',shirt:'#374151',shirt2:'#111827',bg:'#9ca3af'},
+    'bellari-raja':{skin:'#c68642',shade:'#9a5f2c',hair:'#1a1512',style:'slick',shirt:'#92400e',shirt2:'#451a03',bg:'#fde047'},
+    'kanchanamala':{skin:'#f0c297',shade:'#cf9a6b',hair:'#1f1512',style:'long',shirt:'#e11d48',shirt2:'#881337',bg:'#fda4af',lady:1},
+    'bhanumathi':{skin:'#d9a066',shade:'#a96f3a',hair:'#170f0d',style:'long',shirt:'#7e22ce',shirt2:'#3b0764',bg:'#c084fc',lady:1},
+    'sarojini':{skin:'#c68642',shade:'#9a5f2c',hair:'#26221f',style:'bun',shirt:'#b45309',shirt2:'#451a03',bg:'#fcd34d',lady:1},
+    'thankam':{skin:'#e8b88a',shade:'#c98d5f',hair:'#241a16',style:'bun',shirt:'#0f766e',shirt2:'#042f2e',bg:'#5eead4',lady:1},
+    'lathika':{skin:'#f0c297',shade:'#cf9a6b',hair:'#3b2416',style:'long',shirt:'#f472b6',shirt2:'#9d174d',bg:'#fbcfe8',lady:1},
+    'annie':{skin:'#f0c297',shade:'#cf9a6b',hair:'#26221f',style:'bob',shirt:'#4f46e5',shirt2:'#1e1b4b',bg:'#a5b4fc',lady:1},
+    'molly':{skin:'#d9a066',shade:'#a96f3a',hair:'#2b1a12',style:'curlylong',shirt:'#4d7c0f',shirt2:'#1a2e05',bg:'#bef264',lady:1},
+  }[c.id]||{skin:'#e0ac69',shade:'#b97f45',hair:'#26221f',style:'short',shirt:'#334155',shirt2:'#0f172a',bg:'#94a3b8'};
+  const id=c.id, g='g-'+id;
+  const flower=(x,y,r,petal,core)=>[0,60,120,180,240,300].map(a=>{const t=a*Math.PI/180;
+    return `<ellipse cx="${(x+r*Math.cos(t)).toFixed(1)}" cy="${(y+r*Math.sin(t)).toFixed(1)}" rx="${(r*.78).toFixed(1)}" ry="${(r*.5).toFixed(1)}" fill="${petal}" transform="rotate(${a} ${(x+r*Math.cos(t)).toFixed(1)} ${(y+r*Math.sin(t)).toFixed(1)})"/>`}).join('')
+    +`<circle cx="${x}" cy="${y}" r="${(r*.52).toFixed(1)}" fill="${core}"/>`;
   const spark=(x,y,r)=>`<path d="M${x} ${y-r} L${x+r*.28} ${y-r*.28} L${x+r} ${y} L${x+r*.28} ${y+r*.28} L${x} ${y+r} L${x-r*.28} ${y+r*.28} L${x-r} ${y} L${x-r*.28} ${y-r*.28}Z" fill="#fde68a"/>`;
-  let back='',top='',extra='',mouth='',brows='';
-  if(F.style==='long'||F.style==='bob') back=`<ellipse cx="50" cy="54" rx="35" ry="40" fill="${F.hair}"/>`;
-  if(F.style==='curly'||F.style==='curlylong') back=[22,32,42,52,62,72,80].map(x=>`<circle cx="${x}" cy="${x<30||x>72?48:30}" r="11" fill="${F.hair}"/>`).join('')+(F.style==='curlylong'?`<circle cx="20" cy="66" r="11" fill="${F.hair}"/><circle cx="80" cy="66" r="11" fill="${F.hair}"/>`:'');
-  if(id==='saathan-xavier') back+=`<path d="M28 30 Q18 8 34 14 Q28 22 36 30Z" fill="#7f1d1d"/><path d="M72 30 Q82 8 66 14 Q72 22 64 30Z" fill="#7f1d1d"/>`;
-  if(F.style==='short'||F.style==='slick') top=`<path d="M24 50 Q22 20 50 19 Q78 20 76 50 Q74 32 50 31 Q26 32 24 50Z" fill="${F.hair}"/>`;
-  if(F.style==='grey') top=`<path d="M24 52 Q24 26 38 21 Q30 34 31 52Z" fill="${F.hair}"/><path d="M76 52 Q76 26 62 21 Q70 34 69 52Z" fill="${F.hair}"/>`;
-  if(F.style==='bun') top=`<circle cx="50" cy="16" r="10" fill="${F.hair}"/><path d="M24 50 Q24 20 50 20 Q76 20 76 50 Q72 31 50 31 Q28 31 24 50Z" fill="${F.hair}"/>`;
-  if(F.style==='long'||F.style==='bob'||F.style==='curlylong') top=`<path d="M24 52 Q26 20 50 20 Q74 20 76 52 Q68 30 50 30 Q32 30 24 52Z" fill="${F.hair}"/>`;
-  if(F.style==='curly') top=[32,43,54,65].map(x=>`<circle cx="${x}" cy="27" r="10" fill="${F.hair}"/>`).join('');
-  // brows / mouth personality
-  if(id==='saathan-xavier'||id==='bhanumathi') brows=`<path d="M33 44 L45 48 M67 44 L55 48" stroke="#1a1a1a" stroke-width="3.4" stroke-linecap="round"/>`;
-  else if(id==='vijayan') brows=`<path d="M33 47 L45 43 M67 47 L55 43" stroke="#26221f" stroke-width="3" stroke-linecap="round"/>`;
-  else brows=`<path d="M34 45 Q39 42 45 45 M55 45 Q61 42 66 45" stroke="#3b2f2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  if(id==='shaji-pappan'||id==='bellari-raja') mouth=`<path d="M39 66 Q50 76 61 66 L59 72 Q50 78 41 72Z" fill="#fff" stroke="#7c2d12" stroke-width="1.6"/>`;
-  else if(id==='saathan-xavier') mouth=`<path d="M38 65 Q50 77 62 65 Q50 71 38 65Z" fill="#450a0a"/><path d="M42 67 L44 72 L46 67 M54 67 L56 72 L58 67" fill="#fff"/>`;
-  else if(id==='vijayan') mouth=`<path d="M41 70 Q45 66 50 70 Q55 74 59 70" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  else if(id==='bhanumathi') mouth=`<ellipse cx="50" cy="68" rx="7" ry="3.6" fill="#be123c"/>`;
-  else if(id==='kanchanamala'||id==='lathika') mouth=`<path d="M44 67 Q50 72 56 67" stroke="#9f1239" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="33" cy="62" r="5" fill="#fda4af" opacity=".65"/><circle cx="67" cy="62" r="5" fill="#fda4af" opacity=".65"/>`;
-  else mouth=`<path d="M41 66 Q50 74 59 66" stroke="#7c2d12" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  const beard=(col)=>`<path d="M27 52 Q28 84 50 87 Q72 84 73 52 Q70 76 50 77 Q30 76 27 52Z" fill="${col}"/>`;
-  const moustache=(col,big)=>`<ellipse cx="42" cy="63" rx="${big?11:8}" ry="${big?4.6:3.4}" fill="${col}" transform="rotate(14 42 63)"/><ellipse cx="58" cy="63" rx="${big?11:8}" ry="${big?4.6:3.4}" fill="${col}" transform="rotate(-14 58 63)"/>`;
-  const chain=`<path d="M36 82 Q50 94 64 82" stroke="#fbbf24" stroke-width="3.4" fill="none"/><circle cx="50" cy="91" r="3.4" fill="#f59e0b"/>`;
-  const earrings=`<circle cx="23" cy="60" r="3" fill="#fbbf24"/><circle cx="77" cy="60" r="3" fill="#fbbf24"/>`;
-  const bindi=`<circle cx="50" cy="43" r="2.6" fill="#be123c"/>`;
+  const beard=(col)=>`<path d="M26 50 Q27 86 50 89 Q73 86 74 50 Q71 75 50 77 Q29 75 26 50Z" fill="${col}"/>
+    <path d="M33 72 Q40 82 50 83 M67 72 Q60 82 50 83" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>`;
+  const moustache=(col,big)=>`<path d="M50 62 Q40 57 ${big?29:34} 62 Q38 68 50 65 Q62 68 ${big?71:66} 62 Q60 57 50 62Z" fill="${col}"/>`;
+  const chain=`<path d="M35 80 Q50 95 65 80" stroke="#fbbf24" stroke-width="3.6" fill="none"/><circle cx="50" cy="92" r="3.6" fill="#f59e0b" stroke="#b45309"/>`;
+  const earrings=`<circle cx="22.5" cy="61" r="3.2" fill="#fbbf24" stroke="#b45309"/><circle cx="77.5" cy="61" r="3.2" fill="#fbbf24" stroke="#b45309"/>`;
+  const bindi=`<circle cx="50" cy="42" r="2.7" fill="#be123c"/>`;
+  const shades=(tint)=>`<path d="M25 47 Q38 43 47 47 Q46 58 36 58 Q26 58 25 47Z" fill="${tint}"/>
+    <path d="M75 47 Q62 43 53 47 Q54 58 64 58 Q74 58 75 47Z" fill="${tint}"/>
+    <path d="M47 48 H53 M25 48 L20 44 M75 48 L80 44" stroke="#111" stroke-width="3"/>
+    <path d="M30 49 L38 49 M58 49 L66 49" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/>`;
+  let back='',top='',extra='';
+  if(['long','wavy','bob'].includes(F.style))
+    back=`<path d="M18 96 Q12 30 50 15 Q88 30 82 96 Q72 88 74 60 Q76 34 50 30 Q24 34 26 60 Q28 88 18 96Z" fill="url(#${g}h)"/>`;
+  if(F.style==='longm')
+    back=`<path d="M20 92 Q16 28 50 16 Q84 28 80 92 L68 92 Q74 52 66 34 Q50 27 34 34 Q26 52 32 92Z" fill="url(#${g}h)"/>`;
+  if(F.style==='curly'||F.style==='curlylong'||F.style==='messy')
+    back=[20,29,38,47,56,65,74,81].map((x,i)=>`<circle cx="${x}" cy="${i<2||i>5?44:27+(i%2)*4}" r="11.5" fill="url(#${g}h)"/>`).join('')
+      +(F.style==='curlylong'?`<circle cx="18" cy="64" r="11" fill="url(#${g}h)"/><circle cx="82" cy="64" r="11" fill="url(#${g}h)"/><circle cx="20" cy="80" r="9" fill="url(#${g}h)"/><circle cx="80" cy="80" r="9" fill="url(#${g}h)"/>`:'');
+  if(F.style==='scarf')
+    back=`<path d="M14 100 Q10 24 50 12 Q90 24 86 100 L68 100 Q76 58 70 38 Q50 26 30 38 Q24 58 32 100Z" fill="#f8fafc"/>
+      <path d="M30 38 Q50 26 70 38 Q62 30 50 30 Q38 30 30 38Z" fill="#e2e8f0"/>`;
+  if(id==='saathan-xavier')
+    back+=`<path d="M29 31 Q16 6 35 13 Q27 22 37 30Z" fill="#7f1d1d"/><path d="M71 31 Q84 6 65 13 Q73 22 63 30Z" fill="#7f1d1d"/>`;
+  if(['short','slick','sidepart'].includes(F.style))
+    top=`<path d="M23 52 Q20 18 50 17 Q80 18 77 52 Q75 31 58 29 Q34 27 26 40 Q23 46 23 52Z" fill="url(#${g}h)"/>
+      <path d="M30 27 Q46 19 66 25" stroke="rgba(255,255,255,.22)" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+      +(F.style==='sidepart'?`<path d="M34 20 Q36 29 32 36" stroke="rgba(0,0,0,.35)" stroke-width="2.4" fill="none"/>`:'');
+  if(F.style==='grey')
+    top=`<path d="M23 54 Q22 24 39 19 Q29 33 30 54Z" fill="url(#${g}h)"/><path d="M77 54 Q78 24 61 19 Q71 33 70 54Z" fill="url(#${g}h)"/>`;
+  if(F.style==='bun'||F.style==='oldbun')
+    top=`<circle cx="50" cy="14" r="10.5" fill="url(#${g}h)"/><path d="M23 52 Q23 18 50 18 Q77 18 77 52 Q73 30 50 30 Q27 30 23 52Z" fill="url(#${g}h)"/>
+      <path d="M31 26 Q44 19 62 24" stroke="rgba(255,255,255,.25)" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(['long','wavy','bob'].includes(F.style))
+    top=`<path d="M23 54 Q25 18 50 18 Q75 18 77 54 Q70 29 50 29 Q30 29 23 54Z" fill="url(#${g}h)"/>
+      <path d="M50 19 Q50 26 50 30" stroke="rgba(0,0,0,.4)" stroke-width="2.2"/>`
+      +(F.style==='wavy'?`<path d="M24 58 Q19 70 25 80 M76 58 Q81 70 75 80" stroke="${F.hair}" stroke-width="7" fill="none" stroke-linecap="round"/>`:'');
+  if(F.style==='curly'||F.style==='messy')
+    top=[31,42,53,64].map(x=>`<circle cx="${x}" cy="26" r="10.5" fill="url(#${g}h)"/>`).join('');
+  if(F.style==='longm')
+    top=`<path d="M23 50 Q24 18 50 17 Q76 18 77 50 Q72 29 50 28 Q28 29 23 50Z" fill="url(#${g}h)"/>`;
+  // brows / eyes / mouth by personality
+  const stern=['saathan-xavier','bhanumathi','bilal','nagavalli','anappara-achamma'].includes(id);
+  const worried=id==='vijayan', shocked=id==='ramanan';
+  const brows = stern
+    ? `<path d="M31 43 L46 48 M69 43 L54 48" stroke="#201612" stroke-width="3.8" stroke-linecap="round"/>`
+    : worried
+    ? `<path d="M32 47 L45 42 M68 47 L55 42" stroke="#201612" stroke-width="3.2" stroke-linecap="round"/>`
+    : `<path d="M32 44 Q39 40.5 46 44 M54 44 Q61 40.5 68 44" stroke="#33241a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const eye=(cx)=> shocked
+    ? `<ellipse cx="${cx}" cy="52" rx="7" ry="8" fill="#fff"/><circle cx="${cx}" cy="53" r="2.6" fill="#1f2937"/>`
+    : `<ellipse cx="${cx}" cy="52" rx="6.4" ry="4.6" fill="#fff"/>
+       <circle cx="${cx}" cy="52" r="3.1" fill="#4a2c14"/><circle cx="${cx}" cy="52" r="1.5" fill="#111"/>
+       <circle cx="${cx+1.1}" cy="50.8" r=".95" fill="#fff"/>
+       <path d="M${cx-6.4} 51 Q${cx} ${F.lady?45.5:47} ${cx+6.4} 51" stroke="#201612" stroke-width="${F.lady?2.6:2}" fill="none" stroke-linecap="round"/>`;
+  let mouth;
+  if(shocked) mouth=`<ellipse cx="50" cy="69" rx="5.4" ry="7" fill="#571c1c"/><ellipse cx="50" cy="72" rx="3.4" ry="2.6" fill="#c2410c"/>`;
+  else if(['cid-moosa','manavalan','shammi','nandini','molly'].includes(id))
+    mouth=`<path d="M38 65 Q50 77 62 65 Q60 75 50 76 Q40 75 38 65Z" fill="#fff" stroke="#8a4b2a" stroke-width="1.8"/>
+      <path d="M44 69 V74 M50 70 V76 M56 69 V74" stroke="#d6c9a8" stroke-width="1.4"/>`;
+  else if(id==='saathan-xavier')
+    mouth=`<path d="M37 64 Q50 78 63 64 Q50 71 37 64Z" fill="#450a0a"/><path d="M41 66 L43.5 72 L46 66 M54 66 L56.5 72 L59 66" fill="#fff"/>`;
+  else if(F.lady)
+    mouth=`<path d="M42 67 Q46 63.5 50 66 Q54 63.5 58 67 Q55 72.5 50 72.5 Q45 72.5 42 67Z" fill="${id==='nagavalli'||id==='bhanumathi'?'#be123c':'#c2516b'}"/>`;
+  else if(['bilal','sethurama-iyer','anappara-achamma'].includes(id))
+    mouth=`<path d="M42 69 Q50 72 58 69" stroke="#7c3f21" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  else if(worried)
+    mouth=`<path d="M41 71 Q45.5 67 50 71 Q54.5 75 59 71" stroke="#7c3f21" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+  else mouth=`<path d="M40 66 Q50 75 60 66" stroke="#7c3f21" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
   switch(id){
-    case 'shaji-pappan': extra=beard('#1a1a1a')+`<path d="M41 68 Q50 76 59 68 L57 73 Q50 78 43 73Z" fill="#fff"/>`+`<rect x="28" y="45" width="19" height="11" rx="4" fill="#111"/><rect x="53" y="45" width="19" height="11" rx="4" fill="#111"/><path d="M47 49 H53 M28 48 L22 44 M72 48 L78 44" stroke="#111" stroke-width="3"/>`+chain; break;
-    case 'saathan-xavier': extra=`<path d="M42 72 Q50 88 58 72 Q50 78 42 72Z" fill="#2a0a2e"/>`; break;
-    case 'vaasu-annan': extra=`<path d="M50 29 V40" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M50 31 V39" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/><path d="M34 36 Q39 34 44 36 M56 36 Q61 34 66 36" stroke="#b07a45" stroke-width="1.6" fill="none"/>`+moustache('#e5e7eb',1); break;
-    case 'dasan': extra=`<polygon points="50,8 82,22 50,36 18,22" fill="#1f2937"/><path d="M36 29 V40 Q50 47 64 40 V29 L50 36Z" fill="#111827"/><path d="M82 22 V38" stroke="#fbbf24" stroke-width="3"/><circle cx="82" cy="41" r="3.4" fill="#fbbf24"/>`; break;
-    case 'vijayan': extra=`<path d="M78 40 Q84 48 78 52 Q72 48 78 40Z" fill="#7dd3fc"/><rect x="60" y="74" width="34" height="24" rx="3" fill="#92400e"/><path d="M70 74 V67 H84 V74" stroke="#78350f" stroke-width="3.4" fill="none"/><path d="M60 85 H94" stroke="#fbbf24" stroke-width="2.6"/><rect x="74" y="82" width="6" height="6" fill="#fbbf24"/>`; break;
-    case 'ramanan': extra=`<path d="M34 78 L46 88 M66 78 L54 88" stroke="#111" stroke-width="2.6"/><rect x="35" y="80" width="30" height="18" rx="4" fill="#1f2937"/><circle cx="50" cy="89" r="6.4" fill="#0ea5e9"/><circle cx="50" cy="89" r="3" fill="#082f49"/><rect x="41" y="76" width="9" height="5" rx="1.6" fill="#374151"/>`; break;
-    case 'pavanayi': extra=`<ellipse cx="39" cy="51" rx="7" ry="8.6" fill="#111827"/><ellipse cx="61" cy="51" rx="7" ry="8.6" fill="#111827"/><circle cx="39" cy="51" r="1.8" fill="#f8fafc"/><circle cx="61" cy="51" r="1.8" fill="#f8fafc"/><path d="M50 57 L46 64 H54Z" fill="#6b7280"/><path d="M38 72 H62 M42 68 V76 M50 68 V76 M58 68 V76" stroke="#374151" stroke-width="2.4"/><path d="M60 24 L55 34 L62 38" stroke="#9ca3af" stroke-width="2" fill="none"/>`; break;
-    case 'bellari-raja': extra=`<path d="M28 30 L34 12 L45 24 L50 8 L55 24 L66 12 L72 30Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="50" cy="24" r="3.4" fill="#dc2626"/><circle cx="36" cy="25" r="2.6" fill="#2563eb"/><circle cx="64" cy="25" r="2.6" fill="#059669"/>`+moustache('#1a1a1a',1)+earrings+chain; break;
-    case 'malar': extra=bindi+earrings+flower(74,34,6,'#f9a8d4','#fde047')+flower(79,46,5,'#fbcfe8','#fde047')+`<path d="M22 100 L62 76 L78 84 L44 100Z" fill="#f59e0b" opacity=".9"/>`; break;
-    case 'kanchanamala': extra=bindi+earrings+`<rect x="34" y="80" width="32" height="17" rx="2.6" fill="#fff7ed"/><path d="M34 82 L50 93 L66 82" stroke="#e11d48" stroke-width="2.4" fill="none"/><path d="M50 94 C44 88 38 92 41 96 C43 99 50 101 50 101 C50 101 57 99 59 96 C62 92 56 88 50 94Z" fill="#e11d48" transform="translate(0,-5) scale(.92) translate(4,4)"/>`; break;
-    case 'bhanumathi': extra=bindi+earrings+flower(75,32,8,'#e11d48','#fde047')+`<path d="M20 100 L58 76 L76 86 L42 100Z" fill="#fbbf24" opacity=".92"/>`; break;
-    case 'sarojini': extra=bindi+earrings+`<circle cx="39" cy="59" r="2.6" fill="none" stroke="#fbbf24" stroke-width="1.8"/><path d="M30 88 Q50 100 70 88 L65 97 Q50 104 35 97Z" fill="#92400e"/><path d="M50 72 Q58 82 50 89 Q42 82 50 72Z" fill="#f59e0b"/><path d="M50 79 Q54 84 50 88 Q46 84 50 79Z" fill="#fde68a"/>`; break;
-    case 'thankam': extra=bindi+earrings+chain+spark(20,34,6)+spark(81,28,7)+spark(84,58,5); break;
-    case 'lathika': extra=bindi+`<path d="M50 20 L34 10 Q30 24 42 27Z M50 20 L66 10 Q70 24 58 27Z" fill="#ec4899"/><circle cx="50" cy="21" r="5" fill="#be185d"/>`; break;
-    case 'annie': extra=`<ellipse cx="71" cy="27" rx="8" ry="5.4" fill="#38bdf8" transform="rotate(-32 71 27)"/><ellipse cx="83" cy="27" rx="8" ry="5.4" fill="#a78bfa" transform="rotate(32 83 27)"/><ellipse cx="72" cy="36" rx="6.4" ry="4.4" fill="#f472b6" transform="rotate(28 72 36)"/><ellipse cx="82" cy="36" rx="6.4" ry="4.4" fill="#fbbf24" transform="rotate(-28 82 36)"/><rect x="75.6" y="23" width="3" height="15" rx="1.5" fill="#1f2937"/>`; break;
-    case 'molly': extra=bindi+earrings+flower(77,34,7.4,'#facc15','#92400e'); break;
+    case 'aadu-thoma': extra=beard('#211712')+mouth+shades('#111827')
+      +`<path d="M50 31 V40" stroke="#dc2626" stroke-width="4.4" stroke-linecap="round"/>`; break;
+    case 'sethurama-iyer': extra=moustache('#1c1917',1)
+      +`<path d="M35 33 H65 M36 37.5 H64" stroke="#f8fafc" stroke-width="3.2" stroke-linecap="round"/><circle cx="50" cy="35" r="2.6" fill="#dc2626"/>`; break;
+    case 'nagavalli': extra=bindi+earrings
+      +flower(75,30,7,'#dc2626','#fde047')+flower(80,43,6,'#ef4444','#fde047')+flower(25,30,6,'#dc2626','#fde047')
+      +`<path d="M34 25 Q50 14 66 25" stroke="#fbbf24" stroke-width="3.4" fill="none"/><circle cx="50" cy="22" r="4" fill="#f59e0b" stroke="#b45309"/>`
+      +`<circle cx="38.5" cy="60" r="3" fill="none" stroke="#fbbf24" stroke-width="2"/>`
+      +chain+`<path d="M18 100 L58 76 L78 86 L42 100Z" fill="#f59e0b" opacity=".92"/>`; break;
+    case 'cid-moosa': extra=moustache('#26221f',0)
+      +`<ellipse cx="50" cy="25" rx="34" ry="9" fill="#b45309"/><path d="M31 25 Q33 6 50 6 Q67 6 69 25Z" fill="#d97706"/>
+        <path d="M31 22 H69" stroke="#7c2d12" stroke-width="5"/>`
+      +flower(34,88,4.5,'#fde047','#fff')+flower(64,92,4.5,'#f9a8d4','#fff'); break;
+    case 'ramanan': extra=moustache('#2b211c',0)
+      +`<path d="M24 40 Q50 30 76 40 L74 29 Q50 20 26 29Z" fill="#f5f0e1"/>
+        <path d="M70 32 L82 24 L80 38Z" fill="#e7dfc8"/><circle cx="60" cy="33" r="2.6" fill="#dc2626" opacity=".75"/>`; break;
+    case 'manavalan': extra=moustache('#1a1512',0)+shades('rgba(120,53,15,.88)')+chain
+      +flower(32,90,4.5,'#fde047','#fff')+flower(68,90,4.5,'#67e8f9','#fff'); break;
+    case 'dasan': extra=`<polygon points="50,5 84,20 50,35 16,20" fill="#1f2937"/>
+      <path d="M35 28 V40 Q50 47 65 40 V28 L50 35Z" fill="#111827"/>
+      <path d="M84 20 V38" stroke="#fbbf24" stroke-width="3.2"/><circle cx="84" cy="41" r="3.6" fill="#fbbf24"/>`; break;
+    case 'shaji-pappan': extra=beard('#1a1512')+mouth
+      +`<path d="M22 38 Q24 15 50 14 Q76 15 78 38 Q50 29 22 38Z" fill="#b91c1c"/>
+        <path d="M26 30 Q50 22 74 30" stroke="#fca5a5" stroke-width="2.6" fill="none"/>
+        <path d="M76 34 L86 44 L74 46Z" fill="#991b1b"/>`; break;
+    case 'shammi': extra=moustache('#211712',1); break;
+    case 'bilal': extra=beard('#171210')+mouth
+      +`<path d="M30 84 Q50 74 70 84 L76 100 H24Z" fill="#111827"/>`; break;
+    case 'anappara-achamma': extra=bindi
+      +`<circle cx="21" cy="62" r="5.4" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+        <circle cx="79" cy="62" r="5.4" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>`
+      +`<path d="M33 58 Q39 61 45 58 M55 58 Q61 61 67 58 M38 76 Q50 80 62 76" stroke="${F.shade}" stroke-width="1.8" fill="none"/>`
+      +`<path d="M20 100 L56 78 L76 88 L44 100Z" fill="#b45309" opacity=".85"/>`; break;
+    case 'malar': extra=bindi+earrings+flower(75,32,6.4,'#f9a8d4','#fde047')+flower(80,45,5.4,'#fbcfe8','#fde047')
+      +`<path d="M20 100 L60 76 L78 85 L42 100Z" fill="#f59e0b" opacity=".92"/>`; break;
+    case 'nandini': extra=bindi+earrings; break;
+    case 'aisha': extra=`<circle cx="50" cy="42" r="2.2" fill="#0369a1"/>`; break;
+    case 'clara': extra=bindi+earrings+`<path d="M20 100 L58 77 L77 87 L42 100Z" fill="#fbbf24" opacity=".9"/>`; break;
+    case 'saathan-xavier': extra=`<path d="M41 71 Q50 90 59 71 Q50 78 41 71Z" fill="#2a0a2e"/>`; break;
+    case 'vaasu-annan': extra=moustache('#e5e7eb',1)
+      +`<path d="M50 28 V40" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><path d="M50 30 V39" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+        <path d="M32 36 Q39 33.5 45 36 M55 36 Q61 33.5 68 36" stroke="${F.shade}" stroke-width="1.7" fill="none"/>`; break;
+    case 'vijayan': extra=`<path d="M79 38 Q86 47 79 52 Q72 47 79 38Z" fill="#7dd3fc"/>
+      <rect x="58" y="73" width="36" height="25" rx="3.4" fill="#92400e"/>
+      <path d="M69 73 V65 H83 V73" stroke="#78350f" stroke-width="3.6" fill="none"/>
+      <path d="M58 85 H94" stroke="#fbbf24" stroke-width="2.8"/><rect x="73" y="82" width="6.4" height="6.4" fill="#fbbf24"/>`; break;
+    case 'pavanayi': extra=`<ellipse cx="38" cy="51" rx="7.4" ry="9" fill="#111827"/><ellipse cx="62" cy="51" rx="7.4" ry="9" fill="#111827"/>
+      <circle cx="38" cy="51" r="1.9" fill="#f8fafc"/><circle cx="62" cy="51" r="1.9" fill="#f8fafc"/>
+      <path d="M50 57 L45.5 65 H54.5Z" fill="#6b7280"/>
+      <path d="M37 73 H63 M41.5 68.5 V77.5 M50 68.5 V77.5 M58.5 68.5 V77.5" stroke="#374151" stroke-width="2.5"/>
+      <path d="M61 22 L55 33 L63 37" stroke="#9ca3af" stroke-width="2.2" fill="none"/>`; break;
+    case 'bellari-raja': extra=moustache('#1a1512',1)+earrings+chain
+      +`<path d="M27 31 L33 11 L44 24 L50 7 L56 24 L67 11 L73 31Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+        <circle cx="50" cy="24" r="3.6" fill="#dc2626"/><circle cx="36" cy="25" r="2.7" fill="#2563eb"/><circle cx="64" cy="25" r="2.7" fill="#059669"/>`; break;
+    case 'kanchanamala': extra=bindi+earrings
+      +`<rect x="33" y="79" width="34" height="18" rx="2.8" fill="#fff7ed"/>
+        <path d="M33 81 L50 93 L67 81" stroke="#e11d48" stroke-width="2.5" fill="none"/>
+        <path d="M50 95 C45 89.5 39.5 92.5 42 96 C43.8 98.6 50 100.4 50 100.4 C50 100.4 56.2 98.6 58 96 C60.5 92.5 55 89.5 50 95Z" fill="#e11d48" transform="translate(0,-6)"/>`; break;
+    case 'bhanumathi': extra=bindi+earrings+flower(76,31,8,'#e11d48','#fde047')
+      +`<path d="M19 100 L57 76 L77 87 L41 100Z" fill="#fbbf24" opacity=".92"/>`; break;
+    case 'sarojini': extra=bindi+earrings
+      +`<circle cx="38.5" cy="60" r="2.8" fill="none" stroke="#fbbf24" stroke-width="1.9"/>
+        <path d="M29 89 Q50 101 71 89 L66 98 Q50 105 34 98Z" fill="#92400e"/>
+        <path d="M50 71 Q59 82 50 90 Q41 82 50 71Z" fill="#f59e0b"/><path d="M50 79 Q54.5 84 50 88.5 Q45.5 84 50 79Z" fill="#fde68a"/>`; break;
+    case 'thankam': extra=bindi+earrings+chain+spark(18,32,6)+spark(82,27,7)+spark(85,58,5); break;
+    case 'lathika': extra=bindi
+      +`<path d="M50 20 L33 9 Q29 24 42 27Z M50 20 L67 9 Q71 24 58 27Z" fill="#ec4899"/><circle cx="50" cy="20" r="5.2" fill="#be185d"/>`; break;
+    case 'annie': extra=`<ellipse cx="70" cy="26" rx="8.4" ry="5.6" fill="#38bdf8" transform="rotate(-32 70 26)"/>
+      <ellipse cx="84" cy="26" rx="8.4" ry="5.6" fill="#a78bfa" transform="rotate(32 84 26)"/>
+      <ellipse cx="71" cy="36" rx="6.6" ry="4.6" fill="#f472b6" transform="rotate(28 71 36)"/>
+      <ellipse cx="83" cy="36" rx="6.6" ry="4.6" fill="#fbbf24" transform="rotate(-28 83 36)"/>
+      <rect x="75.4" y="22" width="3.2" height="16" rx="1.6" fill="#1f2937"/>`; break;
+    case 'molly': extra=bindi+earrings+flower(78,33,7.6,'#facc15','#92400e'); break;
   }
-  const eyes=(id==='shaji-pappan'||id==='pavanayi')?'':`<circle cx="39" cy="52" r="3.1" fill="#1f2937"/><circle cx="61" cy="52" r="3.1" fill="#1f2937"/><circle cx="40" cy="51" r="1" fill="#fff"/><circle cx="62" cy="51" r="1" fill="#fff"/>`;
-  const nose=(id==='pavanayi')?'':`<path d="M50 54 Q53 60 49 62" stroke="#a16207" stroke-width="2" fill="none" stroke-linecap="round" opacity=".65"/>`;
-  const finalMouth=(id==='pavanayi')?'':mouth;
-  const finalBrows=(id==='shaji-pappan'||id==='pavanayi')?'':brows;
-  return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(c.name)}" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="${c.color}"/>${back}<path d="M14 100 Q22 78 50 78 Q78 78 86 100Z" fill="${F.shirt}"/><rect x="43" y="68" width="14" height="14" rx="5" fill="${F.skin}"/><circle cx="24" cy="54" r="6" fill="${F.skin}"/><circle cx="76" cy="54" r="6" fill="${F.skin}"/><ellipse cx="50" cy="52" rx="26" ry="30" fill="${F.skin}"/>${top}${finalBrows}${eyes}${nose}${finalMouth}${extra}</svg>`;
+  const shaded=['aadu-thoma','manavalan','pavanayi'].includes(id);
+  const costume = F.lady
+    ? `<path d="M12 100 Q20 76 50 76 Q80 76 88 100Z" fill="url(#${g}s)"/>
+       <path d="M34 78 Q50 90 66 78 L62 86 Q50 94 38 86Z" fill="${F.shade}" opacity=".55"/>`
+    : `<path d="M12 100 Q20 76 50 76 Q80 76 88 100Z" fill="url(#${g}s)"/>
+       <path d="M38 77 L50 90 L62 77 L56 76 L50 83 L44 76Z" fill="${F.shirt2}"/>
+       <circle cx="50" cy="93" r="1.9" fill="rgba(255,255,255,.65)"/><circle cx="50" cy="98.5" r="1.9" fill="rgba(255,255,255,.65)"/>`;
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(c.name)}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="${g}b" cx="50%" cy="34%" r="85%">
+        <stop offset="0%" stop-color="${F.bg}"/><stop offset="62%" stop-color="${c.color}"/><stop offset="100%" stop-color="#14162a"/>
+      </radialGradient>
+      <linearGradient id="${g}f" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${F.skin}"/><stop offset="100%" stop-color="${F.shade}"/>
+      </linearGradient>
+      <linearGradient id="${g}h" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${F.hair}"/><stop offset="100%" stop-color="${['#d6d3d1','#d1d5db','#f8fafc'].includes(F.hair)?'#a8a29e':'#0b0908'}"/>
+      </linearGradient>
+      <linearGradient id="${g}s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${F.shirt}"/><stop offset="100%" stop-color="${F.shirt2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="100" height="100" fill="url(#${g}b)"/>
+    <circle cx="50" cy="46" r="37" fill="rgba(255,255,255,.20)"/>
+    <circle cx="14" cy="16" r="2.2" fill="rgba(255,255,255,.5)"/><circle cx="87" cy="13" r="1.8" fill="rgba(255,255,255,.45)"/>
+    <circle cx="90" cy="70" r="2.4" fill="rgba(255,255,255,.35)"/><circle cx="9" cy="66" r="1.7" fill="rgba(255,255,255,.4)"/>
+    ${back}${costume}
+    <path d="M42 66 H58 V80 Q50 85 42 80Z" fill="${F.shade}"/>
+    <circle cx="23" cy="54" r="6.4" fill="url(#${g}f)"/><circle cx="77" cy="54" r="6.4" fill="url(#${g}f)"/>
+    <ellipse cx="50" cy="51" rx="26.5" ry="30.5" fill="url(#${g}f)"/>
+    <ellipse cx="38" cy="40" rx="13" ry="17" fill="rgba(255,255,255,.16)"/>
+    <circle cx="32" cy="62" r="5.4" fill="#f59e8a" opacity="${F.lady?.5:.28}"/>
+    <circle cx="68" cy="62" r="5.4" fill="#f59e8a" opacity="${F.lady?.5:.28}"/>
+    ${top}${shaded?'':brows+eye(38.5)+eye(61.5)}
+    ${id==='pavanayi'?'':`<path d="M50 53 Q54 60 49.5 62.5" stroke="${F.shade}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}
+    ${['aadu-thoma','shaji-pappan','bilal','pavanayi'].includes(id)?'':mouth}
+    ${extra}
+  </svg>`;
 }
 function avatarHtml(player, cls='av-sm'){
   const a = player && player.avatar;
@@ -1105,32 +1304,38 @@ function renderHome(err, unlockCode=false){
   const deep = deepJoinPending;
   app.className = 'wrap phase-home' + (deep ? ' phase-deepjoin' : '');
   const codeField = codeLocked
-    ? `<label class="roomlock">Room: <input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
-    : `<input id="joinCode" placeholder="Code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
+    ? `<label class="roomlock"><input id="joinCode" maxlength="4" autocomplete="off" readonly aria-readonly="true" aria-label="Room code" value="${esc(joinDraft.code)}"></label>`
+    : `<input id="joinCode" placeholder="TV-yile code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
+  const selChar = selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
+  const playingName = selChar ? selChar.name
+    : (selectedAvatar && selectedAvatar.type==='selfie' ? 'Ninte Selfie' : 'Avatar thiranjedukku');
+  const tabChars = CHARACTERS.filter(c=>c.tab===avatarTab);
   const joinCard = `
       <div class="choice joincard">
-        <h2>${deep ? 'Nee aara bhai?' : 'Phone-il join cheyyu'}</h2>
-        <p>${deep
-          ? 'Perum avatar-um thiranjedukku, pinne Join adikku. TV-yil nee kerum!'
-          : 'TV-yile code-um ninte perum adikku.'}</p>
+        <h2>Party-yil keru!</h2>
+        <label class="flabel" for="joinCode">Room code</label>
         ${codeField}
-        <input id="joinName" placeholder="Ninte peru" maxlength="20" autocomplete="name" enterkeyhint="go" value="${esc(joinDraft.name)}">
-        <div class="avpick">
-          <h3>Ninte avatar</h3>
-          <p class="sub">Selfie edukku, allenkil oru cinema character-e thiranjedukku</p>
-          <div class="selfierow">
-            <span id="selfiePreview">${selectedAvatar?avatarHtml({name:joinDraft.name||'?',avatar:selectedAvatar},'av-md'):avatarHtml({name:'?'},'av-md')}</span>
-            <label class="btn soft selfiebtn" for="selfieInput" style="text-align:center;cursor:pointer">📸 Selfie edukku</label>
-            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
-          </div>
-          <div class="chargrid">
-            ${CHARACTERS.map(c=>`<button type="button" class="charbtn ${selectedAvatar&&selectedAvatar.type==='character'&&selectedAvatar.id===c.id?'on':''}" data-char="${c.id}">
-              <span class="av" style="background:${c.color}">${charSvg(c)}</span>
-              <span class="cname">${c.name}</span><span class="cdial">${c.dial}</span></button>`).join('')}
-          </div>
+        <label class="flabel" for="joinName">Nickname</label>
+        <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" value="${esc(joinDraft.name)}">
+        <div class="playingas">
+          <span id="selfiePreview">${avatarHtml({name:joinDraft.name||playingName,avatar:selectedAvatar},'av-lg')}</span>
+          <div><div class="palbl">Playing as</div><div class="paname">${esc(playingName)}</div></div>
         </div>
-        <button class="btn" id="joinBtn">${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
-        <div class="err" role="alert">${esc(joinError)}</div>
+        <div class="avtabs" role="tablist" aria-label="Avatar">
+          <button type="button" role="tab" aria-selected="${avatarTab==='stars'}" class="avtab ${avatarTab==='stars'?'on':''}" data-avtab="stars">Movie Stars</button>
+          <button type="button" role="tab" aria-selected="${avatarTab==='classics'}" class="avtab ${avatarTab==='classics'?'on':''}" data-avtab="classics">Kerala Classics</button>
+          <label class="avtab" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
+          <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
+        </div>
+        <div class="chargrid">
+          ${tabChars.map(c=>`<button type="button" class="charbtn ${selChar&&selChar.id===c.id?'on':''}" data-char="${c.id}" aria-pressed="${!!(selChar&&selChar.id===c.id)}">
+            <span class="av" style="background:${c.color}">${charSvg(c)}</span>
+            <span class="cname">${c.name}</span></button>`).join('')}
+        </div>
+        <div class="joinbar">
+          <button class="btn" id="joinBtn">${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
+          <div class="err" role="alert">${esc(joinError)}</div>
+        </div>
         <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
       </div>`;
   const hostCard = `
@@ -1157,11 +1362,18 @@ function renderHome(err, unlockCode=false){
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
   };
-  const keepDraft=()=>{ joinDraft={code:$('#joinCode').value,name:$('#joinName').value}; };
+  const keepDraft=()=>{ joinDraft={code:$('#joinCode').value,name:$('#joinName').value};
+    const g=document.querySelector('.chargrid');
+    joinScroll={page:window.scrollY||0, grid:g?g.scrollTop:0}; };
   const hostToggle = $('#hostToggle');
   if(hostToggle) hostToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   const joinToggle = $('#joinToggle');
   if(joinToggle) joinToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
+  document.querySelectorAll('[data-avtab]').forEach(b=>b.onclick=()=>{
+    keepDraft(); joinScroll.grid=0;
+    avatarTab=b.dataset.avtab; localStorage.setItem('kvmAvatarTab',avatarTab);
+    renderHome();
+  });
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
     selectedAvatar={type:'character',id:b.dataset.char};
@@ -1207,6 +1419,11 @@ function renderHome(err, unlockCode=false){
   };
   $('#joinBtn').onclick = doJoin;
   $('#joinName').addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
+  if(joinScroll.page || joinScroll.grid){
+    const sc=joinScroll; joinScroll={page:0,grid:0};
+    requestAnimationFrame(()=>{ window.scrollTo(0,sc.page);
+      const g=document.querySelector('.chargrid'); if(g) g.scrollTop=sc.grid; });
+  }
   if(deep && !deepFocusDone){
     deepFocusDone=true;
     requestAnimationFrame(()=>{ const n=$('#joinName'); if(n) n.focus({preventScroll:true}); });
