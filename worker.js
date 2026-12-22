@@ -84,9 +84,28 @@ export class GameDO {
 
   // ---- game helpers (same rules as server.js) ----
   teamPlayers(room, t) { return room.players.filter(p => p.team === t); }
+  teamCountOf(room) { return [2, 3, 4].includes(room.teamCount) ? room.teamCount : 2; }
+  normalizeRoom(room) {
+    // Rooms saved before multi-team support get defaults.
+    room.teamCount = this.teamCountOf(room);
+    const tc = room.teamCount;
+    const fit = (arr, v) => Array.from({ length: tc }, (_, i) => arr && arr[i] != null ? arr[i] : v);
+    room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
+    room.actorCursor = fit(room.actorCursor, 0);
+    if (!Array.isArray(room.sdTeams)) room.sdTeams = [];
+    if (room.sdIndex == null) room.sdIndex = 0;
+    if (room.currentTeamIdx == null) room.currentTeamIdx = room.turnIndex % tc;
+    return room;
+  }
   balanceTeams(room) {
+    const tc = this.teamCountOf(room);
     const shuffled = [...room.players].sort(() => Math.random() - 0.5);
-    shuffled.forEach((p, i) => p.team = i % 2);
+    shuffled.forEach((p, i) => p.team = i % tc);
+  }
+  smallestTeam(room) {
+    const tc = this.teamCountOf(room); let best = 0;
+    for (let t = 1; t < tc; t++) if (this.teamPlayers(room, t).length < this.teamPlayers(room, best).length) best = t;
+    return best;
   }
   poolFor(room) {
     if (room.language === 'mixed') return [...FILMS.malayalam, ...FILMS.tamil, ...FILMS.hindi, ...FILMS.english];
@@ -99,11 +118,18 @@ export class GameDO {
     this.markUsed(film.title);
     return film;
   }
-  currentTeam(room) { return room.turnIndex % 2; }
-  isSuperRound(room) { return !room.suddenDeath && room.turnIndex >= room.totalTurns - 2; }
+  currentTeam(room) {
+    return room.currentTeamIdx != null ? room.currentTeamIdx : room.turnIndex % this.teamCountOf(room);
+  }
+  stealTeamOf(room) { return (this.currentTeam(room) + 1) % this.teamCountOf(room); }
+  isSuperRound(room) { return !room.suddenDeath && room.turnIndex >= room.totalTurns - this.teamCountOf(room); }
 
   setupTurn(room) {
-    const team = this.currentTeam(room);
+    this.normalizeRoom(room);
+    const team = room.suddenDeath && room.sdTeams.length
+      ? room.sdTeams[room.sdIndex % room.sdTeams.length]
+      : room.turnIndex % this.teamCountOf(room);
+    room.currentTeamIdx = team;
     const members = this.teamPlayers(room, team);
     if (!members.length) return;
     const actor = members[room.actorCursor[team] % members.length];
@@ -121,7 +147,9 @@ export class GameDO {
   finishGame(room) {
     room.phase = 'finished';
     room.deadline = null;
-    room.winner = room.scores[0] === room.scores[1] ? -1 : (room.scores[0] > room.scores[1] ? 0 : 1);
+    const top = Math.max(...room.scores);
+    const leaders = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+    room.winner = leaders.length === 1 ? leaders[0] : -1;
     room.commentary = pick(COMMENTARY.winner);
     const by = key => [...room.players].sort((a, b) => b.stats[key] - a.stats[key])[0];
     const awards = [];
@@ -142,13 +170,26 @@ export class GameDO {
   }
 
   advance(room) {
-    room.turnIndex++;
-    if (!room.suddenDeath && room.turnIndex >= room.totalTurns) {
-      if (room.scores[0] === room.scores[1]) { room.suddenDeath = true; this.setupTurn(room); }
-      else this.finishGame(room);
-    } else if (room.suddenDeath && room.turnIndex % 2 === 0 && room.scores[0] !== room.scores[1]) {
-      this.finishGame(room);
+    this.normalizeRoom(room);
+    if (!room.suddenDeath) {
+      room.turnIndex++;
+      if (room.turnIndex >= room.totalTurns) {
+        const top = Math.max(...room.scores);
+        const tied = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
+        if (tied.length > 1) {
+          room.suddenDeath = true; room.sdTeams = tied; room.sdIndex = 0; this.setupTurn(room);
+        } else this.finishGame(room);
+      } else this.setupTurn(room);
     } else {
+      // Sudden death: every tied team gets one turn per round; after a full
+      // round a unique leader wins, otherwise tied leaders play another round.
+      room.turnIndex++; room.sdIndex++;
+      if (room.sdIndex % room.sdTeams.length === 0) {
+        const top = Math.max(...room.sdTeams.map(t => room.scores[t]));
+        const leaders = room.sdTeams.filter(t => room.scores[t] === top);
+        if (leaders.length === 1) { this.finishGame(room); return; }
+        room.sdTeams = leaders; room.sdIndex = 0;
+      }
       this.setupTurn(room);
     }
   }
@@ -180,6 +221,7 @@ export class GameDO {
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
       code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
+      teamCount: this.teamCountOf(room), stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
       scores: room.scores, swapsLeft: room.swapsLeft,
       turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
@@ -193,7 +235,7 @@ export class GameDO {
         ? { title: room.film.title, year: room.film.year } : null,
       hint: room.hintUsed && room.film ? `${room.film.year} film, lead: ${room.film.hint}` : null,
       reactions: room.reactions.slice(-12),
-      history: room.history.slice(-20),
+      history: room.history.slice(-40),
       winner: room.winner, awards: room.awards,
       you: viewer.playerId ? (() => {
         const p = room.players.find(x => x.id === viewer.playerId);
@@ -231,9 +273,9 @@ export class GameDO {
         code, hostToken: rand(8), created: Date.now(),
         players: [],
         phase: 'lobby',
-        language: 'malayalam', timerSec: 90,
+        language: 'malayalam', timerSec: 90, teamCount: 2,
         scores: [0, 0], swapsLeft: [1, 1],
-        turnIndex: 0, totalTurns: 20, suddenDeath: false,
+        turnIndex: 0, totalTurns: 20, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
@@ -250,8 +292,9 @@ export class GameDO {
       const name = String(body.name || '').trim().slice(0, 20);
       if (!name) return json({ error: 'Peru adikku!' }, 400);
       if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
+      this.normalizeRoom(room);
       const player = {
-        id: rand(8), name, team: room.players.length % 2,
+        id: rand(8), name, team: this.smallestTeam(room),
         avatar: AVATARS[room.players.length % AVATARS.length],
         stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 },
       };
@@ -273,20 +316,34 @@ export class GameDO {
       if (a === 'settings' && room.phase === 'lobby') {
         if (['malayalam', 'tamil', 'hindi', 'english', 'mixed'].includes(body.language)) room.language = body.language;
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
+        if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
+          room.teamCount = body.teamCount;
+          this.normalizeRoom(room);
+          this.balanceTeams(room);
+        }
       } else if (a === 'shuffle' && room.phase === 'lobby') {
         this.balanceTeams(room);
       } else if (a === 'start' && room.phase === 'lobby') {
-        if (room.players.length < 4) return json({ error: 'Minimum 4 players venam!' }, 400);
-        if (!this.teamPlayers(room, 0).length || !this.teamPlayers(room, 1).length) this.balanceTeams(room);
-        room.turnIndex = 0; room.scores = [0, 0]; room.swapsLeft = [1, 1];
-        room.history = []; room.suddenDeath = false; room.winner = null;
+        this.normalizeRoom(room);
+        const tc = this.teamCountOf(room);
+        if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
+        if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
+        room.turnIndex = 0; room.totalTurns = tc * 10;
+        room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
+        room.actorCursor = Array(tc).fill(0);
+        room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
+        room.winner = null; room.awards = null;
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
       } else if (a === 'restart' && room.phase === 'finished') {
-        room.phase = 'lobby'; room.scores = [0, 0]; room.swapsLeft = [1, 1];
-        room.turnIndex = 0; room.history = []; room.winner = null; room.awards = null;
-        room.suddenDeath = false; room.actorId = null; room.film = null;
+        this.normalizeRoom(room);
+        const tc = this.teamCountOf(room);
+        room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
+        room.actorCursor = Array(tc).fill(0);
+        room.turnIndex = 0; room.totalTurns = tc * 10; room.history = []; room.winner = null; room.awards = null;
+        room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
+        room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
       } else if (a === 'kick' && room.phase === 'lobby') {
         room.players = room.players.filter(p => p.id !== body.playerId);
@@ -337,7 +394,7 @@ export class GameDO {
         room.commentary = pick(COMMENTARY.pass);
         this.endTurn(room, 'pass', team, -2);
       } else if ((a === 'stealCorrect' || a === 'stealFail') && room.phase === 'steal') {
-        const stealTeam = 1 - team;
+        const stealTeam = this.stealTeamOf(room);
         if (isActor || player.team === stealTeam) {
           if (a === 'stealCorrect') {
             const pts = 5 * mult;

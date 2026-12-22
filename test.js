@@ -72,6 +72,86 @@ async function api(path, body) {
   const passState = (await api('/api/act', { code, playerId: actor2.id, action: 'pass' })).json;
   ok(passState.phase === 'reveal' && passState.lastReveal.result === 'pass', 'pass works');
 
+  // ---- multi-team: 6 players, 3 teams ----
+  const c2 = await api('/api/create');
+  const code2 = c2.json.code, host2 = c2.json.hostToken;
+  const p2 = [];
+  for (const name of ['A','B','C','D','E','F']) {
+    const j = await api('/api/join', { code: code2, name });
+    p2.push({ name, id: j.json.playerId });
+  }
+  let st2 = (await api('/api/host', { code: code2, hostToken: host2, action: 'settings', teamCount: 3 })).json;
+  ok(st2.teamCount === 3, 'teamCount setting = 3');
+  ok([0,1,2].every(t => st2.players.filter(p=>p.team===t).length === 2), '3 teams balanced 2/2/2');
+  st2 = (await api('/api/host', { code: code2, hostToken: host2, action: 'start' })).json;
+  ok(st2.phase === 'ready' && st2.totalTurns === 30, '3-team game: 30 turns = 10 per team');
+  ok(st2.scores.length === 3 && st2.swapsLeft.length === 3, 'scores/swaps sized for 3 teams');
+  ok(st2.currentTeam === 0 && st2.stealTeam === 1, 'steal target is next team (0 -> 1)');
+
+  // secret isolation with 3 teams
+  const actor3 = p2.find(p => p.id === st2.actorId);
+  const a3state = (await api('/api/state', { code: code2, playerId: actor3.id })).json;
+  ok(!!a3state.secretFilm?.title, '3-team actor sees secret film');
+  ok(!JSON.stringify(st2).includes(a3state.secretFilm.title), '3-team secret absent from TV payload');
+  for (const o of p2.filter(p => p.id !== actor3.id)) {
+    const os = (await api('/api/state', { code: code2, playerId: o.id })).json;
+    ok(os.secretFilm === null && !JSON.stringify(os).includes(a3state.secretFilm.title),
+       '3-team secret hidden from ' + o.name);
+  }
+
+  // rotation 0 -> 1 -> 2 -> 0, steal target follows next team
+  const seenTeams = [st2.currentTeam];
+  for (let i = 0; i < 3; i++) {
+    const cur = (await api('/api/state', { code: code2, hostToken: host2 })).json;
+    ok(cur.stealTeam === (cur.currentTeam + 1) % 3, 'steal goes to next team after team ' + cur.currentTeam);
+    await api('/api/act', { code: code2, playerId: cur.actorId, action: 'begin' });
+    await api('/api/act', { code: code2, playerId: cur.actorId, action: 'pass' });
+    const nx = (await api('/api/host', { code: code2, hostToken: host2, action: 'next' })).json;
+    seenTeams.push(nx.currentTeam);
+  }
+  ok(JSON.stringify(seenTeams) === '[0,1,2,0]', 'turn rotation cycles 0,1,2,0 got ' + seenTeams);
+
+  // full 3-team game: everyone passes -> 0-0-0 tie -> sudden death -> first SD team scores
+  let guard = 0, sdTeamsSeen = [], sdScoredTeam = null;
+  while (guard++ < 80) {
+    const cur = (await api('/api/state', { code: code2, hostToken: host2 })).json;
+    if (cur.phase === 'finished') { st2 = cur; break; }
+    if (cur.phase === 'reveal') { await api('/api/host', { code: code2, hostToken: host2, action: 'next' }); continue; }
+    if (cur.phase === 'ready') {
+      await api('/api/act', { code: code2, playerId: cur.actorId, action: 'begin' });
+      if (cur.suddenDeath) {
+        sdTeamsSeen.push(cur.currentTeam);
+        if (sdScoredTeam === null) {
+          sdScoredTeam = cur.currentTeam;
+          await api('/api/act', { code: code2, playerId: cur.actorId, action: 'correct' });
+        } else {
+          await api('/api/act', { code: code2, playerId: cur.actorId, action: 'pass' });
+        }
+      } else {
+        await api('/api/act', { code: code2, playerId: cur.actorId, action: 'pass' });
+      }
+      continue;
+    }
+    break;
+  }
+  ok(st2.phase === 'finished', '3-team full game finished');
+  ok(sdTeamsSeen.length === 3 && new Set(sdTeamsSeen).size === 3,
+     'sudden death gave each tied team a turn: ' + sdTeamsSeen);
+  ok(st2.winner === sdScoredTeam, 'sudden-death winner is scoring team ' + sdScoredTeam + ', got ' + st2.winner);
+
+  // ---- 4 teams needs 8 players ----
+  const c3 = await api('/api/create');
+  const code3 = c3.json.code, host3 = c3.json.hostToken;
+  for (const name of ['G','H','I','J','K','L']) await api('/api/join', { code: code3, name });
+  await api('/api/host', { code: code3, hostToken: host3, action: 'settings', teamCount: 4 });
+  const early = await api('/api/host', { code: code3, hostToken: host3, action: 'start' });
+  ok(early.status === 400, '4 teams with 6 players cannot start');
+  for (const name of ['M','N']) await api('/api/join', { code: code3, name });
+  const st3 = (await api('/api/host', { code: code3, hostToken: host3, action: 'start' })).json;
+  ok(st3.phase === 'ready' && st3.totalTurns === 40 && st3.teamCount === 4,
+     '4-team game starts with 8 players, 40 turns');
+  ok([0,1,2,3].every(t => st3.players.filter(p=>p.team===t).length === 2), '4 teams balanced 2/2/2/2');
+
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
   ok(home.includes('KERI VAADA'), 'homepage serves game');
