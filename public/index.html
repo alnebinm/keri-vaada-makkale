@@ -401,31 +401,49 @@ input::placeholder{color:#5d637e}
   .lobbygrid{flex:1;min-height:0;gap:16px;align-items:stretch;
     grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr)}
   .lobbygrid>div{display:flex;flex-direction:column;min-height:0}
-  .codecard{padding:clamp(12px,2.4vh,26px);margin-top:0}
-  .code{font-size:clamp(48px,min(13vh,10vw),118px);line-height:1.05}
-  .codecard p{margin-top:6px}
-  .qrjoin{margin-top:12px;gap:16px;flex-wrap:nowrap}
-  .qrbox svg{width:clamp(104px,19vh,176px)}
-  .teams{margin:8px 0;gap:12px}
-  .team{min-height:0;padding:clamp(10px,2vh,18px) 18px}
-  .team .score{font-size:clamp(30px,6.5vh,54px)}
-  .team .players{margin-top:6px}
-  .player{padding:4px 11px;font-size:14px}
-  .team .players{max-height:10vh;overflow:hidden}
+  .codecard{padding:clamp(10px,1.8vh,20px);margin-top:0}
+  .codecard .lbl{font-size:clamp(15px,2vh,19px)}
+  .code{font-size:clamp(46px,min(10.5vh,9vw),104px);line-height:1.05}
+  .codecard .count{font-size:clamp(18px,2.6vh,24px)}
+  .codecard p{margin-top:4px;font-size:clamp(16px,2.3vh,20px)}
+  .qrjoin{margin-top:10px;gap:16px;flex-wrap:nowrap}
+  .qrbox{padding:8px}
+  .qrbox svg{width:clamp(96px,15.5vh,152px)}
+  .qrjoin .qrtxt{max-width:300px}
+  .qrjoin .qrtxt b{font-size:clamp(20px,3.2vh,28px)}
+  .qrjoin .qrtxt span{font-size:clamp(16px,2.3vh,20px)}
+  .teams{margin:8px 0;gap:12px;flex:1;min-height:0;align-items:stretch}
+  .team{min-height:0;padding:clamp(10px,1.8vh,18px) 20px;display:flex;flex-direction:column;overflow:visible}
+  .team h2{font-size:clamp(22px,3.4vh,30px)}
+  .teams[data-tc="3"] .team h2,.teams[data-tc="4"] .team h2{font-size:clamp(19px,3vh,26px)}
+  .team .dot{width:16px;height:16px}
+  .team .score{font-size:clamp(32px,6vh,54px);line-height:1.05}
+  .team .players{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;max-height:none;overflow:visible}
+  .player{display:inline-flex;align-items:center;gap:9px;padding:7px 16px 7px 9px;margin:0;font-size:clamp(18px,2.7vh,24px);line-height:1.2}
+  .player .av-sm{width:clamp(30px,4.2vh,40px);height:clamp(30px,4.2vh,40px);font-size:19px}
+  .team .swapleft{font-size:clamp(15px,2.2vh,19px);margin-top:auto;padding-top:8px}
+  .card h3{font-size:clamp(19px,2.9vh,25px)}
+  .chip{font-size:clamp(18px,2.7vh,23px);padding:clamp(9px,1.7vh,14px) 16px}
+  .btn{font-size:clamp(19px,3vh,25px)}
+  .topbar .name{font-size:clamp(18px,2.6vh,23px)}
+  .topbar .leavebtn{font-size:clamp(16px,2.4vh,20px);padding:10px 20px}
   .waiting{padding:clamp(16px,4vh,40px) 26px;flex:1;display:flex;flex-direction:column;justify-content:center}
   /* gameplay */
-  .commentary{font-size:clamp(16px,3vh,23px);margin:0 0 4px}
-  .team.compact{padding:10px 18px}
-  .team.compact .score{font-size:clamp(26px,5.5vh,42px)}
-  .turnline{margin-top:10px}
+  .commentary{font-size:clamp(19px,3.4vh,27px);margin:0 0 4px}
+  .team.compact{padding:10px 20px}
+  .team.compact h2{font-size:clamp(21px,3.2vh,28px)}
+  .team.compact .score{font-size:clamp(30px,6vh,48px)}
+  .stripavs .av-sm{width:clamp(30px,4.2vh,40px);height:clamp(30px,4.2vh,40px)}
+  .turnline{margin-top:10px;font-size:clamp(18px,2.8vh,23px)}
   .actorwrap{flex-direction:row;justify-content:center;gap:16px;margin-top:4px}
   .actorwrap .av-lg{width:clamp(48px,8vh,76px);height:clamp(48px,8vh,76px);font-size:36px}
   .actorname{font-size:clamp(26px,5.5vh,46px);margin:2px 0}
   .timernum{font-size:clamp(52px,min(15vh,10vw),124px);margin-top:2px}
   .timerbar{margin:8px auto 2px}
-  .bigline{margin:8px 0;font-size:clamp(18px,3.4vh,26px)}
-  .hintline{padding:10px;margin:8px auto}
-  .stealbanner{margin:8px 0 2px;font-size:clamp(22px,4.6vh,34px)}
+  .bigline{margin:8px 0;font-size:clamp(21px,3.8vh,30px)}
+  .hintline{padding:12px;margin:8px auto;font-size:clamp(19px,3.2vh,25px)}
+  .stealbanner{margin:8px 0 2px;font-size:clamp(25px,5vh,38px)}
+  .sticker{font-size:clamp(17px,2.6vh,21px)}
   .secretcard{margin:12px auto;padding:clamp(14px,3vh,30px) 26px}
   .secret{font-size:clamp(30px,min(6vw,8.5vh),64px);margin:8px 0 2px}
   .revealcard{padding:clamp(16px,3.4vh,34px) 26px}
@@ -440,7 +458,8 @@ input::placeholder{color:#5d637e}
   .winnername{font-size:clamp(28px,5.6vh,52px);margin:8px 0 2px}
   .winner .teams{margin:10px 0}
   .awards{margin-top:10px;padding-top:4px;width:100%}
-  .award{padding:5px 4px;font-size:clamp(15px,2.6vh,20px)}
+  .award{padding:6px 4px;font-size:clamp(17px,2.9vh,23px)}
+  .winner .shubham{font-size:clamp(17px,2.6vh,21px)}
   .winner .wheelwrap{grid-column:2;grid-row:1/span 6;margin-top:0;gap:10px;justify-content:center}
   .wheel{width:min(300px,36vh,30vw)}
   .wheel::after{font-size:36px}
@@ -454,10 +473,18 @@ input::placeholder{color:#5d637e}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .codecard p{display:none}
-  .code{font-size:clamp(42px,11vh,72px)}
-  .qrbox svg{width:clamp(88px,16vh,120px)}
+  .code{font-size:clamp(40px,9.5vh,64px)}
+  .qrbox svg{width:clamp(80px,14vh,104px)}
   .qrjoin .qrtxt span{display:none}
+  .qrjoin .qrtxt b{font-size:19px}
   .team .swapleft{display:none}
+  .team h2{font-size:20px}
+  .team .score{font-size:30px}
+  .player{font-size:16px;padding:5px 13px 5px 7px}
+  .player .av-sm{width:28px;height:28px}
+  .card h3{font-size:18px;margin:9px 0 6px}
+  .chip{font-size:17px;padding:8px 12px}
+  .btn{font-size:18px}
   .hero h1{font-size:clamp(32px,8vh,52px)}
   .choice p{display:none}
   .charbtn .cname{font-size:11px}
@@ -819,6 +846,25 @@ const openingAudio = new Audio('/keri-vaada-open.mp3');
 openingAudio.preload = 'auto';
 const startAudio = new Audio('/keri-vaada-start.mp3');
 startAudio.preload = 'auto';
+try{ openingAudio.load(); startAudio.load(); }catch(e){}
+// TV browsers only allow sound after a user gesture (remote OK / click).
+// Prime both clips inside the first gesture so later playback (game start
+// after an async poll) is not blocked.
+let audioUnlocked=false;
+function unlockAudio(){
+  if(audioUnlocked) return; audioUnlocked=true;
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
+  [startAudio].forEach(a=>{
+    try{ a.muted=true; const p=a.play();
+      const done=()=>{ if(typeof startLinePlayed!=='undefined' && startLinePlayed){ a.muted=false; return; }
+        try{ a.pause(); a.currentTime=0; }catch(e){} a.muted=false; };
+      if(p && p.then) p.then(done).catch(()=>{ a.muted=false; }); else done();
+    }catch(e){ a.muted=false; }
+  });
+}
+['pointerdown','keydown','touchstart','click'].forEach(ev=>
+  document.addEventListener(ev,unlockAudio,{capture:true}));
 function playOpeningClip(){
   return new Promise(resolve=>{
     if(muted) return resolve(false);
@@ -837,17 +883,23 @@ function playOpeningLine(){
   playOpeningClip().then(ok=>{ openingPlayed=ok; if(!ok) armOpeningOnFirstTap(); });
 }
 // Autoplay on load; if the browser blocks it, play on first interaction
-// (pointerdown/keydown, e.g. tapping Host). Once per load, mute respected.
+// (remote OK keydown / click / tap anywhere). Once per load, mute respected.
+// Listeners stay armed until the clip actually plays.
 function armOpeningOnFirstTap(){
   if(openingArmed || openingPlayed) return; openingArmed=true;
-  const go=()=>{ document.removeEventListener('pointerdown',go); document.removeEventListener('keydown',go);
-    if(!openingPlayed && !muted) playOpeningLine(); };
-  document.addEventListener('pointerdown',go);
-  document.addEventListener('keydown',go);
+  const go=()=>{
+    if(openingPlayed){ disarm(); return; }
+    if(!muted) playOpeningLine();
+  };
+  const disarm=()=>{ openingArmed=false;
+    ['pointerdown','keydown','touchstart','click'].forEach(ev=>
+      document.removeEventListener(ev,go,true)); };
+  ['pointerdown','keydown','touchstart','click'].forEach(ev=>
+    document.addEventListener(ev,go,true));
 }
 function initOpeningVoice(){
-  if(muted){ armOpeningOnFirstTap(); return; }
-  playOpeningLine();
+  armOpeningOnFirstTap();
+  if(!muted) playOpeningLine();
 }
 let splashTimer=null;
 function showDialogueSplash(html, ms=2500){
@@ -858,13 +910,21 @@ function showDialogueSplash(html, ms=2500){
   splashTimer=setTimeout(()=>el.classList.remove('show'),ms);
 }
 // Game-start line: splash everywhere; voice on host TV only (no echo chaos),
-// actor phone gets a soft drum sting.
+// actor phone gets a soft drum sting. Called synchronously inside the host
+// Start click (user gesture) AND on lobby->ready phase transition; the guard
+// prevents double-play for one game start. Reset when back in lobby.
+let startLinePlayed=false;
 function playStartLine(){
+  if(startLinePlayed) return;
+  startLinePlayed=true;
   showDialogueSplash('Appo engana, <span class="accent">thudangaam alle? Haro Hara!</span>', 4500);
   if(!me || muted) return;
-  if(me.role==='host'){
+  if(me.role==='host' || me.hostToken){
     sfx.drama(0.15);
-    try{ startAudio.currentTime=0; const p=startAudio.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+    try{ startAudio.muted=false; startAudio.currentTime=0;
+      const p=startAudio.play();
+      if(p && p.catch) p.catch(()=>{ startLinePlayed=false; });
+    }catch(e){ startLinePlayed=false; }
   }
   else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
 }
@@ -1225,7 +1285,7 @@ function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
   on('#leaveBtn',leave);
   on('#shuffleBtn',()=>hostAction('shuffle'));
-  on('#startBtn',()=>hostAction('start'));
+  on('#startBtn',()=>{ playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
   on('#punishBtn',()=>hostAction('punishmentSpin'));
@@ -1263,6 +1323,7 @@ function effects(){
   if(!state) return;
   if(state.phase!==prevPhase){
     // Game start (also after restart): lobby -> first turn.
+    if(state.phase==='lobby') startLinePlayed=false;
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.buzzer();
     if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(50); }
