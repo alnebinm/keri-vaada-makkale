@@ -2685,7 +2685,7 @@ html{scroll-padding-bottom:132px}
    Root cause: sheet served max-age=3600 under one URL while rows grew
    3->8, so phones paired a STALE cached sheet with NEW row math and
    each circle showed parts of two faces. Fix: versioned sheet URL
-   (?v=39-5x8, bump whenever sheet changes) + square-locked circles.
+   (?v=39-zoomout, bump whenever sheet changes) + square-locked circles.
    Images themselves untouched, original aspect, face centred. */
 .av-sprite{aspect-ratio:1/1;background-origin:border-box;
   background-clip:border-box}
@@ -2753,7 +2753,7 @@ const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadha
    sheet, CHARACTERS entries, and CHARACTER_NAMES in worker.js+server.js.
    Character is optional: join = nickname (required) + character OR
    selfie/photo upload OR default initial avatar. */
-const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp?v=39-5x8',cols:5,rows:8}};
+const CHARACTER_SHEETS = {new:{img:'/avatars-new.webp?v=39-zoomout',cols:5,rows:8}};
 const CHARACTERS = [
   {id:'thengakkaran',name:'Thengakkaran',tab:'new',sheet:'new',color:'#0e7490',dial:'Thengakkaran!'},
   {id:'gafoor-ka-dosth',name:'Gafoor Ka Dosth',tab:'new',sheet:'new',color:'#0f766e',dial:'Gafoorka dosth!'},
