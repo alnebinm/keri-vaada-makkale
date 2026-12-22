@@ -1,4 +1,4 @@
-// Famous film pools, 2000 onwards only (NEBIN). Title + year + lead hint.
+// Famous film pools: 2000 onwards, plus NEBIN-chosen Malayalam comedy classics. Title + year + lead hint.
 const F = (arr) => arr.map(s => { const [t,y,h] = s.split('|'); return {title:t, year:+y, hint:h}; });
 
 const malayalam = F([
@@ -56,6 +56,18 @@ const malayalam = F([
 "Cold Case|2021|Prithviraj","CBI 5|2022|Mammootty","Kaduva|2022|Prithviraj",
 "Malik|2021|Fahadh Faasil","Aaraattu|2022|Mohanlal","12th Man|2022|Mohanlal",
 "Kondal|2024|Antony Varghese","Pani|2024|Joju George","Bougainvillea|2024|Kunchacko Boban",
+// Malayalam comedy classics chosen by NEBIN (pre-2000 allowed for Malayalam only)
+"In Harihar Nagar|1990|Mukesh","Godfather|1991|Mukesh","Kilukkam|1991|Mohanlal",
+"Mithunam|1993|Mohanlal","Manichitrathazhu|1993|Mohanlal","Thenmavin Kombath|1994|Mohanlal",
+"Punjabi House|1998|Dileep","Hitler|1996|Mammootty","Mannar Mathai Speaking|1995|Mukesh",
+"CID Unnikrishnan B.A. B.Ed.|1994|Jayaram","Ramji Rao Speaking|1989|Sai Kumar","Malappuram Haji Mahanaya Joji|1994|Jagadish",
+"Boeing Boeing|1985|Mohanlal","Mukundetta Sumitra Vilikkunnu|1988|Mohanlal","Vellanakalude Nadu|1988|Mohanlal",
+"Thalayanamanthram|1990|Sreenivasan","Mookilla Rajyathu|1991|Mukesh","Mimics Parade|1990|Siddique",
+"Kasargod Khader Bhai|1992|Siddique","Akkare Akkare Akkare|1990|Mohanlal","Pavam Pavam Rajakumaran|1990|Sreenivasan",
+"His Highness Abdullah|1990|Mohanlal","Aye Auto|1990|Mohanlal","Kuttettan|1990|Mammootty",
+"Aram + Aram = Kinnaram|1985|Mohanlal","Mazha Peyyunnu Maddalam Kottunnu|1986|Mohanlal","Sanmanassullavarkku Samadhanam|1986|Mohanlal",
+"Gandhinagar 2nd Street|1986|Mohanlal","Nadodikattu|1987|Mohanlal","Pattanapravesham|1988|Mohanlal",
+"Chithram|1988|Mohanlal","Vadakkunokkiyantram|1989|Sreenivasan",
 ]);
 
 const tamil = F([

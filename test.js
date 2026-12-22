@@ -9,7 +9,10 @@ async function api(path, body) {
 (async () => {
   const films = require('./films');
   for (const [k,v] of Object.entries(films)) {
-    if (v.some(f=>f.year<2000)) { console.log('FAIL pre-2000 film in',k); process.exit(1); }
+    // Malayalam classics chosen by NEBIN may be pre-2000; other languages 2000 onwards only.
+    if (k !== 'malayalam' && v.some(f=>f.year<2000)) { console.log('FAIL pre-2000 film in',k); process.exit(1); }
+    const titles = v.map(f=>f.title.toLowerCase());
+    if (new Set(titles).size !== titles.length) { console.log('FAIL duplicate film in',k); process.exit(1); }
   }
   if (films.malayalam.length < 120 || ['tamil','hindi','english'].some(k=>films[k].length<60)) { console.log('FAIL pool too small'); process.exit(1); }
   console.log('Pool sizes:', Object.fromEntries(Object.entries(films).map(([k,v])=>[k,new Set(v.map(f=>f.title.toLowerCase())).size])));
