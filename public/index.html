@@ -1316,6 +1316,14 @@ body[data-phase="home"] .joincard{
 .gamecard.keri .gc-art{background:url('/kerala-bg.webp') center 32%/cover no-repeat #f3dfba}
 .gamecard.keri .gc-art::after{content:"🎬";position:absolute;left:10px;bottom:6px;
   font-size:30px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+/* Malayalam title in the collage card's blank centre (NEBIN request);
+   Manglish everywhere else. */
+.gamecard.keri .gc-mltitle{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;text-align:center;padding:6px 36px 6px 46px;pointer-events:none;
+  font-weight:900;color:#7f1d3a;font-size:clamp(22px,3.4vw,34px);line-height:1.15;
+  text-shadow:0 2px 0 #fff6e5,0 0 16px rgba(255,246,229,.95),0 4px 10px rgba(0,0,0,.25)}
+.hostcard .gamecard.keri .gc-mltitle{font-size:clamp(26px,4.5vh,40px)}
+.lobbygrid .gamecard.keri .gc-mltitle{font-size:clamp(15px,2.6vh,22px);padding:2px 30px 2px 38px}
 .gamecard.imposter .gc-art{background:
   radial-gradient(220px 120px at 18% 0%,rgba(255,210,63,.55),transparent 62%),
   linear-gradient(140deg,#3b1d8f,#7c3aed 55%,#e91e63);
@@ -2065,7 +2073,7 @@ function gameCardsHtml(selected, attr){
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${title}</span><span class="gc-sub">${sub}</span></span></button>`;
   return `<div class="gamecards" role="group" aria-label="Ethu game kalikkam?">`
-    + card('keri','keri','','🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam')
+    + card('keri','keri','<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>','🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam')
     + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`,'🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku')
     + `</div>`;
 }
@@ -2203,18 +2211,19 @@ function isMainScreen(){ return mainScreenMq.matches && !deepJoinPending; }
 const openingAudio = new Audio('/keri-vaada-open.mp3');
 openingAudio.preload = 'auto';
 const startAudio = new Audio('/keri-vaada-start.mp3');
-startAudio.preload = 'auto';
+// Metadata only: full preloads keep the TV browser's loading indicator
+// spinning long after the page is usable (remote Back looked stuck loading).
+startAudio.preload = 'metadata';
 const winnerAudio = new Audio('/keri-vaada-winner.mp3');
-winnerAudio.preload = 'auto';
+winnerAudio.preload = 'metadata';
 // Main/home page lofi (TV main screen only, not mobile): NEBIN's clip on
 // loop at low volume until the next page (lobby/game) loads. Paused while
 // the opening voice plays.
 const lofiAudio = new Audio('/keri-vaada-lofi.mp3');
-lofiAudio.preload = 'auto';
+lofiAudio.preload = 'metadata';
 lofiAudio.loop = true;
 lofiAudio.volume = 0.35;
-try{ startAudio.load(); winnerAudio.load();
-  if(isMainScreen()){ openingAudio.load(); lofiAudio.load(); } }catch(e){}
+try{ if(isMainScreen()) openingAudio.load(); }catch(e){}
 let openingPlaying=false, lofiArmed=false;
 function stopLofi(){ try{ lofiAudio.pause(); }catch(e){} }
 function disarmLofi(){
@@ -2305,7 +2314,7 @@ function onMainScreenChange(){
     try{ openingAudio.pause(); }catch(e){}
     return;
   }
-  try{ openingAudio.load(); lofiAudio.load(); }catch(e){}
+  try{ openingAudio.load(); }catch(e){}
   initOpeningVoice(); syncLofi();
 }
 if(mainScreenMq.addEventListener) mainScreenMq.addEventListener('change',onMainScreenChange);
@@ -2317,6 +2326,13 @@ function showDialogueSplash(html, ms=2500){
   el.classList.add('show');
   clearTimeout(splashTimer);
   splashTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+// No overlay may outlive a navigation: Back/bfcache restore and leaving
+// both clear the splash + popups so nothing looks stuck loading.
+function hideOverlays(){
+  clearTimeout(splashTimer); splashTimer=null;
+  const el=$('#dialogueSplash'); if(el) el.classList.remove('show');
+  const pop=$('#popups'); if(pop) pop.innerHTML='';
 }
 // Game-start line: splash everywhere; voice on host TV only (no echo chaos),
 // actor phone gets a soft drum sting. Called synchronously inside the host
@@ -2464,7 +2480,7 @@ function leave(notifyServer=true){
   try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
-  const pop=$('#popups'); if(pop) pop.innerHTML='';
+  hideOverlays();
   // Hard navigate home (TV fix): soft render left the lobby on screen while
   // the home song played. A fresh /?home=1 load ignores any stored session
   // and always lands on the main page; opening clip/lofi may play there.
@@ -2485,6 +2501,33 @@ document.addEventListener('keydown', ev=>{
     ev.preventDefault(); leave();
   }
 }, true);
+// TV remote Back: Kadakk Purathu already replaced history with /?home=1,
+// so Back must stay on the main page — never reload into a stuck loading
+// screen or resurrect the lobby. A same-URL guard entry turns Back into
+// popstate; we re-arm it and simply re-render where we already are
+// (home stays home, a live game stays in the game: only Kadakk Purathu
+// exits). Main/TV screen only, phones keep normal Back behaviour.
+function armBackGuard(){
+  if(!isMainScreen() && !forceHome) return;
+  try{ history.pushState({kvmBackGuard:true},'',location.href); }catch(e){}
+}
+function resetToHomeInPlace(){
+  sessionGen++; pollQueued=false; releaseWakeLock();
+  me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0;
+  wheelDeg=0; lastTdRevealKey='';
+  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
+  hideOverlays();
+  try{ history.replaceState({kvmBackGuard:true},'','/?home=1'); }catch(e){}
+  renderHome(); syncLofi();
+}
+window.addEventListener('popstate',()=>{
+  hideOverlays();
+  armBackGuard();
+  if(testPunishment) return;
+  if(!me){ renderHome(); syncLofi(); }
+  else if(state) render();
+  else poll();
+});
 function esc(s){ if(s==null) return ''; const str=String(s);
   if(str==='null'||str==='undefined') return '';
   return str.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -3722,7 +3765,25 @@ document.addEventListener('visibilitychange',()=>{
 document.addEventListener('resume',syncSessionNow);
 window.addEventListener('focus',syncSessionNow);
 window.addEventListener('online',syncSessionNow);
-window.addEventListener('pageshow',syncSessionNow);
+window.addEventListener('pageshow',ev=>{
+  hideOverlays();
+  if(ev.persisted && !testPunishment){
+    // bfcache restore (TV remote Back): this document may still hold a
+    // session that Kadakk Purathu already cleared from storage. Never
+    // resurrect it or sit on a loading lobby — reset to home in place,
+    // no reload. A still-valid stored session resyncs as before.
+    let stored=null;
+    try{ stored=validStoredSession(JSON.parse(localStorage.getItem('kvm')||'null')); }catch(e){}
+    const leftHome=new URLSearchParams(location.search).get('home')==='1';
+    const sameSession=!!(me && stored && stored.code===me.code
+      && stored.role===me.role && stored.hostToken===me.hostToken
+      && stored.playerId===me.playerId);
+    if(me && (!sameSession || leftHome)){ resetToHomeInPlace(); armBackGuard(); return; }
+    if(!me && stored && !leftHome) me=stored;
+    if(!me && !deepJoinPending){ renderHome(); armBackGuard(); }
+  }
+  syncSessionNow();
+});
 // Some browsers only grant wake lock after a user gesture: retry on tap/key.
 ['pointerdown','keydown','touchstart'].forEach(ev=>
   document.addEventListener(ev,()=>{ if(wakeLockWanted) requestWakeLock(); },{capture:true,passive:true}));
@@ -3747,6 +3808,7 @@ if(testPunishment) renderTestPunishment();
 else if(deepJoinPending) renderHome();
 else if(me){ syncWakeLock(); poll(); } // auto-restored session: hold screen + resync
 else renderHome();
+armBackGuard(); // TV remote Back stays put instead of reloading
 if(!testPunishment){ initOpeningVoice(); initLofi(); }
 </script>
 </body>
