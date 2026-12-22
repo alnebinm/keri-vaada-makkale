@@ -551,7 +551,12 @@ async function api(path, body) {
   ok(home.includes('/avatars-movie.webp') && home.includes('/avatars-classics.webp') && home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite') && !home.includes('charSvg'),
      'painted avatar sprite sheets wired (no SVG caricatures)');
-  for (const img of ['avatars-movie.webp','avatars-classics.webp','avatars-extra.webp']) {
+  ok(home.includes("url('/kerala-bg.webp')")
+     && home.includes('body[data-phase="home"]::before')
+     && home.includes('body[data-phase="home"] .bgart{display:none}')
+     && home.includes('rel="preload" as="image" href="/kerala-bg.webp"'),
+     'Kerala movie theme background on main/home screen only, quotes hidden there');
+  for (const img of ['avatars-movie.webp','avatars-classics.webp','avatars-extra.webp','kerala-bg.webp']) {
     const r = await fetch(BASE + '/' + img);
     const buf = Buffer.from(await r.arrayBuffer());
     ok(r.status === 200 && (r.headers.get('content-type')||'').includes('image/webp')

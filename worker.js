@@ -11,6 +11,7 @@ import WINNER_MP3 from './public/keri-vaada-winner.mp3';
 import AVATARS_MOVIE from './public/avatars-movie.webp';
 import AVATARS_CLASSICS from './public/avatars-classics.webp';
 import AVATARS_EXTRA from './public/avatars-extra.webp';
+import KERALA_BG from './public/kerala-bg.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -793,6 +794,7 @@ const STATIC = {
   '/avatars-movie.webp': [AVATARS_MOVIE, 'image/webp'],
   '/avatars-classics.webp': [AVATARS_CLASSICS, 'image/webp'],
   '/avatars-extra.webp': [AVATARS_EXTRA, 'image/webp'],
+  '/kerala-bg.webp': [KERALA_BG, 'image/webp'],
 };
 
 export default {
