@@ -1956,7 +1956,7 @@ body[data-phase="finished"] .winner,body[data-phase="imp-finished"] .winner{
 .testbadge{position:fixed;right:10px;bottom:10px;z-index:90;background:#3b1d8f;color:#fff;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;opacity:.92;pointer-events:none}
 .foot a{color:inherit}
 
-/* ===== Seven mini games ===== */
+/* ===== Six mini games ===== */
 .gamecards{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gamecard .gc-art{height:72px}
 .gamecard.mini .gc-art{display:flex;align-items:center;justify-content:center;font-size:42px;
@@ -1998,13 +1998,13 @@ body[data-phase^="mini-"] .bgart{display:none!important}
 }
 
 /* ===== TV one-screen v5 (NEBIN: remaining page not seeing, scroll not working) =====
-   ALL TV screens fit one screen, no scroll: home, lobby (all 9 games +
+   ALL TV screens fit one screen, no scroll: home, lobby (all 8 games +
    settings), charades, imposter, mini games, winner/punishment.
    Primary buttons sticky/pinned bottom always visible. */
 @media (min-width:900px) and (orientation:landscape){
   .wrap{padding:1vh 3vw 1.2vh!important}
   .topbar{flex:none;margin-bottom:3px}
-  /* HOME: hero + 9 game cards + Host button one screen */
+  /* HOME: hero + 8 game cards + Host button one screen */
   .wrap.phase-home .hero{flex:none;padding-top:0}
   .wrap.phase-home .loungebadge{font-size:11px;padding:4px 12px;margin-bottom:4px}
   .wrap.phase-home .hero h1{font-size:clamp(30px,6.5vh,46px);line-height:1.02}
@@ -2667,16 +2667,15 @@ const GAME_META={
  emoji:['😀 Emoji Padam','Emoji kandu padam guess cheyyu'],
  oruvakkil:['☝️ Oru Vakkil','Oru vakkil clue, word guess'],
  paattu:['🎵 Reverse Paattu','Malayalam paattu thirichu guess'],
- pazhamchollu:['🌴 Pazhamchollu','Pazhamchollu complete cheyyu'],
  kallankatha:['😈 Kallan Katha','Kallam parayunnavane pidikku'],
 };
-const MINI_GAME_TYPES=['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha'];
+const MINI_GAME_TYPES=['dialogue','thallu','emoji','oruvakkil','paattu','kallankatha'];
 function gameCardsHtml(selected, attr){
   const faces = ['cid-moosa','nagavalli','shaji-pappan'].map(id=>{
     const c=charById(id);
     return c?`<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`:'';
   }).join('');
-  const icons={dialogue:'💬',thallu:'🤥',emoji:'😀🎬',oruvakkil:'☝️',paattu:'🎵↩️',pazhamchollu:'🌴',kallankatha:'😈'};
+  const icons={dialogue:'💬',thallu:'🤥',emoji:'😀🎬',oruvakkil:'☝️',paattu:'🎵↩️',kallankatha:'😈'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
