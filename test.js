@@ -715,6 +715,19 @@ async function api(path, body) {
      && home.includes('.phase-lobby .gamecard .gc-body{background:#ffffff!important}')
      && !home.includes('--bg:#0d0f1a') && !home.includes('rgba(13,15,26'),
      'TV lobby root fix: no dark vars, cream forced any width, 48px seg rows, card never shrinks');
+  ok(home.includes('TV lobby scale-down v3')
+     && home.includes('<meta name="color-scheme" content="light">')
+     && home.includes(':root{color-scheme:light}')
+     && home.includes('body[data-phase="lobby"] .wrap.phase-lobby .card,')
+     && home.includes('background:#ffffff!important;color:#2b2118!important;border-color:#f0ddc4!important}')
+     && home.includes('html{font-size:clamp(13px,2vh,16px)}')
+     && home.includes('.wrap.phase-lobby .seg{grid-template-columns:repeat(3,minmax(0,1fr))!important')
+     && home.includes('grid-auto-rows:minmax(clamp(30px,5vh,36px),auto)!important')
+     && home.includes('.wrap.phase-lobby .chip{min-height:clamp(30px,5vh,36px)!important')
+     && home.includes('.wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:clamp(30px,6vh,44px)}')
+     && home.includes('.wrap.phase-lobby .lobbyactions .btn{min-height:44px')
+     && home.includes('@media (min-width:900px) and (orientation:landscape) and (max-height:620px){\n  .wrap.phase-lobby{padding:1.2vh'),
+     'TV lobby v3: color-scheme light, forced light descendants, vh scale-down, 3-col 36px chips, imposter lobby fits 720/540');
   ok(home.includes('Imposter TV fit v1')
      && home.includes('body[data-phase^="imp-"]')
      && home.includes('body[data-phase^="imp-"] .bgart{display:none!important}')
