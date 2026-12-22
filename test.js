@@ -876,6 +876,11 @@ async function api(path, body) {
      && home.includes("renderHome('Aadyam oru character choose cheyyu bhai!')")
      && !home.includes("selectedAvatar = {type:'character', id:'shaji-pappan'}"),
      'no auto-selected character on join/QR scan: empty Playing as, Join disabled until player taps character/selfie');
+  ok(home.includes('Character choose fix v7') && home.includes('const paintSelection=')
+     && home.includes('const bindCharButtons=') && home.includes('paintSelection(); // in place')
+     && home.includes("'Aadyam character choose cheyyu'")
+     && home.includes('scroll-margin-bottom:132px') && home.includes('touch-action:manipulation'),
+     'character choose v7: in-place tap select (no scroll jump), sticky tabs, clear disabled Join');
   ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
       'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi',
       'Sivakaami Devi','Kattappa','Thangabali','Kaalkeyan','Gaandhaari','Kulappulli Leela','Yodhavu']
