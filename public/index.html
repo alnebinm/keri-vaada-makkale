@@ -1390,11 +1390,12 @@ function render(){
       h += `<div class="timernum" id="timerNum">${remain}</div>
         <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>
         <p class="bigline">${TEAM_NAMES[state.currentTeam]}, peru parayoo</p>`;
-      if(state.hint) h += `<div class="hintline">Clue: ${esc(state.hint)}</div>`;
+      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3)</div>`;
       if(isActor){
         h += `<div class="secretcard">
-            <div class="lbl">Rahasya padam</div>
+            <div class="lbl">Rahasya padam · Ninakku mathram</div>
             <div class="secret">${esc(state.secretFilm?.title||'')}</div>
+            ${state.hint?`<div class="hintline">Clue: ${esc(state.hint)}</div>`:''}
           </div>
           <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
             <button class="btn wide" id="correctBtn">Kitti</button>
@@ -1415,7 +1416,8 @@ function render(){
               <button class="btn soft" id="stealFailBtn">Kittiyilla</button>
             </div>`;
       }
-      if(isActor && state.secretFilm) h += `<p class="center muted" style="font-weight:600;margin-top:18px">Padam: ${esc(state.secretFilm.title)}</p>`;
+      if(state.hintUsed && !isActor) h += `<div class="hintline">Clue eduthu (-3)</div>`;
+      if(isActor && state.secretFilm) h += `<p class="center muted" style="font-weight:600;margin-top:18px">Padam: ${esc(state.secretFilm.title)}${state.hint?'<br>Clue: '+esc(state.hint):''}</p>`;
     }
     if(!isHost) h += stickerCard();
   }
