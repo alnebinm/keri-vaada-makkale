@@ -2,6 +2,8 @@
 // Same API and game rules as server.js, but room state lives in a
 // Durable Object so it is consistent across requests on the free plan.
 import FILMS_CJS from './films.js';
+import IMPOSTER_WORDS_CJS from './imposter-words.js';
+const IMPOSTER_WORDS = IMPOSTER_WORDS_CJS.default || IMPOSTER_WORDS_CJS;
 import INDEX_HTML from './public/index.html';
 import MANIFEST from './public/manifest.webmanifest';
 import ICON_SVG from './public/icon.svg';
@@ -385,6 +387,173 @@ function scoreAdjust(room, body) {
 }
 
 
+
+// ---- Mallu Imposter (second inbuilt game, same room/players) ----
+const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','mixed'];
+const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',mixed:'Mixed'};
+function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+function normalizeImposter(room){
+  if(!['keri','imposter'].includes(room.gameType)) room.gameType='keri';
+  if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
+  const im=room.imposter;
+  if(!IMP_CATEGORIES.includes(im.category)) im.category='mixed';
+  if(![3,5].includes(im.rounds)) im.rounds=3;
+  if(![1,2].includes(im.imposterCount)) im.imposterCount=1;
+  if(!im.scores || typeof im.scores!=='object') im.scores={};
+  if(!Array.isArray(im.usedWords)) im.usedWords=[];
+  if(!Array.isArray(im.order)) im.order=[];
+  if(!Array.isArray(im.imposterIds)) im.imposterIds=[];
+  if(!im.votes || typeof im.votes!=='object') im.votes={};
+  if(im.round==null) im.round=0;
+  if(im.clueIndex==null) im.clueIndex=0;
+  return im;
+}
+function impPool(im){
+  if(im.category==='mixed') return Object.values(IMPOSTER_WORDS).flat();
+  return IMPOSTER_WORDS[im.category]||[];
+}
+function setupImpRound(room){
+  const im=normalizeImposter(room);
+  let pool=impPool(im).filter(p=>!im.usedWords.includes(p[0]));
+  if(!pool.length){ im.usedWords=[]; pool=impPool(im); }
+  const pair=pick(pool);
+  im.secretWord=pair[0]; im.similarWord=pair[1]; im.usedWords.push(pair[0]);
+  const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
+  im.imposterIds=impShuffle(room.players.map(p=>p.id)).slice(0,count);
+  im.order=impShuffle(room.players.map(p=>p.id));
+  im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
+  room.phase='imp-clue'; room.deadline=Date.now()+45000;
+  room.commentary='Mallu Imposter! Oro aalum oru clue parayu.';
+  room.lastActivity=Date.now();
+}
+function startImposter(room){
+  const im=normalizeImposter(room);
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Mallu Imposter-inu!';
+  im.round=1; im.scores={}; im.usedWords=[];
+  room.players.forEach(p=>im.scores[p.id]=0);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  setupImpRound(room);
+  return null;
+}
+function impCurrentClueId(room){ const im=normalizeImposter(room); return im.order[im.clueIndex]||null; }
+function impAdvanceClue(room){
+  const im=normalizeImposter(room);
+  im.clueIndex++;
+  // Skip anyone who left mid-round.
+  while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
+  if(im.clueIndex>=im.order.length){
+    room.phase='imp-discuss'; room.deadline=Date.now()+90000;
+    room.commentary='Discussion time! Aara imposter ennu kandu pidikku.';
+  } else {
+    room.deadline=Date.now()+45000;
+    room.commentary='Adutha clue parayu!';
+  }
+  room.lastActivity=Date.now();
+}
+function impToVoting(room){
+  normalizeImposter(room);
+  room.phase='imp-vote'; room.deadline=null;
+  room.commentary='Vote cheyyu makkale! Aara imposter?';
+  room.lastActivity=Date.now();
+}
+function impReveal(room){
+  const im=normalizeImposter(room);
+  const counts={};
+  for(const target of Object.values(im.votes)) counts[target]=(counts[target]||0)+1;
+  const top=Math.max(0,...Object.values(counts));
+  const topIds=Object.keys(counts).filter(id=>counts[id]===top);
+  const caught=im.imposterIds.filter(id=>top>0 && topIds.length===1 && topIds[0]===id);
+  const points={};
+  const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; im.scores[id]=(im.scores[id]||0)+n; } };
+  if(caught.length){
+    for(const [voter,target] of Object.entries(im.votes))
+      if(!im.imposterIds.includes(voter) && im.imposterIds.includes(target)) add(voter,5);
+    // Any second imposter who escaped still gets a small bonus.
+    im.imposterIds.filter(id=>!caught.includes(id)).forEach(id=>add(id,5));
+  } else {
+    im.imposterIds.forEach(id=>add(id,10));
+  }
+  im.reveal={ secretWord:im.secretWord, similarWord:im.similarWord,
+    imposterIds:[...im.imposterIds], caughtIds:caught, votes:{...im.votes}, counts, points };
+  if(caught.length){
+    // Caught imposter gets one guess from 4 options for +5.
+    const others=impShuffle(impPool(im).map(p=>p[0]).filter(w=>w!==im.secretWord && w!==im.similarWord)).slice(0,3);
+    im.guessOptions=impShuffle([im.secretWord,...others]);
+    im.guessBy=caught[0]; im.guessResult=null;
+    room.phase='imp-guess'; room.deadline=Date.now()+45000;
+    room.commentary='Imposter pidichu! Word guess cheythaal +5 point.';
+  } else {
+    room.phase='imp-reveal'; room.deadline=null;
+    room.commentary='Imposter rakshapettu! +10 point.';
+  }
+  room.lastActivity=Date.now();
+}
+function impGuess(room, player, word){
+  const im=normalizeImposter(room);
+  if(room.phase!=='imp-guess' || im.guessBy!==player.id) return;
+  const correct=word===im.secretWord;
+  im.guessResult={ playerId:player.id, word:String(word||''), correct, points:correct?5:0 };
+  if(correct){ im.scores[player.id]=(im.scores[player.id]||0)+5;
+    if(im.reveal) im.reveal.points[player.id]=(im.reveal.points[player.id]||0)+5; }
+  room.phase='imp-reveal'; room.deadline=null;
+  room.commentary=correct?'Word kandu pidichu! Imposter-inu +5.':'Guess thetti! Point illa.';
+  room.lastActivity=Date.now();
+}
+function impNextRound(room){
+  const im=normalizeImposter(room);
+  if(room.phase!=='imp-reveal') return;
+  if(im.round>=im.rounds){
+    room.phase='imp-finished'; room.deadline=null;
+    room.commentary='Mallu Imposter kazhinju!';
+  } else {
+    im.round++; setupImpRound(room);
+  }
+  room.lastActivity=Date.now();
+}
+function impDeadline(room, now){
+  if(!room.deadline || now<room.deadline) return false;
+  if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
+  if(room.phase==='imp-discuss'){ impToVoting(room); return true; }
+  if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
+    im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
+    room.phase='imp-reveal'; room.deadline=null; room.commentary='Guess time kazhinju!'; return true; }
+  return false;
+}
+function impRemovePlayer(room, playerId){
+  const im=normalizeImposter(room);
+  delete im.votes[playerId];
+  for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
+  if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
+  if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
+}
+function publicImposter(room, viewer){
+  const im=normalizeImposter(room);
+  const meId=viewer.playerId||null;
+  const inRound=['imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal'].includes(room.phase);
+  const isImp=!!(meId && im.imposterIds.includes(meId));
+  const revealed=['imp-guess','imp-reveal','imp-finished'].includes(room.phase);
+  const scoreList=room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:im.scores[p.id]||0}))
+    .sort((a,b)=>b.score-a.score);
+  return {
+    category:im.category, categoryLabel:IMP_CATEGORY_LABELS[im.category],
+    rounds:im.rounds, round:im.round||0, imposterCount:im.imposterCount,
+    order:im.order.filter(id=>room.players.some(p=>p.id===id)),
+    clueIndex:im.clueIndex, currentClueId:room.phase==='imp-clue'?impCurrentClueId(room):null,
+    // Private word ONLY on own phone. TV/host and other players never get it.
+    myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
+    isImposter: inRound && meId ? isImp : null,
+    myVote: meId ? (im.votes[meId]||null) : null,
+    votedIds:Object.keys(im.votes),
+    scores:scoreList,
+    reveal: revealed ? im.reveal : null,
+    guessOptions: room.phase==='imp-guess' && meId===im.guessBy ? im.guessOptions : null,
+    guessBy: revealed ? im.guessBy : null,
+    guessResult: room.phase==='imp-reveal' ? im.guessResult : null,
+    winners: room.phase==='imp-finished' && scoreList.length
+      ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
+  };
+}
+
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -464,6 +633,7 @@ export class GameDO {
     if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
     if (room.awardSeq == null) room.awardSeq = 0;
     if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
+    normalizeImposter(room);
     return room;
   }
   balanceTeams(room) {
@@ -492,6 +662,7 @@ export class GameDO {
     if (idx < 0) return false;
     const wasActor = room.actorId === playerId;
     room.players.splice(idx, 1);
+    impRemovePlayer(room, playerId);
     if (room.phase === 'lobby') {
       this.normalizeRoom(room);
       this.rebalanceCounts(room);
@@ -655,6 +826,7 @@ export class GameDO {
       if (room.phase === 'finished' && now - this.roomLastActivity(room) > PRESENCE.roomMs) { delete this.rooms[room.code]; continue; }
       this.prunePresence(room, now);
       if (!room.deadline || now < room.deadline) continue;
+      if (impDeadline(room, now)) continue;
       if (room.phase === 'acting') {
         room.phase = 'steal';
         room.deadline = now + 15000;
@@ -671,7 +843,7 @@ export class GameDO {
     const actor = room.players.find(p => p.id === room.actorId);
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
-      code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
+      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), language: room.language, timerSec: room.timerSec,
       teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
       punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: this.isConnected(p) })),
@@ -734,8 +906,9 @@ export class GameDO {
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-        actorCursor: [0, 0], punishment: null,
+        actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 },
       };
+      if (['keri','imposter'].includes(body.gameType)) room.gameType=body.gameType;
       this.rooms[code] = room;
       return json({ code: room.code, hostToken: room.hostToken });
     }
@@ -803,6 +976,8 @@ export class GameDO {
         if (['malayalam', 'tamil', 'hindi', 'english', 'mixed'].includes(body.language)) room.language = body.language;
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
         if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
+        if (['keri','imposter'].includes(body.gameType)) room.gameType=body.gameType;
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; }
         room.totalTurns = this.teamCountOf(room) * room.moviesPerTeam;
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
@@ -814,6 +989,7 @@ export class GameDO {
         this.balanceTeams(room);
       } else if (a === 'start' && room.phase === 'lobby') {
         this.normalizeRoom(room);
+        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
@@ -830,7 +1006,7 @@ export class GameDO {
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
-      } else if (a === 'restart' && room.phase === 'finished') {
+      } else if (a === 'restart' && ['finished','imp-finished'].includes(room.phase)) {
         this.normalizeRoom(room);
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -852,6 +1028,16 @@ export class GameDO {
         backPunishment(room);
       } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
+      } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
+        const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
+      } else if (a === 'impVoting' && room.phase === 'imp-discuss') {
+        impToVoting(room);
+      } else if (a === 'impReveal' && room.phase === 'imp-vote') {
+        impReveal(room);
+      } else if (a === 'impNext' && room.phase === 'imp-reveal') {
+        impNextRound(room);
+      } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
+        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.votes={}; im.reveal=null;
       } else if (a === 'awardMark') {
         // Host can mark an award anytime: lobby, game, or winner screen.
         markAward(room, body);
@@ -874,7 +1060,25 @@ export class GameDO {
       const mult = this.isSuperRound(room) ? 2 : 1;
       const a = body.action;
 
-      if (a === 'reaction') {
+      if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
+        impAdvanceClue(room);
+      } else if (a === 'impVote' && room.phase === 'imp-vote') {
+        const target=room.players.find(x=>x.id===body.targetId);
+        if (target && target.id!==player.id) {
+          normalizeImposter(room).votes[player.id]=target.id;
+          if (room.players.every(x=>normalizeImposter(room).votes[x.id])) impReveal(room);
+        }
+      } else if (a === 'impGuess' && room.phase === 'imp-guess') {
+        impGuess(room, player, body.word);
+      } else if (a === 'impNext' && room.phase === 'imp-reveal') {
+        impNextRound(room);
+      } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
+        // Current losing player can tap Adutha aal on their own phone;
+        // host can also advance from TV via /api/host. Nobody else can.
+        const pun = ensurePunishment(room);
+        const cur = pun && !pun.done ? pun.queue[pun.currentIndex] : null;
+        if (cur && cur.playerId === player.id) nextPunishment(room);
+      } else if (a === 'reaction') {
         const text = String(body.text || '').slice(0, 60);
         if (text) {
           room.reactions.push({ id: ++room.reactionSeq, name: player.name, text, at: Date.now() });

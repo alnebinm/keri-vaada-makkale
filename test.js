@@ -404,7 +404,14 @@ async function api(path, body) {
      && loserPlayersD.some(pl => pl.id === pD.punishment.results[0].playerId),
      'first punishment for a losing player');
   const firstTaskD = pD.punishment.task;
-  pD = await hostAct(rD, { action: 'punishmentNext' });
+  // one spin is enough: current player taps Adutha aal on own phone
+  const currentD = pD.punishment.queue[0].playerId;
+  const otherD = rD.players.find(id => id !== currentD);
+  pD = (await api('/api/act', { code: rD.code, playerId: otherD, action: 'punishmentNext' })).json;
+  ok(pD.punishment.currentIndex === 0, 'non-current player cannot advance punishment');
+  pD = (await api('/api/act', { code: rD.code, playerId: currentD, action: 'punishmentNext' })).json;
+  ok(pD.punishment.currentIndex === 1 && !pD.punishment.task,
+     'current player Adutha aal after one spin (no second spin needed)');
   pD = await hostAct(rD, { action: 'punishmentSpin' });
   ok(pD.punishment.results.length === 2
      && pD.punishment.results[0].playerId !== pD.punishment.results[1].playerId
@@ -412,6 +419,9 @@ async function api(path, body) {
      'both losing players get separate tasks');
   const phoneD = (await api('/api/state', { code: rD.code, playerId: rD.players[0] })).json;
   ok(phoneD.punishment.results.length === 2, 'punishment list visible to phones');
+  const lastD = pD.punishment.queue[1].playerId;
+  pD = (await api('/api/act', { code: rD.code, playerId: lastD, action: 'punishmentNext' })).json;
+  ok(pD.punishment.done === true, 'last player Kazhinju finish from own phone');
 
   // invalid avatar shapes in a fresh room
   const c4 = await api('/api/create');
@@ -727,6 +737,11 @@ async function api(path, body) {
      && home.includes('data-scoredelta') && home.includes('[10,5,2,-2,-5,-10]')
      && home.includes("hostAction('scoreAdjust'"),
      'host point mark panel: team choose + +/- point buttons');
+  ok(home.includes('punishnextbtn') && home.includes('Adutha aal 👉') && home.includes('Kazhinju ✅')
+     && home.includes('isCurrentPlayer') && home.includes("act('punishmentNext')")
+     && home.includes('punishrespinbtn') && home.includes('Double risk, optional')
+     && home.includes('Final punishment compact UI'),
+     'punishment: big Adutha aal for host+current player, small optional re-spin, compact fonts');
   ok(home.includes('showAwardPops') && home.includes('awardpop') && home.includes('markedAwards'),
      'award popup banner for TV + phones, marked awards in winner section');
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
@@ -877,6 +892,105 @@ async function api(path, body) {
     }
   });
   ok(syndOk, 'QR Reed-Solomon syndromes all zero (both blocks)');
+
+
+  // ---- Mallu Imposter (second inbuilt game) ----
+  const impWords = require('./imposter-words');
+  const impPairs = Object.values(impWords).flat();
+  ok(impPairs.length >= 120 && Object.keys(impWords).length === 5,
+     'imposter word pairs 120+ across 5 categories (' + impPairs.length + ')');
+  ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
+  ok(home.includes('Mallu Imposter') && home.includes('data-homegame') && home.includes('data-game')
+     && home.includes('Clue paranjhu') && home.includes('data-impvote') && home.includes('data-impguess'),
+     'Mallu Imposter chooser + clue/vote/guess UI present');
+
+  const impCreated = await api('/api/create', { gameType: 'imposter' });
+  const impCode = impCreated.json.code, impHost = impCreated.json.hostToken;
+  const impPlayers = [];
+  for (const nm of ['ImpA','ImpB','ImpC','ImpD','ImpE']) {
+    const j = await api('/api/join', { code: impCode, name: nm });
+    impPlayers.push({ name: nm, id: j.json.playerId });
+  }
+  let impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'settings',
+    gameType: 'imposter', impCategory: 'food', impRounds: 3, impCount: 1 })).json;
+  ok(impSt.gameType === 'imposter' && impSt.imposter.category === 'food' && impSt.imposter.rounds === 3,
+     'imposter settings synced (food, 3 rounds)');
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'start' })).json;
+  ok(impSt.phase === 'imp-clue' && impSt.imposter.round === 1, 'imposter game started, clue phase');
+  ok(impSt.imposter.myWord === null, 'TV/host has NO imposter word');
+  const impViews = [];
+  for (const pl of impPlayers)
+    impViews.push({ pl, st: (await api('/api/state', { code: impCode, playerId: pl.id })).json });
+  const imposterView = impViews.find(v => v.st.imposter.isImposter);
+  const normalViews = impViews.filter(v => !v.st.imposter.isImposter);
+  ok(!!imposterView && normalViews.length === 4, 'exactly 1 imposter among 5');
+  const secretWord = normalViews[0].st.imposter.myWord;
+  ok(normalViews.every(v => v.st.imposter.myWord === secretWord), 'all normal players same secret word: ' + secretWord);
+  ok(imposterView.st.imposter.myWord && imposterView.st.imposter.myWord !== secretWord,
+     'imposter gets similar word: ' + imposterView.st.imposter.myWord);
+  ok(impWords.food.some(([a,b]) => a === secretWord && b === imposterView.st.imposter.myWord),
+     'similar word is the paired word for the secret');
+  ok(!JSON.stringify(impSt).includes(secretWord) && !JSON.stringify(impSt).includes(imposterView.st.imposter.myWord),
+     'both words absent from TV/host payload');
+  for (const v of normalViews)
+    ok(!JSON.stringify(v.st).includes(imposterView.st.imposter.myWord),
+       'similar word absent from normal player ' + v.pl.name + ' payload');
+  ok(!JSON.stringify(imposterView.st).includes(secretWord),
+     'secret word absent from imposter payload');
+
+  // Clue turns in order, then discussion -> voting
+  for (let i = 0; i < 5; i++) {
+    const cur = impSt.imposter.currentClueId;
+    impSt = (await api('/api/act', { code: impCode, playerId: cur, action: 'impClueDone' })).json;
+  }
+  ok(impSt.phase === 'imp-discuss', 'all clues done -> discussion');
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impVoting' })).json;
+  ok(impSt.phase === 'imp-vote', 'discussion -> voting');
+  // Everyone votes the imposter; imposter votes a normal player
+  for (const v of normalViews)
+    impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: imposterView.pl.id })).json;
+  ok(impSt.phase === 'imp-vote' && impSt.imposter.votedIds.length === 4, 'votes hidden till all voted (still voting)');
+  ok(impSt.imposter.reveal === null, 'no reveal before all votes in');
+  impSt = (await api('/api/act', { code: impCode, playerId: imposterView.pl.id, action: 'impVote', targetId: normalViews[0].pl.id })).json;
+  ok(impSt.phase === 'imp-guess', 'imposter caught -> guess chance');
+  const guessView = (await api('/api/state', { code: impCode, playerId: imposterView.pl.id })).json;
+  ok(Array.isArray(guessView.imposter.guessOptions) && guessView.imposter.guessOptions.length === 4
+     && guessView.imposter.guessOptions.includes(secretWord), 'imposter guess options: 4 incl secret');
+  const normalGuessView = (await api('/api/state', { code: impCode, playerId: normalViews[0].pl.id })).json;
+  ok(normalGuessView.imposter.guessOptions === null, 'guess options only for caught imposter');
+  impSt = (await api('/api/act', { code: impCode, playerId: imposterView.pl.id, action: 'impGuess', word: secretWord })).json;
+  ok(impSt.phase === 'imp-reveal' && impSt.imposter.guessResult.correct === true, 'imposter guessed word +5');
+  ok(impSt.imposter.reveal.secretWord === secretWord && impSt.imposter.reveal.caughtIds.includes(imposterView.pl.id),
+     'reveal shows imposter + words');
+  const scoreOf = id => impSt.imposter.scores.find(x => x.playerId === id).score;
+  ok(normalViews.every(v => scoreOf(v.pl.id) === 5), 'correct voters +5 each');
+  ok(scoreOf(imposterView.pl.id) === 5, 'caught imposter guess +5');
+
+  // Rounds 2-3: vote wrong so imposter survives (+10), then finish
+  for (let round = 2; round <= 3; round++) {
+    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
+    ok(impSt.phase === 'imp-clue' && impSt.imposter.round === round, 'imposter round ' + round + ' started');
+    const views2 = [];
+    for (const pl of impPlayers)
+      views2.push({ pl, st: (await api('/api/state', { code: impCode, playerId: pl.id })).json });
+    const imp2 = views2.find(v => v.st.imposter.isImposter);
+    const norm2 = views2.filter(v => !v.st.imposter.isImposter);
+    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impDiscuss' })).json;
+    impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impVoting' })).json;
+    // All vote one normal player (wrong), imposter joins in
+    for (const v of views2) {
+      const target = v.pl.id === norm2[0].pl.id ? norm2[1].pl.id : norm2[0].pl.id;
+      impSt = (await api('/api/act', { code: impCode, playerId: v.pl.id, action: 'impVote', targetId: target })).json;
+    }
+    ok(impSt.phase === 'imp-reveal' && impSt.imposter.reveal.caughtIds.length === 0,
+       'round ' + round + ' imposter survives');
+    ok(impSt.imposter.reveal.points[imp2.pl.id] === 10, 'surviving imposter +10');
+  }
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
+  ok(impSt.phase === 'imp-finished' && impSt.imposter.winners.length >= 1,
+     'imposter finished after 3 rounds, winner: ' + impSt.imposter.winners.map(w=>w.name).join('+'));
+  impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'restart' })).json;
+  ok(impSt.phase === 'lobby' && impSt.gameType === 'imposter', 'imposter restart back to lobby, game kept');
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
