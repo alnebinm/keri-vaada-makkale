@@ -781,7 +781,10 @@ async function api(path, body) {
   const lofiBuf = Buffer.from(await lofiMp3.arrayBuffer());
   ok(lofiMp3.status === 200 && (lofiMp3.headers.get('content-type')||'').includes('audio/mpeg')
      && lofiBuf.length > 100000, 'lofi mp3 served audio/mpeg (' + lofiBuf.length + ' bytes)');
-  ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
+  ok(home.includes('<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>')
+     && home.includes('.gamecard.keri .gc-mltitle')
+     && !/[\u0D00-\u0D7F]/.test(home.replaceAll('അഭിനയ സാമ്രാട്ട്','')),
+     'Malayalam title only on Abhinaya Samrat card blank art, Manglish everywhere else');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
   ok(home.includes('livedot') && !home.includes('offline') && !home.includes('connection illa')
      && !home.includes('livedot off') && home.includes('<span class="livedot"></span>'),
@@ -816,7 +819,7 @@ async function api(path, body) {
   ok(home.includes("document.addEventListener('visibilitychange'")
      && home.includes("window.addEventListener('focus',syncSessionNow)")
      && home.includes("window.addEventListener('online',syncSessionNow)")
-     && home.includes("window.addEventListener('pageshow',syncSessionNow)")
+     && home.includes("window.addEventListener('pageshow',ev=>{")
      && home.includes('function syncSessionNow()')
      && home.includes('pollQueued=true'),
      'visibility/focus/online/pageshow: instant resync + reconnect, queued behind in-flight poll');
@@ -845,6 +848,18 @@ async function api(path, body) {
      && home.includes("sessionStorage.removeItem('kvmAvatarSession')")
      && home.includes('pollQueued=false'),
      'TV Kadakk Purathu: clear session/local/reconnect, stop polling, hard navigate /?home=1');
+  ok(home.includes('function armBackGuard()')
+     && home.includes("history.pushState({kvmBackGuard:true},'',location.href)")
+     && home.includes("window.addEventListener('popstate'")
+     && home.includes('if(!me){ renderHome(); syncLofi(); }')
+     && home.includes('function resetToHomeInPlace()')
+     && home.includes("history.replaceState({kvmBackGuard:true},'','/?home=1')")
+     && home.includes('if(ev.persisted && !testPunishment)')
+     && home.includes('const sameSession=')
+     && home.includes('function hideOverlays()')
+     && home.includes("startAudio.preload = 'metadata'")
+     && home.includes("lofiAudio.preload = 'metadata'"),
+     'TV remote Back: guard entry + popstate stays home/game, bfcache stale session resets home in place, overlays cleared, no full audio preload loading');
   ok(home.includes('Math.floor(Math.random()*CHARACTERS.length)')
      && home.includes("sessionStorage.getItem('kvmAvatarSession')")
      && home.includes("localStorage.removeItem('kvmAvatar')")
