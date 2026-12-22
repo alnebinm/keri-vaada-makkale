@@ -1910,6 +1910,45 @@ body[data-phase="finished"] .winner,body[data-phase="imp-finished"] .winner{
 /* Punishment test screen (?test=punishment): dummy players, local only */
 .testbadge{position:fixed;right:10px;bottom:10px;z-index:90;background:#3b1d8f;color:#fff;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;opacity:.92;pointer-events:none}
 .foot a{color:inherit}
+
+/* ===== Seven mini games ===== */
+.gamecards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gamecard .gc-art{height:72px}
+.gamecard.mini .gc-art{display:flex;align-items:center;justify-content:center;font-size:42px;
+  background:linear-gradient(140deg,#fff3e2,#ffd6e7)}
+.gamecard.mini:nth-child(3n) .gc-art{background:linear-gradient(140deg,#e0f2fe,#ede9fe)}
+.gamecard.mini:nth-child(3n+1) .gc-art{background:linear-gradient(140deg,#fef9c3,#ffedd5)}
+.gamecard .gc-title{font-size:15px}
+.gamecard .gc-sub{font-size:11.5px}
+.hostcard .gamecards{max-width:900px}
+.hostcard .gamecard .gc-art{height:clamp(44px,8vh,72px)}
+.lobbygrid .gamecard .gc-art{height:clamp(28px,5vh,44px)}
+.lobbygrid .gamecard.mini .gc-art{font-size:26px}
+.lobbygrid .gamecard .gc-title{font-size:13px}
+.lobbygrid .gamecard .gc-sub{display:none}
+body[data-phase^="mini-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef)}
+body[data-phase^="mini-"] .bgart{display:none!important}
+.wrap[class*="phase-mini-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-mini-"] .topbar .name{color:#3b1d8f!important}
+.miniwrap{width:min(980px,100%);margin:0 auto;text-align:center}
+.miniprompt{font-size:clamp(26px,5vh,44px);font-weight:900;color:#3b1d8f;line-height:1.25;
+  background:#fff;border:3px solid #f0ddc4;border-radius:24px;padding:3vh 3vw;margin:1vh auto}
+.minioptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(760px,100%);margin:1vh auto}
+.miniopt{min-height:64px;border-radius:18px;border:3px solid #f0ddc4;background:#fff;color:#2b2118;
+  font:inherit;font-weight:900;font-size:clamp(16px,2.6vh,22px);cursor:pointer;padding:12px}
+.miniopt.on{border-color:#e91e63;background:#fff0f6}
+.miniopt.correct{border-color:#0d9488;background:#ccfbf1}
+.miniopt.wrong{border-color:#e11d48;background:#ffe4e6}
+.miniclueinput{width:min(420px,90%);font-size:28px;font-weight:900;text-align:center;padding:14px;
+  border-radius:18px;border:3px solid #f0ddc4}
+@media(max-width:720px){.gamecards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gamecard .gc-art{height:56px}.minioptions{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px) and (orientation:landscape){
+ .wrap[class*="phase-mini-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+ .miniwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+ .miniprompt{font-size:clamp(24px,4.6vh,40px);padding:2vh 2vw}
+ .miniopt{min-height:52px}
+}
 </style>
 
 </head>
@@ -2064,17 +2103,31 @@ function avatarHtml(player, cls='av-sm'){
 
 /* Illustrated game cards (own style): movie-collage card + avatar-faces
    detective card. attr is data-homegame (home) or data-game (lobby). */
+const GAME_META={
+ keri:['🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam'],
+ imposter:['🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku'],
+ dialogue:['💬 Dialogue Master','Dialogue kettittu aara paranjathu?'],
+ thallu:['🤥 Thallu Master','Sathyam aano thallu aano?'],
+ emoji:['😀 Emoji Padam','Emoji kandu padam guess cheyyu'],
+ oruvakkil:['☝️ Oru Vakkil','Oru vakkil clue, word guess'],
+ paattu:['🎵 Reverse Paattu','Malayalam paattu thirichu guess'],
+ pazhamchollu:['🌴 Pazhamchollu','Pazhamchollu complete cheyyu'],
+ kallankatha:['😈 Kallan Katha','Kallam parayunnavane pidikku'],
+};
+const MINI_GAME_TYPES=['dialogue','thallu','emoji','oruvakkil','paattu','pazhamchollu','kallankatha'];
 function gameCardsHtml(selected, attr){
   const faces = ['cid-moosa','nagavalli','shaji-pappan'].map(id=>{
     const c=charById(id);
     return c?`<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`:'';
   }).join('');
-  const card=(val,cls,art,title,sub)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
+  const icons={dialogue:'💬',thallu:'🤥',emoji:'😀🎬',oruvakkil:'☝️',paattu:'🎵↩️',pazhamchollu:'🌴',kallankatha:'😈'};
+  const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
-    <span class="gc-body"><span class="gc-title">${title}</span><span class="gc-sub">${sub}</span></span></button>`;
+    <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
   return `<div class="gamecards" role="group" aria-label="Ethu game kalikkam?">`
-    + card('keri','keri','<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>','🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam')
-    + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`,'🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku')
+    + card('keri','keri','<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>')
+    + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`)
+    + MINI_GAME_TYPES.map(g=>card(g,'mini',icons[g])).join('')
     + `</div>`;
 }
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
@@ -2890,7 +2943,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${state.gameType==='imposter'?'KALLAN KAPPALIL THANNE':'ABHINAYA SAMRAT'}</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer"></span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -2901,8 +2954,8 @@ function render(){
         <p>${isHost?'Phone camera QR-il scan cheyyu — code type cheyyanda!':'Nee TV lobby-yil keri!'}</p>
         ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal perum avatar-um ulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
       </div>
-      ${state.gameType==='imposter'
-        ? `<div class="card"><h3>🕵️ Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer" title="${esc(pl.name)}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
+      ${state.gameType!=='keri'
+        ? `<div class="card"><h3>🎮 Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer" title="${esc(pl.name)}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
         : allTeamCards()}
     </div>`;
     let right = '';
@@ -2910,8 +2963,13 @@ function render(){
       const langs=[['malayalam','Malayalam'],['tamil','Tamil'],['hindi','Hindi'],['english','English'],['mixed','Mixed']];
       const imp = state.imposter || {};
       right = `<div class="card">
-        <h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType==='imposter'?'imposter':'keri','data-game')}
-        ${state.gameType==='imposter' ? `
+        <h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType||'keri','data-game')}
+        ${MINI_GAME_TYPES.includes(state.gameType) ? `
+        <h3>Ethra round?</h3><div class="seg">
+        ${[3,5,10].map(n=>`<button class="chip ${(state.mini&&state.mini.rounds)===n?'on':''}" data-minirounds="${n}">${n} round</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu +10 point. Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':GAME_META[state.gameType][0]+' thudangu 🎮'}</button></div>
+        ` : state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
         ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['dialogue','Dialogue'],['paattu','Paattu'],['sthalam','Sthalam'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
         <h3>Ethra round?</h3><div class="seg">
@@ -2939,7 +2997,7 @@ function render(){
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
-        ${state.gameType==='imposter'?'<p>🕵️ Kallan Kappalil Thanne kalikkam!</p>':`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
+        ${state.gameType!=='keri'?`<p>${GAME_META[state.gameType][0]} kalikkam!</p>`:`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
@@ -2948,6 +3006,7 @@ function render(){
   }
 
   if(state.phase && state.phase.startsWith('imp-')) h += imposterHtml(isHost);
+  if(state.phase && state.phase.startsWith('mini-')) h += miniHtml(isHost);
   if(['ready','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -3077,7 +3136,8 @@ function render(){
   }
 
   const KNOWN_PHASES=['lobby','ready','acting','steal','reveal','finished',
-    'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished'];
+    'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
+    'mini-clue','mini-question','mini-vote','mini-reveal','mini-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -3090,7 +3150,7 @@ function render(){
       }
     }catch(e){}
   }
-  if(isHost && !testPunishment && state.gameType!=='imposter') h += awardPanelHtml();
+  if(isHost && !testPunishment && state.gameType==='keri') h += awardPanelHtml();
   if(testPunishment) h += '<div class="testbadge">🧪 Punishment test · dummy players</div>';
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
@@ -3101,6 +3161,60 @@ function render(){
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
 }
 
+
+
+function miniScoreList(){
+  const list=(state.mini&&state.mini.scores)||[];
+  return `<div class="impscores">${list.map((x,i)=>`<div class="impscorerow"><span>${i+1}.</span>${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>`;
+}
+function miniHtml(isHost){
+  const m=state.mini||{};
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  const actor=state.players.find(pl=>pl.id===m.actorId);
+  let h=`<div class="miniwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">${GAME_META[state.gameType][0]} · Round ${m.round||1}/${m.rounds||5}${remain!==null?' · '+remain+' sec':''}</div>`;
+  if(state.phase==='mini-clue'){
+    if(m.mySecret) h+=`<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(m.mySecret)}</div>
+      <p class="muted" style="font-weight:700">Oru vakkil clue thaa (word thanne parayaruthu!)</p>
+      <input class="miniclueinput" id="miniClueInput" maxlength="24" placeholder="Oru vakku" autocomplete="off">
+      <div style="margin-top:12px"><button class="btn" id="miniClueBtn" style="max-width:420px;margin:0 auto">Clue kodukku ☝️</button></div></div>`;
+    else h+=`<div class="miniprompt">${actor?esc(actor.name):''} clue aalochikkunnu... 🤔</div>`;
+    if(isHost) h+=`<button class="btn soft" id="miniRevealBtn" style="max-width:420px;margin:8px auto">Skip / Reveal</button>`;
+  }
+  if(['mini-question','mini-vote'].includes(state.phase)){
+    if(state.gameType==='kallankatha' && m.speakerTruth!==null && m.speakerTruth!==undefined)
+      h+=`<div class="impword"><div class="lbl">Ninakku mathram 🤫</div><div class="secret">${m.speakerTruth?'SATHYAM ✅ parayu':'KALLAM 😈 parayu'}</div>
+        <p class="muted" style="font-weight:700">Statement urakke paranjhu ellavareyum pattikku!</p></div>`;
+    if(m.clue) h+=`<div class="miniprompt">Clue: ${esc(m.clue)}</div>`;
+    else if(m.prompt) h+=`<div class="miniprompt">${esc(m.prompt)}</div>`;
+    if(actor && ['oruvakkil','kallankatha'].includes(state.gameType))
+      h+=`<p class="bigline">${avatarHtml(actor)} ${esc(actor.name)}${state.gameType==='kallankatha'?' parayunnu...':' clue thannu'}</p>`;
+    h+=`<p class="muted" style="font-weight:800">${(m.votedIds||[]).length}/${m.voterCount||state.players.length} answer cheythu</p>`;
+    if(!isHost && state.you && m.actorId!==state.you.id && m.options)
+      h+=`<div class="minioptions">${m.options.map((o,i)=>`<button class="miniopt ${m.myVote===i?'on':''}" data-minianswer="${i}">${esc(o)}${m.myVote===i?' ✅':''}</button>`).join('')}</div>`;
+    else if(m.options)
+      h+=`<div class="minioptions">${m.options.map(o=>`<div class="miniopt">${esc(o)}</div>`).join('')}</div>`;
+    if(isHost) h+=`<button class="btn soft" id="miniRevealBtn" style="max-width:420px;margin:8px auto">Answer reveal cheyyu</button>`;
+  }
+  if(state.phase==='mini-reveal' && m.reveal){
+    const r=m.reveal;
+    h+=`<div class="card revealcard impreveal"><div class="lbl">Correct answer</div>
+      <div class="secret">${esc(r.answerText||'')}</div>
+      ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
+      ${r.speakerTruth!==null && r.speakerTruth!==undefined?`<p style="font-weight:800">${r.speakerTruth?'Sathyam aayirunnu ✅':'Kallam aayirunnu 😈'}</p>`:''}
+      <p class="result">${r.correctCount} per correct! 🎉</p>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}${esc(pl.name)}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
+      </div>${miniScoreList()}`;
+    h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
+  }
+  if(state.phase==='mini-finished'){
+    h+=`<div class="card punishscreen">${punishmentHtml(isHost)}
+      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='mini-finished') h+=stickerCard();
+  return h+'</div>';
+}
 
 function impPlayer(id){ return state.players.find(p=>p.id===id); }
 function impScoreList(){
@@ -3191,7 +3305,7 @@ function punishmentHtml(isHost){
   const done = !!(p && p.done) || idx >= queue.length;
   const current = done ? null : queue[idx];
   const currentResult = (!done && results[idx]) ? results[idx] : null;
-  const losers = state.gameType==='imposter'
+  const losers = state.gameType!=='keri'
     ? queue.map(q=>q.name).join(' + ')
     : ((p && p.teams && p.teams.length ? p.teams : loserTeamIdx()))
       .map(t=>TEAM_NAMES[t]).join(' + ');
@@ -3560,7 +3674,7 @@ function bind(){
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
     hostAction('shuffle'); });
-  on('#startBtn',()=>{ if(state.gameType!=='imposter') playStartLine(); hostAction('start'); });
+  on('#startBtn',()=>{ if(state.gameType==='keri') playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
   on('#restartBtn',()=>hostAction('restart'));
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
@@ -3572,6 +3686,11 @@ function bind(){
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>hostAction('settings',{gameType:b.dataset.game}));
+  document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
+  document.querySelectorAll('[data-minianswer]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('miniAnswer',{choice:+b.dataset.minianswer}); });
+  on('#miniClueBtn',()=>{ const i=$('#miniClueInput'); if(i) act('miniClue',{clue:i.value}); });
+  on('#miniNextBtn',()=>{ if(me && me.role==='host') hostAction('miniNext'); else act('miniNext'); });
+  on('#miniRevealBtn',()=>hostAction('miniReveal'));
   document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
   document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
   document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
