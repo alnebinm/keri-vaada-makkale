@@ -809,7 +809,7 @@ function rebalanceCounts(room) {
   }
 }
 // Kadakk Purathu: actually remove the player so rejoining as a new
-// character does not leave the old one behind in the room.
+// player does not leave the old one behind in the room.
 function removePlayer(room, playerId) {
   const idx = room.players.findIndex(p => p.id === playerId);
   if (idx < 0) return false;
@@ -1026,34 +1026,35 @@ function send(res, code, obj) {
   res.end(body);
 }
 
+/* New character set uploaded by NEBIN: whitelist id->name pairs
+   (same ids as CHARACTERS in public/index.html). Old set deleted. */
 const CHARACTER_NAMES = {
-  'aadu-thoma':'Aadu Thoma','sethurama-iyer':'Sethurama Iyer','nagavalli':'Nagavalli',
-  'cid-moosa':'CID Moosa','ramanan':'Ramanan','manavalan':'Manavalan','dasan':'Dasan',
-  'shaji-pappan':'Shaji Pappan','shammi':'Shammi','bilal':'Bilal',
-  'anappara-achamma':'Anappara Achamma','malar':'Malar','nandini':'Nandini',
-  'aisha':'Aisha','clara':'Clara','saathan-xavier':'Saathan Xavier',
-  'vaasu-annan':'Vaasu Annan','vijayan':'Vijayan','pavanayi':'Pavanayi',
-  'bellari-raja':'Bellari Raja','kanchanamala':'Kanchanamala','bhanumathi':'Bhanumathi',
-  'sarojini':'Sarojini','thankam':'Thankam','lathika':'Lathika','annie':'Annie','molly':'Molly',
-  'sivakaami-devi':'Sivakaami Devi','kattappa':'Kattappa','thangabali':'Thangabali',
-  'kaalkeyan':'Kaalkeyan','gaandhaari':'Gaandhaari','aanappara-achamma-2':'Aanappara Achamma',
-  'kulappulli-leela':'Kulappulli Leela','yodhavu':'Yodhavu',
+  'thengakkaran':'Thengakkaran','gafoor-ka-dosth':'Gafoor Ka Dosth',
+  'thrivikraman-pideli':'Thrivikraman Pideli','ramanan':'Ramanan','braanthu':'Braanthu',
+  'violet-annan':'Violet Annan','moythootty':'Moythootty','pipe-saab':'Pipe Saab',
+  'kittunni':'Kittunni','rdp-annan':'RDP Annan','chain-annan':'Chain Annan',
+  'mundu-annan':'Mundu Annan','kuda-annan':'Kuda Annan',
+  'manja-annan':'Manja Annan', 'orange-annan':'Orange Annan', 'police-annan':'Police Annan', 'chuvappu-annan':'Chuvappu Annan',
+  'pink-annan':'Pink Annan', 'chair-annan':'Chair Annan', 'neela-annan':'Neela Annan', 'meesha-annan':'Meesha Annan',
+  'pacha-annan':'Pacha Annan', 'thoppi-annan':'Thoppi Annan', 'aadu-annan':'Aadu Annan', 'penkutty':'Penkutty',
+  'kannada-saab':'Kannada Saab',
 };
 const CHARACTER_IDS = new Set(Object.keys(CHARACTER_NAMES));
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
 function sanitizeAvatar(a) {
   if (!a || typeof a !== 'object') return null;
   if (a.type === 'character' && CHARACTER_IDS.has(a.id)) return { type: 'character', id: a.id };
-  if (a.type === 'selfie' && typeof a.dataUrl === 'string' && a.dataUrl.length <= MAX_SELFIE_CHARS
+  if ((a.type === 'selfie' || a.type === 'upload') && typeof a.dataUrl === 'string'
+      && a.dataUrl.length <= MAX_SELFIE_CHARS
       && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(a.dataUrl)) {
     return { type: 'selfie', dataUrl: a.dataUrl };
   }
   return null; // invalid/oversized -> default initial avatar, join still works
 }
 
-// Nickname step removed: character choice is the identity. Name is optional;
-// derive it from the avatar (selfie -> 'Selfie Star') and dedupe in-room
-// with a number suffix (Shaji Pappan, Shaji Pappan 2, ...).
+// Join name: client requires a nickname; API stays forgiving — explicit
+// name wins, else future character name, else 'Selfie Star'/'Kalikaran'.
+// Deduped in-room with a number suffix (Nebin, Nebin 2, ...).
 function joinPlayerName(room, body, avatar) {
   const explicit = String((body && body.name) || '').trim().slice(0, 20);
   const base = explicit
