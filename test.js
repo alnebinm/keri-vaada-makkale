@@ -879,7 +879,7 @@ async function api(path, body) {
      && !home.includes('Movie Stars') && !home.includes('Kerala Classics')
      && !home.includes('Sethurama Iyer') && !home.includes('Nagavalli'),
      'new 39-character roster present, old set deleted');
-  ok(home.includes('/avatars-new.webp') && !home.includes('/avatars-movie.webp')
+  ok(home.includes('/avatars-new.webp?v=39-5x8') && !home.includes('/avatars-movie.webp')
      && !home.includes('/avatars-classics.webp') && !home.includes('/avatars-extra.webp')
      && home.includes('charSpriteStyle') && home.includes('av-sprite'),
      'new avatar sprite sheet wired, old sheets gone');
@@ -891,6 +891,11 @@ async function api(path, body) {
      && home.includes('body[data-phase="home"] .charbtn .av{width:100%;height:auto;')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *'),
      'character grid: no name labels, avatar circles fill cards, nickname entry kept');
+  ok(home.includes('Avatar sprite fix v13')
+     && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
+     && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
+     && home.includes("img:'/avatars-new.webp?v=39-5x8',cols:5,rows:8"),
+     'avatar sprite v13: versioned sheet URL (no stale-sheet split faces), square-locked circles');
   ok(home.includes("url('/kerala-bg.webp')")
      && home.includes('body[data-phase="home"]::before')
      && home.includes('body[data-phase="home"] .bgart{display:none}')
