@@ -1324,6 +1324,11 @@ const sfx = {
 };
 
 // ---- Dialogue voice moments (NEBIN's own recordings, no film audio) ----
+// Main-screen audio only: opening voice + lofi play on the TV / large
+// landscape host home, never on the mobile (phone/portrait/deep-join)
+// join screen. Same breakpoint as the TV host-only home CSS.
+const mainScreenMq = window.matchMedia('(min-width:900px) and (orientation:landscape)');
+function isMainScreen(){ return mainScreenMq.matches && !deepJoinPending; }
 // Opening line: NEBIN's own recording ("Keri vaada makkale!"), once per page
 // load. Try immediately; if autoplay rules block it, play on first tap.
 const openingAudio = new Audio('/keri-vaada-open.mp3');
@@ -1332,13 +1337,15 @@ const startAudio = new Audio('/keri-vaada-start.mp3');
 startAudio.preload = 'auto';
 const winnerAudio = new Audio('/keri-vaada-winner.mp3');
 winnerAudio.preload = 'auto';
-// Main/home page lofi: NEBIN's clip on loop at low volume until the
-// next page (lobby/game) loads. Paused while the opening voice plays.
+// Main/home page lofi (TV main screen only, not mobile): NEBIN's clip on
+// loop at low volume until the next page (lobby/game) loads. Paused while
+// the opening voice plays.
 const lofiAudio = new Audio('/keri-vaada-lofi.mp3');
 lofiAudio.preload = 'auto';
 lofiAudio.loop = true;
 lofiAudio.volume = 0.35;
-try{ openingAudio.load(); startAudio.load(); winnerAudio.load(); lofiAudio.load(); }catch(e){}
+try{ startAudio.load(); winnerAudio.load();
+  if(isMainScreen()){ openingAudio.load(); lofiAudio.load(); } }catch(e){}
 let openingPlaying=false, lofiArmed=false;
 function stopLofi(){ try{ lofiAudio.pause(); }catch(e){} }
 function disarmLofi(){
@@ -1347,14 +1354,14 @@ function disarmLofi(){
     document.removeEventListener(ev,syncLofi,true));
 }
 function armLofiOnFirstTap(){
-  if(lofiArmed) return; lofiArmed=true;
+  if(lofiArmed || !isMainScreen()) return; lofiArmed=true;
   ['pointerdown','keydown','touchstart','click'].forEach(ev=>
     document.addEventListener(ev,syncLofi,true));
 }
 lofiAudio.addEventListener('playing',disarmLofi);
 function syncLofi(){
   const onHome = document.body.dataset.phase==='home' && !me;
-  if(muted || openingPlaying || !onHome){ stopLofi(); return; }
+  if(muted || openingPlaying || !onHome || !isMainScreen()){ stopLofi(); return; }
   lofiAudio.loop=true; lofiAudio.volume=0.35;
   if(!lofiAudio.paused) return;
   try{
@@ -1384,7 +1391,7 @@ function unlockAudio(){
   document.addEventListener(ev,unlockAudio,{capture:true}));
 function playOpeningClip(){
   return new Promise(resolve=>{
-    if(muted) return resolve(false);
+    if(muted || !isMainScreen()) return resolve(false);
     openingPlaying=true; stopLofi(); // duck lofi under the voice line
     try{
       openingAudio.currentTime = 0;
@@ -1397,7 +1404,7 @@ function playOpeningClip(){
 }
 let openingPlayed=false, openingArmed=false;
 function playOpeningLine(){
-  if(openingPlayed || muted) return;
+  if(openingPlayed || muted || !isMainScreen()) return;
   sfx.drama(0.15);
   playOpeningClip().then(ok=>{ openingPlayed=ok; if(!ok) armOpeningOnFirstTap(); });
 }
@@ -1405,10 +1412,10 @@ function playOpeningLine(){
 // (remote OK keydown / click / tap anywhere). Once per load, mute respected.
 // Listeners stay armed until the clip actually plays.
 function armOpeningOnFirstTap(){
-  if(openingArmed || openingPlayed) return; openingArmed=true;
+  if(openingArmed || openingPlayed || !isMainScreen()) return; openingArmed=true;
   const go=()=>{
     if(openingPlayed){ disarm(); return; }
-    if(!muted) playOpeningLine();
+    if(!muted && isMainScreen()) playOpeningLine();
   };
   const disarm=()=>{ openingArmed=false;
     ['pointerdown','keydown','touchstart','click'].forEach(ev=>
@@ -1417,9 +1424,23 @@ function armOpeningOnFirstTap(){
     document.addEventListener(ev,go,true));
 }
 function initOpeningVoice(){
+  if(!isMainScreen()) return; // mobile join screen: no opening clip
   armOpeningOnFirstTap();
   if(!muted) playOpeningLine();
 }
+// Rotate/resize across the TV breakpoint: silence main-screen audio on
+// phone/portrait, start it if the screen becomes the TV main screen.
+function onMainScreenChange(){
+  if(!isMainScreen()){
+    openingPlaying=false; stopLofi(); disarmLofi();
+    try{ openingAudio.pause(); }catch(e){}
+    return;
+  }
+  try{ openingAudio.load(); lofiAudio.load(); }catch(e){}
+  initOpeningVoice(); syncLofi();
+}
+if(mainScreenMq.addEventListener) mainScreenMq.addEventListener('change',onMainScreenChange);
+else if(mainScreenMq.addListener) mainScreenMq.addListener(onMainScreenChange);
 let splashTimer=null;
 function showDialogueSplash(html, ms=2500){
   const el=$('#dialogueSplash'); if(!el) return;
