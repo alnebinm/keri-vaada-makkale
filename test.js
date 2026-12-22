@@ -918,6 +918,18 @@ async function api(path, body) {
      && home.includes('.qrbox svg path{fill:#000000!important;forced-color-adjust:none}')
      && home.includes('.wrap.phase-lobby .qrbox svg{width:clamp(104px,17vh,150px)}'),
      'QR container light-pinned with scannable TV size');
+  ok(home.includes('Punishment separate screen')
+     && home.includes("state.phase==='finished' && state.punishmentOpen")
+     && home.includes('class="card punishscreen"')
+     && home.includes('.punishscreen .restartwrap{position:static!important')
+     && home.includes('.punishscreen .tdcard{aspect-ratio:auto;min-height:150px'),
+     'punishment full separate screen, restart below cards no overlap');
+  ok(home.includes('function stateSig(st)')
+     && home.includes("'_fetchedAt','serverNow','lastSeen'")
+     && home.includes('const sig = stateSig(state);')
+     && home.includes('lastTdRevealKey')
+     && home.includes("const tdFlip = mode==='truthdare' && tdKey!==lastTdRevealKey;"),
+     'render-skip strips volatile poll fields, truth flip once only');
   ok(JSON.stringify(qrMatrix(sampleUrl)) !== JSON.stringify(qrMatrix(sampleUrl.replace('MYVX','ABCD'))),
      'different room codes produce different QR matrices');
   // Decode: read format bits -> mask, unmask, zigzag-read codewords,
