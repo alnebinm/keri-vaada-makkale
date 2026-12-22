@@ -2300,6 +2300,44 @@ html{scroll-padding-bottom:132px}
   .punishscreen .stepback{min-height:30px}
   .punishscreen #restartBtn{min-height:36px;font-size:15px}
 }
+
+/* ===== Imposter clue turn clarity (NEBIN: aara clue parayendath
+   manasilaavunnilla — big avatar centre + 30s countdown) ===== */
+.impcluestage{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:2px;margin:6px auto;
+  max-width:640px;width:100%;forced-color-adjust:none}
+.impcluestage .av-xl{width:clamp(120px,26vw,168px);height:clamp(120px,26vw,168px);
+  font-size:72px;border:5px solid #ffd23f;
+  box-shadow:0 10px 34px rgba(255,179,0,.55),0 0 0 6px #fff0f6;
+  animation:impcluepop .45s ease}
+@keyframes impcluepop{0%{transform:scale(.82)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+.impcluename{font-size:clamp(30px,7vw,46px);font-weight:900;line-height:1.12;
+  color:#2b2118!important;max-width:100%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.impcluesay{font-size:clamp(19px,4.6vw,27px);font-weight:900;color:#c2185b!important}
+.impcluestage .timernum{font-size:clamp(44px,11vw,68px);line-height:1;margin:2px 0 0}
+.impcluestage .timerbar{width:min(440px,86vw);margin:6px auto 2px}
+.impclueorder{margin:4px 0}
+@media (min-width:900px) and (orientation:landscape){
+  .phase-imp-clue .impwrap{display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;height:100%;min-height:0}
+  .impcluestage{margin:0 auto;gap:0}
+  .impcluestage .av-xl{width:clamp(120px,24vh,190px);height:clamp(120px,24vh,190px)}
+  .impcluename{font-size:clamp(32px,5.4vh,52px)}
+  .impcluesay{font-size:clamp(20px,3.4vh,30px)}
+  .impcluestage .timernum{font-size:clamp(40px,7.5vh,72px)}
+  .phase-imp-clue .impword{padding:1vh 1.6vw;margin:4px auto}
+  .phase-imp-clue .impword .secret{font-size:clamp(26px,5vh,42px)}
+  .impclueorder .impplayer{font-size:clamp(13px,2.1vh,16px);padding:4px 12px 4px 5px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .impcluestage .av-xl{width:clamp(96px,21vh,130px);height:clamp(96px,21vh,130px)}
+  .impcluename{font-size:clamp(26px,4.6vh,38px)}
+  .impcluesay{font-size:clamp(17px,3vh,24px)}
+  .impcluestage .timernum{font-size:clamp(34px,6.4vh,52px)}
+  .phase-imp-clue .impword .secret{font-size:clamp(22px,4.4vh,34px)}
+}
+@media (prefers-reduced-motion:reduce){.impcluestage .av-xl{animation:none}}
 </style>
 
 </head>
@@ -3364,7 +3402,7 @@ function render(){
         ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} word</button>`).join('')}</div>
         <h3>Ethra imposter?</h3><div class="seg">
         ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n} imposter${n===2?' (6+ per, 8+ best)':''}</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round (timer illa!), pinne direct vote — imposter-ine pidikku!</p>
+        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round, oro aalkkum 30 sec clue parayaan, pinne direct vote — imposter-ine pidikku!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Kallan Kappalil Thanne thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
@@ -3633,9 +3671,19 @@ function imposterHtml(isHost){
   const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">Word parayaruthu, clue mathram parayu!</p></div>` : '';
   if(state.phase==='imp-clue'){
     const cur=impPlayer(im.currentClueId);
+    const clueSec=im.clueSec||30;
+    const clueRemain=remain===null?clueSec:remain;
+    const cluePct=Math.max(0,Math.min(100,clueRemain/clueSec*100));
+    const mine=!!(state.you && state.you.id===im.currentClueId);
+    // Big avatar centre screen: aara clue parayendath ennu ellarkkum clear.
+    h+=`<div class="impcluestage">${cur?avatarHtml(cur,'av-xl'):''}
+      <div class="impcluename">${cur?esc(cur.name):''}</div>
+      <div class="impcluesay">${mine?'👉 Ninte chance! Clue parayu!':'👉 '+(cur?esc(cur.name):'')+' clue parayu!'}</div>
+      <div class="timernum${clueRemain<=5?' urgent':''}" id="timerNum">${clueRemain}</div>
+      <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${cluePct}%"></div></div>
+      <p class="muted" style="font-weight:800;margin:2px 0 0">30 sec · Clue round ${im.clueRound||1}/${im.clueRounds||3}</p></div>`;
     h+=wordCard;
-    h+=`<div class="impplayers">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
-    h+=`<p class="bigline">${cur?esc(cur.name):''} — oru clue parayu! (timer illa 😌)</p>`;
+    h+=`<div class="impplayers impclueorder">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
     if(state.you && state.you.id===im.currentClueId)
       h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
     else if(isHost)
@@ -4196,9 +4244,9 @@ function effects(){
   const im=state.imposter||{};
   // Clue turn change (not every poll): ding; round start gets suspense.
   if(state.phase==='imp-clue'){
-    const key=(im.round||0)+':'+(im.clueIndex||0)+':'+(im.currentClueId||'');
+    const key=(im.round||0)+':'+(im.clueRound||1)+':'+(im.clueIndex||0)+':'+(im.currentClueId||'');
     if(key!==lastClueKey){
-      const roundStart=(im.clueIndex||0)===0 && prevPhase!=='imp-clue';
+      const roundStart=(im.clueIndex||0)===0 && (im.clueRound||1)===1 && prevPhase!=='imp-clue';
       lastClueKey=key;
       if(roundStart) sfx.suspense(); else sfx.clueDing();
     }
@@ -4357,10 +4405,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['acting','steal','imp-guess','mini-clue','mini-question','mini-vote'].includes(state.phase)){
+  if(state && state.deadline && ['acting','steal','imp-clue','imp-guess','mini-clue','mini-question','mini-vote'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill) fill.style.width=Math.max(0,Math.min(100,remain/state.timerSec*100))+'%';
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
