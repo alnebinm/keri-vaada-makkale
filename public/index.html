@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>കേറി വാടാ മക്കളേ — Keri Vaada Makkale</title>
+<title>Keri Vaada Makkale</title>
 <meta name="theme-color" content="#0d0f1a">
 <meta name="application-name" content="Keri Vaada Makkale">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="കേറി വാടാ">
+<meta name="apple-mobile-web-app-title" content="Keri Vaada">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <style>
-/* ===== കേറി വാടാ മക്കളേ — clean dark party-game UI ===== */
+/* ===== Keri Vaada Makkale — clean dark party-game UI ===== */
 :root{
   --bg:#0d0f1a; --bg2:#131730;
   --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.08);
@@ -235,6 +235,19 @@ input::placeholder{color:#5d637e}
 #dialogueSplash .line .accent{color:var(--accent)}
 .confetti{position:fixed;top:-20px;width:8px;height:12px;z-index:60;pointer-events:none;border-radius:2px;opacity:.85;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* entry voice screen: tap = user gesture, so opening clip can play */
+#entryScreen{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  padding:24px;text-align:center;background:radial-gradient(1100px 620px at 50% -8%,var(--bg2),var(--bg) 68%);
+  transition:opacity .35s ease}
+#entryScreen.gone{opacity:0;pointer-events:none}
+.entryinner{max-width:min(900px,100%)}
+.entrytitle{margin:0 auto;font-size:clamp(38px,8vw,88px);line-height:1.08;font-weight:800;overflow-wrap:break-word;text-wrap:balance}
+.entrytitle .accent{color:var(--accent)}
+#entryBtn{margin-top:36px;border:0;cursor:pointer;background:var(--accent);color:var(--accent-ink);
+  font-size:clamp(22px,4.5vw,34px);font-weight:800;letter-spacing:.04em;border-radius:999px;
+  padding:20px 52px;box-shadow:0 14px 44px rgba(255,122,41,.35)}
+#entryBtn:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+.entryhint{color:var(--muted);font-weight:600;margin:20px 0 0;font-size:clamp(15px,3vw,19px)}
 .mute{
   position:fixed;z-index:70;border:1px solid var(--border);border-radius:50%;width:46px;height:46px;
   font-size:20px;background:var(--surface2);color:var(--text);cursor:pointer;
@@ -348,9 +361,9 @@ input::placeholder{color:#5d637e}
 </head>
 <body>
 <div class="bgart" aria-hidden="true">
-  <div class="bubble bub-tl">അടിപൊളി!</div>
-  <div class="bubble bub-mr">പവനായി ശവമായി!</div>
-  <div class="bubble bub-ml">നീ പോടാ മോനേ!</div>
+  <div class="bubble bub-tl">Adipoli!</div>
+  <div class="bubble bub-mr">Pavanayi shavamayi!</div>
+  <div class="bubble bub-ml">Nee poda mone!</div>
   <!-- mundu + sunglasses hero, bottom-left -->
   <svg class="fig-bl" viewBox="0 0 200 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="100" cy="46" r="30"/>
@@ -401,7 +414,15 @@ input::placeholder{color:#5d637e}
     <path d="M52 212 h24 M112 206 h24"/>
   </svg>
 </div>
-<button class="mute" id="muteBtn" title="ശബ്ദം on/off">🔊</button>
+<button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
+<div id="entryScreen" role="dialog" aria-label="Keri Vaada Makkale entry">
+  <div class="entryinner">
+    <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; Chayayum kaliyum free!</div>
+    <div class="entrytitle">KERI VAADA <span class="accent">MAKKALE</span></div>
+    <button id="entryBtn" autofocus>KERI VAADA ▶</button>
+    <p class="entryhint">Tap cheyyu — sound varum, kali thudangam!</p>
+  </div>
+</div>
 <div id="popups"></div>
 <div id="dialogueSplash" aria-hidden="true"><div class="line"></div></div>
 <div class="wrap" id="app"></div>
@@ -412,37 +433,39 @@ const app = $('#app');
 let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
 let state = null, lastReactionId = 0, lastPhase = '', muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
-const STICKERS = ['അടിപൊളി!','Pavanayi shavamayi!','Nee po mone Dinesha!','സാധനം കയ്യിലുണ്ടോ?','എന്റെ പൊന്നോ!','കിടു!','പൊളി സാനം!','അയ്യോ പാവം!','മാസ്സ് ഡാ!','ചുമ്മാ ഇരു!','വീണ്ടും വാടാ!','സൂപ്പർ മച്ചാനേ!'];
+const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
 const CHARACTERS = [
-  {id:'shaji-pappan',name:'Shaji Pappan',icon:'🕶️',color:'#ff7a29',dial:'ടാ... കയറി വാടാ!'},
-  {id:'saathan-xavier',name:'Saathan Xavier',icon:'😈',color:'#7c3aed',dial:'സാത്താൻ!'},
-  {id:'vaasu-annan',name:'Vaasu Annan',icon:'🧔',color:'#b45309',dial:'അണ്ണൻ വന്നു!'},
-  {id:'dasan',name:'Dasan',icon:'🎓',color:'#2563eb',dial:'ഗഫൂർകാ ദോസ്ത്!'},
-  {id:'vijayan',name:'Vijayan',icon:'🧳',color:'#0891b2',dial:'ദാസാ...'},
-  {id:'ramanan',name:'Ramanan',icon:'📸',color:'#db2777',dial:'റമണൻ!'},
-  {id:'pavanayi',name:'Pavanayi',icon:'💀',color:'#475569',dial:'പവനായി ശവമായി!'},
-  {id:'bellari-raja',name:'Bellari Raja',icon:'👑',color:'#ca8a04',dial:'രാജാ വന്നു!'},
-  {id:'malar',name:'Malar',icon:'🌸',color:'#ec4899',dial:'മലർ!'},
-  {id:'kanchanamala',name:'Kanchanamala',icon:'💌',color:'#e11d48',dial:'കാഞ്ചനമാല!'},
-  {id:'bhanumathi',name:'Bhanumathi',icon:'🌺',color:'#9333ea',dial:'ഭാനുമതി!'},
-  {id:'sarojini',name:'Sarojini',icon:'🪔',color:'#d97706',dial:'സരോജിനി!'},
-  {id:'thankam',name:'Thankam',icon:'✨',color:'#0d9488',dial:'തങ്കം!'},
-  {id:'lathika',name:'Lathika',icon:'🎀',color:'#f472b6',dial:'ലതിക!'},
-  {id:'annie',name:'Annie',icon:'🦋',color:'#6366f1',dial:'ആനി!'},
-  {id:'molly',name:'Molly',icon:'🌻',color:'#65a30d',dial:'മോളി!'},
+  {id:'shaji-pappan',name:'Shaji Pappan',icon:'🕶️',color:'#ff7a29',dial:'Daa... keri vaada!'},
+  {id:'saathan-xavier',name:'Saathan Xavier',icon:'😈',color:'#7c3aed',dial:'Saathaan!'},
+  {id:'vaasu-annan',name:'Vaasu Annan',icon:'🧔',color:'#b45309',dial:'Annan vannu!'},
+  {id:'dasan',name:'Dasan',icon:'🎓',color:'#2563eb',dial:'Gafoorka dosth!'},
+  {id:'vijayan',name:'Vijayan',icon:'🧳',color:'#0891b2',dial:'Dasaa...'},
+  {id:'ramanan',name:'Ramanan',icon:'📸',color:'#db2777',dial:'Ramanan!'},
+  {id:'pavanayi',name:'Pavanayi',icon:'💀',color:'#475569',dial:'Pavanayi shavamayi!'},
+  {id:'bellari-raja',name:'Bellari Raja',icon:'👑',color:'#ca8a04',dial:'Raja vannu!'},
+  {id:'malar',name:'Malar',icon:'🌸',color:'#ec4899',dial:'Malar!'},
+  {id:'kanchanamala',name:'Kanchanamala',icon:'💌',color:'#e11d48',dial:'Kanchanamala!'},
+  {id:'bhanumathi',name:'Bhanumathi',icon:'🌺',color:'#9333ea',dial:'Bhanumathi!'},
+  {id:'sarojini',name:'Sarojini',icon:'🪔',color:'#d97706',dial:'Sarojini!'},
+  {id:'thankam',name:'Thankam',icon:'✨',color:'#0d9488',dial:'Thankam!'},
+  {id:'lathika',name:'Lathika',icon:'🎀',color:'#f472b6',dial:'Lathika!'},
+  {id:'annie',name:'Annie',icon:'🦋',color:'#6366f1',dial:'Annie!'},
+  {id:'molly',name:'Molly',icon:'🌻',color:'#65a30d',dial:'Molly!'},
 ];
 const charById = id => CHARACTERS.find(c=>c.id===id);
 let selectedAvatar = JSON.parse(localStorage.getItem('kvmAvatar')||'null');
 let joinDraft = {code:'',name:''};
 function avatarHtml(player, cls='av-sm'){
   const a = player && player.avatar;
-  const name = (player && player.name) || '?';
+  const rawName = player && player.name;
+  const name = (!rawName || rawName==='null' || rawName==='undefined') ? '?' : String(rawName);
   if(a && a.type==='selfie' && typeof a.dataUrl==='string' && a.dataUrl.startsWith('data:image/'))
     return `<span class="av ${cls}"><img src="${esc(a.dataUrl)}" alt=""></span>`;
   if(a && a.type==='character'){ const c=charById(a.id);
     if(c) return `<span class="av ${cls}" style="background:${c.color}" title="${esc(c.name)}">${c.icon}</span>`; }
-  if(typeof a==='string' && a) return `<span class="av ${cls}" style="background:var(--surface2)">${esc(a)}</span>`;
+  if(typeof a==='string' && a && !['null','undefined'].includes(a.trim().toLowerCase()))
+    return `<span class="av ${cls}" style="background:var(--surface2)">${esc(a)}</span>`;
   const hues=['#ff7a29','#ff4d7e','#ffd23f','#4da3ff','#7c3aed','#0d9488'];
   const hue=hues[[...name].reduce((x,ch)=>x+ch.charCodeAt(0),0)%hues.length];
   return `<span class="av ${cls}" style="background:${hue}">${esc(name.trim().charAt(0).toUpperCase()||'?')}</span>`;
@@ -488,7 +511,7 @@ const sfx = {
 };
 
 // ---- Dialogue voice moments (NEBIN's own recordings, no film audio) ----
-// Opening line: NEBIN's own recording ("കേറി വാടാ മക്കളേ!"), once per page
+// Opening line: NEBIN's own recording ("Keri vaada makkale!"), once per page
 // load. Try immediately; if autoplay rules block it, play on first tap.
 const openingAudio = new Audio('/keri-vaada-open.mp3');
 openingAudio.preload = 'auto';
@@ -505,22 +528,35 @@ function playOpeningClip(){
     }catch(e){ resolve(false); }
   });
 }
-let openingPlayed=false, openingArmed=false;
-async function playOpeningLine(){
-  if(openingPlayed) return;
-  if(!muted){ sfx.drama(0.15); openingPlayed = await playOpeningClip(); }
-  if(!openingPlayed && !openingArmed){
-    openingArmed=true;
-    const retry=e=>{
-      if(e.target && e.target.id==='muteBtn') return; // unmute handler replays it
-      document.removeEventListener('pointerdown',retry);
-      document.removeEventListener('keydown',retry);
-      openingArmed=false;
-      if(muted){ openingPlayed=true; return; } // respect mute; don't ambush later
-      if(!openingPlayed) playOpeningLine();
-    };
-    document.addEventListener('pointerdown',retry);
-    document.addEventListener('keydown',retry);
+let openingPlayed=false, entered=false;
+function dismissEntry(){
+  if(entered) return; entered=true;
+  const el=$('#entryScreen'); if(!el) return;
+  el.classList.add('gone');
+  setTimeout(()=>{ el.style.display='none'; },400);
+}
+// Tap/Enter on the entry screen is the user gesture browsers require,
+// so NEBIN's opening clip plays immediately, then home/restored screen shows.
+async function enterGame(){
+  if(entered) return;
+  if(!muted && !openingPlayed){ sfx.drama(0.15); openingPlayed = await playOpeningClip(); }
+  else if(muted) openingPlayed=true; // respect mute; no ambush on unmute later
+  dismissEntry();
+}
+function playOpeningLine(){ // unmute-after-entry path
+  if(openingPlayed || muted || !entered) return;
+  sfx.drama(0.15);
+  playOpeningClip().then(ok=>{ openingPlayed=ok; });
+}
+function initEntry(){
+  const btn=$('#entryBtn');
+  if(btn){ btn.onclick=enterGame; try{ btn.focus({preventScroll:true}); }catch(e){ btn.focus(); } }
+  // Try autoplay on load; if the browser allows it, entry dismisses itself.
+  // If blocked, the entry screen stays and the tap plays the clip instead.
+  if(!muted){
+    playOpeningClip().then(ok=>{
+      if(ok && !entered){ openingPlayed=true; sfx.drama(0.15); setTimeout(dismissEntry,600); }
+    });
   }
 }
 let splashTimer=null;
@@ -534,7 +570,7 @@ function showDialogueSplash(html, ms=2500){
 // Game-start line: splash everywhere; voice on host TV only (no echo chaos),
 // actor phone gets a soft drum sting.
 function playStartLine(){
-  showDialogueSplash('അപ്പോ എങ്ങനാ, <span class="accent">തുടങ്ങാം അല്ലേ?</span>', 4500);
+  showDialogueSplash('Appo engana, <span class="accent">thudangaam alle? Haro Hara!</span>', 4500);
   if(!me || muted) return;
   if(me.role==='host'){
     sfx.drama(0.15);
@@ -567,7 +603,9 @@ async function api(path, body){
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me)); }
 function leave(){ me=null; state=null; localStorage.removeItem('kvm'); renderHome(); }
-function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function esc(s){ if(s==null) return ''; const str=String(s);
+  if(str==='null'||str==='undefined') return '';
+  return str.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 
 // Downscale/crop a selfie to a small square JPEG data URL (<30KB)
@@ -595,27 +633,27 @@ async function selfieDataUrl(file){
 function renderHome(err=''){
   app.innerHTML = `
     <div class="hero">
-      <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; ചായയും കളിയും ഫ്രീ!</div>
+      <div class="loungebadge">☕ NEBIN BRODE LOUNGE &nbsp;·&nbsp; Chayayum kaliyum free!</div>
       <h1>KERI VAADA <span class="accent">MAKKALE</span></h1>
-      <p class="tagline">പടം അഭിനയിക്ക്. ടീം പേര് പറയട്ടെ.</p>
+      <p class="tagline">Padam abhinayikku. Team peru parayatte.</p>
     </div>
     <div class="choices">
       <div class="choice">
-        <h2>TV-യിൽ ഹോസ്റ്റ് ചെയ്യൂ</h2>
-        <p>വലിയ സ്ക്രീനിൽ കളി തുടങ്ങൂ. റൂം കോഡ് സ്ക്രീനിൽ വരും, എല്ലാവരും ഫോണിൽ ജോയിൻ ചെയ്യട്ടെ.</p>
-        <button class="btn" id="hostBtn">ഹോസ്റ്റ് ചെയ്യൂ</button>
+        <h2>TV-yil host cheyyu</h2>
+        <p>Valiya screen-il kali thudangu. Room code screen-il varum, ellavarum phone-il join cheyyatte.</p>
+        <button class="btn" id="hostBtn">Host cheyyu</button>
       </div>
       <div class="choice">
-        <h2>ഫോണിൽ ജോയിൻ ചെയ്യൂ</h2>
-        <p>TV-യിലെ കോഡും നിന്റെ പേരും അടിക്കൂ.</p>
-        <input id="joinCode" placeholder="കോഡ്" maxlength="4" autocomplete="off" value="${esc(joinDraft.code)}">
-        <input id="joinName" placeholder="നിന്റെ പേര്" maxlength="20" autocomplete="off" value="${esc(joinDraft.name)}">
+        <h2>Phone-il join cheyyu</h2>
+        <p>TV-yile code-um ninte perum adikku.</p>
+        <input id="joinCode" placeholder="Code" maxlength="4" autocomplete="off" value="${esc(joinDraft.code)}">
+        <input id="joinName" placeholder="Ninte peru" maxlength="20" autocomplete="off" value="${esc(joinDraft.name)}">
         <div class="avpick">
-          <h3>നിന്റെ അവതാർ</h3>
-          <p class="sub">സെൽഫി എടുക്കൂ, അല്ലെങ്കിൽ ഒരു സിനിമാ കഥാപാത്രത്തെ തിരഞ്ഞെടുക്കൂ</p>
+          <h3>Ninte avatar</h3>
+          <p class="sub">Selfie edukku, allenkil oru cinema character-e thiranjedukku</p>
           <div class="selfierow">
             <span id="selfiePreview">${selectedAvatar?avatarHtml({name:joinDraft.name||'?',avatar:selectedAvatar},'av-md'):avatarHtml({name:'?'},'av-md')}</span>
-            <label class="btn soft selfiebtn" for="selfieInput" style="text-align:center;cursor:pointer">📸 സെൽഫി എടുക്കൂ</label>
+            <label class="btn soft selfiebtn" for="selfieInput" style="text-align:center;cursor:pointer">📸 Selfie edukku</label>
             <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
           </div>
           <div class="chargrid">
@@ -624,11 +662,11 @@ function renderHome(err=''){
               <span class="cname">${c.name}</span><span class="cdial">${c.dial}</span></button>`).join('')}
           </div>
         </div>
-        <button class="btn" id="joinBtn">ജോയിൻ ചെയ്യൂ</button>
+        <button class="btn" id="joinBtn">Join cheyyu</button>
         <div class="err">${esc(err)}</div>
       </div>
     </div>
-    <div class="foot">4+ കളിക്കാർ &nbsp;·&nbsp; 2–4 ടീം &nbsp;·&nbsp; ഒരേ WiFi വേണ്ട</div>`;
+    <div class="foot">4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda</div>`;
   $('#hostBtn').onclick = async () => {
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
@@ -648,7 +686,7 @@ function renderHome(err=''){
       selectedAvatar = {type:'selfie', dataUrl: await selfieDataUrl(file)};
       localStorage.setItem('kvmAvatar',JSON.stringify(selectedAvatar));
       renderHome();
-    }catch(e){ renderHome('ഫോട്ടോ വായിക്കാൻ പറ്റിയില്ല, വീണ്ടും ശ്രമിക്കൂ'); }
+    }catch(e){ renderHome('Photo vaayikkan pattiyilla, veendum shramikku'); }
   };
   $('#joinBtn').onclick = async () => {
     keepDraft();
@@ -679,8 +717,8 @@ function teamCard(t, compact=false){
   return `<div class="team team${t}">
     <div class="thead"><span class="dot"></span><h2>${TEAM_NAMES[t]}</h2></div>
     <div class="score">${state.scores[t]}</div>
-    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">ആരും ഇല്ല</span>'}</div>
-    <div class="swapleft">പടം മാറ്റം ബാക്കി: ${state.swapsLeft[t]}</div></div>`;
+    <div class="players">${players.length?players.map(p=>`<span class="player">${avatarHtml(p)}${esc(p.name)}</span>`).join(''):'<span class="muted" style="font-weight:500">Aarum illa</span>'}</div>
+    <div class="swapleft">Padam maattam baakki: ${state.swapsLeft[t]}</div></div>`;
 }
 
 function render(){
@@ -692,33 +730,33 @@ function render(){
   if(state.phase==='lobby'){
     const left = `<div>
       <div class="card codecard">
-        <div class="lbl">റൂം കോഡ്</div>
+        <div class="lbl">Room code</div>
         <div class="code">${state.code}</div>
-        <div class="count">${state.players.length} കളിക്കാർ</div>
-        <p>ഫോണിൽ ഈ ലിങ്ക് തുറന്ന് കോഡ് അടിക്കൂ</p>
+        <div class="count">${state.players.length} kalikkar</div>
+        <p>Phone-il ee link thurannu code adikku</p>
         ${isHost?`<div class="qrjoin"><div class="qrbox">${QR_SVG}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Phone camera QR-il pidikku, game open aakum. Pinne ee room code adikku.</span></div></div>`:''}
       </div>
       ${allTeamCards()}
     </div>`;
     let right = '';
     if(isHost){
-      const langs=[['malayalam','മലയാളം'],['tamil','Tamil'],['hindi','Hindi'],['english','English'],['mixed','Mixed']];
+      const langs=[['malayalam','Malayalam'],['tamil','Tamil'],['hindi','Hindi'],['english','English'],['mixed','Mixed']];
       right = `<div class="card">
-        <h3>ഭാഷ</h3><div class="seg">
+        <h3>Bhasha</h3><div class="seg">
         ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
-        <h3>ഒരു ടേണിന് സമയം</h3><div class="seg">
-        ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s} സെ</button>`).join('')}</div>
-        <h3>എത്ര ടീം?</h3><div class="seg">
-        ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} ടീം</button>`).join('')}</div>
-        <button class="btn soft" id="shuffleBtn">ടീമുകൾ കലക്കൂ</button>
-        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'തുടങ്ങാൻ '+(teamCount()*2)+' കളിക്കാർ വേണം ('+teamCount()+' ടീം)':'കളി തുടങ്ങൂ'}</button>
+        <h3>Oru turn-inu samayam</h3><div class="seg">
+        ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s} sec</button>`).join('')}</div>
+        <h3>Ethra team?</h3><div class="seg">
+        ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} team</button>`).join('')}</div>
+        <button class="btn soft" id="shuffleBtn">Teams kalakku</button>
+        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Kali thudangu'}</button>
       </div>`;
     } else {
       right = `<div class="card waiting">
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
-        <p>നീ <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-ൽ ആണ്</p>
-        <p>ഹോസ്റ്റ് തുടങ്ങാൻ കാത്തിരിക്കൂ</p>
+        <p>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>
+        <p>Host thudangaan kaathirikku</p>
       </div>`;
     }
     h += `<div class="lobbygrid">${left}${right}</div>`;
@@ -728,52 +766,52 @@ function render(){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     h += `<div class="commentary">${esc(state.commentary)}</div>
       ${allTeamCards(true)}
-      <div class="turnline">${state.suddenDeath?'<span class="hot">അവസാന അവസരം</span>':state.superRound?'<span class="hot">സൂപ്പർ റൗണ്ട് · ഡബിൾ പോയിന്റ്</span>':'രംഗം '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${TEAM_NAMES[state.currentTeam]}</div>
+      <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double points</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${TEAM_NAMES[state.currentTeam]}</div>
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
       <div class="actorname">${esc(state.actorName||'')}</div></div>`;
     if(state.phase==='ready'){
       h += isActor
         ? `<div class="secretcard">
-             <div class="lbl">രഹസ്യ പടം · നിനക്ക് മാത്രം</div>
+             <div class="lbl">Rahasya padam · Ninakku mathram</div>
              <div class="secret">${esc(state.secretFilm?.title||'')}</div>
            </div>
            <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-             <button class="btn wide" id="beginBtn">അഭിനയം തുടങ്ങൂ</button>
-             <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>പടം അറിയില്ല, മാറ്റൂ (${state.swapsLeft[state.currentTeam]} ബാക്കി)</button>
+             <button class="btn wide" id="beginBtn">Abhinayam thudangu</button>
+             <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>Padam ariyilla, maattu (${state.swapsLeft[state.currentTeam]} baakki)</button>
            </div>`
-        : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} അഭിനയിക്കാൻ പോകുന്നു</p>`;
+        : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} abhinayikkan pokunnu</p>`;
     }
     if(state.phase==='acting'){
       const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
       h += `<div class="timernum" id="timerNum">${remain}</div>
         <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>
-        <p class="bigline">${TEAM_NAMES[state.currentTeam]}, പേര് പറയൂ</p>`;
-      if(state.hint) h += `<div class="hintline">ക്ലൂ: ${esc(state.hint)}</div>`;
+        <p class="bigline">${TEAM_NAMES[state.currentTeam]}, peru parayoo</p>`;
+      if(state.hint) h += `<div class="hintline">Clue: ${esc(state.hint)}</div>`;
       if(isActor){
         h += `<div class="secretcard">
-            <div class="lbl">രഹസ്യ പടം</div>
+            <div class="lbl">Rahasya padam</div>
             <div class="secret">${esc(state.secretFilm?.title||'')}</div>
           </div>
           <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-            <button class="btn wide" id="correctBtn">കിട്ടി</button>
-            <button class="btn soft" id="hintBtn" ${state.hintUsed?'disabled':''}>ഒരു ക്ലൂ താ (−3)</button>
-            <button class="btn soft" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>പടം മാറ്റൂ (${state.swapsLeft[state.currentTeam]} ബാക്കി)</button>
-            <button class="btn ghost wide" id="passBtn">വിട്ടേക്ക് (−2)</button>
+            <button class="btn wide" id="correctBtn">Kitti</button>
+            <button class="btn soft" id="hintBtn" ${state.hintUsed?'disabled':''}>Oru clue thaa (-3)</button>
+            <button class="btn soft" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>Padam maattu (${state.swapsLeft[state.currentTeam]} baakki)</button>
+            <button class="btn ghost wide" id="passBtn">Vitteku (-2)</button>
           </div>`;
       }
     }
     if(state.phase==='steal'){
       const stealTeam = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
       h += `<div class="timernum" id="timerNum">${remain}</div>
-        <div class="stealbanner">സമയം കഴിഞ്ഞു — മോഷ്ടിക്കാം</div>
-        <p class="bigline">${TEAM_NAMES[stealTeam]}, ഇനി നിങ്ങളുടെ ഊഴം. പേര് പറയൂ</p>`;
+        <div class="stealbanner">Samayam kazhinju — moshtikkam</div>
+        <p class="bigline">${TEAM_NAMES[stealTeam]}, ini ningalude oozham. Peru parayoo</p>`;
       if(isActor || (state.you && state.you.team===stealTeam)){
         h += `<div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-              <button class="btn" id="stealBtn">മോഷ്ടിച്ചു</button>
-              <button class="btn soft" id="stealFailBtn">കിട്ടിയില്ല</button>
+              <button class="btn" id="stealBtn">Moshtichu</button>
+              <button class="btn soft" id="stealFailBtn">Kittiyilla</button>
             </div>`;
       }
-      if(isActor && state.secretFilm) h += `<p class="center muted" style="font-weight:600;margin-top:18px">പടം: ${esc(state.secretFilm.title)}</p>`;
+      if(isActor && state.secretFilm) h += `<p class="center muted" style="font-weight:600;margin-top:18px">Padam: ${esc(state.secretFilm.title)}</p>`;
     }
     if(!isHost) h += stickerCard();
   }
@@ -783,11 +821,11 @@ function render(){
     h += `<div class="commentary">${esc(state.commentary)}</div>
       ${allTeamCards(true)}
       <div class="card revealcard">
-        <div class="lbl">പടം ഇതായിരുന്നു</div>
+        <div class="lbl">Padam ithaayirunnu</div>
         <div class="secret">${esc(r.title)}</div>
         <div class="year">${r.year}</div>
-        <p class="result">${r.result==='correct'?'കിട്ടി <span class="pts">+'+r.points+'</span>':r.result==='steal'?'മോഷ്ടിച്ചു <span class="pts">+'+r.points+'</span>':r.result==='pass'?'വിട്ടുകളഞ്ഞു':'ആർക്കും കിട്ടിയില്ല'}</p>
-        ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">അടുത്തത്</button>':'<p class="muted" style="font-weight:500">അടുത്ത രംഗം വരുന്നു…</p>'}
+        <p class="result">${r.result==='correct'?'Kitti <span class="pts">+'+r.points+'</span>':r.result==='steal'?'Moshtichu <span class="pts">+'+r.points+'</span>':r.result==='pass'?'Vittukalanju':'Aarkkum kittiyilla'}</p>
+        ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
       </div>`;
     if(!isHost) h += stickerCard();
   }
@@ -795,20 +833,20 @@ function render(){
   if(state.phase==='finished'){
     h += `<div class="card winner">
       <div class="trophy">🏆</div>
-      <div class="winnername">${state.winner===-1?'സമനില':TEAM_NAMES[state.winner]+' ജയിച്ചു'}</div>
-      <div class="shubham">ശുഭം</div>
+      <div class="winnername">${state.winner===-1?'Samanila':TEAM_NAMES[state.winner]+' jayichu'}</div>
+      <div class="shubham">Shubham</div>
       ${allTeamCards()}
       <div class="awards">
-        <h3>അവാർഡുകൾ</h3>
+        <h3>Awards</h3>
         ${(state.awards||[]).map(a=>`<div class="award"><span>${esc(a.label)}</span><b class="who">${avatarHtml({name:a.name,avatar:a.avatar})}${esc(a.name)} <span class="val">(${a.value})</span></b></div>`).join('')}
       </div>
       ${punishmentHtml(isHost)}
-      ${isHost?'<button class="btn" id="restartBtn" style="max-width:420px;margin:24px auto 0">വീണ്ടും കളിക്കൂ</button>':''}
+      ${isHost?'<button class="btn" id="restartBtn" style="max-width:420px;margin:24px auto 0">Veendum kalikku</button>':''}
     </div>`;
     if(!isHost) h += stickerCard();
   }
 
-  h += `<div class="center"><button class="btn small ghost" id="leaveBtn">പുറത്തു പോകൂ</button></div>`;
+  h += `<div class="center"><button class="btn small ghost" id="leaveBtn">Purathu poku</button></div>`;
   app.innerHTML = h;
   bind();
 }
@@ -831,13 +869,13 @@ function punishmentHtml(isHost){
   const genreBadge = `<span class="genrebadge${genre==='naughty'?' naughty':''}">${genre==='naughty'?'🌶️ Naughty':'😂 Funny'}</span>`;
 
   let h = `<div class="wheelwrap">
-    <div class="loserlbl">തോറ്റവർക്കുള്ള പരിപാടി</div>
+    <div class="loserlbl">Thottavarkkulla paripaadi</div>
     <p class="muted" style="font-weight:700;margin:0;font-size:18px">${esc(losers)}</p>`;
 
   // Mode + genre pickers (host taps before the draw; everyone sees the choice)
   h += `<div class="loserpick">
     <div class="seg">
-      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 ശിക്ഷാ ചക്രം</button>
+      <button class="chip ${mode==='wheel'?'on':''}" data-pmode="wheel" ${(!isHost||locked)?'disabled':''}>🎡 Shiksha chakram</button>
       <button class="chip ${mode==='truthdare'?'on':''}" data-pmode="truthdare" ${(!isHost||locked)?'disabled':''}>🔥 Truth or Dare</button>
     </div>
     <div class="seg">
@@ -852,35 +890,35 @@ function punishmentHtml(isHost){
   }
 
   if(p && p.task){
-    const kindLbl = p.kind==='truth' ? '🤔 Truth' : p.kind==='dare' ? '🎯 Dare' : 'തോറ്റവർക്കുള്ള ശിക്ഷ';
+    const kindLbl = p.kind==='truth' ? '🤔 Truth' : p.kind==='dare' ? '🎯 Dare' : 'Thottavarkkulla shiksha';
     h += `<div class="punishcard${mode==='truthdare'?' tdreveal':''}">
-      <div class="plbl">${kindLbl}${p.double?' · ഡബിൾ റിസ്ക്':''}</div>
+      <div class="plbl">${kindLbl}${p.double?' · Double risk':''}</div>
       <div style="margin-top:10px">${genreBadge}</div>
       <div class="ptask">${esc(p.task)}</div>
-      <div class="pteam">${esc(losers)} — ചെയ്തേ പറ്റൂ!</div>
+      <div class="pteam">${esc(losers)} — cheythe pattu!</div>
     </div>`;
     if(isHost && spins<2)
-      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">${mode==='wheel'?'വീണ്ടും കറക്ക്':'വീണ്ടും എടുക്കൂ'} (ഡബിൾ റിസ്ക്!)</button>`;
+      h += `<button class="btn soft" id="punishBtn" style="max-width:420px">${mode==='wheel'?'Veendum karakku':'Veendum edukku'} (Double risk!)</button>`;
   } else if(mode==='truthdare'){
     const card = (kind,icon,name,sub) => isHost
       ? `<button class="tdcard${genre==='naughty'?' naughty':''}" data-pkind="${kind}"><span class="tdicon">${icon}</span><span class="tdname">${name}</span><span class="tdsub">${sub}</span></button>`
       : `<div class="tdcard static${genre==='naughty'?' naughty':''}"><span class="tdicon">${icon}</span><span class="tdname">${name}</span><span class="tdsub">${sub}</span></div>`;
     h += `<div class="tdcards">
-      ${card('truth','🤔','Truth','സത്യം പറയണം')}
-      ${card('dare','🎯','Dare','ചെയ്ത് കാണിക്കണം')}
+      ${card('truth','🤔','Truth','Sathyam parayanam')}
+      ${card('dare','🎯','Dare','Cheythu kaanikkanam')}
     </div>
-    <p class="muted" style="font-weight:600;margin:0">${isHost?esc(losers)+' — Truth ആണോ Dare ആണോ? തിരഞ്ഞെടുക്കൂ!':'തോറ്റവർ Truth / Dare തിരഞ്ഞെടുക്കുന്നു…'}</p>`;
+    <p class="muted" style="font-weight:600;margin:0">${isHost?esc(losers)+' — Truth aano Dare aano? Thiranjedukku!':'Thottavar Truth / Dare thiranjedukkunnu...'}</p>`;
   } else if(isHost){
-    h += `<button class="btn" id="punishBtn" style="max-width:420px">ചക്രം കറക്കൂ 🎡</button>
-      <p class="muted" style="font-weight:600;margin:0">${esc(losers)} — ചക്രം കറക്കൂ!</p>`;
+    h += `<button class="btn" id="punishBtn" style="max-width:420px">Chakram karakku 🎡</button>
+      <p class="muted" style="font-weight:600;margin:0">${esc(losers)} — chakram karakku!</p>`;
   } else {
-    h += `<p class="muted" style="font-weight:600;margin:0">തോറ്റവർക്കുള്ള ശിക്ഷ വരുന്നു…</p>`;
+    h += `<p class="muted" style="font-weight:600;margin:0">Thottavarkkulla shiksha varunnu...</p>`;
   }
   return h + '</div>';
 }
 
 function stickerCard(){
-  return `<div class="card"><h3 class="center">ഡയലോഗ് സ്റ്റിക്കറുകൾ</h3>
+  return `<div class="card"><h3 class="center">Dialogue stickers</h3>
     <div class="stickers">${STICKERS.map(s=>`<button class="sticker" data-sticker="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
 
@@ -981,7 +1019,7 @@ setInterval(()=>{
 },250);
 
 if(me) poll(); else renderHome();
-playOpeningLine();
+initEntry();
 </script>
 </body>
 </html>
