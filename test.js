@@ -737,6 +737,15 @@ async function api(path, body) {
      && home.includes('class="card revealcard impreveal"')
      && home.includes('btn impnextbtn" id="impNextBtn"'),
      'imposter TV: cream all imp phases, reveal one screen, horizontal scores, sticky Next');
+  ok(home.includes('Global TV fit v4')
+     && home.includes('html{font-size:clamp(12px,1.9vh,15px)}')
+     && home.includes('.wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;')
+     && home.includes('.hero h1{font-size:clamp(34px,min(5.4vw,8.2vh),62px)')
+     && home.includes('.timernum{font-size:clamp(40px,min(10vh,8vw),76px)')
+     && home.includes('.wheelstage{width:min(210px,27vh,24vw)')
+     && home.includes('.punishlist{max-height:15vh;overflow-y:auto}')
+     && home.includes('.stickercard{display:none}'),
+     'global TV v4: all phases 100dvh vh-compact, home/gameplay/imposter/winner/punishment fit 720/540');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
      'leave button: delegated handler + session clear (works in winner phase too)');
