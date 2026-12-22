@@ -696,6 +696,18 @@ async function api(path, body) {
      'unknown phase: refresh card + auto-reload once, never blank; render errors retry');
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('🥤 NEBIN BRODE LOUNGE') && home.includes('Pepsiyum kaliyum free!') && !home.includes('Chayayum kaliyum'), 'homepage serves game with Nebin Brode Lounge badge');
   ok(!home.includes('entryScreen') && !home.includes('entryBtn'), 'no entry voice screen');
+  ok(home.includes('Phone + TV lobby UI fix')
+     && home.includes('.phase-lobby.is-player .codecard{display:none}')
+     && home.includes('.phase-lobby .teams{grid-template-columns:minmax(0,1fr)')
+     && home.includes('class="pname"') && home.includes('text-overflow:ellipsis')
+     && home.includes('env(safe-area-inset-right,0px)'),
+     'phone lobby: single waiting card, no duplicate code card, stacked teams, pill ellipsis, safe-area');
+  ok(home.includes('body[data-phase="lobby"]')
+     && home.includes('.phase-lobby .card,.phase-lobby .codecard{background:#ffffff!important')
+     && home.includes('.phase-lobby .chip{min-height:42px')
+     && home.includes('.wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}')
+     && home.includes('.awardfab{left:4vw;right:auto'),
+     'TV lobby: cream cards, readable chips, Point mark reserved clear of Start');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
      'leave button: delegated handler + session clear (works in winner phase too)');
