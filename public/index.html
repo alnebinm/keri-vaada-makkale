@@ -312,46 +312,45 @@ input::placeholder{color:#5d637e}
   top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));
 }
 
-/* background caricatures + dialogue bubbles: faint, corners only */
+/* background: clear Malayalam movie dialogue poster quotes at the edges only.
+   No abstract figures; centre stays clean for the game. */
 .bgart{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.bgart svg{position:absolute;opacity:.09}
-.bgart .fig-bl{left:-30px;bottom:-10px;width:min(300px,34vw)}
-.bgart .fig-br{right:-24px;bottom:-10px;width:min(330px,38vw)}
-.bgart .fig-tr{right:-16px;top:-6px;width:min(210px,26vw);opacity:.07}
-.bgart .fig-tl{left:-24px;top:-14px;width:min(200px,24vw);opacity:.10}
-.bgart .fig-ml{left:-56px;top:34vh;width:min(270px,30vw);opacity:.10}
-.bgart .fig-mr{right:-52px;top:30vh;width:min(250px,28vw);opacity:.10}
-.bgart .fig-auto{left:16vw;bottom:-34px;width:min(300px,32vw);opacity:.08}
-.bgart .fig-tea{left:24vw;top:-30px;width:min(280px,30vw);opacity:.08}
-.bgart .fig-bus{right:15vw;bottom:-30px;width:min(230px,26vw);opacity:.08}
-.bgart .fig-wed{right:22vw;top:-26px;width:min(220px,24vw);opacity:.08}
-.langlbl{line-height:1.35}
-.bgart .bubble{
-  position:absolute;opacity:.11;color:#fff;font-weight:700;white-space:nowrap;
-  border:2px solid rgba(255,255,255,.65);border-radius:999px;padding:9px 18px;
-  font-size:clamp(15px,2.4vw,21px);background:rgba(255,255,255,.04);
+.bgart .quote{
+  position:absolute;max-width:min(340px,30vw);color:#fff;font-weight:900;line-height:1.12;
+  letter-spacing:.01em;text-wrap:balance;opacity:.16;
+  font-size:clamp(22px,3.2vw,44px);
+  text-shadow:0 3px 0 rgba(255,122,41,.35),0 10px 34px rgba(0,0,0,.55);
 }
-.bgart .bubble::after{
-  content:"";position:absolute;bottom:-9px;left:34px;width:14px;height:14px;
-  border-right:2px solid rgba(255,255,255,.65);border-bottom:2px solid rgba(255,255,255,.65);
+.bgart .quote small{
+  display:block;margin-top:8px;font-size:.42em;font-weight:800;letter-spacing:.18em;
+  text-transform:uppercase;color:#ffd23f;opacity:.9;
+}
+.bgart .quote.bubble{
+  border:3px solid rgba(255,255,255,.78);border-radius:28px;padding:16px 22px;
+  background:rgba(255,255,255,.055);font-size:clamp(20px,2.7vw,36px);opacity:.18;
+}
+.bgart .quote.bubble::after{
+  content:"";position:absolute;bottom:-13px;left:42px;width:20px;height:20px;
+  border-right:3px solid rgba(255,255,255,.78);border-bottom:3px solid rgba(255,255,255,.78);
   transform:rotate(45deg);background:transparent;
 }
-.bgart .bub-tl{left:3vw;top:9vh;transform:rotate(-4deg)}
-.bgart .bub-mr{right:2.5vw;top:38vh;transform:rotate(3deg)}
-.bgart .bub-ml{left:2vw;top:56vh;transform:rotate(2deg)}
-.bgart .bub-tr{right:4vw;top:12vh;transform:rotate(4deg);opacity:.10}
-.bgart .bub-bl{left:4vw;bottom:10vh;transform:rotate(-3deg);opacity:.10}
-.bgart .bub-br{right:3.5vw;bottom:14vh;transform:rotate(2deg);opacity:.10}
-.bgart .bub-tc{left:42vw;top:4vh;transform:rotate(-2deg);opacity:.09}
+.bgart .q-tl{left:2.5vw;top:7vh;transform:rotate(-5deg)}
+.bgart .q-tr{right:2.5vw;top:8vh;transform:rotate(4deg);text-align:right}
+.bgart .q-ml{left:1.8vw;top:38vh;transform:rotate(3deg)}
+.bgart .q-mr{right:1.8vw;top:36vh;transform:rotate(-3deg);text-align:right}
+.bgart .q-bl{left:3vw;bottom:8vh;transform:rotate(3deg)}
+.bgart .q-br{right:3vw;bottom:9vh;transform:rotate(-4deg);text-align:right}
+.bgart .q-tc{left:50%;top:3.5vh;transform:translateX(-50%) rotate(-2deg);text-align:center;opacity:.12}
+.bgart .q-bc{left:50%;bottom:3.5vh;transform:translateX(-50%) rotate(2deg);text-align:center;opacity:.12}
 @media(max-width:720px){
-  .bgart .fig-bl{width:170px;left:-44px}
-  .bgart .fig-br{width:190px;right:-52px}
-  .bgart .fig-tr,.bgart .fig-ml,.bgart .fig-mr,.bgart .fig-tea,.bgart .fig-bus,.bgart .fig-wed{display:none}
-  .bgart .fig-tl{width:130px;left:-40px}
-  .bgart .fig-auto{width:190px;left:34vw;bottom:-26px}
-  .bgart .bub-mr,.bgart .bub-tr,.bgart .bub-tc,.bgart .bub-br{display:none}
-  .bgart .bub-tl{top:6vh}
-  .bgart .bub-ml{top:auto;bottom:24vh}
+  .bgart .quote{max-width:46vw;font-size:clamp(19px,6vw,28px);opacity:.13}
+  .bgart .quote.bubble{font-size:clamp(18px,5.4vw,25px);padding:12px 16px;border-radius:22px}
+  .bgart .q-mr,.bgart .q-tc,.bgart .q-bc{display:none}
+  .bgart .q-tl{left:3vw;top:5vh}
+  .bgart .q-tr{right:3vw;top:15vh}
+  .bgart .q-ml{left:2vw;top:auto;bottom:30vh}
+  .bgart .q-bl{left:3vw;bottom:12vh}
+  .bgart .q-br{right:3vw;bottom:4vh}
 }
 
 
@@ -632,171 +631,14 @@ input::placeholder{color:#5d637e}
 </head>
 <body>
 <div class="bgart" aria-hidden="true">
-  <div class="bubble bub-tl">Adipoli!</div>
-  <div class="bubble bub-mr">Pavanayi shavamayi!</div>
-  <div class="bubble bub-ml">Nee poda mone!</div>
-  <div class="bubble bub-tr">Sadhanam kayyilundo?</div>
-  <div class="bubble bub-bl">Ente ponno!</div>
-  <div class="bubble bub-br">Chumma iru!</div>
-  <div class="bubble bub-tc">Kidu!</div>
-  <!-- mundu + sunglasses hero, bottom-left -->
-  <svg class="fig-bl" viewBox="0 0 200 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="100" cy="46" r="30"/>
-    <path d="M62 34 q38 -30 76 0" />
-    <rect x="72" y="40" width="24" height="14" rx="5" fill="#fff"/>
-    <rect x="106" y="40" width="24" height="14" rx="5" fill="#fff"/>
-    <path d="M96 47 h10"/>
-    <path d="M78 68 q22 14 44 0 q-10 10 -22 10 q-12 0 -22 -10z" fill="#fff"/>
-    <path d="M100 78 v58"/>
-    <path d="M100 92 L52 58"/>
-    <path d="M100 92 L150 66 q14 -6 12 -22"/>
-    <circle cx="161" cy="40" r="7"/>
-    <path d="M72 136 h56 l10 84 h-76 z"/>
-    <path d="M70 220 h70"/>
-    <path d="M86 220 v26 M118 220 v26"/>
-    <path d="M74 250 h24 M106 250 h24"/>
-  </svg>
-  <!-- comedy duo, bottom-right -->
-  <svg class="fig-br" viewBox="0 0 240 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="66" cy="42" r="26"/>
-    <path d="M44 30 q22 -22 44 0"/>
-    <circle cx="57" cy="42" r="3" fill="#fff"/><circle cx="76" cy="42" r="3" fill="#fff"/>
-    <path d="M54 58 q12 10 24 0"/>
-    <path d="M66 70 v74"/>
-    <path d="M66 86 L30 118 M66 86 L104 104"/>
-    <path d="M66 144 L50 238 M66 144 L86 238"/>
-    <path d="M38 244 h24 M76 244 h24"/>
-    <circle cx="172" cy="84" r="28"/>
-    <path d="M148 70 q24 -20 48 0"/>
-    <circle cx="162" cy="84" r="3" fill="#fff"/><circle cx="183" cy="84" r="3" fill="#fff"/>
-    <path d="M158 100 q14 12 28 0"/>
-    <ellipse cx="172" cy="164" rx="42" ry="52"/>
-    <path d="M134 140 L104 112 M210 140 L228 104"/>
-    <path d="M156 212 v30 M190 212 v30"/>
-    <path d="M144 248 h24 M180 248 h24"/>
-  </svg>
-  <!-- hero entry pose, top-right -->
-  <svg class="fig-tr" viewBox="0 0 180 220" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="90" cy="52" r="26"/>
-    <path d="M64 42 q26 -26 52 0"/>
-    <rect x="66" y="46" width="20" height="12" rx="4" fill="#fff"/>
-    <rect x="96" y="46" width="20" height="12" rx="4" fill="#fff"/>
-    <path d="M90 80 v56"/>
-    <path d="M90 94 L140 40"/>
-    <circle cx="146" cy="34" r="7"/>
-    <path d="M90 94 L46 122"/>
-    <path d="M90 136 L64 206 M90 136 L122 200"/>
-    <path d="M52 212 h24 M112 206 h24"/>
-  </svg>
-  <!-- villain with horns, top-left -->
-  <svg class="fig-tl" viewBox="0 0 200 230" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M62 44 q-26 -34 -8 -52 q20 16 26 40"/>
-    <path d="M138 44 q26 -34 8 -52 q-20 16 -26 40"/>
-    <circle cx="100" cy="66" r="34"/>
-    <path d="M76 58 l18 8 M124 58 l-18 8"/>
-    <circle cx="86" cy="72" r="3" fill="#fff"/><circle cx="114" cy="72" r="3" fill="#fff"/>
-    <path d="M80 92 q20 16 40 0 l-6 12 h-28 z"/>
-    <path d="M88 104 l4 10 M112 104 l-4 10"/>
-    <path d="M100 100 v54"/>
-    <path d="M100 116 L44 84 M100 116 L158 78"/>
-    <path d="M56 154 q44 26 88 0 l14 66 h-116 z"/>
-    <path d="M84 220 v-40 M118 220 v-40"/>
-  </svg>
-  <!-- duo running with suitcase, left middle -->
-  <svg class="fig-ml" viewBox="0 0 280 220" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="74" cy="44" r="24"/>
-    <path d="M52 34 q22 -20 44 0"/>
-    <circle cx="66" cy="44" r="3" fill="#fff"/><circle cx="84" cy="44" r="3" fill="#fff"/>
-    <ellipse cx="75" cy="60" rx="8" ry="6"/>
-    <path d="M74 68 L58 122"/>
-    <path d="M66 86 L30 108 M68 92 L112 104"/>
-    <path d="M58 122 L28 172 M58 122 L96 158"/>
-    <path d="M16 180 h26 M88 168 h26"/>
-    <rect x="108" y="104" width="58" height="44" rx="8"/>
-    <path d="M126 104 v-12 h22 v12 M108 126 h58"/>
-    <circle cx="214" cy="58" r="23"/>
-    <path d="M194 48 q20 -18 40 0"/>
-    <circle cx="206" cy="58" r="3" fill="#fff"/><circle cx="223" cy="58" r="3" fill="#fff"/>
-    <path d="M204 74 q10 8 20 0"/>
-    <path d="M214 81 L228 132"/>
-    <path d="M220 98 L182 122 M222 100 L256 82"/>
-    <path d="M228 132 L202 184 M228 132 L262 172"/>
-    <path d="M190 192 h26 M254 182 h26"/>
-    <path d="M14 66 h34 M8 92 h28 M238 30 h30"/>
-  </svg>
-  <!-- man falling off chair laughing, right middle -->
-  <svg class="fig-mr" viewBox="0 0 250 230" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="92" cy="52" r="26"/>
-    <path d="M70 40 q22 -20 44 -2"/>
-    <path d="M78 50 q6 -6 12 0 M100 48 q6 -6 12 0"/>
-    <ellipse cx="94" cy="68" rx="11" ry="8"/>
-    <path d="M104 76 L150 118"/>
-    <path d="M116 90 L76 66 M128 102 L176 84"/>
-    <path d="M150 118 L196 104 M150 118 L184 152"/>
-    <path d="M196 104 l20 -8 M184 152 l22 4"/>
-    <path d="M70 128 h84 M78 128 l-14 78 M146 128 l22 70"/>
-    <path d="M78 128 v-52 M146 128 l10 -44"/>
-    <path d="M52 214 h44 M156 206 h44"/>
-    <path d="M36 44 q-14 18 -4 36 M216 40 q16 16 8 34"/>
-  </svg>
-  <!-- auto rickshaw, bottom edge -->
-  <svg class="fig-auto" viewBox="0 0 300 190" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M52 138 v-34 q0 -14 16 -18 l34 -44 q6 -8 18 -8 h74 q12 0 18 10 l26 42 q22 4 22 22 v30"/>
-    <path d="M44 138 h224"/>
-    <path d="M104 86 h84 M146 42 v96"/>
-    <circle cx="128" cy="66" r="13"/>
-    <path d="M128 79 v22 M128 88 l26 8"/>
-    <path d="M196 86 l22 34"/>
-    <circle cx="86" cy="152" r="20"/><circle cx="86" cy="152" r="6"/>
-    <circle cx="222" cy="152" r="20"/><circle cx="222" cy="152" r="6"/>
-    <circle cx="52" cy="112" r="7"/>
-    <path d="M14 96 h26 M8 122 h24"/>
-  </svg>
-  <!-- tea-shop bench + kettle, top edge -->
-  <svg class="fig-tea" viewBox="0 0 300 180" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M30 60 h240 M44 60 v-24 M256 60 v-24 M30 36 h240"/>
-    <path d="M58 60 v34 M242 60 v34"/>
-    <circle cx="96" cy="96" r="17"/>
-    <path d="M96 113 v30 M96 122 l24 8 M84 143 h44"/>
-    <circle cx="168" cy="96" r="17"/>
-    <path d="M168 113 v30 M168 122 l-22 10 M156 143 h44"/>
-    <path d="M52 150 h196 M66 150 v24 M234 150 v24"/>
-    <path d="M214 118 q16 -18 34 -6 l-4 22 h-26 z M248 112 l16 -10 M222 102 q4 -10 0 -18"/>
-    <path d="M120 132 h16 l-3 14 h-10 z M132 126 q3 -8 0 -14"/>
-  </svg>
-  <!-- bus conductor with ticket machine, bottom-right edge -->
-  <svg class="fig-bus" viewBox="0 0 210 250" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="96" cy="46" r="27"/>
-    <path d="M66 36 q30 -22 60 0 l4 10 h-68 z"/>
-    <circle cx="86" cy="50" r="3" fill="#fff"/><circle cx="107" cy="50" r="3" fill="#fff"/>
-    <path d="M84 66 q12 9 24 0"/>
-    <path d="M96 74 v72"/>
-    <path d="M96 90 L52 122 M96 90 L140 108"/>
-    <rect x="132" y="100" width="46" height="36" rx="7"/>
-    <path d="M142 112 h26 M142 124 h18 M156 100 v-14"/>
-    <path d="M66 146 h62 l8 58 h-78 z"/>
-    <path d="M82 204 v32 M114 204 v32"/>
-    <path d="M70 242 h26 M104 242 h26"/>
-    <path d="M40 84 q-16 26 -6 52"/>
-  </svg>
-  <!-- wedding garland chaos, top edge -->
-  <svg class="fig-wed" viewBox="0 0 260 190" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="82" cy="58" r="24"/>
-    <path d="M60 48 q22 -20 44 0"/>
-    <circle cx="74" cy="58" r="3" fill="#fff"/><circle cx="91" cy="58" r="3" fill="#fff"/>
-    <ellipse cx="82" cy="74" rx="7" ry="5"/>
-    <path d="M82 82 v58 M82 96 L44 74 M82 96 L122 84"/>
-    <path d="M64 140 h38 l6 44 h-50 z"/>
-    <circle cx="182" cy="58" r="24"/>
-    <path d="M158 66 q-4 -34 24 -36 q28 2 24 36 M182 30 v-12"/>
-    <circle cx="174" cy="58" r="3" fill="#fff"/><circle cx="191" cy="58" r="3" fill="#fff"/>
-    <path d="M173 74 q9 7 18 0"/>
-    <path d="M182 82 v58 M182 96 L140 84 M182 96 L220 72"/>
-    <path d="M162 140 h42 l10 44 h-62 z"/>
-    <path d="M104 52 q28 34 56 0"/>
-    <circle cx="118" cy="68" r="6"/><circle cx="132" cy="74" r="6"/><circle cx="146" cy="68" r="6"/>
-    <path d="M30 30 l8 8 M226 26 l8 8 M130 14 v12"/>
-  </svg>
+  <div class="quote q-tl">Keri vaada makkale!<small>Nebin Brode Lounge</small></div>
+  <div class="quote bubble q-tr">Appo engana,<br>thudangaam alle?</div>
+  <div class="quote q-ml">Sadhanam<br>kayyilundo?</div>
+  <div class="quote bubble q-mr">Pavanayi<br>shavamayi!</div>
+  <div class="quote q-bl">Nee po mone<br>Dinesha!</div>
+  <div class="quote bubble q-br">Ente ponno!<br>Adipoli!</div>
+  <div class="quote q-tc">Chumma iru, kali thudangatte!</div>
+  <div class="quote q-bc">Kidu! Mass da! Super machane!</div>
 </div>
 <button class="mute" id="muteBtn" title="Sound on/off">🔊</button>
 <div id="popups"></div>
