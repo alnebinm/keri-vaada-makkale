@@ -2181,6 +2181,36 @@ input::placeholder{color:#8a7458}
   .wrap.phase-lobby .lobbygrid .card h3{font-size:17px}
   .wrap.phase-lobby .code{font-size:clamp(48px,7vh,76px)}
 }
+
+/* ===== Character choose fix v7 (NEBIN: bad UI, not working perfectly) =====
+   Compact phone join, sticky tabs, tap-safe cards, Join never covers the
+   last row, clear disabled state. Images/names untouched. */
+html{scroll-padding-bottom:132px}
+.charbtn,.avtab{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.charbtn{scroll-margin-bottom:132px}
+.charbtn:focus-visible{outline:4px solid #7c3aed;outline-offset:2px}
+.charbtn .cname{min-height:2.5em;display:flex;align-items:flex-start;justify-content:center}
+.joinbar{z-index:20}
+.joinbar .btn:disabled{background:linear-gradient(135deg,#d8c9b8,#c9b8a3);color:#6d5c48;box-shadow:none;opacity:1}
+@media (max-width:899px){
+  .choices .joincard{padding:20px 16px 14px}
+  .joincard h2{font-size:32px;margin-bottom:14px}
+  .joincard #joinCode,.joincard .roomlock{height:60px}
+  .joincard #joinCode{font-size:30px}
+  .playingas{gap:14px;margin:16px 0 14px;padding:12px 14px;min-height:96px}
+  .playingas .av{width:72px;height:72px}
+  .playingas .paname{font-size:clamp(23px,6.4vw,30px)}
+  .avtabs{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:15;
+    background:rgba(255,248,238,.97);padding:6px;border-radius:22px;
+    box-shadow:0 8px 24px rgba(146,90,20,.16)}
+  .avtab{min-height:52px;font-size:14.5px;cursor:pointer}
+  .chargrid{gap:10px;padding:6px 2px 18px;overscroll-behavior:contain}
+  .charbtn{padding:12px 4px 10px;min-height:132px}
+  .charbtn .av{width:min(20vw,80px);height:min(20vw,80px)}
+  .charbtn .cname{font-size:13.5px;margin-top:8px}
+  .joinbar{bottom:calc(8px + env(safe-area-inset-bottom,0px));margin-top:12px}
+  .joinbar .btn{min-height:60px}
+}
 </style>
 
 </head>
@@ -2889,7 +2919,7 @@ function renderHome(err, unlockCode=false){
             <span class="cname">${c.name}</span></button>`).join('')}
         </div>
         <div class="joinbar">
-          <button class="btn" id="joinBtn" ${selectedAvatar ? '' : 'disabled aria-disabled="true"'}>${deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu'}</button>
+          <button class="btn" id="joinBtn" ${selectedAvatar ? '' : 'disabled aria-disabled="true"'}>${selectedAvatar ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam character choose cheyyu'}</button>
           <div class="err" role="alert">${esc(joinError)}</div>
         </div>
         <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
@@ -2930,15 +2960,52 @@ function renderHome(err, unlockCode=false){
   if(hostToggle) hostToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
   const joinToggle = $('#joinToggle');
   if(joinToggle) joinToggle.onclick = () => { keepDraft(); homeAlt = !homeAlt; renderHome(); };
+  const paintSelection=()=>{
+    const c=selectedAvatar && selectedAvatar.type==='character' ? charById(selectedAvatar.id) : null;
+    const selfie=!!(selectedAvatar && selectedAvatar.type==='selfie');
+    const name=c ? c.name : (selfie ? (joinDraft.selfieName.trim() || 'Selfie Star') : 'Character choose cheyyu');
+    const prev=$('#selfiePreview');
+    if(prev) prev.innerHTML=avatarHtml({name:selectedAvatar?name:'?',avatar:selectedAvatar},'av-lg');
+    const pn=document.querySelector('.paname'); if(pn) pn.textContent=name;
+    document.querySelectorAll('[data-char]').forEach(x=>{
+      const on=!!(c && x.dataset.char===c.id);
+      x.classList.toggle('on',on); x.setAttribute('aria-pressed',String(on));
+    });
+    document.querySelectorAll('[data-avtab]').forEach(x=>{
+      const on=x.dataset.avtab===avatarTab;
+      x.classList.toggle('on',on); x.setAttribute('aria-selected',String(on));
+    });
+    const sl=document.querySelector('label.avtab[for="selfieInput"]');
+    if(sl) sl.classList.toggle('on',selfie);
+    if(!selfie){ const sn=document.querySelector('.selfiename'); if(sn) sn.remove(); }
+    const jb=$('#joinBtn');
+    if(jb){ jb.disabled=!selectedAvatar;
+      jb.setAttribute('aria-disabled',String(!selectedAvatar));
+      jb.textContent=selectedAvatar ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu')
+        : 'Aadyam character choose cheyyu'; }
+    const er=document.querySelector('.joinbar .err'); if(er && selectedAvatar) er.textContent='';
+  };
+  const bindCharButtons=()=>{
+    document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
+      keepDraft();
+      selectedAvatar={type:'character',id:b.dataset.char};
+      paintSelection(); // in place: page/grid scroll never jumps
+    });
+  };
+  bindCharButtons();
   document.querySelectorAll('[data-avtab]').forEach(b=>b.onclick=()=>{
-    keepDraft(); joinScroll.grid=0;
-    avatarTab=b.dataset.avtab;
-    renderHome();
-  });
-  document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
-    selectedAvatar={type:'character',id:b.dataset.char};
-    renderHome();
+    avatarTab=b.dataset.avtab;
+    const g=document.querySelector('.chargrid');
+    if(g){ // rebuild grid only, keep page scroll where the player is
+      g.innerHTML=CHARACTERS.filter(c=>c.tab===avatarTab).map(c=>
+        `<button type="button" class="charbtn" data-char="${c.id}" aria-pressed="false">`+
+        `<span class="av av-sprite" style="${charSpriteStyle(c)}" role="img" aria-label="${c.name}"></span>`+
+        `<span class="cname">${c.name}</span></button>`).join('');
+      g.scrollTop=0;
+      bindCharButtons();
+    }
+    paintSelection();
   });
   $('#selfieInput').onchange = async (ev) => {
     const file = ev.target.files && ev.target.files[0];
