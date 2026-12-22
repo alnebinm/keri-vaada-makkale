@@ -902,7 +902,7 @@ async function api(path, body) {
   ok(syndOk, 'QR Reed-Solomon syndromes all zero (both blocks)');
 
 
-  // ---- Mallu Imposter (second inbuilt game) ----
+  // ---- Kallan Kappalil Thanne (second inbuilt game) ----
   const impWords = require('./imposter-words');
   const impPairs = Object.values(impWords).flat();
   ok(impPairs.length >= 192 && Object.keys(impWords).length === 8
@@ -923,9 +923,11 @@ async function api(path, body) {
      && home.includes("me.role==='host'") && home.includes('lastClueKey'),
      'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
-  ok(home.includes('Mallu Imposter') && home.includes('data-homegame') && home.includes('data-game')
+  ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
+     && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
+     && home.includes('data-homegame') && home.includes('data-game')
      && home.includes('Clue paranjhu') && home.includes('data-impvote') && home.includes('data-impguess'),
-     'Mallu Imposter chooser + clue/vote/guess UI present');
+     'Abhinaya Samrat + Kallan Kappalil Thanne cards (main title kept) + clue/vote/guess UI present');
   ok(home.includes('gameCardsHtml') && home.includes('class="gamecards"')
      && home.includes('gamecard ${cls}') && home.includes('gc-check')
      && home.includes("url('/kerala-bg.webp') center 32%/cover")

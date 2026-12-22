@@ -360,7 +360,7 @@ function scoreAdjust(room, body) {
 }
 
 
-// ---- Mallu Imposter (second inbuilt game, same room/players) ----
+// ---- Kallan Kappalil Thanne (second inbuilt game, same room/players) ----
 const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
@@ -395,12 +395,12 @@ function setupImpRound(room){
   im.order=impShuffle(room.players.map(p=>p.id));
   im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
   room.phase='imp-clue'; room.deadline=Date.now()+45000;
-  room.commentary='Mallu Imposter! Oro aalum oru clue parayu.';
+  room.commentary='Kallan Kappalil Thanne! Oro aalum oru clue parayu.';
   room.lastActivity=Date.now();
 }
 function startImposter(room){
   const im=normalizeImposter(room);
-  if(room.players.length<4) return 'Minimum 4 kalikkar venam Mallu Imposter-inu!';
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Kallan Kappalil Thanne-inu!';
   if(im.imposterCount===2 && room.players.length<6) return 'Double imposter-inu minimum 6 kalikkar venam (8+ aanu best)!';
   im.round=1; im.scores={}; im.usedWords=[];
   room.players.forEach(p=>im.scores[p.id]=0);
@@ -477,7 +477,7 @@ function impNextRound(room){
   if(room.phase!=='imp-reveal') return;
   if(im.round>=im.rounds){
     room.phase='imp-finished'; room.deadline=null;
-    room.commentary='Mallu Imposter kazhinju!';
+    room.commentary='Kallan Kappalil Thanne kazhinju!';
     // Lowest-score player(s) go straight into punishment session.
     room.punishment=freshPunishment(room);
     room.punishmentOpen=true; room.punishmentReady=true;
