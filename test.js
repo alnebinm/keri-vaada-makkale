@@ -716,7 +716,7 @@ async function api(path, body) {
      && !home.includes('--bg:#0d0f1a') && !home.includes('rgba(13,15,26'),
      'TV lobby root fix: no dark vars, cream forced any width, 48px seg rows, card never shrinks');
   ok(home.includes('TV lobby scale-down v3')
-     && home.includes('<meta name="color-scheme" content="light">')
+     && home.includes('<meta name="color-scheme" content="only light">')
      && home.includes(':root{color-scheme:light}')
      && home.includes('body[data-phase="lobby"] .wrap.phase-lobby .card,')
      && home.includes('background:#ffffff!important;color:#2b2118!important;border-color:#f0ddc4!important}')
@@ -1138,6 +1138,12 @@ async function api(path, body) {
      && home.includes('.impnextbtn,#miniNextBtn')
      && home.includes('.restartwrap{margin-top:auto;position:sticky;bottom:0'),
      'TV one-screen v5: home/lobby/charades/imposter/mini/winner fit, buttons sticky bottom');
+  ok(home.includes('Full UI audit v6') && home.includes('only light')
+     && home.includes('forced-color-adjust:none') && home.includes('prefers-reduced-motion')
+     && home.includes('focusKey') && home.includes('clueVal')
+     && home.includes("'mini-clue','mini-question','mini-vote'")
+     && home.includes('jayichu!') && home.includes('miniopt static'),
+     'UI audit v6: force-dark, focus/input preserve, countdowns, winner pill, sticky phone actions');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
      && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
