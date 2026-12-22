@@ -15,14 +15,30 @@ async function api(path, body) {
   ok(!!code && !!hostToken, 'room created ' + code);
 
   const players = [];
+  const SELFIE = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAAQABADAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==';
+  const joinAvatars = {
+    Nebin: { type: 'character', id: 'shaji-pappan' },
+    Shammi: { type: 'selfie', dataUrl: SELFIE },
+    Hennu: { type: 'selfie', dataUrl: 'data:image/jpeg;base64,' + 'A'.repeat(60000) }, // oversized
+    Malar: { type: 'character', id: 'malar' },
+  };
   for (const name of ['Nebin','Shammi','Hennu','Malar']) {
-    const j = await api('/api/join', { code, name });
+    const j = await api('/api/join', { code, name, avatar: joinAvatars[name] });
     ok(j.status === 200, 'joined ' + name);
     players.push({ name, id: j.json.playerId });
   }
   let st = (await api('/api/state', { code, hostToken })).json;
   ok(st.players.length === 4, '4 players in lobby');
   ok(st.players.filter(p=>p.team===0).length === 2 && st.players.filter(p=>p.team===1).length === 2, 'teams balanced 2v2');
+  const byName = n => st.players.find(p => p.name === n);
+  ok(byName('Nebin').avatar?.type === 'character' && byName('Nebin').avatar.id === 'shaji-pappan',
+     'character avatar in state (Shaji Pappan)');
+  ok(byName('Malar').avatar?.id === 'malar', 'lady character avatar in state (Malar)');
+  ok(byName('Shammi').avatar?.type === 'selfie' && byName('Shammi').avatar.dataUrl === SELFIE,
+     'selfie avatar in state');
+  ok(byName('Hennu').avatar === null, 'oversized selfie rejected safely (default avatar)');
+  const youState = (await api('/api/state', { code, playerId: players[0].id })).json;
+  ok(youState.you.avatar?.id === 'shaji-pappan', 'you.avatar present for player');
 
   // settings + start
   await api('/api/host', { code, hostToken, action: 'settings', language: 'malayalam', timerSec: 60 });
@@ -151,6 +167,34 @@ async function api(path, body) {
   ok(st3.phase === 'ready' && st3.totalTurns === 40 && st3.teamCount === 4,
      '4-team game starts with 8 players, 40 turns');
   ok([0,1,2,3].every(t => st3.players.filter(p=>p.team===t).length === 2), '4 teams balanced 2/2/2/2');
+
+  // ---- punishment wheel on finished 3-team game ----
+  ok(st2.punishment === null || st2.punishment === undefined, 'no punishment before spin');
+  const spin1 = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(!!spin1.punishment?.task, 'punishment spin gives task: ' + spin1.punishment?.task);
+  ok(spin1.punishment.spins === 1 && spin1.punishment.double === false, 'first spin tracked');
+  const low = Math.min(...spin1.scores);
+  const expectedLosers = spin1.scores.map((v,i)=>v===low?i:-1).filter(i=>i>=0);
+  ok(JSON.stringify(spin1.punishment.teams) === JSON.stringify(expectedLosers),
+     'punishment targets last-place team(s) ' + expectedLosers);
+  const playerView = (await api('/api/state', { code: code2, playerId: p2[0].id })).json;
+  ok(playerView.punishment?.task === spin1.punishment.task, 'same punishment visible to phones');
+  const spin2 = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(spin2.punishment.spins === 2 && spin2.punishment.double === true, 're-spin once, double risk');
+  ok(spin2.punishment.task !== spin1.punishment.task, 're-spin gives different task');
+  const spin3 = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(spin3.punishment.spins === 2 && spin3.punishment.task === spin2.punishment.task,
+     'third spin blocked (re-spin once only)');
+
+  // invalid avatar shapes in a fresh room
+  const c4 = await api('/api/create');
+  await api('/api/join', { code: c4.json.code, name: 'X1', avatar: { type: 'character', id: 'not-real' } });
+  await api('/api/join', { code: c4.json.code, name: 'X2', avatar: { type: 'selfie', dataUrl: 'javascript:alert(1)' } });
+  await api('/api/join', { code: c4.json.code, name: 'X3', avatar: { type: 'selfie', dataUrl: 'data:text/html;base64,PHNjcmlwdD4=' } });
+  await api('/api/join', { code: c4.json.code, name: 'X4', avatar: { type: 'character', id: 'kanchanamala' } });
+  const st4 = (await api('/api/state', { code: c4.json.code, hostToken: c4.json.hostToken })).json;
+  ok(st4.players.slice(0,3).every(p => p.avatar === null), 'invalid avatars ignored safely');
+  ok(st4.players[3].avatar?.id === 'kanchanamala', 'valid lady character accepted');
 
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();

@@ -26,9 +26,48 @@ const COMMENTARY = {
   winner: ["Champions! Keri vaada makkale, cup edutho!", "Vijayikal ethiyirikkunnu! Adipoli!"],
 };
 const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const PUNISHMENTS = [
+  '🎤 ഒരു മലയാളം പാട്ട് അഭിനയിച്ച് പാടണം!',
+  '🕺 ജയിച്ചവർ പറയുന്ന ഡയലോഗിന് ഡാൻസ് ചെയ്യണം!',
+  '☕ എല്ലാവർക്കും ചായ ഉണ്ടാക്കി കൊടുക്കണം!',
+  '📸 ജയിച്ചവരുടെ കൂടെ ഫണ്ണി പോസ് ഫോട്ടോ എടുത്ത് സ്റ്റാറ്റസ് ഇടണം!',
+  '🎭 ഒരു ഫേമസ് സീൻ അഭിനയിക്കണം — ആരും ചിരിക്കാൻ പാടില്ല!',
+  '🗣️ ഒരു മിനിറ്റ് ഇംഗ്ലീഷിൽ മാത്രം സംസാരിക്കണം!',
+  '👑 ജയിച്ചവരെ "മഹാ രാജാവ്" എന്ന് വിളിച്ച് സല്യൂട്ട് ചെയ്യണം!',
+  '🍋 ഒരു നാരങ്ങ കഷ്ണം മുഖം മാറ്റാതെ കഴിക്കണം!',
+  '🎬 ഒരു ഡയലോഗ് ഫുൾ സ്റ്റൈലിൽ പറയണം!',
+  '🐒 ജയിച്ചവർ പറയുന്ന മൃഗത്തെ അനുകരിക്കണം!',
+  '💪 ടീം ഒരുമിച്ച് 20 സ്ക്വാറ്റ്സ് ചെയ്യണം!',
+  '🍿 ജയിച്ചവർക്ക് സ്നാക്സ് സെർവ് ചെയ്യണം!',
+  '🔤 ഇംഗ്ലീഷ് അക്ഷരമാല തിരിച്ച് പറയാൻ ശ്രമിക്കണം!',
+  '💐 ഓരോ ജയിച്ചവരെയും സിനിമാ ഡയലോഗ് സ്റ്റൈലിൽ പ്രശംസിക്കണം!',
+];
+function loserTeams(room) {
+  const tc = room.scores.length;
+  const low = Math.min(...room.scores.slice(0, tc));
+  return room.scores.map((v, i) => v === low ? i : -1).filter(i => i >= 0);
+}
+function spinPunishment(room) {
+  const prev = room.punishment;
+  if (prev && prev.spins >= 2) return; // one re-spin only
+  let task = pick(PUNISHMENTS);
+  if (prev) { while (task === prev.task) task = pick(PUNISHMENTS); }
+  room.punishment = { task, teams: loserTeams(room), spins: prev ? prev.spins + 1 : 1, double: !!prev };
+}
 const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
-const AVATARS = ['🦁', '🐯', '🦊', '🐼', '🦉', '🐸', '🦄', '🐙', '🦋', '🐢', '🦜', '🐳', '🦩', '🐝', '🦚', '🐺'];
+const CHARACTER_IDS = new Set(['shaji-pappan','saathan-xavier','vaasu-annan','dasan','vijayan','ramanan','pavanayi','bellari-raja','malar','kanchanamala','bhanumathi','sarojini','thankam','lathika','annie','molly']);
+const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
+function sanitizeAvatar(a) {
+  if (!a || typeof a !== 'object') return null;
+  if (a.type === 'character' && CHARACTER_IDS.has(a.id)) return { type: 'character', id: a.id };
+  if (a.type === 'selfie' && typeof a.dataUrl === 'string' && a.dataUrl.length <= MAX_SELFIE_CHARS
+      && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(a.dataUrl)) {
+    return { type: 'selfie', dataUrl: a.dataUrl };
+  }
+  return null; // invalid/oversized -> default initial avatar, join still works
+}
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
 function json(obj, status = 200) {
@@ -153,7 +192,7 @@ export class GameDO {
     room.commentary = pick(COMMENTARY.winner);
     const by = key => [...room.players].sort((a, b) => b.stats[key] - a.stats[key])[0];
     const awards = [];
-    const add = (label, p, val) => { if (p && val > 0) awards.push({ label, name: p.name, value: val }); };
+    const add = (label, p, val) => { if (p && val > 0) awards.push({ label, name: p.name, value: val, playerId: p.id, avatar: p.avatar || null }); };
     add('Best Actor', by('actedCorrect'), by('actedCorrect')?.stats.actedCorrect);
     add('Most Passes', by('passes'), by('passes')?.stats.passes);
     add('Steal King/Queen', by('steals'), by('steals')?.stats.steals);
@@ -236,10 +275,10 @@ export class GameDO {
       hint: room.hintUsed && room.film ? `${room.film.year} film, lead: ${room.film.hint}` : null,
       reactions: room.reactions.slice(-12),
       history: room.history.slice(-40),
-      winner: room.winner, awards: room.awards,
+      winner: room.winner, awards: room.awards, punishment: room.punishment || null,
       you: viewer.playerId ? (() => {
         const p = room.players.find(x => x.id === viewer.playerId);
-        return p ? { id: p.id, name: p.name, team: p.team } : null;
+        return p ? { id: p.id, name: p.name, team: p.team, avatar: p.avatar || null } : null;
       })() : null,
       isHost: !!viewer.host,
     };
@@ -279,7 +318,7 @@ export class GameDO {
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
-        actorCursor: [0, 0],
+        actorCursor: [0, 0], punishment: null,
       };
       this.rooms[code] = room;
       return json({ code: room.code, hostToken: room.hostToken });
@@ -295,7 +334,7 @@ export class GameDO {
       this.normalizeRoom(room);
       const player = {
         id: rand(8), name, team: this.smallestTeam(room),
-        avatar: AVATARS[room.players.length % AVATARS.length],
+        avatar: sanitizeAvatar(body.avatar),
         stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 },
       };
       room.players.push(player);
@@ -341,11 +380,13 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
         room.actorCursor = Array(tc).fill(0);
-        room.turnIndex = 0; room.totalTurns = tc * 10; room.history = []; room.winner = null; room.awards = null;
+        room.turnIndex = 0; room.totalTurns = tc * 10; room.history = []; room.winner = null; room.awards = null; room.punishment = null;
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
-      } else if (a === 'kick' && room.phase === 'lobby') {
+      } else if (a === 'punishmentSpin' && room.phase === 'finished') {
+      spinPunishment(room);
+    } else if (a === 'kick' && room.phase === 'lobby') {
         room.players = room.players.filter(p => p.id !== body.playerId);
       }
       return json(this.publicState(room, { host: true }));
