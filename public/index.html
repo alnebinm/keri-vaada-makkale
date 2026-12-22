@@ -1585,10 +1585,10 @@ function render(){
             ${state.hint?`<div class="hintline">Clue: ${esc(state.hint)}</div>`:''}
           </div>
           <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-            <button class="btn wide" id="correctBtn">Kitti! (+${state.superRound?20:10} point)</button>
+            <button class="btn wide" id="correctBtn">Njangal kandu pidichu 😍 (+${state.superRound?20:10} point)</button>
             <button class="btn soft" id="hintBtn" ${state.hintUsed?'disabled':''}>${state.hintUsed?'Clue eduthu kazhinju':'Clue thaa (-3 point)'}</button>
             <button class="btn soft" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
-            <button class="btn ghost wide" id="passBtn">Vitteku (-2 point)</button>
+            <button class="btn ghost wide" id="passBtn">Illa theernju 😭 (-2 point)</button>
           </div>`;
       }
     }
@@ -1617,7 +1617,7 @@ function render(){
         <div class="lbl">Padam ithaayirunnu</div>
         <div class="secret">${esc(r.title)}</div>
         <div class="year">${r.year}</div>
-        <p class="result">${r.result==='correct'?'Kitti! <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team paranju kitti! <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Vittukalanju <span class="pts">-2 point</span>':'Aarkkum kittiyilla'}</p>
+        <p class="result">${r.result==='correct'?'Njangal kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Illa theernju 😭 <span class="pts">-2 point</span>':'Aarkkum kittiyilla'}</p>
         ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
       </div>`;
     if(!isHost) h += stickerCard();
