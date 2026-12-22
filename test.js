@@ -185,7 +185,22 @@ async function api(path, body) {
   ok([0,1,2,3].every(t => st3.players.filter(p=>p.team===t).length === 2), '4 teams balanced 2/2/2/2');
 
   // ---- punishment wheel on finished 3-team game ----
-  ok(st2.punishment === null || st2.punishment === undefined, 'no punishment before spin');
+  ok(st2.punishment === null || st2.punishment === undefined, 'no punishment before spin (step 1)');
+  // step flow: spin blocked until mode (step 1) + genre (step 2) chosen
+  let stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(!stepSt.punishment || !stepSt.punishment.task, 'spin blocked at step 1');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', mode: 'wheel' })).json;
+  ok(stepSt.punishment.step === 2 && stepSt.punishment.mode === 'wheel' && !stepSt.punishment.genre,
+     'step 1 mode chosen -> step 2 genre');
+  const phoneStep = (await api('/api/state', { code: code2, playerId: p2[0].id })).json;
+  ok(phoneStep.punishment.step === 2, 'step synced to phones');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  ok(!stepSt.punishment.task, 'spin blocked at step 2 (no genre yet)');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentBack' })).json;
+  ok(stepSt.punishment.step === 1 && !stepSt.punishment.mode, 'back from genre -> step 1');
+  await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', mode: 'wheel' });
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', genre: 'funny' })).json;
+  ok(stepSt.punishment.step === 3 && stepSt.punishment.genre === 'funny', 'genre chosen -> step 3 start');
   const spin1 = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
   ok(!!spin1.punishment?.task, 'punishment spin gives task: ' + spin1.punishment?.task);
   ok(spin1.punishment.spins === 1 && spin1.punishment.double === false, 'first spin tracked');
@@ -216,7 +231,7 @@ async function api(path, body) {
 
   // ---- loser feature: wheel/truth-or-dare x funny/naughty ----
   ok(spin1.punishment.mode === 'wheel' && spin1.punishment.genre === 'funny' && spin1.punishment.kind === 'wheel',
-     'default spin is wheel + funny');
+     'wheel + funny chosen via steps');
   async function finishRoom() {
     const c = await api('/api/create');
     const fcode = c.json.code, fhost = c.json.hostToken, fplayers = [];
@@ -249,9 +264,14 @@ async function api(path, body) {
   ok(!pA.punishment, 'invalid mode selection ignored');
   pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'spicy' });
   ok(!pA.punishment, 'invalid genre selection ignored');
-  pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'wheel', genre: 'naughty' });
-  ok(pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty' && pA.punishment.spins === 0 && !pA.punishment.task,
+  pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'wheel' });
+  ok(pA.punishment.step === 2 && !pA.punishment.genre, 'wheel chosen, genre next');
+  pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'naughty' });
+  ok(pA.punishment.step === 3 && pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty' && pA.punishment.spins === 0 && !pA.punishment.task,
      'wheel+naughty selected before spin');
+  pA = await hostAct(rA, { action: 'punishmentBack' });
+  ok(pA.punishment.step === 2 && !pA.punishment.genre, 'back from start -> genre step');
+  pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'naughty' });
   const phoneA = (await api('/api/state', { code: rA.code, playerId: rA.players[0] })).json;
   ok(phoneA.punishment.genre === 'naughty', 'selection visible to phones');
   pA = await hostAct(rA, { action: 'punishmentSpin' });
@@ -269,7 +289,10 @@ async function api(path, body) {
   let pB = await hostAct(rB, { action: 'punishmentSpin', mode: 'bogus', genre: 'funny' });
   ok(!pB.punishment || !pB.punishment.task, 'invalid mode spin ignored');
   pB = await hostAct(rB, { action: 'punishmentSelect', mode: 'truthdare' });
-  ok(pB.punishment.mode === 'truthdare' && pB.punishment.genre === 'funny', 'truth-or-dare + funny selected');
+  ok(pB.punishment.step === 2 && pB.punishment.mode === 'truthdare' && !pB.punishment.genre,
+     'truth-or-dare chosen, genre next');
+  pB = await hostAct(rB, { action: 'punishmentSelect', genre: 'funny' });
+  ok(pB.punishment.step === 3 && pB.punishment.genre === 'funny', 'truth-or-dare + funny selected');
   pB = await hostAct(rB, { action: 'punishmentSpin' });
   ok(pB.punishment.spins === 0 && !pB.punishment.task, 'truth-or-dare draw without kind ignored');
   pB = await hostAct(rB, { action: 'punishmentSpin', kind: 'maybe' });
@@ -280,9 +303,11 @@ async function api(path, body) {
   const phoneB = (await api('/api/state', { code: rB.code, playerId: rB.players[1] })).json;
   ok(phoneB.punishment.task === pB.punishment.task, 'same truth visible to phones');
 
-  // dare + naughty in one spin call, re-draw once, restart clears
+  // dare + naughty via steps, re-draw once, restart clears to step 1
   const rC = await finishRoom();
-  let pC = await hostAct(rC, { action: 'punishmentSpin', mode: 'truthdare', genre: 'naughty', kind: 'dare' });
+  await hostAct(rC, { action: 'punishmentSelect', mode: 'truthdare' });
+  await hostAct(rC, { action: 'punishmentSelect', genre: 'naughty' });
+  let pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
   ok(pC.punishment.mode === 'truthdare' && pC.punishment.genre === 'naughty' && pC.punishment.kind === 'dare'
      && pC.punishment.task.startsWith('🌶️'), 'naughty dare drawn: ' + pC.punishment.task);
   const taskC = pC.punishment.task;
@@ -306,10 +331,12 @@ async function api(path, body) {
   pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
   ok(pC.punishment.results.length === 2, 'spin blocked when done');
   pC = await hostAct(rC, { action: 'restart' });
-  ok(pC.phase === 'lobby' && pC.punishment === null, 'restart clears punishment');
+  ok(pC.phase === 'lobby' && pC.punishment === null, 'restart clears punishment (back to step 1)');
 
   // explicit: losing team of 2 gets 2 separate wheel punishments
   const rD = await finishRoom();
+  await hostAct(rD, { action: 'punishmentSelect', mode: 'wheel' });
+  await hostAct(rD, { action: 'punishmentSelect', genre: 'funny' });
   let pD = await hostAct(rD, { action: 'punishmentSpin' });
   const loserPlayersD = pD.players.filter(pl => pD.punishment.teams.includes(pl.team));
   ok(loserPlayersD.length === 2 && pD.punishment.queue.length === 2,
@@ -388,6 +415,9 @@ async function api(path, body) {
   const home = await (await fetch(BASE + '/')).text();
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('Chayayum kaliyum free!'), 'homepage serves game with Nebin Brode Lounge badge');
   ok(!home.includes('entryScreen') && !home.includes('entryBtn'), 'no entry voice screen');
+  ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
+     && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
+     'leave button: delegated handler + session clear (works in winner phase too)');
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');

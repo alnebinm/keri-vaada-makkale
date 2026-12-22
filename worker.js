@@ -165,8 +165,11 @@ function punishmentQueue(room) {
   return loserPlayers(room).map(p => ({ playerId: p.id, name: p.name, avatar: p.avatar || null, team: p.team }));
 }
 // Fresh per-player punishment state: one task for EACH losing player, in queue order.
-function freshPunishment(room, mode, genre) {
+function freshPunishment(room, mode = null, genre = null) {
   return {
+    // Step flow: 1 = choose Punishment Wheel / Truth or Dare,
+    // 2 = choose genre, 3 = punishment starts.
+    step: mode && genre ? 3 : mode ? 2 : 1,
     mode, genre, kind: null, task: null, teams: loserTeams(room),
     queue: punishmentQueue(room), currentIndex: 0, results: [],
     playerId: null, name: null, avatar: null, team: null,
@@ -177,7 +180,13 @@ function freshPunishment(room, mode, genre) {
 function ensurePunishment(room) {
   const p = room.punishment;
   if (!p) return null;
-  if (Array.isArray(p.queue) && Array.isArray(p.results)) return p;
+  if (Array.isArray(p.queue) && Array.isArray(p.results)) {
+    if (!p.step) { // saved before step flow existed
+      if (p.totalSpins >= 1) p.step = 3;
+      else { p.mode = null; p.genre = null; p.step = 1; }
+    }
+    return p;
+  }
   const fresh = freshPunishment(room, p.mode || 'wheel', p.genre || 'funny');
   if (p.task && fresh.queue.length) {
     const first = fresh.queue[0];
@@ -186,6 +195,7 @@ function ensurePunishment(room) {
     fresh.playerId = first.playerId; fresh.name = first.name; fresh.avatar = first.avatar; fresh.team = first.team;
     fresh.spins = p.spins || 1; fresh.totalSpins = p.spins || 1; fresh.double = !!p.double;
   }
+  if (!p.task) { fresh.mode = null; fresh.genre = null; fresh.step = 1; }
   room.punishment = fresh;
   return fresh;
 }
@@ -203,31 +213,37 @@ function mirrorCurrent(p) {
   p.done = p.currentIndex >= p.queue.length;
   return p;
 }
-// Host picks mode/genre before the first draw; invalid values are ignored.
+// Host step flow: step 1 picks mode, step 2 picks genre, then step 3 starts.
+// Invalid values are ignored; genre before mode is ignored.
 function selectPunishment(room, body) {
   const prev = ensurePunishment(room);
   if (prev && prev.totalSpins >= 1) return; // locked once drawn
   if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
   if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
-  room.punishment = freshPunishment(room,
-    body.mode || (prev && prev.mode) || 'wheel',
-    body.genre || (prev && prev.genre) || 'funny');
+  if (!prev && body.mode === undefined) return; // genre first: nothing to attach to
+  const p = prev || freshPunishment(room);
+  room.punishment = p;
+  if (body.mode !== undefined) {
+    p.mode = body.mode;
+    if (body.genre === undefined) { p.genre = null; p.step = 2; }
+  }
+  if (body.genre !== undefined) {
+    if (!p.mode) return;
+    p.genre = body.genre;
+    p.step = 3;
+  }
+}
+// Back one step (before the first draw): genre -> mode, mode -> start over.
+function backPunishment(room) {
+  const p = ensurePunishment(room);
+  if (!p || p.totalSpins >= 1) return;
+  if (p.step === 3) { p.step = 2; p.genre = null; }
+  else if (p.step === 2) { p.step = 1; p.mode = null; p.genre = null; }
 }
 function spinPunishment(room, body = {}) {
-  let p = ensurePunishment(room);
-  const anyDrawn = !!(p && p.totalSpins >= 1);
-  // Mode/genre lock after the first draw; before that the spin call may set them.
-  if (!anyDrawn) {
-    if (body.mode !== undefined && !LOSER_MODES.includes(body.mode)) return;
-    if (body.genre !== undefined && !LOSER_GENRES.includes(body.genre)) return;
-  }
-  if (!p) {
-    p = freshPunishment(room, body.mode || 'wheel', body.genre || 'funny');
-    room.punishment = p;
-  } else if (!anyDrawn) {
-    if (body.mode) p.mode = body.mode;
-    if (body.genre) p.genre = body.genre;
-  }
+  const p = ensurePunishment(room);
+  // Punishment only starts at step 3 (mode + genre chosen).
+  if (!p || p.step !== 3 || !p.mode || !p.genre) return;
   if (p.done || p.currentIndex >= p.queue.length) return; // everyone punished
   const who = p.queue[p.currentIndex];
   const existing = p.results[p.currentIndex] || null;
@@ -624,6 +640,8 @@ export class GameDO {
         selectPunishment(room, body);
       } else if (a === 'punishmentSpin' && room.phase === 'finished') {
         spinPunishment(room, body);
+      } else if (a === 'punishmentBack' && room.phase === 'finished') {
+        backPunishment(room);
       } else if (a === 'punishmentNext' && room.phase === 'finished') {
         nextPunishment(room);
       } else if (a === 'kick' && room.phase === 'lobby') {
