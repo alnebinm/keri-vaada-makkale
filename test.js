@@ -8,6 +8,10 @@ async function api(path, body) {
 }
 (async () => {
   const films = require('./films');
+  for (const [k,v] of Object.entries(films)) {
+    if (v.some(f=>f.year<2000)) { console.log('FAIL pre-2000 film in',k); process.exit(1); }
+  }
+  if (films.malayalam.length < 120 || ['tamil','hindi','english'].some(k=>films[k].length<60)) { console.log('FAIL pool too small'); process.exit(1); }
   console.log('Pool sizes:', Object.fromEntries(Object.entries(films).map(([k,v])=>[k,new Set(v.map(f=>f.title.toLowerCase())).size])));
 
   const created = await api('/api/create');
@@ -29,6 +33,7 @@ async function api(path, body) {
   }
   let st = (await api('/api/state', { code, hostToken })).json;
   ok(st.players.length === 4, '4 players in lobby');
+  ok(st.moviesPerTeam === 5 && st.totalTurns === 10, 'default 5 padam per team (not 10), 10 turns for 2 teams');
   ok(st.players.filter(p=>p.team===0).length === 2 && st.players.filter(p=>p.team===1).length === 2, 'teams balanced 2v2');
   const byName = n => st.players.find(p => p.name === n);
   ok(byName('Nebin').avatar?.type === 'character' && byName('Nebin').avatar.id === 'shaji-pappan',
@@ -40,8 +45,14 @@ async function api(path, body) {
   const youState = (await api('/api/state', { code, playerId: players[0].id })).json;
   ok(youState.you.avatar?.id === 'shaji-pappan', 'you.avatar present for player');
 
-  // settings + start
-  await api('/api/host', { code, hostToken, action: 'settings', language: 'malayalam', timerSec: 60 });
+  // settings + start: movies-per-team choice syncs, invalid ignored
+  let setSt = (await api('/api/host', { code, hostToken, action: 'settings', moviesPerTeam: 7 })).json;
+  ok(setSt.moviesPerTeam === 5, 'invalid moviesPerTeam ignored');
+  setSt = (await api('/api/host', { code, hostToken, action: 'settings', moviesPerTeam: 15 })).json;
+  const phoneSet = (await api('/api/state', { code, playerId: players[0].id })).json;
+  ok(setSt.moviesPerTeam === 15 && setSt.totalTurns === 30 && phoneSet.moviesPerTeam === 15,
+     'moviesPerTeam 15 synced to phones, 30 turns');
+  await api('/api/host', { code, hostToken, action: 'settings', language: 'malayalam', timerSec: 60, moviesPerTeam: 10 });
   st = (await api('/api/host', { code, hostToken, action: 'start' })).json;
   ok(st.phase === 'ready', 'game started, phase ready');
   ok(st.secretFilm === null, 'TV/host state has NO secret film');
@@ -116,7 +127,7 @@ async function api(path, body) {
   ok(st2.teamCount === 3, 'teamCount setting = 3');
   ok([0,1,2].every(t => st2.players.filter(p=>p.team===t).length === 2), '3 teams balanced 2/2/2');
   st2 = (await api('/api/host', { code: code2, hostToken: host2, action: 'start' })).json;
-  ok(st2.phase === 'ready' && st2.totalTurns === 30, '3-team game: 30 turns = 10 per team');
+  ok(st2.phase === 'ready' && st2.moviesPerTeam === 5 && st2.totalTurns === 15, '3-team game: 15 turns = default 5 per team');
   ok(st2.scores.length === 3 && st2.swapsLeft.length === 3, 'scores/swaps sized for 3 teams');
   ok(st2.currentTeam === 0 && st2.stealTeam === 1, 'steal target is next team (0 -> 1)');
 
@@ -180,14 +191,55 @@ async function api(path, body) {
   ok(early.status === 400, '4 teams with 6 players cannot start');
   for (const name of ['M','N']) await api('/api/join', { code: code3, name });
   const st3 = (await api('/api/host', { code: code3, hostToken: host3, action: 'start' })).json;
-  ok(st3.phase === 'ready' && st3.totalTurns === 40 && st3.teamCount === 4,
-     '4-team game starts with 8 players, 40 turns');
+  ok(st3.phase === 'ready' && st3.moviesPerTeam === 5 && st3.totalTurns === 20 && st3.teamCount === 4,
+     '4-team game starts with 8 players, 20 turns = default 5 per team');
   ok([0,1,2,3].every(t => st3.players.filter(p=>p.team===t).length === 2), '4 teams balanced 2/2/2/2');
+
+  // ---- default 5-per-team full game length + super round ----
+  const cM = await api('/api/create');
+  const codeM = cM.json.code, hostM = cM.json.hostToken;
+  for (const name of ['Q1','Q2','Q3','Q4']) await api('/api/join', { code: codeM, name });
+  let stM = (await api('/api/host', { code: codeM, hostToken: hostM, action: 'start' })).json;
+  ok(stM.moviesPerTeam === 5 && stM.totalTurns === 10, '5-per-team game: 10 turns total');
+  const superSeen = [];
+  let guardM = 0, turnsPlayedM = 0;
+  while (guardM++ < 40) {
+    const cur = (await api('/api/state', { code: codeM, hostToken: hostM })).json;
+    if (cur.phase === 'finished') { stM = cur; break; }
+    if (cur.phase === 'reveal') { await api('/api/host', { code: codeM, hostToken: hostM, action: 'next' }); continue; }
+    if (cur.phase === 'ready') {
+      superSeen.push([cur.turnIndex, cur.superRound]);
+      await api('/api/act', { code: codeM, playerId: cur.actorId, action: 'begin' });
+      await api('/api/act', { code: codeM, playerId: cur.actorId, action: turnsPlayedM === 0 ? 'correct' : 'pass' });
+      turnsPlayedM++;
+      continue;
+    }
+    break;
+  }
+  ok(stM.phase === 'finished' && turnsPlayedM === 10 && stM.history.length === 10 && !stM.suddenDeath,
+     '5-per-team game finished after exactly 10 turns');
+  ok(superSeen.length === 10 && superSeen.every(([i, sup]) => sup === (i >= 8)),
+     'super round = last turn of each team (turns 9-10 of 10): ' + JSON.stringify(superSeen));
+  ok(stM.winner === 0, '5-per-team winner is team 0');
 
   // ---- punishment wheel on finished 3-team game ----
   ok(st2.punishment === null || st2.punishment === undefined, 'no punishment before spin (step 1)');
+  ok(st2.punishmentOpen === false && st2.punishmentReady === false,
+     'winner page first: punishment not open before Dhe ingottu nokkiye click');
+  let stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', mode: 'wheel' })).json;
+  ok(!stepSt.punishment, 'punishment options blocked before winner-next click');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'winnerNext' })).json;
+  const phoneOpen = (await api('/api/state', { code: code2, playerId: p2[0].id })).json;
+  ok(stepSt.punishmentOpen === true && stepSt.punishmentReady === false && phoneOpen.punishmentOpen === true,
+     'Dhe ingottu nokkiye opens punishment page (synced), clip gate still closed');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', mode: 'wheel' })).json;
+  ok(!stepSt.punishment, 'step 1 options blocked while punishment clip plays');
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentReady' })).json;
+  const phoneReady = (await api('/api/state', { code: code2, playerId: p2[0].id })).json;
+  ok(stepSt.punishmentReady === true && phoneReady.punishmentReady === true,
+     'clip done -> punishmentReady synced to phones, step 1 appears');
   // step flow: spin blocked until mode (step 1) + genre (step 2) chosen
-  let stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
+  stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSpin' })).json;
   ok(!stepSt.punishment || !stepSt.punishment.task, 'spin blocked at step 1');
   stepSt = (await api('/api/host', { code: code2, hostToken: host2, action: 'punishmentSelect', mode: 'wheel' })).json;
   ok(stepSt.punishment.step === 2 && stepSt.punishment.mode === 'wheel' && !stepSt.punishment.genre,
@@ -254,6 +306,10 @@ async function api(path, body) {
       break;
     }
     ok(fst && fst.phase === 'finished', 'helper room finished ' + fcode);
+    ok(fst.punishmentOpen === false && fst.punishmentReady === false,
+       'helper winner page: punishment closed until button click');
+    await api('/api/host', { code: fcode, hostToken: fhost, action: 'winnerNext' }); // Dhe ingottu nokkiye
+    await api('/api/host', { code: fcode, hostToken: fhost, action: 'punishmentReady' }); // clip finished
     return { code: fcode, host: fhost, players: fplayers };
   }
   const hostAct = (r, extra) => api('/api/host', { code: r.code, hostToken: r.host, ...extra }).then(x => x.json);
@@ -331,7 +387,7 @@ async function api(path, body) {
   pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
   ok(pC.punishment.results.length === 2, 'spin blocked when done');
   pC = await hostAct(rC, { action: 'restart' });
-  ok(pC.phase === 'lobby' && pC.punishment === null, 'restart clears punishment (back to step 1)');
+  ok(pC.phase === 'lobby' && pC.punishment === null && pC.punishmentOpen === false && pC.punishmentReady === false && pC.moviesPerTeam === 5 && pC.totalTurns === 10, 'restart clears punishment gate, keeps 5 padam default');
 
   // explicit: losing team of 2 gets 2 separate wheel punishments
   const rD = await finishRoom();
@@ -461,7 +517,7 @@ async function api(path, body) {
 
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
-  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('Chayayum kaliyum free!'), 'homepage serves game with Nebin Brode Lounge badge');
+  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('🥤 NEBIN BRODE LOUNGE') && home.includes('Pepsiyum kaliyum free!') && !home.includes('Chayayum kaliyum'), 'homepage serves game with Nebin Brode Lounge badge');
   ok(!home.includes('entryScreen') && !home.includes('entryBtn'), 'no entry voice screen');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
      && home.includes("localStorage.removeItem('kvm')") && home.includes('Kadakk Purathu'),
@@ -470,6 +526,14 @@ async function api(path, body) {
      'leave notifies server (best effort), room-gone poll skips notify');
   ok(!home.includes('Padam maattam baakki'),
      'lobby team cards clean: no Padam maattam baakki line');
+  ok(home.includes('keri-vaada-winner.mp3') && home.includes('ensurePunishmentClip') && home.includes('winnerNextBtn')
+     && home.includes('👀 Dhe ingottu nokkiye') && home.includes("hostAction('winnerNext')")
+     && home.includes("hostAction('punishmentReady')") && !home.includes('winnerSkipBtn'),
+     'winner button -> punishment page clip -> step 1 (no skip/auto-open)');
+  ok(home.includes('Oro team-inum etra padam?') && home.includes('data-movies')
+     && home.includes('[5,10,15,20]'), 'lobby movies-per-team choice 5/10/15/20');
+  const winnerMp3 = await fetch(BASE + '/keri-vaada-winner.mp3');
+  ok(winnerMp3.status === 200 && (winnerMp3.headers.get('content-type')||'').includes('audio'), 'winner mp3 served audio');
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');

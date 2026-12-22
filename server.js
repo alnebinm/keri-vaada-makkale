@@ -297,9 +297,9 @@ function newRoom() {
     code, hostToken: rand(8), created: Date.now(),
     players: [], // {id,name,team,avatar,stats}
     phase: 'lobby', // lobby | ready | acting | steal | reveal | finished
-    language: 'malayalam', timerSec: 90, teamCount: 2,
+    language: 'malayalam', timerSec: 90, teamCount: 2, moviesPerTeam: 5, punishmentOpen: false, punishmentReady: false,
     scores: [0, 0], swapsLeft: [1, 1],
-    turnIndex: 0, totalTurns: 20, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
+    turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
     actorId: null, film: null, hintUsed: false, deadline: null,
     commentary: 'Keri vaada makkale!', lastReveal: null,
     reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
@@ -314,6 +314,9 @@ function teamCountOf(room) { return [2,3,4].includes(room.teamCount) ? room.team
 function normalizeRoom(room) {
   // Rooms created before multi-team support (or by older clients) get defaults.
   room.teamCount = teamCountOf(room);
+  if (![5,10,15,20].includes(room.moviesPerTeam)) room.moviesPerTeam = 5;
+  if (room.punishmentOpen == null) room.punishmentOpen = !!room.punishment;
+  if (room.punishmentReady == null) room.punishmentReady = !!room.punishment;
   const tc = room.teamCount;
   const fit = (arr, v) => Array.from({length: tc}, (_, i) => arr && arr[i] != null ? arr[i] : v);
   room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
@@ -413,6 +416,7 @@ function setupTurn(room) {
 
 function finishGame(room) {
   room.phase = 'finished';
+  room.punishmentOpen = false; room.punishmentReady = false;
   room.deadline = null;
   const top = Math.max(...room.scores);
   const leaders = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
@@ -486,7 +490,8 @@ function publicState(room, viewer) {
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
     code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
-    teamCount: teamCountOf(room), stealTeam: stealTeamOf(room),
+    teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
+    punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
     scores: room.scores, swapsLeft: room.swapsLeft,
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
@@ -596,13 +601,17 @@ const api = {
     if (!room || body.hostToken !== room.hostToken) return send(res, 403, { error: 'Host alla' });
     const a = body.action;
     if (a === 'settings' && room.phase === 'lobby') {
+      normalizeRoom(room);
       if (['malayalam','tamil','hindi','english','mixed'].includes(body.language)) room.language = body.language;
       if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
+      if ([5,10,15,20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
+      room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
       if ([2,3,4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
         room.teamCount = body.teamCount;
         normalizeRoom(room);
         balanceTeams(room);
       }
+      room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
     } else if (a === 'shuffle' && room.phase === 'lobby') {
       balanceTeams(room);
     } else if (a === 'start' && room.phase === 'lobby') {
@@ -610,7 +619,8 @@ const api = {
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
-      room.turnIndex = 0; room.totalTurns = tc * 10;
+      room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam;
+      room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
       room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
       room.actorCursor = Array(tc).fill(0);
       room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
@@ -623,17 +633,21 @@ const api = {
       const tc = teamCountOf(room);
       room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
       room.actorCursor = Array(tc).fill(0);
-      room.turnIndex = 0; room.totalTurns = tc * 10; room.history = []; room.winner = null; room.awards = null; room.punishment = null;
+      room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
       room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
       room.actorId = null; room.film = null;
       room.players.forEach(p => p.stats = { actedCorrect:0, passes:0, steals:0, stickers:0 });
-    } else if (a === 'punishmentSelect' && room.phase === 'finished') {
+    } else if (a === 'winnerNext' && room.phase === 'finished') {
+      room.punishmentOpen = true;
+    } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
+      room.punishmentReady = true;
+    } else if (a === 'punishmentSelect' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
       selectPunishment(room, body);
-    } else if (a === 'punishmentSpin' && room.phase === 'finished') {
+    } else if (a === 'punishmentSpin' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
       spinPunishment(room, body);
-    } else if (a === 'punishmentBack' && room.phase === 'finished') {
+    } else if (a === 'punishmentBack' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
       backPunishment(room);
-    } else if (a === 'punishmentNext' && room.phase === 'finished') {
+    } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
       nextPunishment(room);
     } else if (a === 'kick' && room.phase === 'lobby') {
       removePlayer(room, body.playerId);

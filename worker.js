@@ -7,6 +7,7 @@ import MANIFEST from './public/manifest.webmanifest';
 import ICON_SVG from './public/icon.svg';
 import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
+import WINNER_MP3 from './public/keri-vaada-winner.mp3';
 import AVATARS_MOVIE from './public/avatars-movie.webp';
 import AVATARS_CLASSICS from './public/avatars-classics.webp';
 import AVATARS_EXTRA from './public/avatars-extra.webp';
@@ -379,6 +380,9 @@ export class GameDO {
   normalizeRoom(room) {
     // Rooms saved before multi-team support get defaults.
     room.teamCount = this.teamCountOf(room);
+    if (![5, 10, 15, 20].includes(room.moviesPerTeam)) room.moviesPerTeam = 5;
+    if (room.punishmentOpen == null) room.punishmentOpen = !!room.punishment;
+    if (room.punishmentReady == null) room.punishmentReady = !!room.punishment;
     const tc = room.teamCount;
     const fit = (arr, v) => Array.from({ length: tc }, (_, i) => arr && arr[i] != null ? arr[i] : v);
     room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
@@ -478,6 +482,7 @@ export class GameDO {
 
   finishGame(room) {
     room.phase = 'finished';
+    room.punishmentOpen = false; room.punishmentReady = false;
     room.deadline = null;
     const top = Math.max(...room.scores);
     const leaders = room.scores.map((v, i) => v === top ? i : -1).filter(i => i >= 0);
@@ -553,7 +558,8 @@ export class GameDO {
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
       code: room.code, phase: room.phase, language: room.language, timerSec: room.timerSec,
-      teamCount: this.teamCountOf(room), stealTeam: this.stealTeamOf(room),
+      teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
+      punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar })),
       scores: room.scores, swapsLeft: room.swapsLeft,
       turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
@@ -606,9 +612,9 @@ export class GameDO {
         code, hostToken: rand(8), created: Date.now(),
         players: [],
         phase: 'lobby',
-        language: 'malayalam', timerSec: 90, teamCount: 2,
+        language: 'malayalam', timerSec: 90, teamCount: 2, moviesPerTeam: 5, punishmentOpen: false, punishmentReady: false,
         scores: [0, 0], swapsLeft: [1, 1],
-        turnIndex: 0, totalTurns: 20, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
+        turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], winner: null, awards: null,
@@ -657,13 +663,17 @@ export class GameDO {
       if (!room || body.hostToken !== room.hostToken) return json({ error: 'Host alla' }, 403);
       const a = body.action;
       if (a === 'settings' && room.phase === 'lobby') {
+        this.normalizeRoom(room);
         if (['malayalam', 'tamil', 'hindi', 'english', 'mixed'].includes(body.language)) room.language = body.language;
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
+        if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
+        room.totalTurns = this.teamCountOf(room) * room.moviesPerTeam;
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
           this.normalizeRoom(room);
           this.balanceTeams(room);
         }
+        room.totalTurns = this.teamCountOf(room) * room.moviesPerTeam;
       } else if (a === 'shuffle' && room.phase === 'lobby') {
         this.balanceTeams(room);
       } else if (a === 'start' && room.phase === 'lobby') {
@@ -671,7 +681,8 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
-        room.turnIndex = 0; room.totalTurns = tc * 10;
+        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam;
+        room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
         room.actorCursor = Array(tc).fill(0);
         room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
@@ -684,17 +695,21 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
         room.actorCursor = Array(tc).fill(0);
-        room.turnIndex = 0; room.totalTurns = tc * 10; room.history = []; room.winner = null; room.awards = null; room.punishment = null;
+        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
-      } else if (a === 'punishmentSelect' && room.phase === 'finished') {
+      } else if (a === 'winnerNext' && room.phase === 'finished') {
+        room.punishmentOpen = true;
+      } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
+        room.punishmentReady = true;
+      } else if (a === 'punishmentSelect' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         selectPunishment(room, body);
-      } else if (a === 'punishmentSpin' && room.phase === 'finished') {
+      } else if (a === 'punishmentSpin' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         spinPunishment(room, body);
-      } else if (a === 'punishmentBack' && room.phase === 'finished') {
+      } else if (a === 'punishmentBack' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         backPunishment(room);
-      } else if (a === 'punishmentNext' && room.phase === 'finished') {
+      } else if (a === 'punishmentNext' && room.phase === 'finished' && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
       } else if (a === 'kick' && room.phase === 'lobby') {
         this.removePlayer(room, body.playerId);
@@ -774,6 +789,7 @@ const STATIC = {
   '/icon.svg': [ICON_SVG, 'image/svg+xml'],
   '/keri-vaada-open.mp3': [OPEN_MP3, 'audio/mpeg'],
   '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
+  '/keri-vaada-winner.mp3': [WINNER_MP3, 'audio/mpeg'],
   '/avatars-movie.webp': [AVATARS_MOVIE, 'image/webp'],
   '/avatars-classics.webp': [AVATARS_CLASSICS, 'image/webp'],
   '/avatars-extra.webp': [AVATARS_EXTRA, 'image/webp'],
