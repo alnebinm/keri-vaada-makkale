@@ -1320,7 +1320,38 @@ const startAudio = new Audio('/keri-vaada-start.mp3');
 startAudio.preload = 'auto';
 const winnerAudio = new Audio('/keri-vaada-winner.mp3');
 winnerAudio.preload = 'auto';
-try{ openingAudio.load(); startAudio.load(); winnerAudio.load(); }catch(e){}
+// Main/home page lofi: NEBIN's clip on loop at low volume until the
+// next page (lobby/game) loads. Paused while the opening voice plays.
+const lofiAudio = new Audio('/keri-vaada-lofi.mp3');
+lofiAudio.preload = 'auto';
+lofiAudio.loop = true;
+lofiAudio.volume = 0.35;
+try{ openingAudio.load(); startAudio.load(); winnerAudio.load(); lofiAudio.load(); }catch(e){}
+let openingPlaying=false, lofiArmed=false;
+function stopLofi(){ try{ lofiAudio.pause(); }catch(e){} }
+function disarmLofi(){
+  lofiArmed=false;
+  ['pointerdown','keydown','touchstart','click'].forEach(ev=>
+    document.removeEventListener(ev,syncLofi,true));
+}
+function armLofiOnFirstTap(){
+  if(lofiArmed) return; lofiArmed=true;
+  ['pointerdown','keydown','touchstart','click'].forEach(ev=>
+    document.addEventListener(ev,syncLofi,true));
+}
+lofiAudio.addEventListener('playing',disarmLofi);
+function syncLofi(){
+  const onHome = document.body.dataset.phase==='home' && !me;
+  if(muted || openingPlaying || !onHome){ stopLofi(); return; }
+  lofiAudio.loop=true; lofiAudio.volume=0.35;
+  if(!lofiAudio.paused) return;
+  try{
+    const p=lofiAudio.play();
+    if(p && p.catch) p.catch(()=>armLofiOnFirstTap());
+  }catch(e){ armLofiOnFirstTap(); }
+}
+function initLofi(){ syncLofi(); }
+openingAudio.addEventListener('ended',()=>{ openingPlaying=false; syncLofi(); });
 // TV browsers only allow sound after a user gesture (remote OK / click).
 // Prime both clips inside the first gesture so later playback (game start
 // after an async poll) is not blocked.
@@ -1342,12 +1373,14 @@ function unlockAudio(){
 function playOpeningClip(){
   return new Promise(resolve=>{
     if(muted) return resolve(false);
+    openingPlaying=true; stopLofi(); // duck lofi under the voice line
     try{
       openingAudio.currentTime = 0;
       const p = openingAudio.play();
-      if(p && p.then) p.then(()=>resolve(true)).catch(()=>resolve(false));
+      if(p && p.then) p.then(()=>resolve(true)).catch(()=>{
+        openingPlaying=false; syncLofi(); resolve(false); });
       else resolve(true);
-    }catch(e){ resolve(false); }
+    }catch(e){ openingPlaying=false; syncLofi(); resolve(false); }
   });
 }
 let openingPlayed=false, openingArmed=false;
@@ -1444,10 +1477,12 @@ function confetti(n=60){
 $('#muteBtn').textContent = muted ? '🔇' : '🔊';
 $('#muteBtn').onclick = () => {
   muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
-  if(muted){ try{ openingAudio.pause(); }catch(e){}
+  if(muted){ openingPlaying=false; stopLofi();
+    try{ openingAudio.pause(); }catch(e){}
     try{ startAudio.pause(); }catch(e){}
     try{ winnerAudio.pause(); }catch(e){} }
-  if(!muted && !openingPlayed) playOpeningLine();
+  else if(!openingPlayed) playOpeningLine();
+  else syncLofi();
 };
 
 async function api(path, body){
@@ -1586,6 +1621,7 @@ function renderHome(err, unlockCode=false){
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>`;
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
+    stopLofi();
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
   };
@@ -1630,6 +1666,7 @@ function renderHome(err, unlockCode=false){
       const c=$('#joinCode'); if(c){ c.focus(); c.select(); }
       return;
     }
+    stopLofi();
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
@@ -1660,6 +1697,7 @@ function renderHome(err, unlockCode=false){
     deepFocusDone=true;
     requestAnimationFrame(()=>{ const b=$('#joinBtn'); if(b) b.focus({preventScroll:true}); });
   }
+  syncLofi(); // back on main page: lofi loop resumes
 }
 
 
@@ -1832,6 +1870,7 @@ function scoreChips(activeTeam){
 }
 function render(){
   if(!state || !me) return;
+  stopLofi(); // left the main page: lofi stops
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
   let h = `<div class="topbar"><button type="button" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">KERI VAADA MAKKALE</span><span class="topspacer"></span></div>`;
@@ -2263,6 +2302,7 @@ if(deepJoinPending) renderHome();
 else if(me) poll();
 else renderHome();
 initOpeningVoice();
+initLofi();
 </script>
 </body>
 </html>
