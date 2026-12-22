@@ -21,7 +21,7 @@
   --border:rgba(255,255,255,.10);
   --text:#f4f5fa; --muted:#9aa0b8;
   --accent:#ff7a29; --accent-ink:#20100a;
-  --team0:#ff7a29; --team1:#ff4d7e;
+  --team0:#ff7a29; --team1:#ff4d7e; --team2:#ffd23f; --team3:#4da3ff;
   --radius:20px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -32,6 +32,7 @@ body{
   background:radial-gradient(1100px 620px at 50% -8%,var(--bg2),var(--bg) 68%);
 }
 .wrap{
+  position:relative;z-index:1;
   max-width:1080px;margin:0 auto;width:100%;
   padding:calc(28px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px))
           calc(44px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
@@ -107,7 +108,9 @@ input::placeholder{color:#5d637e}
 .codecard p{color:var(--muted);margin:12px 0 0;font-size:16px;font-weight:500}
 
 /* teams */
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.teams{display:grid;grid-template-columns:repeat(var(--tc,2),1fr);gap:16px;margin:16px 0}
+.teams[data-tc="3"] .team h2,.teams[data-tc="4"] .team h2{font-size:clamp(16px,2.8vw,21px)}
+.teams[data-tc="4"] .team .score{font-size:clamp(34px,6vw,48px)}
 .team{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
   padding:20px 22px;min-height:128px;
@@ -115,6 +118,7 @@ input::placeholder{color:#5d637e}
 .team .thead{display:flex;align-items:center;gap:10px}
 .team .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .team0 .dot{background:var(--team0)} .team1 .dot{background:var(--team1)}
+.team2 .dot{background:var(--team2)} .team3 .dot{background:var(--team3)}
 .team h2{margin:0;font-size:clamp(18px,3.6vw,24px)}
 .team .score{font-size:clamp(42px,8vw,60px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .team .swapleft{color:var(--muted);font-size:14px;font-weight:500;margin-top:6px}
@@ -126,7 +130,11 @@ input::placeholder{color:#5d637e}
 .team.compact{min-height:0;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .team.compact .score{font-size:clamp(30px,6vw,42px)}
 .team.compact .players,.team.compact .swapleft{display:none}
-@media(max-width:560px){.teams{gap:10px}.team{padding:16px}.team.compact{padding:12px 16px}}
+@media(max-width:720px){
+  .teams{gap:10px;grid-template-columns:repeat(2,1fr)}
+  .team{padding:16px}.team.compact{padding:12px 16px}
+  .team.compact h2{font-size:16px}
+}
 
 /* lobby */
 .lobbygrid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start}
@@ -206,6 +214,34 @@ input::placeholder{color:#5d637e}
   top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));
 }
 
+/* background caricatures + dialogue bubbles: faint, corners only */
+.bgart{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bgart svg{position:absolute;opacity:.09}
+.bgart .fig-bl{left:-30px;bottom:-10px;width:min(300px,34vw)}
+.bgart .fig-br{right:-24px;bottom:-10px;width:min(330px,38vw)}
+.bgart .fig-tr{right:-16px;top:-6px;width:min(210px,26vw);opacity:.07}
+.bgart .bubble{
+  position:absolute;opacity:.11;color:#fff;font-weight:700;white-space:nowrap;
+  border:2px solid rgba(255,255,255,.65);border-radius:999px;padding:9px 18px;
+  font-size:clamp(15px,2.4vw,21px);background:rgba(255,255,255,.04);
+}
+.bgart .bubble::after{
+  content:"";position:absolute;bottom:-9px;left:34px;width:14px;height:14px;
+  border-right:2px solid rgba(255,255,255,.65);border-bottom:2px solid rgba(255,255,255,.65);
+  transform:rotate(45deg);background:transparent;
+}
+.bgart .bub-tl{left:3vw;top:9vh;transform:rotate(-4deg)}
+.bgart .bub-mr{right:2.5vw;top:38vh;transform:rotate(3deg)}
+.bgart .bub-ml{left:2vw;top:56vh;transform:rotate(2deg)}
+@media(max-width:720px){
+  .bgart .fig-bl{width:170px;left:-44px}
+  .bgart .fig-br{width:190px;right:-52px}
+  .bgart .fig-tr{display:none}
+  .bgart .bub-mr{display:none}
+  .bgart .bub-tl{top:6vh}
+  .bgart .bub-ml{top:auto;bottom:24vh}
+}
+
 /* winner */
 .winner{text-align:center;padding:40px 26px 30px}
 .winner .trophy{font-size:clamp(52px,12vw,80px);line-height:1}
@@ -220,6 +256,60 @@ input::placeholder{color:#5d637e}
 </style>
 </head>
 <body>
+<div class="bgart" aria-hidden="true">
+  <div class="bubble bub-tl">അടിപൊളി!</div>
+  <div class="bubble bub-mr">പവനായി ശവമായി!</div>
+  <div class="bubble bub-ml">നീ പോടാ മോനേ!</div>
+  <!-- mundu + sunglasses hero, bottom-left -->
+  <svg class="fig-bl" viewBox="0 0 200 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="100" cy="46" r="30"/>
+    <path d="M62 34 q38 -30 76 0" />
+    <rect x="72" y="40" width="24" height="14" rx="5" fill="#fff"/>
+    <rect x="106" y="40" width="24" height="14" rx="5" fill="#fff"/>
+    <path d="M96 47 h10"/>
+    <path d="M78 68 q22 14 44 0 q-10 10 -22 10 q-12 0 -22 -10z" fill="#fff"/>
+    <path d="M100 78 v58"/>
+    <path d="M100 92 L52 58"/>
+    <path d="M100 92 L150 66 q14 -6 12 -22"/>
+    <circle cx="161" cy="40" r="7"/>
+    <path d="M72 136 h56 l10 84 h-76 z"/>
+    <path d="M70 220 h70"/>
+    <path d="M86 220 v26 M118 220 v26"/>
+    <path d="M74 250 h24 M106 250 h24"/>
+  </svg>
+  <!-- comedy duo, bottom-right -->
+  <svg class="fig-br" viewBox="0 0 240 260" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="66" cy="42" r="26"/>
+    <path d="M44 30 q22 -22 44 0"/>
+    <circle cx="57" cy="42" r="3" fill="#fff"/><circle cx="76" cy="42" r="3" fill="#fff"/>
+    <path d="M54 58 q12 10 24 0"/>
+    <path d="M66 70 v74"/>
+    <path d="M66 86 L30 118 M66 86 L104 104"/>
+    <path d="M66 144 L50 238 M66 144 L86 238"/>
+    <path d="M38 244 h24 M76 244 h24"/>
+    <circle cx="172" cy="84" r="28"/>
+    <path d="M148 70 q24 -20 48 0"/>
+    <circle cx="162" cy="84" r="3" fill="#fff"/><circle cx="183" cy="84" r="3" fill="#fff"/>
+    <path d="M158 100 q14 12 28 0"/>
+    <ellipse cx="172" cy="164" rx="42" ry="52"/>
+    <path d="M134 140 L104 112 M210 140 L228 104"/>
+    <path d="M156 212 v30 M190 212 v30"/>
+    <path d="M144 248 h24 M180 248 h24"/>
+  </svg>
+  <!-- hero entry pose, top-right -->
+  <svg class="fig-tr" viewBox="0 0 180 220" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="90" cy="52" r="26"/>
+    <path d="M64 42 q26 -26 52 0"/>
+    <rect x="66" y="46" width="20" height="12" rx="4" fill="#fff"/>
+    <rect x="96" y="46" width="20" height="12" rx="4" fill="#fff"/>
+    <path d="M90 80 v56"/>
+    <path d="M90 94 L140 40"/>
+    <circle cx="146" cy="34" r="7"/>
+    <path d="M90 94 L46 122"/>
+    <path d="M90 136 L64 206 M90 136 L122 200"/>
+    <path d="M52 212 h24 M112 206 h24"/>
+  </svg>
+</div>
 <button class="mute" id="muteBtn" title="ശബ്ദം on/off">🔊</button>
 <div id="popups"></div>
 <div class="wrap" id="app"></div>
@@ -229,7 +319,7 @@ const $ = s => document.querySelector(s);
 const app = $('#app');
 let me = JSON.parse(localStorage.getItem('kvm') || 'null'); // {role,code,hostToken,playerId}
 let state = null, lastReactionId = 0, lastPhase = '', muted = localStorage.getItem('kvmMute')==='1';
-const TEAM_NAMES = ['Team Chakka','Team Manga'];
+const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['അടിപൊളി!','Pavanayi shavamayi!','Nee po mone Dinesha!','സാധനം കയ്യിലുണ്ടോ?','എന്റെ പൊന്നോ!','കിടു!','പൊളി സാനം!','അയ്യോ പാവം!','മാസ്സ് ഡാ!','ചുമ്മാ ഇരു!','വീണ്ടും വാടാ!','സൂപ്പർ മച്ചാനേ!'];
 let audioCtx = null;
 function beep(freq, dur=0.15, type='sine', vol=0.18){
@@ -294,7 +384,7 @@ function renderHome(err=''){
         <div class="err">${esc(err)}</div>
       </div>
     </div>
-    <div class="foot">4+ കളിക്കാർ &nbsp;·&nbsp; ഒരേ WiFi വേണ്ട</div>`;
+    <div class="foot">4+ കളിക്കാർ &nbsp;·&nbsp; 2–4 ടീം &nbsp;·&nbsp; ഒരേ WiFi വേണ്ട</div>`;
   $('#hostBtn').onclick = async () => {
     try{ const r = await api('/api/create'); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); poll(); }
     catch(e){ renderHome(e.message); }
@@ -308,6 +398,11 @@ function renderHome(err=''){
   };
 }
 
+function teamCount(){ return (state && [2,3,4].includes(state.teamCount)) ? state.teamCount : 2; }
+function allTeamCards(compact=false){
+  const tc = teamCount();
+  return `<div class="teams" data-tc="${tc}" style="--tc:${tc}">${[...Array(tc).keys()].map(t=>teamCard(t,compact)).join('')}</div>`;
+}
 function teamCard(t, compact=false){
   const players = state.players.filter(p=>p.team===t);
   if(compact){
@@ -336,7 +431,7 @@ function render(){
         <div class="count">${state.players.length} കളിക്കാർ</div>
         <p>ഫോണിൽ ഈ ലിങ്ക് തുറന്ന് കോഡ് അടിക്കൂ</p>
       </div>
-      <div class="teams">${teamCard(0)}${teamCard(1)}</div>
+      ${allTeamCards()}
     </div>`;
     let right = '';
     if(isHost){
@@ -346,8 +441,10 @@ function render(){
         ${langs.map(([v,l])=>`<button class="chip ${state.language===v?'on':''}" data-lang="${v}">${l}</button>`).join('')}</div>
         <h3>ഒരു ടേണിന് സമയം</h3><div class="seg">
         ${[60,90,120].map(s=>`<button class="chip ${state.timerSec===s?'on':''}" data-timer="${s}">${s} സെ</button>`).join('')}</div>
+        <h3>എത്ര ടീം?</h3><div class="seg">
+        ${[2,3,4].map(n=>`<button class="chip ${teamCount()===n?'on':''}" data-teams="${n}">${n} ടീം</button>`).join('')}</div>
         <button class="btn soft" id="shuffleBtn">ടീമുകൾ കലക്കൂ</button>
-        <button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'തുടങ്ങാൻ 4 കളിക്കാർ വേണം':'കളി തുടങ്ങൂ'}</button>
+        <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'തുടങ്ങാൻ '+(teamCount()*2)+' കളിക്കാർ വേണം ('+teamCount()+' ടീം)':'കളി തുടങ്ങൂ'}</button>
       </div>`;
     } else {
       right = `<div class="card waiting">
@@ -362,7 +459,7 @@ function render(){
   if(['ready','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      <div class="teams">${teamCard(0,true)}${teamCard(1,true)}</div>
+      ${allTeamCards(true)}
       <div class="turnline">${state.suddenDeath?'<span class="hot">അവസാന അവസരം</span>':state.superRound?'<span class="hot">സൂപ്പർ റൗണ്ട് · ഡബിൾ പോയിന്റ്</span>':'രംഗം '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${TEAM_NAMES[state.currentTeam]}</div>
       <div class="actorname">${esc(state.actorName||'')}</div>`;
     if(state.phase==='ready'){
@@ -397,10 +494,11 @@ function render(){
       }
     }
     if(state.phase==='steal'){
+      const stealTeam = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
       h += `<div class="timernum" id="timerNum">${remain}</div>
         <div class="stealbanner">സമയം കഴിഞ്ഞു — മോഷ്ടിക്കാം</div>
-        <p class="bigline">${TEAM_NAMES[1-state.currentTeam]}, ഇനി നിങ്ങളുടെ ഊഴം. പേര് പറയൂ</p>`;
-      if(isActor || (state.you && state.you.team===1-state.currentTeam)){
+        <p class="bigline">${TEAM_NAMES[stealTeam]}, ഇനി നിങ്ങളുടെ ഊഴം. പേര് പറയൂ</p>`;
+      if(isActor || (state.you && state.you.team===stealTeam)){
         h += `<div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
               <button class="btn" id="stealBtn">മോഷ്ടിച്ചു</button>
               <button class="btn soft" id="stealFailBtn">കിട്ടിയില്ല</button>
@@ -414,7 +512,7 @@ function render(){
   if(state.phase==='reveal' && state.lastReveal){
     const r = state.lastReveal;
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      <div class="teams">${teamCard(0,true)}${teamCard(1,true)}</div>
+      ${allTeamCards(true)}
       <div class="card revealcard">
         <div class="lbl">പടം ഇതായിരുന്നു</div>
         <div class="secret">${esc(r.title)}</div>
@@ -430,7 +528,7 @@ function render(){
       <div class="trophy">🏆</div>
       <div class="winnername">${state.winner===-1?'സമനില':TEAM_NAMES[state.winner]+' ജയിച്ചു'}</div>
       <div class="shubham">ശുഭം</div>
-      <div class="teams">${teamCard(0)}${teamCard(1)}</div>
+      ${allTeamCards()}
       <div class="awards">
         <h3>അവാർഡുകൾ</h3>
         ${(state.awards||[]).map(a=>`<div class="award"><span>${esc(a.label)}</span><b>${esc(a.name)} <span class="val">(${a.value})</span></b></div>`).join('')}
@@ -474,6 +572,7 @@ function bind(){
   on('#stealFailBtn',()=>act('stealFail'));
   document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>hostAction('settings',{language:b.dataset.lang}));
   document.querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>hostAction('settings',{timerSec:+b.dataset.timer}));
+  document.querySelectorAll('[data-teams]').forEach(b=>b.onclick=()=>hostAction('settings',{teamCount:+b.dataset.teams}));
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
 }
 
