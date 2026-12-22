@@ -1158,6 +1158,28 @@ body[data-phase="home"] .hostcard{
 body[data-phase="home"] .joincard{
   background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,248,238,.79))}
 
+/* host award marking: floating panel, TV layout untouched */
+.awardfab{position:fixed;right:14px;bottom:14px;z-index:60;background:linear-gradient(135deg,#ffb300,#ff7a29);
+  color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:17px;font-weight:800;cursor:pointer;
+  box-shadow:0 8px 24px rgba(146,90,20,.35)}
+.awardfab:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.awardpanel{position:fixed;right:14px;bottom:70px;z-index:61;width:min(360px,92vw);max-height:78vh;overflow:auto;
+  background:#fff;border:2.5px solid #ffcf9e;border-radius:20px;padding:16px;text-align:left;
+  box-shadow:0 18px 48px rgba(43,33,24,.30)}
+.awardpanel h3{margin:10px 0 6px;color:#3b1d8f;font-size:16px}
+.awardpanel h3:first-child{margin-top:0}
+.awardplayers{display:flex;flex-wrap:wrap;gap:8px}
+.awardplayer{display:inline-flex;align-items:center;gap:7px;background:#fff7ec;border:2px solid var(--border);
+  border-radius:999px;padding:5px 12px 5px 6px;font-weight:700;cursor:pointer;color:var(--text)}
+.awardplayer.on{background:#3b1d8f;color:#fff;border-color:#3b1d8f}
+.awardgive{width:100%;margin-top:14px}
+.awardpop{position:fixed;left:50%;top:16vh;transform:translateX(-50%);z-index:70;pointer-events:none;
+  background:linear-gradient(135deg,#3b1d8f,#c2185b);color:#fff;border-radius:24px;padding:20px 34px;
+  text-align:center;box-shadow:0 22px 60px rgba(43,33,24,.45);animation:awardpop 4.2s ease forwards;max-width:92vw}
+.awardpop .apwho{display:flex;align-items:center;gap:12px;justify-content:center;font-size:clamp(22px,4.5vw,38px);font-weight:900}
+.awardpop .apaward{font-size:clamp(18px,3.6vw,28px);font-weight:800;color:#ffd23f;margin-top:4px}
+@keyframes awardpop{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.05)}
+  16%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-24px)}}
 </style>
 
 </head>
@@ -2108,6 +2130,9 @@ function render(){
       'Most Passes':['😭','Pass Master — Illa theernju ettavum kooduthal',v=>v+' pass'],
       'Steal King/Queen':['👑','Chance-il peru paranju point eduthu',v=>v+' chance'],
       'Sticker Star':['⭐','Dialogue sticker ettavum kooduthal',v=>v+' sticker'],
+      'Comedy King/Queen':['🤣','Host kodutha award',v=>v],
+      'Mass Entry':['🔥','Host kodutha award',v=>v],
+      'Super Guess':['🎯','Host kodutha award',v=>v],
     };
     h += `<div class="card winner">
       <div class="winner-confetti" aria-hidden="true">${confettiDots}</div>
@@ -2123,6 +2148,8 @@ function render(){
         <div class="awardgrid">
         ${(state.awards||[]).map(a=>{const m=awardMeta[a.label]||['🏅','Adipoli performance',v=>v];
           return `<div class="award"><span class="aicon">${m[0]}</span><div class="awho"><div class="alabel">${esc(a.label)}</div><div class="asub">${m[1]}</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}<span class="anametext">${esc(a.name)}</span></div></div><span class="aval">${esc(m[2](a.value))}</span></div>`;}).join('')}
+        ${(state.markedAwards||[]).map(a=>{const m=awardMeta[a.award]||['🏆','Host kodutha award',v=>v];
+          return `<div class="award marked"><span class="aicon">🏆</span><div class="awho"><div class="alabel">${esc(a.award)}</div><div class="asub">Host kodutha award</div><div class="aname">${avatarHtml({name:a.name,avatar:a.avatar})}<span class="anametext">${esc(a.name)}</span></div></div><span class="aval">${a.points?('+'+a.points+' point'):'🏆'}</span></div>`;}).join('')}
         </div>
       </section>
       ${!state.punishmentOpen
@@ -2135,6 +2162,7 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
+  if(isHost) h += awardPanelHtml();
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
   app.innerHTML = h;
@@ -2278,6 +2306,32 @@ function punishmentHtml(isHost){
   return h + '</div>';
 }
 
+// Host award marking: anytime (lobby/game/winner), floating panel so
+// the TV layout never shifts. Selection survives 1s re-renders.
+const AWARD_PRESETS = ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'];
+let awardPanelOpen = false;
+let awardSel = { playerId:null, award:'Best Actor', points:0 };
+function awardPanelHtml(){
+  if(!state.players.length) return '';
+  if(!awardSel.playerId || !state.players.some(p=>p.id===awardSel.playerId))
+    awardSel.playerId = state.players[0].id;
+  let h = `<button type="button" class="awardfab" id="awardFabBtn">🏆 Award kodukku</button>`;
+  if(awardPanelOpen){
+    h += `<div class="awardpanel" id="awardPanel">
+      <h3>🏆 Aarkku award?</h3>
+      <div class="awardplayers">${state.players.map(pl=>
+        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot${pl.connected?'':' off'}"></span>${avatarHtml(pl)}${esc(pl.name)}</button>`).join('')}</div>
+      <h3>Enthu award?</h3>
+      <div class="seg">${AWARD_PRESETS.map(a=>
+        `<button type="button" class="chip ${awardSel.award===a?'on':''}" data-awardname="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+      <h3>Bonus point?</h3>
+      <div class="seg">${[0,5,10].map(n=>
+        `<button type="button" class="chip ${awardSel.points===n?'on':''}" data-awardpoints="${n}">${n?('+'+n+' point'):'Point venda'}</button>`).join('')}</div>
+      <button type="button" class="btn awardgive" id="awardGiveBtn">🏆 Award kodukku</button>
+    </div>`;
+  }
+  return h;
+}
 let stickersOpen = false;
 function stickerCard(){
   return `<details class="card stickercard" id="stickerCard"${stickersOpen?' open':''}>
@@ -2331,6 +2385,12 @@ function bind(){
   document.querySelectorAll('[data-movies]').forEach(b=>b.onclick=()=>hostAction('settings',{moviesPerTeam:+b.dataset.movies}));
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
   const sc=$('#stickerCard'); if(sc) sc.addEventListener('toggle',()=>{ stickersOpen=sc.open; });
+  on('#awardFabBtn',()=>{ awardPanelOpen=!awardPanelOpen; render(); });
+  document.querySelectorAll('[data-awardplayer]').forEach(b=>b.onclick=()=>{ awardSel.playerId=b.dataset.awardplayer; render(); });
+  document.querySelectorAll('[data-awardname]').forEach(b=>b.onclick=()=>{ awardSel.award=b.dataset.awardname; render(); });
+  document.querySelectorAll('[data-awardpoints]').forEach(b=>b.onclick=()=>{ awardSel.points=+b.dataset.awardpoints; render(); });
+  on('#awardGiveBtn',()=>{ awardPanelOpen=false;
+    hostAction('awardMark',{playerId:awardSel.playerId,award:awardSel.award,points:awardSel.points}); });
 }
 
 function showReactions(){
@@ -2346,9 +2406,27 @@ function showReactions(){
     }
   }
 }
+let lastAwardId = null;
+function showAwardPops(){
+  if(!state) return;
+  const list = state.markedAwards || [];
+  const maxId = list.length ? Math.max(...list.map(a=>a.id)) : 0;
+  if(lastAwardId===null){ lastAwardId = maxId; return; } // don't replay old awards on join
+  for(const a of list){
+    if(a.id>lastAwardId){
+      lastAwardId = a.id;
+      const d=document.createElement('div'); d.className='awardpop';
+      d.innerHTML=`<div class="apwho">${avatarHtml({name:a.name,avatar:a.avatar},'av-lg')}<span>${esc(a.name)}</span></div>
+        <div class="apaward">🏆 ${esc(a.award)}${a.points?' · +'+a.points+' point':''}</div>`;
+      document.body.appendChild(d); setTimeout(()=>d.remove(),4300);
+      sfx.win(); confetti(60);
+    }
+  }
+}
 let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='';
 function effects(){
   if(!state) return;
+  showAwardPops();
   if(state.phase!==prevPhase){
     // Game start (also after restart): lobby -> first turn.
     if(state.phase==='lobby') startLinePlayed=false;
@@ -2387,8 +2465,8 @@ async function pollOnce(){
     const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
     if(gen!==sessionGen || me!==sess) return; // left while polling: stay home
     if(sess.playerId && !fresh.you && !reconnecting){
-      // Live-expiry removed us (screen off / app switch): reconnect same
-      // code+playerId -> same player, same team.
+      // Session restore (screen off / app switch never exits a player):
+      // reconnect same code+playerId -> same player, same team.
       reconnecting=true;
       try{ await api('/api/join',{code:sess.code,playerId:sess.playerId});
         reconnecting=false; return pollOnce(); }
