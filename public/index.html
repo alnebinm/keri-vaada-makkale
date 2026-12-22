@@ -475,47 +475,28 @@ const sfx = {
   },
 };
 
-// ---- Dialogue voice moments (generated in-browser, no film audio) ----
-// Malayalam TTS voice if the device has one; otherwise Manglish read by the
-// default voice. Dramatic low pitch for that Anjooran-style delivery.
-function malayalamVoice(){
-  try{
-    const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    return vs.find(v=>/^ml([-_]|$)/i.test(v.lang)) || vs.find(v=>/malayalam/i.test(v.name)) || null;
-  }catch(e){ return null; }
-}
-if(window.speechSynthesis) speechSynthesis.onvoiceschanged = ()=>{}; // warm up voice list
-// Resolves true if speech actually started, false if blocked/unavailable.
-function speakLine(mlText, manglishText, volume=1){
+// ---- Dialogue voice moments (NEBIN's own recordings, no film audio) ----
+// Opening line: NEBIN's own recording ("കേറി വാടാ മക്കളേ!"), once per page
+// load. Try immediately; if autoplay rules block it, play on first tap.
+const openingAudio = new Audio('/keri-vaada-open.mp3');
+openingAudio.preload = 'auto';
+const startAudio = new Audio('/keri-vaada-start.mp3');
+startAudio.preload = 'auto';
+function playOpeningClip(){
   return new Promise(resolve=>{
-    if(muted || !window.speechSynthesis) return resolve(false);
-    let settled=false;
-    const done=ok=>{ if(!settled){ settled=true; resolve(ok); } };
+    if(muted) return resolve(false);
     try{
-      const voice = malayalamVoice();
-      const u = new SpeechSynthesisUtterance(voice ? mlText : manglishText);
-      if(voice){ u.voice=voice; u.lang=voice.lang; } else u.lang='en-IN';
-      u.pitch=0.7; u.rate=0.9; u.volume=volume;
-      u.onstart=()=>done(true);
-      u.onerror=()=>done(false);
-      speechSynthesis.speak(u);
-      // Autoplay-blocked speech never starts; give it a moment, then give up
-      // so the caller can retry on first user interaction.
-      setTimeout(()=>{ if(!settled){ try{speechSynthesis.cancel();}catch(e){} done(false); } },900);
-    }catch(e){ done(false); }
+      openingAudio.currentTime = 0;
+      const p = openingAudio.play();
+      if(p && p.then) p.then(()=>resolve(true)).catch(()=>resolve(false));
+      else resolve(true);
+    }catch(e){ resolve(false); }
   });
 }
-async function dialogueMoment(mlText, manglishText, volume=1){
-  sfx.drama(volume>=1?0.3:0.18);
-  await new Promise(r=>setTimeout(r,380));
-  return speakLine(mlText, manglishText, volume);
-}
-// Opening line: once per page load. Try immediately; if autoplay rules block
-// it, play on the first tap/keypress instead.
 let openingPlayed=false, openingArmed=false;
 async function playOpeningLine(){
   if(openingPlayed) return;
-  if(!muted) openingPlayed = await dialogueMoment('കേറി വാടാ മക്കളേ!','Keri vaada makkale!');
+  if(!muted){ sfx.drama(0.15); openingPlayed = await playOpeningClip(); }
   if(!openingPlayed && !openingArmed){
     openingArmed=true;
     const retry=e=>{
@@ -541,9 +522,12 @@ function showDialogueSplash(html, ms=2500){
 // Game-start line: splash everywhere; voice on host TV only (no echo chaos),
 // actor phone gets a soft drum sting.
 function playStartLine(){
-  showDialogueSplash('അപ്പോ എങ്ങനാ, <span class="accent">തുടങ്ങാം അല്ലേ?</span>');
-  if(!me) return;
-  if(me.role==='host') dialogueMoment('അപ്പോ എങ്ങനാ, തുടങ്ങാം അല്ലേ?','Appo engana, thudangaam alle?');
+  showDialogueSplash('അപ്പോ എങ്ങനാ, <span class="accent">തുടങ്ങാം അല്ലേ?</span>', 4500);
+  if(!me || muted) return;
+  if(me.role==='host'){
+    sfx.drama(0.15);
+    try{ startAudio.currentTime=0; const p=startAudio.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+  }
   else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
 }
 function confetti(n=60){
@@ -558,7 +542,8 @@ function confetti(n=60){
 $('#muteBtn').textContent = muted ? '🔇' : '🔊';
 $('#muteBtn').onclick = () => {
   muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
-  if(muted && window.speechSynthesis) try{ speechSynthesis.cancel(); }catch(e){}
+  if(muted){ try{ openingAudio.pause(); }catch(e){}
+    try{ startAudio.pause(); }catch(e){} }
   if(!muted && !openingPlayed) playOpeningLine();
 };
 
