@@ -1083,11 +1083,12 @@ const server = http.createServer((req, res) => {
     if (err) { // SPA fallback
       return fs.readFile(path.join(PUBLIC, 'index.html'), (e2, b2) => {
         if (e2) { res.writeHead(404); return res.end('Not found'); }
-        res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(b2);
+        res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-cache, no-store, must-revalidate' }); res.end(b2);
       });
     }
+    const isHtml = path.extname(fp) === '.html';
     res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream',
-      'Cache-Control': 'public, max-age=3600' });
+      'Cache-Control': isHtml ? 'no-cache, no-store, must-revalidate' : 'public, max-age=3600' });
     res.end(buf);
   });
 });

@@ -1156,8 +1156,12 @@ export default {
       return env.GAME.get(id).fetch(request);
     }
     const asset = STATIC[url.pathname] || STATIC['/']; // SPA fallback, as before
+    // HTML must never be cached: a stale phone client does not know new
+    // game phases (e.g. imp-clue) and renders a blank topbar-only screen.
+    const isHtml = asset[1].startsWith('text/html');
     return new Response(asset[0], {
-      headers: { 'Content-Type': asset[1], 'Cache-Control': 'public, max-age=3600' },
+      headers: { 'Content-Type': asset[1],
+        'Cache-Control': isHtml ? 'no-cache, no-store, must-revalidate' : 'public, max-age=3600' },
     });
   },
 };

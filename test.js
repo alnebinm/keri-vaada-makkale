@@ -685,7 +685,15 @@ async function api(path, body) {
   }
 
   // homepage + no forbidden branding
-  const home = await (await fetch(BASE + '/')).text();
+  const homeRes = await fetch(BASE + '/');
+  const home = await homeRes.text();
+  // Regression (blank player screen, room VJQ6): HTML cached 1h left a
+  // phone on a pre-Imposter client that rendered topbar-only for imp-clue.
+  ok((homeRes.headers.get('cache-control')||'').includes('no-store'),
+     'index.html served no-store (stale client cannot blank imposter phases)');
+  ok(home.includes('KNOWN_PHASES') && home.includes("'imp-clue'") && home.includes('kvmStaleReload')
+     && home.includes('Puthiya game vannu') && home.includes('render(); lastSig=sig;'),
+     'unknown phase: refresh card + auto-reload once, never blank; render errors retry');
   ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('🥤 NEBIN BRODE LOUNGE') && home.includes('Pepsiyum kaliyum free!') && !home.includes('Chayayum kaliyum'), 'homepage serves game with Nebin Brode Lounge badge');
   ok(!home.includes('entryScreen') && !home.includes('entryBtn'), 'no entry voice screen');
   ok(home.includes("closest('#leaveBtn')") && home.includes('sessionGen')
