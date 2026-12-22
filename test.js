@@ -751,6 +751,11 @@ async function api(path, body) {
      'leave button: delegated handler + session clear (works in winner phase too)');
   ok(home.includes('/api/leave') && home.includes('leave(false)'),
      'leave notifies server (best effort), room-gone poll skips notify');
+  ok(home.includes("addEventListener('touchend'") && home.includes('if(isLeaveTarget(ev)) leave()')
+     && !home.includes('isLeaveTarget(ev) && me')
+     && home.includes('.wrap[class*="phase-mini-"] .leavebtn')
+     && home.includes("location.replace('/?home=1')"),
+     'Kadakk Purathu works in mini games (Dialogue Master): no me guard, touch+remote, topbar above mini card, hard home');
   ok(!home.includes('Padam maattam baakki'),
      'lobby team cards clean: no Padam maattam baakki line');
   ok(home.includes('keri-vaada-winner.mp3') && home.includes('ensurePunishmentClip') && home.includes('winnerNextBtn')
