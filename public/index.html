@@ -209,6 +209,18 @@ input::placeholder{color:#5d637e}
 }
 .pop small{display:block;font-size:.62em;color:var(--muted);font-weight:500}
 @keyframes floatUp{0%{transform:translateY(0);opacity:0}12%{opacity:1}100%{transform:translateY(-88vh);opacity:0}}
+/* dialogue splash (game-start line) */
+#dialogueSplash{
+  position:fixed;inset:0;z-index:65;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  padding:24px;text-align:center;background:rgba(8,9,18,.55);opacity:0;transition:opacity .35s ease;
+}
+#dialogueSplash.show{opacity:1}
+#dialogueSplash .line{
+  font-size:clamp(34px,8vw,84px);font-weight:800;line-height:1.25;color:var(--text);
+  text-shadow:0 6px 34px rgba(0,0,0,.65);transform:scale(.92);transition:transform .35s ease;max-width:1100px;
+}
+#dialogueSplash.show .line{transform:scale(1)}
+#dialogueSplash .line .accent{color:var(--accent)}
 .confetti{position:fixed;top:-20px;width:8px;height:12px;z-index:60;pointer-events:none;border-radius:2px;opacity:.85;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .mute{
@@ -379,6 +391,7 @@ input::placeholder{color:#5d637e}
 </div>
 <button class="mute" id="muteBtn" title="ശബ്ദം on/off">🔊</button>
 <div id="popups"></div>
+<div id="dialogueSplash" aria-hidden="true"><div class="line"></div></div>
 <div class="wrap" id="app"></div>
 
 <script>
@@ -442,7 +455,97 @@ const sfx = {
   tick(){ beep(880,.07,'square',.08); },
   pop(){ beep(660,.09,'sine',.12); },
   win(){ [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.22),i*150)); },
+  // Dramatic low drum hit under dialogue lines.
+  drama(vol=0.3){
+    if (muted) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      [0,260].forEach((delay,i)=>{
+        const t=audioCtx.currentTime+delay/1000;
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.type='sine';
+        o.frequency.setValueAtTime(i?95:130,t);
+        o.frequency.exponentialRampToValueAtTime(42,t+.45);
+        g.gain.setValueAtTime(vol*(i?.75:1),t);
+        g.gain.exponentialRampToValueAtTime(0.001,t+.5);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+.55);
+      });
+    }catch(e){}
+  },
 };
+
+// ---- Dialogue voice moments (generated in-browser, no film audio) ----
+// Malayalam TTS voice if the device has one; otherwise Manglish read by the
+// default voice. Dramatic low pitch for that Anjooran-style delivery.
+function malayalamVoice(){
+  try{
+    const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    return vs.find(v=>/^ml([-_]|$)/i.test(v.lang)) || vs.find(v=>/malayalam/i.test(v.name)) || null;
+  }catch(e){ return null; }
+}
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged = ()=>{}; // warm up voice list
+// Resolves true if speech actually started, false if blocked/unavailable.
+function speakLine(mlText, manglishText, volume=1){
+  return new Promise(resolve=>{
+    if(muted || !window.speechSynthesis) return resolve(false);
+    let settled=false;
+    const done=ok=>{ if(!settled){ settled=true; resolve(ok); } };
+    try{
+      const voice = malayalamVoice();
+      const u = new SpeechSynthesisUtterance(voice ? mlText : manglishText);
+      if(voice){ u.voice=voice; u.lang=voice.lang; } else u.lang='en-IN';
+      u.pitch=0.7; u.rate=0.9; u.volume=volume;
+      u.onstart=()=>done(true);
+      u.onerror=()=>done(false);
+      speechSynthesis.speak(u);
+      // Autoplay-blocked speech never starts; give it a moment, then give up
+      // so the caller can retry on first user interaction.
+      setTimeout(()=>{ if(!settled){ try{speechSynthesis.cancel();}catch(e){} done(false); } },900);
+    }catch(e){ done(false); }
+  });
+}
+async function dialogueMoment(mlText, manglishText, volume=1){
+  sfx.drama(volume>=1?0.3:0.18);
+  await new Promise(r=>setTimeout(r,380));
+  return speakLine(mlText, manglishText, volume);
+}
+// Opening line: once per page load. Try immediately; if autoplay rules block
+// it, play on the first tap/keypress instead.
+let openingPlayed=false, openingArmed=false;
+async function playOpeningLine(){
+  if(openingPlayed) return;
+  if(!muted) openingPlayed = await dialogueMoment('കേറി വാടാ മക്കളേ!','Keri vaada makkale!');
+  if(!openingPlayed && !openingArmed){
+    openingArmed=true;
+    const retry=e=>{
+      if(e.target && e.target.id==='muteBtn') return; // unmute handler replays it
+      document.removeEventListener('pointerdown',retry);
+      document.removeEventListener('keydown',retry);
+      openingArmed=false;
+      if(muted){ openingPlayed=true; return; } // respect mute; don't ambush later
+      if(!openingPlayed) playOpeningLine();
+    };
+    document.addEventListener('pointerdown',retry);
+    document.addEventListener('keydown',retry);
+  }
+}
+let splashTimer=null;
+function showDialogueSplash(html, ms=2500){
+  const el=$('#dialogueSplash'); if(!el) return;
+  el.querySelector('.line').innerHTML=html;
+  el.classList.add('show');
+  clearTimeout(splashTimer);
+  splashTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+// Game-start line: splash everywhere; voice on host TV only (no echo chaos),
+// actor phone gets a soft drum sting.
+function playStartLine(){
+  showDialogueSplash('അപ്പോ എങ്ങനാ, <span class="accent">തുടങ്ങാം അല്ലേ?</span>');
+  if(!me) return;
+  if(me.role==='host') dialogueMoment('അപ്പോ എങ്ങനാ, തുടങ്ങാം അല്ലേ?','Appo engana, thudangaam alle?');
+  else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
+}
 function confetti(n=60){
   const colors=['#ff7a29','#ff4d7e','#f4f5fa','#9aa0b8'];
   for(let i=0;i<n;i++){
@@ -453,7 +556,11 @@ function confetti(n=60){
   }
 }
 $('#muteBtn').textContent = muted ? '🔇' : '🔊';
-$('#muteBtn').onclick = () => { muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊'; };
+$('#muteBtn').onclick = () => {
+  muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
+  if(muted && window.speechSynthesis) try{ speechSynthesis.cancel(); }catch(e){}
+  if(!muted && !openingPlayed) playOpeningLine();
+};
 
 async function api(path, body){
   const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
@@ -776,7 +883,7 @@ function stickerCard(){
 }
 
 async function hostAction(action, extra={}){
-  try{ state = await api('/api/host',{code:me.code,hostToken:me.hostToken,action,...extra}); state._fetchedAt=Date.now(); render(); }
+  try{ state = await api('/api/host',{code:me.code,hostToken:me.hostToken,action,...extra}); state._fetchedAt=Date.now(); render(); effects(); }
   catch(e){ alert(e.message); }
 }
 async function act(action, extra={}){
@@ -824,6 +931,8 @@ let prevScores=[0,0], prevPhase='', wheelDeg=0, lastPunishSpins=0, lastSig='';
 function effects(){
   if(!state) return;
   if(state.phase!==prevPhase){
+    // Game start (also after restart): lobby -> first turn.
+    if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.buzzer();
     if(state.phase==='reveal' && state.lastReveal && ['correct','steal'].includes(state.lastReveal.result)){ sfx.correct(); confetti(50); }
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
@@ -870,6 +979,7 @@ setInterval(()=>{
 },250);
 
 if(me) poll(); else renderHome();
+playOpeningLine();
 </script>
 </body>
 </html>
