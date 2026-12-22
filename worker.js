@@ -173,7 +173,7 @@ function spinPunishment(room, body = {}) {
 }
 const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
-const CHARACTER_IDS = new Set(['shaji-pappan','saathan-xavier','vaasu-annan','dasan','vijayan','ramanan','pavanayi','bellari-raja','malar','kanchanamala','bhanumathi','sarojini','thankam','lathika','annie','molly']);
+const CHARACTER_IDS = new Set(['aadu-thoma','sethurama-iyer','nagavalli','cid-moosa','ramanan','manavalan','dasan','shaji-pappan','shammi','bilal','anappara-achamma','malar','nandini','aisha','clara','saathan-xavier','vaasu-annan','vijayan','pavanayi','bellari-raja','kanchanamala','bhanumathi','sarojini','thankam','lathika','annie','molly']);
 const MAX_SELFIE_CHARS = 45000; // ~33KB binary; client downscales to <30KB
 function sanitizeAvatar(a) {
   if (!a || typeof a !== 'object') return null;

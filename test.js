@@ -276,6 +276,15 @@ async function api(path, body) {
   const st4 = (await api('/api/state', { code: c4.json.code, hostToken: c4.json.hostToken })).json;
   ok(st4.players.slice(0,3).every(p => p.avatar === null), 'invalid avatars ignored safely');
   ok(st4.players[3].avatar?.id === 'kanchanamala', 'valid lady character accepted');
+  // expanded Movie Stars roster joins (new ids whitelisted)
+  const c5 = await api('/api/create');
+  await api('/api/join', { code: c5.json.code, name: 'Y1', avatar: { type: 'character', id: 'nagavalli' } });
+  await api('/api/join', { code: c5.json.code, name: 'Y2', avatar: { type: 'character', id: 'cid-moosa' } });
+  await api('/api/join', { code: c5.json.code, name: 'Y3', avatar: { type: 'character', id: 'anappara-achamma' } });
+  await api('/api/join', { code: c5.json.code, name: 'Y4', avatar: { type: 'character', id: 'aisha' } });
+  const st5 = (await api('/api/state', { code: c5.json.code, hostToken: c5.json.hostToken })).json;
+  ok(st5.players.map(p=>p.avatar?.id).join(',') === 'nagavalli,cid-moosa,anappara-achamma,aisha',
+     'new Movie Stars avatars accepted (incl. lady characters)');
 
   // homepage + no forbidden branding
   const home = await (await fetch(BASE + '/')).text();
@@ -284,6 +293,13 @@ async function api(path, body) {
   ok(home.includes('keri-vaada-open.mp3') && home.includes('initOpeningVoice') && home.includes('armOpeningOnFirstTap'), 'opening voice autoplay with first-tap fallback');
   ok(!/[\u0D00-\u0D7F]/.test(home), 'homepage fully Manglish (no Malayalam script)');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
+  ok(home.includes('Party-yil keru!') && home.includes('Playing as')
+     && home.includes('Movie Stars') && home.includes('Kerala Classics')
+     && home.includes('data-avtab') && home.includes('joinbar'),
+     'phone join: Party-yil keru + Playing as + avatar tabs + sticky join');
+  ok(['Aadu Thoma','Sethurama Iyer','Nagavalli','CID Moosa','Manavalan','Shammi','Bilal',
+      'Anappara Achamma','Nandini','Aisha','Clara','Saathan Xavier','Pavanayi']
+      .every(nm => home.includes(nm)), 'expanded character roster present');
 
 
   // ---- QR deep-link join (?code=XXXX) ----
@@ -293,7 +309,7 @@ async function api(path, body) {
      'client parses ?code= deep link');
   ok(home.includes('deepJoinPending') && home.includes('codeLocked') && home.includes('readonly'),
      'deep link: join-only form with locked room code');
-  ok(home.includes('Room: <input id="joinCode"') && home.includes('Nee aara bhai?')
+  ok(home.includes('roomlock"><input id="joinCode"') && home.includes('Party-yil keru!')
      && home.includes('Join cheyyu — TV-yil keru'),
      'deep link: Room display + name/avatar details + Join');
   ok(home.includes('TV-yil nee keri!'), 'join success waiting screen copy present');
