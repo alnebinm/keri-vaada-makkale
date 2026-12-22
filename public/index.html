@@ -1712,6 +1712,138 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
   .wrap.phase-lobby .qrbox svg{width:clamp(62px,11vh,80px)}
   .wrap.phase-lobby .codecard p,.wrap.phase-lobby .qrjoin .qrtxt span{display:none}
 }
+
+/* ===== Global TV fit v4 (NEBIN: not only lobby, everything overflowing) =====
+   Every phase on TV landscape (1280x720 + 960x540): smaller root font,
+   wrap locked to 100dvh, vh-compact headings/buttons/cards, internal
+   lists scroll instead of pushing buttons off the bottom. CSS zoom was
+   considered and rejected: zoom+100dvh double-scales on some TV browsers
+   and breaks centring; vh compaction alone fits every phase. */
+@media (min-width:900px) and (orientation:landscape){
+  html{font-size:clamp(12px,1.9vh,15px)}
+  html,body{height:100dvh;max-height:100dvh;overflow:hidden}
+  .wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;
+    flex-direction:column;padding:1.4vh 3.2vw 1.6vh;max-width:none}
+  .wrap>*{min-height:0}
+  .topbar{flex:none;margin-bottom:4px;padding:2px 52px 3px 0}
+  .topbar .name{font-size:15px}
+  .topbar .leavebtn{font-size:13.5px;padding:6px 13px}
+  .mute{width:38px;height:38px;font-size:17px}
+  .card{margin:5px 0;padding:1.3vh 1.4vw}
+  .card h2{font-size:clamp(18px,3vh,24px);margin:4px 0}
+  .card h3{font-size:15px;margin:7px 0 4px}
+  .btn{min-height:42px;font-size:15.5px;padding:9px 16px;margin:4px 0;border-radius:13px}
+  .chip{font-size:14px;padding:6px 10px}
+  .err{min-height:0;margin-top:2px;font-size:13px}
+  .foot{margin-top:6px;font-size:13px}
+  /* home */
+  .hero{flex:none;padding-top:.4vh}
+  .loungebadge{margin-bottom:7px;padding:5px 15px;font-size:12px}
+  .hero h1{font-size:clamp(34px,min(5.4vw,8.2vh),62px);line-height:1.04}
+  .hero .tagline{margin-top:6px;font-size:16px}
+  .choices{margin-top:1.4vh;flex:1;min-height:0;align-content:center;max-width:min(760px,100%)}
+  .choice{padding:1.8vh 2vw}
+  .hostcard{padding:2vh 2.4vw}
+  .hostcard h2{font-size:clamp(22px,3.6vh,30px);margin-bottom:5px}
+  .hostcard p{font-size:15px;line-height:1.4;margin-bottom:10px}
+  .hostcard .btn{font-size:clamp(19px,3.2vh,25px);padding:12px 20px;min-height:50px}
+  .gamecards{gap:10px;margin:6px 0}
+  .gamecard .gc-art{height:clamp(44px,9vh,72px)}
+  .gamecard .gc-body{padding:7px 10px 8px}
+  .gamecard .gc-title{font-size:17px}
+  .gamecard .gc-sub{font-size:12.5px}
+  /* gameplay: ready / acting / steal / reveal */
+  .commentary{font-size:15.5px;margin:0 0 2px;min-height:0}
+  .scorechips{gap:8px;margin:4px auto 2px}
+  .scorechip{font-size:16px;padding:5px 15px}
+  .turnline{font-size:15px;margin-top:5px}
+  .actorwrap{gap:12px;margin-top:2px}
+  .actorwrap .av-lg{width:clamp(38px,6vh,52px);height:clamp(38px,6vh,52px)}
+  .actorname{font-size:clamp(21px,4vh,32px);margin:1px 0}
+  .timernum{font-size:clamp(40px,min(10vh,8vw),76px);line-height:1.02;margin-top:1px}
+  .timerbar{margin:5px auto 1px;height:9px}
+  .bigline{font-size:clamp(16px,2.9vh,22px);margin:5px 0}
+  .ruleline{font-size:13.5px;margin:0 0 3px}
+  .secretcard{margin:7px auto;padding:1.6vh 2vw;max-width:min(680px,100%)}
+  .secret{font-size:clamp(26px,min(5vw,6.5vh),46px);margin:5px 0 1px}
+  .hintline{padding:8px;margin:5px auto;font-size:16px}
+  .stealbanner{padding:10px 18px;margin:6px auto 4px;font-size:clamp(19px,3.6vh,28px)}
+  .revealcard{padding:1.8vh 2vw;margin:6px auto;max-width:min(720px,100%)}
+  .revealcard .result{margin:6px 0 2px;font-size:clamp(18px,3.2vh,25px)}
+  .actions{gap:8px;margin-top:5px;width:min(760px,100%);margin-left:auto;margin-right:auto}
+  .actions .btn{min-height:44px}
+  .stickercard{padding:5px 12px;margin:5px auto;width:min(760px,100%)}
+  .stickercard summary{font-size:14px;padding:2px}
+  .stickers{gap:6px;margin-top:6px;max-height:16vh;overflow-y:auto}
+  .sticker{font-size:13.5px;padding:6px 11px}
+  .waiting{padding:2vh 2vw;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  /* imposter: tighten beyond v1 */
+  .wrap[class*="phase-imp-"]{padding:1.3vh 3.2vw 1.5vh}
+  .wrap[class*="phase-imp-"] .impwrap{gap:.5vh}
+  .wrap[class*="phase-imp-"] .timernum{font-size:clamp(38px,min(9.5vh,8vw),70px)}
+  .wrap[class*="phase-imp-"] .impword .secret{font-size:clamp(26px,5.2vh,42px)}
+  .wrap[class*="phase-imp-"] .impvote{gap:8px}
+  .wrap[class*="phase-imp-"] .impvotebtn{padding:1vh 8px}
+  .wrap[class*="phase-imp-"] .impvotebtn .av-lg{width:clamp(38px,6vh,52px);height:clamp(38px,6vh,52px)}
+  .impnextbtn{min-height:48px}
+  /* winner + punishment */
+  .phase-finished .winner{flex:1;min-height:0;overflow:hidden;margin:2px 0;
+    padding:1.4vh 1.8vw;column-gap:22px;align-content:center}
+  .winner-hero{padding:2px 6px 0}
+  .winner-eyebrow{font-size:11.5px;padding:4px 12px}
+  .winner .trophy{font-size:clamp(26px,4.6vh,40px)}
+  .winnername{font-size:clamp(23px,4.4vh,36px);margin:5px 0 1px}
+  .winner .shubham{font-size:14.5px}
+  .winner-avatars .av-lg{width:clamp(36px,5.8vh,50px);height:clamp(36px,5.8vh,50px)}
+  .winner .teams{margin:6px 0;gap:8px}
+  .awards{margin-top:6px;padding-top:3px}
+  .awards h3{font-size:12.5px;margin:4px 0}
+  .awardgrid{gap:7px}
+  .award{padding:5px 8px;font-size:14.5px}
+  .wheelwrap{gap:6px;margin-top:4px}
+  .wheelstage{width:min(210px,27vh,24vw);margin:0 auto}
+  .wheel{width:100%}
+  .stepcards{gap:10px;max-width:540px;margin:6px auto}
+  .stepcard{padding:12px 10px;gap:3px;border-radius:18px}
+  .stepcard .sicon{font-size:clamp(28px,5vh,40px)}
+  .stepcard .sname{font-size:clamp(16px,2.9vh,21px)}
+  .stepcard .ssub{font-size:12.5px}
+  .tdcards{gap:10px}
+  .tdcard{padding:12px;gap:4px}
+  .tdcard .tdicon{font-size:32px}
+  .tdcard .tdname{font-size:clamp(18px,3.2vh,24px)}
+  .punishcard{padding:1.4vh 1.6vw;margin:6px auto;max-width:min(640px,100%)}
+  .punishcard .ptask{font-size:clamp(17px,3.2vh,24px);margin:5px 0 2px}
+  .punishqueue{gap:5px;max-width:560px}
+  .punishlist{max-height:15vh;overflow-y:auto}
+  .btn.winnernextbtn{font-size:clamp(20px,3.8vh,30px);padding:13px 24px;min-height:54px}
+  .clipnote{padding:7px 14px;font-size:14px}
+  .restartwrap{margin-top:6px}
+  #restartBtn{min-height:46px}
+  /* floating point-mark / awards panel never covers bottom actions */
+  .awardfab{left:3.2vw;bottom:10px;font-size:13.5px;padding:9px 15px}
+  .awardpanel{left:3.2vw;bottom:58px;max-height:72dvh;overflow-y:auto}
+  .pop{font-size:15px;padding:10px 16px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap{padding:1vh 3vw 1.2vh}
+  .hero h1{font-size:clamp(28px,7vh,42px)}
+  .hero .tagline{display:none}
+  .gamecard .gc-art{height:clamp(34px,8vh,48px)}
+  .gamecard .gc-sub{display:none}
+  .hostcard p{display:none}
+  .commentary{display:none}
+  .timernum{font-size:clamp(34px,9vh,52px)}
+  .actorwrap .av-lg{width:36px;height:36px}
+  .actorname{font-size:20px}
+  .btn{min-height:38px;font-size:14.5px;padding:7px 13px}
+  .actions .btn{min-height:40px}
+  .wheelstage{width:min(160px,24vh)}
+  .winner .trophy{display:none}
+  .stepcard .sicon{font-size:26px}
+  .stickercard{display:none}
+  .phase-lobby .lobbyactions .btn{min-height:38px}
+}
 </style>
 
 </head>
