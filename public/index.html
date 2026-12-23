@@ -2903,6 +2903,44 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
 }
 
+
+/* ===== Scoreboard ella round + final (NEBIN) =====
+   Final scoreboard punishment kazhiyum vare hide cheyyaruthu: finished
+   screen-il winner + final scoreboard aadyam, punishment thazhe. Static
+   flow, scroll safety, overlap illa. */
+.finalscorecard .rounddelta{flex:none;font-size:.72em;font-weight:900;
+  color:#0d7a5f;background:#ccfbf1;border-radius:999px;padding:2px 8px}
+.finalscorecard .rounddelta.neg{color:#c2185b;background:#ffe4ef}
+.finalscorecard .rounddelta.zero{color:#75665a;background:#f3e9d7}
+.punishscreen{overflow-y:auto!important;justify-content:flex-start!important;
+  scrollbar-width:none}
+.punishscreen::-webkit-scrollbar{display:none}
+.punishscreen .finalscorecard{width:min(760px,100%);flex:none}
+.punishscreen .wheelwrap{flex:none!important}
+.phase-wh-finished .whwrap,.phase-mini-finished .miniwrap,
+.phase-imp-finished .impwrap{display:flex;flex-direction:column;min-height:0}
+.phase-wh-finished .commentary,.phase-wh-finished .turnline{display:none!important}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-wh-finished{height:100dvh;max-height:100dvh;overflow:hidden}
+  .phase-wh-finished .whwrap{flex:1;overflow:hidden}
+  .punishscreen .finalscorecard{padding:.55vh .8vw;margin:.3vh auto}
+  .punishscreen .finalscorecard h3{font-size:clamp(16px,2.5vh,22px);margin-bottom:.35vh}
+  .punishscreen .finalscorecard .scorerows{
+    grid-template-columns:repeat(2,minmax(0,1fr));max-height:19vh;gap:.35vh 8px}
+  .punishscreen .finalscorecard .scorerow{padding:2px 10px 2px 4px;
+    font-size:clamp(12px,2vh,16px)}
+  .punishscreen .finalscorecard .scorerow .av{width:clamp(22px,3.4vh,30px);
+    height:clamp(22px,3.4vh,30px)}
+  .punishscreen .finalscorecard .scoreval{font-size:clamp(15px,2.5vh,20px)}
+  .punishscreen .wheelstage{width:min(230px,29vh,26vw)}
+  .punishscreen .wheelwrap:has(.punishcard) .wheelstage{width:min(160px,20vh,18vw)}
+  .punishscreen .tdcard,.punishscreen .stepcard{min-height:clamp(62px,13vh,96px)}
+  .whwrap .finalscorecard .scorerows{max-height:22vh}
+}
+@media (max-width:899px){
+  .punishscreen .finalscorecard .scorerows{max-height:30vh}
+  .finalscorecard .rounddelta{font-size:.66em;padding:2px 6px}
+}
 </style>
 
 </head>
@@ -3963,26 +4001,31 @@ function scoreCardHtml(title, rows, final=false){
   const ranked=rankedClientRows(rows.map(r=>({...r})));
   const winners=ranked.filter(r=>r.rank===1);
   const medal=r=>r.rank===1?'🏆':r.rank===2?'🥈':r.rank===3?'🥉':'';
+  const deltaHtml=r=>r.delta==null?''
+    :`<span class="rounddelta ${r.delta>0?'':r.delta<0?'neg':'zero'}">${r.delta>0?'+':''}${r.delta} ee round</span>`;
   return `<section class="finalscorecard" aria-label="${esc(title)}">
-    <h3>${final?'🏁 Final score card':esc(title)}</h3>
+    <h3>${final?'🏁 Final scoreboard':esc(title)}</h3>
     <div class="scorerows">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
       <span class="rankbadge">${medal(r)} #${r.rank}</span>
-      ${r.avatarHtml||''}<span class="pname">${esc(r.name)}</span>
+      ${r.avatarHtml||''}<span class="pname">${esc(r.name)}</span>${deltaHtml(r)}
       <span class="scoreval">${r.score} <small>point</small></span></div>`).join('')}</div>
     ${winners.length>1?`<p class="tienote">🤝 Samanila: ${winners.map(r=>esc(r.name)).join(' + ')} · ${winners[0].score} point</p>`:''}
   </section>`;
 }
-function playerScoreCardHtml(list,title,final=false){
+function playerScoreCardHtml(list,title,final=false,deltas=null){
   return scoreCardHtml(title,(list||[]).map(x=>({
     name:x.name, score:x.score||0,
+    delta:deltas?(deltas[x.playerId]||0):null,
     avatarHtml:avatarHtml({name:x.name,avatar:x.avatar}),
   })),final);
 }
-function teamScoreCardHtml(title,final=false){
+function teamScoreCardHtml(title,final=false,deltas=null){
   const rows=(state.teamScores&&state.teamScores.length)
     ? state.teamScores.map(x=>({name:TEAM_NAMES[x.team],score:x.score||0,
+        delta:deltas?(deltas[x.team]||0):null,
         avatarHtml:`<span class="dot" style="width:16px;height:16px;border-radius:50%;flex:none;background:var(--team${x.team})"></span>`}))
     : [...Array(teamCount()).keys()].map(t=>({name:TEAM_NAMES[t],score:state.scores[t]||0,
+        delta:deltas?(deltas[t]||0):null,
         avatarHtml:`<span class="dot" style="width:16px;height:16px;border-radius:50%;flex:none;background:var(--team${t})"></span>`}));
   return scoreCardHtml(title,rows,final);
 }
@@ -4139,7 +4182,8 @@ function render(){
     const r = state.lastReveal;
     const lastRound = state.suddenDeath || state.turnIndex+1>=state.totalTurns;
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      ${teamScoreCardHtml(lastRound?'🏁 Last round score card':'📊 Score card',false)}
+      ${teamScoreCardHtml(lastRound?'🏁 Last round scoreboard':'📊 Round '+(state.turnIndex+1)+'/'+state.totalTurns+' scoreboard',false,
+        r.pointsTeam!=null?{[r.pointsTeam]:r.points||0}:null)}
       <div class="card revealcard">
         <div class="lbl">Padam ithaayirunnu</div>
         <div class="secret">${esc(r.title)}</div>
@@ -4151,10 +4195,10 @@ function render(){
   }
 
   if(state.phase==='finished' && state.punishmentOpen){
-    // Punishment FULL separate screen only (testing): no winner/scores.
+    // Final scoreboard first, punishment below (NEBIN): overlap illa.
     ensurePunishmentClip(isHost);
     h += `<div class="card punishscreen ${punishScreenClass()}">
-      ${punishmentDone()?teamScoreCardHtml('🏁 Final score card',true):''}
+      ${teamScoreCardHtml('🏁 Final scoreboard',true)}
       ${!state.punishmentReady
         ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
         : punishmentHtml(isHost)}
@@ -4186,7 +4230,7 @@ function render(){
         <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?heroTeams.map(t=>TEAM_NAMES[t]).join(' + ')+' samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
         <div class="shubham">${tied?'Ellavarum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
         <div class="winner-avatars">${heroes.map(pl=>`<div class="winner-person">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span></div>`).join('')}</div>
-        ${teamScoreCardHtml('🏁 Final score card',true)}
+        ${teamScoreCardHtml('🏁 Final scoreboard',true)}
       </section>
       <section class="awards">
         <h3>🏅 Awards</h3>
@@ -4246,9 +4290,11 @@ function render(){
 
 
 
-function miniScoreList(final=false){
-  const list=(state.mini&&state.mini.scores)||[];
-  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
+function miniScoreList(final=false,deltas=null){
+  const m=state.mini||{}, list=m.scores||[];
+  return playerScoreCardHtml(list,
+    final?'🏁 Final scoreboard':'📊 Round '+(m.round||1)+'/'+(m.rounds||5)+' scoreboard',
+    final,deltas);
 }
 function miniHtml(isHost){
   const m=state.mini||{};
@@ -4285,11 +4331,11 @@ function miniHtml(isHost){
       ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
       <p class="result">${r.correctCount} per correct! 🎉${r.fastestId?' ⚡ Fastest: '+esc((state.players.find(pl=>pl.id===r.fastestId)||{}).name||'')+(r.answerMs&&r.answerMs[r.fastestId]!=null?' ('+(r.answerMs[r.fastestId]/1000).toFixed(1)+' sec)':''):''}</p>
       <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.speedRank&&r.speedRank[pl.id]?' · ⚡#'+r.speedRank[pl.id]:''}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
-      </div>${miniScoreList(m.round>=m.rounds)}`;
+      </div>${miniScoreList(false,r.points||{})}`;
     h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
   }
   if(state.phase==='mini-finished'){
-    h+=`<div class="card punishscreen ${punishScreenClass()}">${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}`:''}${punishmentHtml(isHost)}
+    h+=`<div class="card punishscreen ${punishScreenClass()}"><div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
   }
@@ -4317,9 +4363,10 @@ function whStrokesSvg(strokes){
   }).join('');
   return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing">${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
 }
-function whScoreList(final=false){
-  const list=(state.whispers&&state.whispers.scores)||[];
-  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
+function whScoreList(final=false,deltas=null,listOverride=null,title=null){
+  const list=listOverride||(state.whispers&&state.whispers.scores)||[];
+  return playerScoreCardHtml(list,title||(final?'🏁 Final scoreboard':'📊 Scoreboard'),
+    final,deltas);
 }
 function whispersHtml(isHost){
   const w=state.whispers||{};
@@ -4376,14 +4423,15 @@ function whispersHtml(isHost){
         AI meaning check: <b>${r.similarity}% match</b>${r.matched&&r.matched.length?' · Match aaya words: '+r.matched.map(esc).join(', '):''}<br>
         ${r.anyMatch?'✅ Oru match undenkilum point pass!':'😄 Onnum match aayilla, point illa.'}<br>
         ${esc(r.guesserName)} +${r.guesserPoints} point · ${esc(r.ownerName)} (chain owner) +${r.ownerPoints} point</div>
-        ${whScoreList(r.chainIndex+1>=r.chainCount)}`;
+        ${whScoreList(false,r.points||{},r.scores||null,
+          '📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard')}`;
     }
     h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'Final result 🏆':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
   }
   if(state.phase==='wh-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      ${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}
-        ${(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b><br>🎯 ${esc(s.guesserName)}: “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}% match${s.matched&&s.matched.length?' ('+s.matched.map(esc).join(', ')+')':''} · +${s.guesserPoints} / owner +${s.ownerPoints}</div>`).join('')}`:''}
+      <div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}
+        ${punishmentDone()?(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b><br>🎯 ${esc(s.guesserName)}: “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}% match${s.matched&&s.matched.length?' ('+s.matched.map(esc).join(', ')+')':''} · +${s.guesserPoints} / owner +${s.ownerPoints}</div>`).join(''):''}
       ${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
@@ -4440,9 +4488,11 @@ function bindWhCanvas(){
 
 
 function impPlayer(id){ return state.players.find(p=>p.id===id); }
-function impScoreList(final=false){
-  const list=(state.imposter&&state.imposter.scores)||[];
-  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
+function impScoreList(final=false,deltas=null){
+  const im=state.imposter||{}, list=im.scores||[];
+  return playerScoreCardHtml(list,
+    final?'🏁 Final scoreboard':'📊 Word '+(im.round||1)+'/'+(im.rounds||3)+' scoreboard',
+    final,deltas);
 }
 function impWordsHtml(im){
   const hist=(im&&im.history)||[];
@@ -4529,13 +4579,13 @@ function imposterHtml(isHost){
       <p style="font-weight:800">Sherikkulla word: <b>${esc(r.secretWord)}</b><br>Imposter word: <b>${esc(r.similarWord)}</b></p>
       ${im.guessResult?`<p style="font-weight:800">${im.guessResult.correct?'Word guess sheriyaayi! +5 🎯':'Word guess thetti 😄'}</p>`:''}
       ${impVoteBreakdown(im)}
-      </div>${impWordsHtml(im)}${impScoreList(im.round>=im.rounds)}`;
+      </div>${impWordsHtml(im)}${impScoreList(false,r.points||{})}`;
     if(isHost) h+=`<button class="btn impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
     else h+=`<button class="btn soft impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
   }
   if(state.phase==='imp-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      ${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}`:''}
+      <div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}
       ${punishmentDone()?impWordsHtml(im):''}
       ${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
