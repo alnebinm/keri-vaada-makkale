@@ -1293,16 +1293,16 @@ async function api(path, body) {
      'Punishment TV fit v8: winner/words compact, Truth-Dare/wheel visible, Veendum small bottom, no scroll');
   ok(home.includes('Punishment overlap v10')
      && home.includes('function punishmentDone()')
-     && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}')
-     && home.includes('impScoreList(true)')
+     && home.includes('<div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}')
      && home.includes('punishmentDone()?impWordsHtml(im)')
-     && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}')
-     && home.includes('miniScoreList(true)')
+     && home.includes('<div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}')
+     && home.includes('<div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}')
+     && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
      && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===5
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
-     'Punishment overlap v10: active hides winner/words/restart all finished phases, restart only after done, never sticky');
+     'Punishment overlap v10: final scoreboard first ella finished phase, restart only after done, never sticky');
   ok(impPairs.every(([a,b]) => a && b && a !== b), 'every imposter pair has a different similar word');
   ok(home.includes('Abhinaya Samrat') && home.includes('Kallan Kappalil Thanne') && !home.includes('Mallu Imposter')
      && home.includes('<title>Keri Vaada Makkale</title>') && home.includes('KERI VAADA')
@@ -1714,7 +1714,7 @@ async function api(path, body) {
        'score card client: competition ranking ties 1,1,3,3,5');
     const card = sc.playerScoreCardHtml([
       {name:'A',score:10},{name:'B',score:10},{name:'C',score:5}], 'x', true);
-    ok(card.includes('🏁 Final score card') && card.includes('#1') && card.includes('#3')
+    ok(card.includes('🏁 Final scoreboard') && card.includes('#1') && card.includes('#3')
        && card.includes('Samanila: A + B') && card.includes('10 <small>point</small>'),
        'score card client: final heading, ranks, tie note, totals');
     const teamCard = sc.teamScoreCardHtml('x', true);
@@ -1724,13 +1724,22 @@ async function api(path, body) {
     ok(sc.winnerNamesHtml([{name:'A',score:7},{name:'B',score:7},{name:'C',score:1}])
          .includes('A + B samanila'),
        'score card client: tied winners both named');
-    ok(home.includes("miniScoreList(m.round>=m.rounds)")
-       && home.includes("impScoreList(im.round>=im.rounds)")
-       && home.includes("lastRound?'🏁 Last round score card'")
-       && home.includes('punishmentDone()?teamScoreCardHtml')
-       && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}')
-       && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}'),
-       'score card UI: last round + final after punishment, ella game');
+    const roundCard = sc.playerScoreCardHtml([
+      {playerId:'a',name:'A',score:12},{playerId:'b',name:'B',score:5}],
+      '📊 Round 2/5 scoreboard', false, {a:7});
+    ok(roundCard.includes('Round 2/5 scoreboard') && roundCard.includes('+7 ee round')
+       && roundCard.includes('0 ee round'),
+       'scoreboard client: each round own board with round points + totals');
+    ok(home.includes('miniScoreList(false,r.points||{})')
+       && home.includes('impScoreList(false,r.points||{})')
+       && home.includes("'📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard'")
+       && home.includes("lastRound?'🏁 Last round scoreboard'")
+       && home.includes('${teamScoreCardHtml(\'🏁 Final scoreboard\',true)}')
+       && home.includes('${miniScoreList(true)}')
+       && home.includes('${impScoreList(true)}')
+       && home.includes('${whScoreList(true)}')
+       && !home.includes('punishmentDone()?teamScoreCardHtml'),
+       'scoreboard UI: each round/chain/word board + final immediately, ella game');
   }
   {
     // Emoji Padam: same fastest-answer 10-point speed split as Dialogue.
@@ -1895,11 +1904,20 @@ async function api(path, body) {
        'Whispers chains done -> reveal');
     // Walk every reveal step of every chain.
     let guard=0, sawScored=false, sawDrawing=false, sawText=false;
+    let whRunningExpected=0;
+    ok(st.whispers.scores.every(x=>x.score===0),
+       'Whispers scoreboard: chain 1 reveal munpe final totals leak illa');
     while (st.phase==='wh-reveal' && guard++<60) {
       const r=st.whispers.reveal;
       if (r.steps.some(x=>x.type==='draw'&&x.strokes&&x.strokes.length)) sawDrawing=true;
       if (r.steps.some(x=>x.type==='describe'&&x.text)) sawText=true;
       if (r.scored) {
+        if (!sawScored) {
+          whRunningExpected=(r.guesserPoints||0)+(r.ownerPoints||0);
+          ok(r.scores.reduce((a,x)=>a+x.score,0)===whRunningExpected
+             && Object.values(r.points||{}).reduce((a,x)=>a+x,0)===whRunningExpected,
+             'Whispers chain 1 scoreboard: running total + ee-chain points mathram');
+        }
         sawScored=true;
         if (r.anyMatch)
           ok(r.guesserPoints>=5 && r.ownerPoints>=2,

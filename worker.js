@@ -1234,7 +1234,26 @@ function whRemovePlayer(room, playerId){
 function publicWhispers(room, viewer){
   const w=normalizeWhispers(room);
   const meId=viewer.playerId||null;
-  const scoreList=rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:w.scores[p.id]||0})));
+  // Whispers points ella chain-inum reveal-inu munpe calculate cheyyum,
+  // pakshe scoreboard chain-by-chain running total mathram kaanikkanam:
+  // reveal cheytha chain vareyulla points, final totals leak aavaruthu.
+  const whRunningScores=()=>{
+    const totals={}; room.players.forEach(p=>totals[p.id]=0);
+    if(room.phase==='wh-finished'){
+      room.players.forEach(p=>totals[p.id]=w.scores[p.id]||0);
+    } else if(room.phase==='wh-reveal'){
+      const chain=w.chains[w.revealChain];
+      const scored=!!chain && w.revealStep>=chain.steps.length;
+      const upto=Math.min(w.chains.length,(w.revealChain||0)+(scored?1:0));
+      w.chains.slice(0,upto).forEach(c=>{
+        if(c.guesserId&&totals[c.guesserId]!=null) totals[c.guesserId]+=c.guesserPoints||0;
+        if(totals[c.ownerId]!=null) totals[c.ownerId]+=c.ownerPoints||0;
+      });
+    }
+    return rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,
+      avatar:p.avatar||null,score:totals[p.id]||0})));
+  };
+  const scoreList=whRunningScores();
   const inPlay=room.phase==='wh-play';
   const mine=inPlay?whMyAssignment(room,meId):null;
   const nameOf=id=>{ const p=room.players.find(x=>x.id===id); return p?p.name:'?'; };
@@ -1259,7 +1278,13 @@ function publicWhispers(room, viewer){
         matched:w.revealStep>=chain.steps.length?chain.matched:[],
         anyMatch:w.revealStep>=chain.steps.length?chain.anyMatch:false,
         guesserId:chain.guesserId, guesserName:nameOf(chain.guesserId),
-        guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints };
+        guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints,
+        points:(()=>{ const pts={};
+          if(w.revealStep>=chain.steps.length){
+            if(chain.guesserId) pts[chain.guesserId]=(pts[chain.guesserId]||0)+(chain.guesserPoints||0);
+            pts[chain.ownerId]=(pts[chain.ownerId]||0)+(chain.ownerPoints||0);
+          } return pts; })(),
+        scores:scoreList };
     }
   }
   // Finished: compact chain summaries for the score screen.
