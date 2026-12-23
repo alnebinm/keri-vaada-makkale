@@ -556,6 +556,9 @@ function normalizeMini(room){
   if(![3,5,10].includes(m.rounds)) m.rounds=5;
   if(!m.scores || typeof m.scores!=='object') m.scores={};
   if(!Array.isArray(m.used)) m.used=[];
+  if(!m.deckByGame || typeof m.deckByGame!=='object') m.deckByGame={};
+  if(!m.currentSetByGame || typeof m.currentSetByGame!=='object') m.currentSetByGame={};
+  if(!m.lastSetByGame || typeof m.lastSetByGame!=='object') m.lastSetByGame={};
   if(!m.votes || typeof m.votes!=='object') m.votes={};
   if(!m.voteTimes || typeof m.voteTimes!=='object') m.voteTimes={};
   if(m.round==null) m.round=0;
@@ -568,12 +571,56 @@ function miniShuffleOptions(item){
   const shuffled=impShuffle(opts);
   return {options:shuffled.map(o=>o.text), answer:shuffled.findIndex(o=>o.correct)};
 }
+// Shuffled deck per mini game, kept across restarts in the same room:
+// questions never repeat within a game, and the next game draws from
+// the remaining deck (refilled excluding the previous game's set), so
+// the same set — in fact any of last game's questions — does not come
+// back next game while the pool allows it (Dialogue pool is 60).
+function miniDeck(room){
+  const m=normalizeMini(room), pool=miniPool(room), gt=room.gameType;
+  let deck=Array.isArray(m.deckByGame[gt]) ? m.deckByGame[gt] : [];
+  deck=[...new Set(deck.filter(i=>Number.isInteger(i) && i>=0 && i<pool.length))];
+  m.deckByGame[gt]=deck;
+  return deck;
+}
+function miniRefillDeck(room, avoid){
+  const m=normalizeMini(room), pool=miniPool(room), deck=miniDeck(room);
+  const avoidSet=new Set([...deck, ...(avoid||[])]);
+  let fresh=impShuffle(pool.map((_,i)=>i).filter(i=>!avoidSet.has(i)));
+  // Pool too small to avoid everything: add back older questions, but
+  // never ones already used in the current game.
+  if(deck.length+fresh.length < Math.min(m.rounds, pool.length)){
+    const extra=impShuffle(pool.map((_,i)=>i).filter(i=>
+      !deck.includes(i) && !fresh.includes(i) && !(m.used||[]).includes(i)));
+    fresh=fresh.concat(extra);
+  }
+  deck.push(...fresh);
+  return deck;
+}
+function prepareMiniDeck(room){
+  const m=normalizeMini(room), pool=miniPool(room);
+  if(miniDeck(room).length < Math.min(m.rounds, pool.length))
+    miniRefillDeck(room, m.lastSetByGame[room.gameType]||[]);
+}
+function nextMiniIndex(room){
+  const m=normalizeMini(room);
+  let deck=miniDeck(room);
+  if(!deck.length)
+    deck=miniRefillDeck(room, [...(m.used||[]),
+      ...(m.lastSetByGame[room.gameType]||[])]);
+  if(!deck.length) deck=miniRefillDeck(room, m.used||[]);
+  const idx=deck.shift();
+  m.used.push(idx);
+  if(!Array.isArray(m.currentSetByGame[room.gameType]))
+    m.currentSetByGame[room.gameType]=[];
+  m.currentSetByGame[room.gameType].push(idx);
+  m.lastGameType=room.gameType;
+  return idx;
+}
 function setupMiniRound(room){
   const m=normalizeMini(room);
   const pool=miniPool(room);
-  let idxs=pool.map((_,i)=>i).filter(i=>!m.used.includes(i));
-  if(!idxs.length){ m.used=[]; idxs=pool.map((_,i)=>i); }
-  const idx=pick(idxs); m.used.push(idx);
+  const idx=nextMiniIndex(room);
   const item=pool[idx];
   m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
   m.secretWord=null; m.actorId=null;
@@ -599,7 +646,16 @@ function setupMiniRound(room){
 function startMini(room){
   const m=normalizeMini(room);
   if(room.players.length<3) return 'Minimum 3 kalikkar venam '+MINI_LABELS[room.gameType]+'-inu!';
+  // Remember the set just played (finished or abandoned) so the deck
+  // refill for this game excludes it; deck itself survives restart.
+  const prevSet=(Array.isArray(m.currentSetByGame[room.gameType])
+      && m.currentSetByGame[room.gameType].length)
+    ? [...m.currentSetByGame[room.gameType]]
+    : ((!m.lastGameType || m.lastGameType===room.gameType) ? [...m.used] : []);
+  m.lastSetByGame[room.gameType]=prevSet;
+  m.currentSetByGame[room.gameType]=[];
   m.round=1; m.scores={}; m.used=[]; m.actorIndex=0;
+  prepareMiniDeck(room);
   room.players.forEach(p=>m.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   setupMiniRound(room);
@@ -759,7 +815,7 @@ function newRoom() {
     actorId: null, film: null, hintUsed: false, deadline: null,
     commentary: 'Keri vaada makkale!', lastReveal: null,
     reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], votes:{}, round:0, actorIndex:0 },
+    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 },
   };
   rooms.set(code, room);
   return room;

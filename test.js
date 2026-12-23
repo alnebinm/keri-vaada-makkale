@@ -783,17 +783,79 @@ async function api(path, body) {
      && home.includes('function isMainScreen(){ return mainScreenMq.matches && !deepJoinPending; }')
      && home.includes('if(!isMainScreen()) return; // mobile join screen: no opening clip')
      && home.includes('if(openingPlayed || muted || !isMainScreen()) return;')
-     && home.includes('!onHome || !isMainScreen()){ stopLofi(); return; }')
+     && home.includes('(!onHome && !gameBgm) || (onHome && !isMainScreen())')
      && home.includes('onMainScreenChange'),
      'opening clip + lofi main/TV screen only, silent on mobile join screen');
   ok(home.includes("new Audio('/keri-vaada-lofi.mp3')") && home.includes('lofiAudio.loop = true')
-     && home.includes('lofiAudio.volume = 0.35') && home.includes('initLofi()')
-     && home.includes('armLofiOnFirstTap') && home.includes('syncLofi()')
+     && home.includes('HOME_LOFI_VOLUME=0.35') && home.includes('BGM_LOFI_VOLUME=0.12')
+     && home.includes('BGM_DUCK_VOLUME=0.04') && home.includes('initLofi()')
+     && home.includes('armLofiOnFirstTap') && home.includes('syncBackgroundMusic()')
      && home.includes("document.body.dataset.phase==='home' && !me")
      && home.includes('openingPlaying=true; stopLofi()')
-     && home.includes('left the main page: lofi stops')
-     && home.includes('back on main page: lofi loop resumes'),
-     'main page lofi loop: autoplay+first-tap, low volume, ducked under opening voice, stops off home, resumes back home');
+     && home.includes('host TV BGM ella game-ilum; phones silent')
+     && home.includes('back on main page: lofi loop resumes')
+     && home.includes('unmute in game: BGM resumes')
+     && home.includes('interaction unlock: BGM/home lofi may start now'),
+     'BGM: home lofi + very low game loop, first-tap start, ducked under voices, mute respected');
+  // Functional: background-music choice for every game/phase/role.
+  {
+    const bgmSrc = home.slice(home.indexOf('// ---- Background music'),
+                              home.indexOf('// ---- Dialogue voice'));
+    let lofiSyncs = 0, mainScreen = true;
+    const timers = [];
+    const bgm = new Function('beep','noiseHit','isMainScreen','document','syncLofi',
+      'setInterval','clearInterval',
+      'let me=null, state=null, muted=false, testPunishment=false;' + bgmSrc
+      + '; return {backgroundMusicWanted, syncBackgroundMusic,'
+      + ' set:(m,st,mu)=>{me=m;state=st;muted=!!mu}, get spyLevel(){return spyLevel}};')(
+      ()=>{}, ()=>{}, ()=>mainScreen, { visibilityState:'visible' },
+      ()=>{ lofiSyncs++; },
+      (fn,ms)=>{ timers.push({fn,ms}); return timers.length; }, ()=>{});
+    const host = { role:'host' }, player = { role:'player' };
+    for (const gt of ['keri','imposter','dialogue','emoji','oruvakkil']) {
+      bgm.set(host, { gameType:gt, phase:'lobby' });
+      ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM lobby lofi: ' + gt);
+    }
+    for (const ph of ['ready','acting','steal','reveal']) {
+      bgm.set(host, { gameType:'keri', phase:ph });
+      ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM Abhinaya lofi: ' + ph);
+    }
+    for (const gt of ['dialogue','emoji','oruvakkil'])
+      for (const ph of ['mini-clue','mini-question','mini-reveal']) {
+        bgm.set(host, { gameType:gt, phase:ph });
+        ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM mini lofi: ' + gt + ' ' + ph);
+      }
+    for (const ph of ['imp-clue','imp-discuss','imp-vote']) {
+      bgm.set(host, { gameType:'imposter', phase:ph });
+      ok(bgm.backgroundMusicWanted() === 'spy', 'BGM Kallan spy: ' + ph);
+    }
+    for (const [gt,ph] of [['keri','finished'],['imposter','imp-guess'],
+        ['imposter','imp-reveal'],['imposter','imp-finished'],
+        ['dialogue','mini-finished'],['emoji','mini-finished'],
+        ['oruvakkil','mini-finished']]) {
+      bgm.set(host, { gameType:gt, phase:ph });
+      ok(bgm.backgroundMusicWanted() === null,
+         'BGM off for winner/punishment: ' + gt + ' ' + ph);
+    }
+    bgm.set(player, { gameType:'dialogue', phase:'mini-question' });
+    ok(bgm.backgroundMusicWanted() === null, 'BGM silent on player phone');
+    bgm.set(host, { gameType:'dialogue', phase:'mini-question' }, true);
+    ok(bgm.backgroundMusicWanted() === null, 'BGM mute respected');
+    mainScreen = false;
+    bgm.set(host, { gameType:'keri', phase:'acting' });
+    ok(bgm.backgroundMusicWanted() === null, 'BGM host phone/small screen silent');
+    mainScreen = true;
+    bgm.set(host, { gameType:'imposter', phase:'imp-clue' });
+    bgm.syncBackgroundMusic();
+    ok(bgm.spyLevel === 2 && timers.length === 1 && lofiSyncs === 1,
+       'BGM sync starts spy groove + lofi sync (stops lofi in Kallan)');
+    bgm.set(host, { gameType:'imposter', phase:'imp-vote' });
+    bgm.syncBackgroundMusic();
+    ok(bgm.spyLevel === 1, 'BGM spy quieter in vote');
+    bgm.set(host, { gameType:'imposter', phase:'imp-reveal' });
+    bgm.syncBackgroundMusic();
+    ok(bgm.spyLevel === 0, 'BGM spy stops on reveal');
+  }
   const lofiMp3 = await fetch(BASE + '/keri-vaada-lofi.mp3');
   const lofiBuf = Buffer.from(await lofiMp3.arrayBuffer());
   ok(lofiMp3.status === 200 && (lofiMp3.headers.get('content-type')||'').includes('audio/mpeg')
@@ -1013,7 +1075,7 @@ async function api(path, body) {
     const wheelEl=mkEl(), cardEl=mkEl(), nextEl=mkEl(), timers=[];
     const fxSrc = home.slice(home.indexOf('let prevScores'),
                              home.indexOf('// Render-skip signature'));
-    const fx = new Function('$','sfx','confetti','showAwardPops','syncSpyMusic',
+    const fx = new Function('$','sfx','confetti','showAwardPops','syncBackgroundMusic',
       'resetPunishmentClip','playStartLine','requestAnimationFrame',
       'setTimeout','clearTimeout','setInterval','clearInterval',
       'let state=null;' + fxSrc
@@ -1175,7 +1237,7 @@ async function api(path, body) {
      && home.includes("document.activeElement.id==='leaveBtn'")
      && home.includes('.topbar{z-index:80}') && home.includes('focusId')
      && home.includes("location.replace('/?home=1')") && home.includes('forceHome')
-     && home.includes('syncSpyMusic') && home.includes('Original light spy background')
+     && home.includes('syncSpyMusic') && home.includes('original light spy groove')
      && home.includes("me.role==='host'") && home.includes('lastClueKey'),
      'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
   ok(home.includes('TV one-screen v5')
@@ -1461,8 +1523,44 @@ async function api(path, body) {
   ok(!['Reverse Paattu','Kallan Katha','Thallu Master','kallankatha',"'thallu'"].some(n=>home.includes(n)),
      'Reverse Paattu/Kallan Katha/Thallu Master deleted from home/lobby');
   const miniData = require('./mini-games');
-  ok(miniData.dialogue.length === 30 && miniData.dialogue.every(d=>d.options.length===4 && d.options[d.a] && /^".*"$/.test(d.q)),
-     'Dialogue Master pool: 30 famous dialogues, 4 movie options each');
+  ok(miniData.dialogue.length === 60
+     && new Set(miniData.dialogue.map(d=>d.q)).size === 60
+     && miniData.dialogue.every(d=>d.options.length===4
+        && new Set(d.options).size===4 && d.options[d.a] && /^".*"$/.test(d.q)),
+     'Dialogue Master pool: 60 unique famous dialogues, 4 movie options each');
+  // Functional deck test (server twin): shuffled deck kept across
+  // restarts — no repeat within a game, next game disjoint from last,
+  // including after the deck refills.
+  {
+    const fs = require('fs');
+    const serverSrc = fs.readFileSync(__dirname + '/server.js', 'utf8');
+    const deckSrc = serverSrc.slice(serverSrc.indexOf('function normalizeMini'),
+                                    serverSrc.indexOf('function miniVoters'));
+    const pool20 = Array.from({length:20}, (_,i)=>
+      ({ q:'Q'+i, options:['A'+i,'B'+i,'C'+i,'D'+i], a:0 }));
+    const deckApi = new Function('MINI_DATA','MINI_LABELS','impShuffle','pick',
+      deckSrc + '; return {startMini, setupMiniRound};')(
+      { dialogue:pool20 }, { dialogue:'Dialogue Master' },
+      a=>{ const x=[...a]; for(let i=x.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; },
+      a=>a[Math.floor(Math.random()*a.length)]);
+    const room = { gameType:'dialogue', phase:'lobby',
+      players:[{id:'p1'},{id:'p2'},{id:'p3'}],
+      mini:{ rounds:10, scores:{}, used:[], votes:{}, round:0, actorIndex:0 } };
+    const playSet = () => {
+      deckApi.startMini(room);
+      const qs=[room.mini.prompt];
+      for(let i=1;i<10;i++){ deckApi.setupMiniRound(room); qs.push(room.mini.prompt); }
+      return qs;
+    };
+    const set1=playSet(), set2=playSet(), set3=playSet(), set4=playSet();
+    ok(new Set(set1).size===10 && new Set(set2).size===10
+       && new Set(set3).size===10 && new Set(set4).size===10,
+       'Dialogue deck: no repeat within any game (10 rounds x4)');
+    ok(set2.every(q=>!set1.includes(q)) && set3.every(q=>!set2.includes(q))
+       && set4.every(q=>!set3.includes(q)),
+       'Dialogue deck: next game disjoint from previous set, refill included');
+  }
   ok(home.includes('Ee dialogue ethu movie?'), 'Dialogue Master UI asks Ee dialogue ethu movie?');
   ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
      'client mini screens wired');
@@ -1476,7 +1574,9 @@ async function api(path, body) {
     await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
     let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
     ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
+    const prompts = [];
     for (let round = 1; round <= 3; round++) {
+      if (st.mini.prompt) prompts.push(st.mini.prompt);
       if (gt === 'oruvakkil') {
         ok(st.phase === 'mini-clue', 'oruvakkil clue phase round ' + round);
         const actorId = st.mini.actorId;
@@ -1507,6 +1607,23 @@ async function api(path, body) {
        gt + ' punishment queue is lowest score');
     st = (await api('/api/host', { code, hostToken: host, action: 'restart' })).json;
     ok(st.phase === 'lobby' && st.gameType === gt && !st.punishment, gt + ' restart lobby game kept');
+    if (gt === 'dialogue') {
+      ok(new Set(prompts).size === prompts.length && prompts.length === 3,
+         'Dialogue E2E: no repeat within game');
+      st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+      const prompts2 = [];
+      for (let round = 1; round <= 3; round++) {
+        prompts2.push(st.mini.prompt);
+        for (const v of pls)
+          st = (await api('/api/act', { code, playerId: v.id, action: 'miniAnswer', choice: 0 })).json;
+        st = (await api('/api/host', { code, hostToken: host, action: 'miniNext' })).json;
+      }
+      ok(st.phase === 'mini-finished' && new Set(prompts2).size === 3
+         && prompts2.every(q=>!prompts.includes(q)),
+         'Dialogue E2E: next game questions disjoint from previous game');
+      st = (await api('/api/host', { code, hostToken: host, action: 'restart' })).json;
+      ok(st.phase === 'lobby', 'Dialogue E2E: second game restart lobby');
+    }
   }
 
   // ---- Mini speed scoring: 10-point pool split by answer speed ----
