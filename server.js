@@ -549,9 +549,9 @@ function impRemovePlayer(room, playerId){
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
 
-// ---- Three inbuilt mini games (same room/players) ----
-const MINI_GAMES = ['dialogue','emoji','oruvakkil'];
-const MINI_LABELS = {dialogue:'Dialogue Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil'};
+// ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
+const MINI_GAMES = ['dialogue','oruvakkil'];
+const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
 const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
@@ -631,7 +631,7 @@ function setupMiniRound(room){
     const order=impShuffle(room.players.map(p=>p.id));
     m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
   }
-  if(['dialogue','emoji'].includes(room.gameType)){
+  if(room.gameType==='dialogue'){
     const s=miniShuffleOptions(item);
     m.prompt=item.q; m.options=s.options; m.answer=s.answer;
     room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
@@ -780,7 +780,7 @@ function publicMini(room, viewer){
 }
 
 
-// ---- Malayali Whispers (6th game): draw -> describe -> draw chain ----
+// ---- Malayali Whispers: draw -> describe -> draw chain ----
 // Every player owns a secret prompt chain. All chains run in parallel
 // in synchronised steps: step 0 everyone draws their own prompt, step 1
 // each drawing passes to a DIFFERENT player who describes/guesses it in
@@ -1563,6 +1563,7 @@ setInterval(() => {
 
 function publicState(room, viewer) {
   // viewer: {host:boolean, playerId}
+  normalizeImposter(room); // deleted game (Emoji Padam) -> Abhinaya lobby, never stuck
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {

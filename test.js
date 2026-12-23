@@ -842,7 +842,7 @@ async function api(path, body) {
       ()=>{ lofiSyncs++; },
       (fn,ms)=>{ timers.push({fn,ms}); return timers.length; }, ()=>{});
     const host = { role:'host' }, player = { role:'player' };
-    for (const gt of ['keri','imposter','dialogue','emoji','oruvakkil']) {
+    for (const gt of ['keri','imposter','dialogue','oruvakkil','whispers']) {
       bgm.set(host, { gameType:gt, phase:'lobby' });
       ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM lobby lofi: ' + gt);
     }
@@ -850,7 +850,7 @@ async function api(path, body) {
       bgm.set(host, { gameType:'keri', phase:ph });
       ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM Abhinaya lofi: ' + ph);
     }
-    for (const gt of ['dialogue','emoji','oruvakkil'])
+    for (const gt of ['dialogue','oruvakkil'])
       for (const ph of ['mini-clue','mini-question','mini-reveal']) {
         bgm.set(host, { gameType:gt, phase:ph });
         ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM mini lofi: ' + gt + ' ' + ph);
@@ -861,7 +861,7 @@ async function api(path, body) {
     }
     for (const [gt,ph] of [['keri','finished'],['imposter','imp-guess'],
         ['imposter','imp-reveal'],['imposter','imp-finished'],
-        ['dialogue','mini-finished'],['emoji','mini-finished'],
+        ['dialogue','mini-finished'],['whispers','wh-finished'],
         ['oruvakkil','mini-finished']]) {
       bgm.set(host, { gameType:gt, phase:ph });
       ok(bgm.backgroundMusicWanted() === null,
@@ -1556,13 +1556,17 @@ async function api(path, body) {
      'dialogue pair secret/similar matched');
 
 
-  // ---- Three mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master deleted) ----
-  ok(['Dialogue Master','Emoji Padam','Oru Vakkil']
-     .every(n=>home.includes(n)), 'home game cards: all 3 mini games (5 games total)');
+  // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
+  ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Oru Vakkil','Malayali Whispers']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 5 games total');
+  ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
+     'Emoji Padam deleted from home/lobby');
   ok(!home.includes('Pazhamchollu') && !home.includes('pazhamchollu'), 'Pazhamchollu deleted from home/lobby');
   ok(!['Reverse Paattu','Kallan Katha','Thallu Master','kallankatha',"'thallu'"].some(n=>home.includes(n)),
      'Reverse Paattu/Kallan Katha/Thallu Master deleted from home/lobby');
   const miniData = require('./mini-games');
+  ok(!miniData.emoji && miniData.dialogue && miniData.oruvakkil && miniData.whispers,
+     'Emoji Padam pool deleted, other pools kept');
   ok(miniData.dialogue.length === 60
      && new Set(miniData.dialogue.map(d=>d.q)).size === 60
      && miniData.dialogue.every(d=>d.options.length===4
@@ -1604,7 +1608,7 @@ async function api(path, body) {
   ok(home.includes('Ee dialogue ethu movie?'), 'Dialogue Master UI asks Ee dialogue ethu movie?');
   ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
      'client mini screens wired');
-  for (const gt of ['dialogue','emoji','oruvakkil']) {
+  for (const gt of ['dialogue','oruvakkil']) {
     const cr = await api('/api/create', { gameType: gt });
     const code = cr.json.code, host = cr.json.hostToken, pls = [];
     for (const nm of ['M1','M2','M3','M4']) {
@@ -1698,7 +1702,7 @@ async function api(path, body) {
   }
 
 
-  // ---- Final score card UI + Emoji speed split + tie game ----
+  // ---- Final score card UI + deleted Emoji Padam fallback + tie game ----
   {
     const scSrc = home.slice(home.indexOf('// ---- Score card:'),
                              home.indexOf('// ---- end score card ----'));
@@ -1742,29 +1746,18 @@ async function api(path, body) {
        'scoreboard UI: each round/chain/word board + final immediately, ella game');
   }
   {
-    // Emoji Padam: same fastest-answer 10-point speed split as Dialogue.
+    // Emoji Padam deleted: old/unknown gameType falls back to Abhinaya
+    // lobby, never stuck; start still works.
     const cr = await api('/api/create', { gameType: 'emoji' });
-    const code = cr.json.code, host = cr.json.hostToken, pls = [];
-    for (const nm of ['EmojiFast1','EmojiFast2','EmojiFast3','EmojiWrong']) {
-      const j = await api('/api/join', { code, name: nm });
-      pls.push({ name: nm, id: j.json.playerId });
-    }
-    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'emoji', miniRounds: 3 });
-    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    const item = miniData.emoji.find(d=>d.q===st.mini.prompt);
-    const correctIdx = st.mini.options.indexOf(item.options[item.a]);
-    const wrongIdx = st.mini.options.findIndex((_,i)=>i!==correctIdx);
-    const sleep = ms => new Promise(r=>setTimeout(r,ms));
-    for (let i=0;i<3;i++){ st=(await api('/api/act',{code,playerId:pls[i].id,action:'miniAnswer',choice:correctIdx})).json; await sleep(60); }
-    st=(await api('/api/act',{code,playerId:pls[3].id,action:'miniAnswer',choice:wrongIdx})).json;
-    const r=st.mini.reveal;
-    ok(st.phase==='mini-reveal' && r.correctCount===3 && r.fastestId===pls[0].id
-       && r.points[pls[0].id]===5 && r.points[pls[1].id]===3 && r.points[pls[2].id]===2
-       && !r.points[pls[3].id],
-       'Emoji Padam speed scoring: same 10 pool split 5/3/2 fastest first');
-    ok(st.mini.scores.map(x=>x.score).join(',')==='5,3,2,0'
-       && st.mini.scores.map(x=>x.rank).join(',')==='1,2,3,4',
-       'Emoji Padam score card totals match speed split');
+    const code = cr.json.code, host = cr.json.hostToken;
+    for (const nm of ['OldEmoji1','OldEmoji2','OldEmoji3','OldEmoji4'])
+      await api('/api/join', { code, name: nm });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'emoji' })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby',
+       'Emoji Padam deleted: settings fallback Abhinaya lobby (' + st.gameType + '/' + st.phase + ')');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.gameType === 'keri' && st.phase === 'ready',
+       'Emoji Padam deleted: fallback room starts Abhinaya, not stuck (' + st.phase + ')');
   }
   {
     // All-wrong mini game: everyone tied 0, all winners rank 1.
