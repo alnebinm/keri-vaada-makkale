@@ -2836,6 +2836,73 @@ body[data-phase="lobby"]{background:
   .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:block;font-size:12.5px}
   .wrap.phase-lobby .chip{min-height:44px}
 }
+/* ===== Malayali Whispers (6th game): draw/describe chain ===== */
+body[data-phase^="wh-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef 55%,#e0f2fe)}
+body[data-phase^="wh-"] .bgart{display:none!important}
+.wrap[class*="phase-wh-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-wh-"] .topbar .name{color:#3b1d8f!important}
+.wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
+.wrap.phase-home .hostcard .gamecard:nth-child(-n+2){grid-column:span 6}
+.wrap.phase-home .hostcard .gamecard:nth-child(n+3){grid-column:span 3}
+.wrap.phase-lobby .lobbygrid .gamecard.mini:nth-child(6) .gc-art{
+  background:linear-gradient(140deg,#0284c7,#7c3aed 60%,#e91e63)}
+.whwrap{width:min(1020px,100%);margin:0 auto;text-align:center}
+.whprogress{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:1vh 0}
+.whsteppill{background:#fff;border:3px solid #f0ddc4;border-radius:999px;
+  padding:6px 14px;font-weight:900;color:#3b1d8f}
+.whsteppill.done{background:#ccfbf1;border-color:#0d9488}
+.whsteppill.now{background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;border-color:transparent}
+.whprompt{font-size:clamp(22px,4.4vh,36px);font-weight:900;color:#3b1d8f;line-height:1.25;
+  background:#fff;border:3px solid #f0ddc4;border-radius:24px;padding:2vh 3vw;margin:1vh auto}
+.whcanvasbox{width:min(560px,94vw);margin:1vh auto;background:#fff;
+  border:4px solid #f0c98a;border-radius:22px;overflow:hidden;
+  box-shadow:0 14px 34px rgba(190,90,20,.18)}
+.whcanvasbox canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none;
+  cursor:crosshair;background:#fffdf7}
+.whcanvasbox svg{display:block;width:100%;aspect-ratio:1/1;background:#fffdf7}
+.whtools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:1vh auto}
+.whcolor{width:42px;height:42px;border-radius:50%;border:4px solid #fff;
+  box-shadow:0 0 0 2px #e7d3b3;cursor:pointer;padding:0}
+.whcolor.on{box-shadow:0 0 0 4px #e91e63;transform:scale(1.12)}
+.whwidth{min-width:48px;min-height:42px;border-radius:14px;border:3px solid #f0ddc4;
+  background:#fff;font:inherit;font-weight:900;cursor:pointer}
+.whwidth.on{border-color:#e91e63;background:#fff0f6}
+.whtoolbtn{min-height:42px;border-radius:14px;border:3px solid #f0ddc4;background:#fff;
+  font:inherit;font-weight:900;cursor:pointer;padding:6px 14px}
+.whtextinput{width:min(560px,94vw);min-height:96px;font:inherit;font-size:20px;font-weight:700;
+  border:3px solid #f0ddc4;border-radius:18px;padding:14px;resize:vertical;background:#fff}
+.whsubmit{max-width:480px;margin:1vh auto}
+.whsubmitted{font-size:clamp(24px,5vh,40px);font-weight:900;color:#0d9488;margin:3vh auto}
+.whchain{display:flex;flex-direction:column;gap:12px;width:min(760px,100%);margin:1vh auto;text-align:left}
+.whchainstep{background:#fff;border:3px solid #f0ddc4;border-radius:20px;padding:12px 16px}
+.whchainstep .whwho{display:flex;align-items:center;gap:8px;font-weight:900;color:#3b1d8f;margin-bottom:6px}
+.whchainstep .whtext{font-size:clamp(19px,3.4vh,27px);font-weight:800;line-height:1.3}
+.whchainstep .whcanvasbox{width:min(420px,88vw);margin:6px auto}
+.whscorebanner{background:linear-gradient(135deg,#fff7e8,#ffe4ef);border:3px solid #f9a8d4;
+  border-radius:20px;padding:14px 18px;font-weight:900;font-size:clamp(17px,3vh,24px);color:#3b1d8f}
+.whsummary{text-align:left;background:#fff;border:3px solid #f0ddc4;border-radius:18px;
+  padding:10px 14px;margin:8px auto;width:min(760px,100%);font-weight:700}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-wh-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .whwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(-n+2){grid-column:span 6}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n+3){grid-column:span 3}
+  .whcanvasbox{width:min(460px,52vh,94vw)}
+  .whchainstep .whcanvasbox{width:min(340px,40vh,88vw)}
+}
+@media (max-width:899px){
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(-n+2),
+  .wrap.phase-home .hostcard .gamecard:nth-child(n+3),
+  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
+}
+@media (max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
+}
+
 </style>
 
 </head>
@@ -3007,12 +3074,13 @@ const GAME_META={
  dialogue:['💬 Dialogue Master','Ee dialogue ethu movie? Guess cheyyu!'],
  emoji:['😀 Emoji Padam','Emoji kandu padam guess cheyyu'],
  oruvakkil:['☝️ Oru Vakkil','Oru vakkil clue, word guess'],
+ whispers:['🤫 Malayali Whispers','Varaykku, describe cheyyu, chain kalakku!'],
 };
 const MINI_GAME_TYPES=['dialogue','emoji','oruvakkil'];
 function gameCardsHtml(selected, attr){
   const faces = CHARACTERS.slice(0,3).map(c=>
     `<span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>`).join('');
-  const icons={dialogue:'💬',emoji:'😀🎬',oruvakkil:'☝️'};
+  const icons={dialogue:'💬',emoji:'😀🎬',oruvakkil:'☝️',whispers:'✏️🤫'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -3020,6 +3088,7 @@ function gameCardsHtml(selected, attr){
     + card('keri','keri','<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>')
     + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`)
     + MINI_GAME_TYPES.map(g=>card(g,'mini',icons[g])).join('')
+    + card('whispers','mini',icons.whispers)
     + `</div>`;
 }
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
@@ -3135,7 +3204,7 @@ function backgroundMusicWanted(){
   if(state.gameType==='imposter')
     return ['imp-clue','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
   if(['ready','acting','steal','reveal',
-      'mini-clue','mini-question','mini-reveal'].includes(ph)) return 'lofi';
+      'mini-clue','mini-question','mini-reveal','wh-play','wh-reveal'].includes(ph)) return 'lofi';
   return null; // finished/punishment: celebration + voice clip only
 }
 let spyTimer=null, spyStep=0, spyLevel=0; // 0 off, 1 low (vote), 2 groove
@@ -3958,6 +4027,11 @@ function render(){
         ${[3,5,10].map(n=>`<button class="chip ${(state.mini&&state.mini.rounds)===n?'on':''}" data-minirounds="${n}">${n} round</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu 10 point pool — vegam answer cheythaal kooduthal share! ⚡ Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':GAME_META[state.gameType][0]+' thudangu 🎮'}</button></div>
+        ` : state.gameType==='whispers' ? `
+        <h3>Varaykkan ethra samayam?</h3><div class="seg">
+        ${[45,60,90].map(n=>`<button class="chip ${(state.whispers&&state.whispers.drawSec)===n?'on':''}" data-whdraw="${n}">${n} sec varaykkan</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">🤫 Ellarkkum secret prompt phone-il varum. Varaykku → drawing vere aalkku pokum, avan describe cheyyum → description vere aalkku, avan varakkum. Last guess original-odu close aayaal point — oru word/meaning match undenkilum point pass! 🎯 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Malayali Whispers thudangu 🤫'}</button></div>
         ` : state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
         ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['dialogue','Dialogue'],['paattu','Paattu'],['sthalam','Sthalam'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
@@ -3996,6 +4070,7 @@ function render(){
 
   if(state.phase && state.phase.startsWith('imp-')) h += imposterHtml(isHost);
   if(state.phase && state.phase.startsWith('mini-')) h += miniHtml(isHost);
+  if(state.phase && state.phase.startsWith('wh-')) h += whispersHtml(isHost);
   if(['ready','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -4134,7 +4209,8 @@ function render(){
 
   const KNOWN_PHASES=['lobby','ready','acting','steal','reveal','finished',
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
-    'mini-clue','mini-question','mini-reveal','mini-finished'];
+    'mini-clue','mini-question','mini-reveal','mini-finished',
+    'wh-play','wh-reveal','wh-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4154,15 +4230,15 @@ function render(){
   const ae=document.activeElement;
   const focusId=ae && ae.id;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#miniClueInput');
+  const clueEl=$('#miniClueInput')||$('#whTextInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#miniClueInput');
+  const nclue=$('#miniClueInput')||$('#whTextInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='miniClueInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='miniClueInput'||focusId==='whTextInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='miniClueInput'){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='miniClueInput' && focusId!=='whTextInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
   else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
     if(el) el.focus({preventScroll:true}); }
@@ -4220,6 +4296,148 @@ function miniHtml(isHost){
   if(!isHost && state.phase!=='mini-finished') h+=stickerCard();
   return h+'</div>';
 }
+
+
+// ---- Malayali Whispers client: finger canvas + describe + reveal ----
+const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7c3aed','#ec4899'];
+let whDraft={key:'',strokes:[],color:0,width:6};
+let whTextDraft={key:'',text:''};
+function whDraftKey(){
+  const w=state&&state.whispers;
+  return state?state.code+':'+(w?w.step:0)+':'+(me&&me.playerId||''):''; }
+function whStrokesSvg(strokes){
+  const lines=(strokes||[]).map(s=>{
+    const pts=(s.pts||[]).map(p=>p[0]+','+p[1]).join(' ');
+    if(!pts) return '';
+    const col=WH_COLORS[s.c]||WH_COLORS[0];
+    const wid=(s.w||6)*2.2;
+    if((s.pts||[]).length===1)
+      return `<circle cx="${s.pts[0][0]}" cy="${s.pts[0][1]}" r="${wid/2}" fill="${col}"/>`;
+    return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join('');
+  return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing">${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
+}
+function whScoreList(final=false){
+  const list=(state.whispers&&state.whispers.scores)||[];
+  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
+}
+function whispersHtml(isHost){
+  const w=state.whispers||{};
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  const submitted=new Set(w.submittedIds||[]);
+  let h=`<div class="whwrap"><div class="commentary">${esc(state.commentary)}</div>`;
+  if(state.phase==='wh-play'){
+    const total=w.totalSteps||1, step=w.step||0;
+    h+=`<div class="turnline">🤫 Malayali Whispers · Step ${step+1}/${total} · ${w.stepType==='draw'?'🎨 Varaykku':'🤔 Describe cheyyu'}${remain!==null?' · <span id="timerNum">'+remain+'</span> sec':''}</div>
+      <div class="whprogress">${Array.from({length:total},(_,i)=>`<span class="whsteppill ${i<step?'done':i===step?'now':''}">${i%2===0?'🎨':'💬'} ${i+1}</span>`).join('')}</div>
+      <p class="muted" style="font-weight:800">${submitted.size}/${w.playerCount||state.players.length} submit cheythu</p>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${submitted.has(pl.id)?' ✅':' ⏳'}</span>`).join('')}</div>`;
+    const task=w.myTask;
+    if(isHost){
+      h+=`<p class="bigline">Ellavarum phone-il ${w.stepType==='draw'?'varakkunnu 🎨':'describe cheyyunnu 💬'}...</p>
+        <button class="btn soft" id="whSkipBtn" style="max-width:420px;margin:8px auto">Ellarum kazhinju → Adutha step</button>`;
+    } else if(task&&task.submitted){
+      h+=`<div class="whsubmitted">Submit cheythu ✅<br><span style="font-size:.55em;color:#3b1d8f">Mattullavar kazhiyaan kaathirikku...</span></div>`;
+    } else if(task&&task.type==='draw'){
+      const key=whDraftKey();
+      if(whDraft.key!==key) whDraft={key,strokes:[],color:0,width:6};
+      h+=`<p class="bigline">${task.inputKind==='prompt'?'🤫 Ninte secret prompt — ithu varaykku!':'💬 Ee description varaykku!'}</p>
+        <div class="whprompt">${esc(task.text||'')}</div>
+        <div class="whcanvasbox"><canvas id="whCanvas" width="1000" height="1000" aria-label="Varaykkanulla canvas"></canvas></div>
+        <div class="whtools" role="group" aria-label="Colours">${WH_COLORS.map((c,i)=>`<button type="button" class="whcolor ${whDraft.color===i?'on':''}" data-whcolor="${i}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('')}</div>
+        <div class="whtools">
+          ${[3,6,10].map(n=>`<button type="button" class="whwidth ${whDraft.width===n?'on':''}" data-whwidth="${n}">${n===3?'Cheruthu':n===6?'Medium':'Valuthu'}</button>`).join('')}
+          <button type="button" class="whtoolbtn" id="whUndoBtn">↩️ Undo</button>
+          <button type="button" class="whtoolbtn" id="whClearBtn">🗑️ Clear</button>
+        </div>
+        <button class="btn whsubmit" id="whSubmitBtn">Drawing ayaykku 🎨</button>`;
+    } else if(task&&task.type==='describe'){
+      const key=whDraftKey();
+      if(whTextDraft.key!==key) whTextDraft={key,text:''};
+      h+=`<p class="bigline">🎨 Ee drawing enthaannu describe / guess cheyyu!</p>
+        ${whStrokesSvg(task.strokes)}
+        <textarea class="whtextinput" id="whTextInput" maxlength="240" placeholder="Enthaannu thonnunnathu ezhuthu... (eg: aana chaaya kudikkunnu)">${esc(whTextDraft.text)}</textarea>
+        <button class="btn whsubmit" id="whSubmitBtn">Description ayaykku 💬</button>`;
+    } else {
+      h+=`<p class="bigline">Kaathirikku bhai...</p>`;
+    }
+  }
+  if(state.phase==='wh-reveal'&&w.reveal){
+    const r=w.reveal;
+    h+=`<div class="turnline">🤫 Malayali Whispers Reveal · Chain ${r.chainIndex+1}/${r.chainCount}</div>
+      <div class="whchain">
+        <div class="whchainstep"><div class="whwho">${avatarHtml({name:r.ownerName,avatar:r.ownerAvatar})} ${esc(r.ownerName)}-inte secret prompt 🤫</div>
+          <div class="whtext">${esc(r.prompt)}</div></div>
+        ${r.steps.map((s,i)=>`<div class="whchainstep"><div class="whwho">${avatarHtml({name:s.name,avatar:s.avatar})} ${esc(s.name)} ${s.type==='draw'?'varachu 🎨':'paranjhu 💬'}</div>
+          ${s.type==='draw'?whStrokesSvg(s.strokes):`<div class="whtext">${esc(s.text||'(blank)')}</div>`}</div>`).join('')}
+      </div>`;
+    if(r.scored){
+      h+=`<div class="whscorebanner">🎯 Final guess: “${esc(r.finalGuess||'(blank)')}”<br>
+        AI meaning check: <b>${r.similarity}% match</b>${r.matched&&r.matched.length?' · Match aaya words: '+r.matched.map(esc).join(', '):''}<br>
+        ${r.anyMatch?'✅ Oru match undenkilum point pass!':'😄 Onnum match aayilla, point illa.'}<br>
+        ${esc(r.guesserName)} +${r.guesserPoints} point · ${esc(r.ownerName)} (chain owner) +${r.ownerPoints} point</div>
+        ${whScoreList(r.chainIndex+1>=r.chainCount)}`;
+    }
+    h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'Final result 🏆':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
+  }
+  if(state.phase==='wh-finished'){
+    h+=`<div class="card punishscreen ${punishScreenClass()}">
+      ${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}
+        ${(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b><br>🎯 ${esc(s.guesserName)}: “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}% match${s.matched&&s.matched.length?' ('+s.matched.map(esc).join(', ')+')':''} · +${s.guesserPoints} / owner +${s.ownerPoints}</div>`).join('')}`:''}
+      ${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost&&state.phase!=='wh-finished') h+=stickerCard();
+  return h+'</div>';
+}
+function whDrawStrokesOnCanvas(canvas, strokes){
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,1000,1000);
+  ctx.fillStyle='#fffdf7'; ctx.fillRect(0,0,1000,1000);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  for(const s of strokes||[]){
+    ctx.strokeStyle=WH_COLORS[s.c]||WH_COLORS[0];
+    ctx.fillStyle=ctx.strokeStyle;
+    ctx.lineWidth=(s.w||6)*2.2;
+    const pts=s.pts||[];
+    if(pts.length===1){ ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1],ctx.lineWidth/2,0,7); ctx.fill(); continue; }
+    ctx.beginPath();
+    pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.stroke();
+  }
+}
+function bindWhCanvas(){
+  const canvas=$('#whCanvas');
+  if(!canvas) return;
+  whDrawStrokesOnCanvas(canvas,whDraft.strokes);
+  let drawing=null;
+  const pos=ev=>{
+    const r=canvas.getBoundingClientRect();
+    return [Math.round((ev.clientX-r.left)/r.width*1000),
+            Math.round((ev.clientY-r.top)/r.height*1000)];
+  };
+  canvas.addEventListener('pointerdown',ev=>{
+    ev.preventDefault();
+    try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+    drawing={c:whDraft.color,w:whDraft.width,pts:[pos(ev)]};
+    whDraft.strokes.push(drawing);
+    whDrawStrokesOnCanvas(canvas,whDraft.strokes);
+  });
+  canvas.addEventListener('pointermove',ev=>{
+    if(!drawing) return;
+    ev.preventDefault();
+    const p=pos(ev), last=drawing.pts[drawing.pts.length-1];
+    if(Math.abs(last[0]-p[0])<6&&Math.abs(last[1]-p[1])<6) return;
+    if(drawing.pts.length>=400) return;
+    drawing.pts.push(p);
+    whDrawStrokesOnCanvas(canvas,whDraft.strokes);
+  });
+  const end=ev=>{ if(drawing){ ev.preventDefault(); drawing=null; } };
+  canvas.addEventListener('pointerup',end);
+  canvas.addEventListener('pointercancel',end);
+}
+
 
 function impPlayer(id){ return state.players.find(p=>p.id===id); }
 function impScoreList(final=false){
@@ -4758,6 +4976,24 @@ function bind(){
   on('#miniClueBtn',()=>{ const i=$('#miniClueInput'); if(i) act('miniClue',{clue:i.value}); });
   on('#miniNextBtn',()=>{ if(me && me.role==='host') hostAction('miniNext'); else act('miniNext'); });
   on('#miniRevealBtn',()=>hostAction('miniReveal'));
+  document.querySelectorAll('[data-whdraw]').forEach(b=>b.onclick=()=>hostAction('settings',{whDrawSec:+b.dataset.whdraw}));
+  on('#whSkipBtn',()=>hostAction('whSkip'));
+  on('#whNextBtn',()=>{ if(me && me.role==='host') hostAction('whNext'); else act('whNext'); });
+  document.querySelectorAll('[data-whcolor]').forEach(b=>b.onclick=()=>{ whDraft.color=+b.dataset.whcolor; render(); });
+  document.querySelectorAll('[data-whwidth]').forEach(b=>b.onclick=()=>{ whDraft.width=+b.dataset.whwidth; render(); });
+  on('#whUndoBtn',()=>{ whDraft.strokes.pop(); const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); });
+  on('#whClearBtn',()=>{ whDraft.strokes=[]; const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); });
+  const whText=$('#whTextInput');
+  if(whText) whText.addEventListener('input',()=>{ whTextDraft={key:whDraftKey(),text:whText.value}; });
+  on('#whSubmitBtn',()=>{
+    const task=state.whispers&&state.whispers.myTask;
+    if(!task) return;
+    if(task.type==='draw'){ sfx.pop(); act('whSubmit',{strokes:whDraft.strokes}); }
+    else { const t=$('#whTextInput'); const text=t?t.value.trim():'';
+      if(!text){ alert('Enthenkilum ezhuthu bhai!'); return; }
+      sfx.voteTap(); act('whSubmit',{text}); }
+  });
+  bindWhCanvas();
   document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
   document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
   document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
@@ -4876,6 +5112,8 @@ function effects(){
     }
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='wh-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
       if(im.guessResult) (im.guessResult.correct?sfx.guessGood():sfx.guessBad());
@@ -5008,10 +5246,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question','wh-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
