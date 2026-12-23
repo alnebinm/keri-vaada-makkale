@@ -4005,16 +4005,22 @@ function render(){
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
       <div class="actorname">${esc(state.actorName||'')}</div></div>`;
     if(state.phase==='ready'){
+      const thinkSec = state.thinkSec || 20;
+      const thinkPct = remain!==null ? Math.max(0,Math.min(100, remain/thinkSec*100)) : 100;
+      h += `<div class="timernum${remain!==null&&remain<=5?' urgent':''}" id="timerNum">${remain===null?thinkSec:remain}</div>
+        <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${thinkPct}%"></div></div>
+        <p class="bigline">🤔 Think cheyyu — maximum ${thinkSec} second!</p>
+        <p class="ruleline">Samayam kazhinjaal abhinayam thaniye thudangum.</p>`;
       h += isActor
         ? `<div class="secretcard">
              <div class="lbl">Rahasya padam · Ninakku mathram</div>
              <div class="secret">${esc(state.secretFilm?.title||'')}</div>
            </div>
            <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
-             <button class="btn wide" id="beginBtn">Abhinayam thudangu</button>
+             <button class="btn wide" id="beginBtn">Ready aanu, ippo thudangu ▶️</button>
              <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam ariyilla, maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
            </div>`
-        : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} abhinayikkan pokunnu</p>`;
+        : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} padam kandu think cheyyunnu...</p>`;
     }
     if(state.phase==='acting'){
       const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
@@ -5002,10 +5008,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['acting','steal','imp-clue','imp-guess','mini-clue','mini-question'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
