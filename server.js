@@ -508,7 +508,9 @@ function impGuess(room, player, word){
   const correct=word===im.secretWord;
   im.guessResult={ playerId:player.id, word:String(word||''), correct, points:correct?5:0 };
   if(correct){ im.scores[player.id]=(im.scores[player.id]||0)+5;
-    if(im.reveal) im.reveal.points[player.id]=(im.reveal.points[player.id]||0)+5; }
+    if(im.reveal) im.reveal.points[player.id]=(im.reveal.points[player.id]||0)+5;
+    const hist=im.history.find(h=>h.round===im.round);
+    if(hist) hist.points[player.id]=(hist.points[player.id]||0)+5; }
   room.phase='imp-reveal'; room.deadline=null;
   room.commentary=correct?'Word kandu pidichu! Imposter-inu +5.':'Guess thetti! Point illa.';
   room.lastActivity=Date.now();
@@ -744,11 +746,21 @@ function miniRemovePlayer(room, playerId){
   else if(room.phase==='mini-question' && miniVoters(room).length
       && miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
 }
+// Authoritative score-card ordering: highest first, competition
+// ranking for ties (1, 1, 3), every current player/team included.
+function rankedScoreList(rows){
+  const sorted=[...rows].sort((a,b)=>b.score-a.score);
+  let rank=0, prev=null;
+  sorted.forEach((row,i)=>{ if(row.score!==prev){ rank=i+1; prev=row.score; } row.rank=rank; });
+  return sorted;
+}
+function rankedTeamScores(scores, tc){
+  return rankedScoreList([...Array(tc).keys()].map(team=>({team,score:scores[team]||0})));
+}
 function publicMini(room, viewer){
   const m=normalizeMini(room);
   const meId=viewer.playerId||null;
-  const scoreList=room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:m.scores[p.id]||0}))
-    .sort((a,b)=>b.score-a.score);
+  const scoreList=rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:m.scores[p.id]||0})));
   const isActor=!!(meId && meId===m.actorId);
   return {
     label:MINI_LABELS[room.gameType]||null, rounds:m.rounds, round:m.round||0,
@@ -772,8 +784,7 @@ function publicImposter(room, viewer){
   const inRound=['imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal'].includes(room.phase);
   const isImp=!!(meId && im.imposterIds.includes(meId));
   const revealed=['imp-guess','imp-reveal','imp-finished'].includes(room.phase);
-  const scoreList=room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:im.scores[p.id]||0}))
-    .sort((a,b)=>b.score-a.score);
+  const scoreList=rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:im.scores[p.id]||0})));
   return {
     category:im.category, categoryLabel:IMP_CATEGORY_LABELS[im.category],
     rounds:im.rounds, round:im.round||0, clueRound:im.clueRound||1, clueRounds:im.clueRounds||3, imposterCount:im.imposterCount,
@@ -1055,7 +1066,7 @@ function publicState(room, viewer) {
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
     hostConnected: !!(room.hostLastSeen && Date.now() - room.hostLastSeen <= PRESENCE.connectedMs),
-    scores: room.scores, swapsLeft: room.swapsLeft,
+    scores: room.scores, teamScores: rankedTeamScores(room.scores, teamCountOf(room)), swapsLeft: room.swapsLeft,
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
     superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
     actorId: room.actorId, actorName: actor?.name || null,
@@ -1335,10 +1346,11 @@ const api = {
       room.commentary = pick(COMMENTARY.correct);
       endTurn(room, 'correct', team, pts);
     } else if (a === 'pass' && isActor && room.phase === 'acting') {
+      const beforePass = room.scores[team];
       room.scores[team] = Math.max(0, room.scores[team] - 2);
       player.stats.passes++;
       room.commentary = pick(COMMENTARY.pass);
-      endTurn(room, 'pass', team, -2);
+      endTurn(room, 'pass', team, room.scores[team] - beforePass);
     } else if ((a === 'stealCorrect' || a === 'stealFail') && room.phase === 'steal') {
       // Actor or any player of the stealing team can mark it; actor is the referee.
       const stealTeam = stealTeamOf(room);

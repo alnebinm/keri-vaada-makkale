@@ -103,6 +103,10 @@ async function api(path, body) {
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'correct' })).json;
   ok(actorState.phase === 'reveal', 'correct -> reveal');
   ok(actorState.scores[team] === 7, 'score 10-3 hint = 7, got ' + actorState.scores[team]);
+  ok(actorState.teamScores.length === 2 && actorState.teamScores[0].team === team
+     && actorState.teamScores[0].score === 7 && actorState.teamScores[0].rank === 1
+     && actorState.teamScores[1].score === 0 && actorState.teamScores[1].rank === 2,
+     'score card: Abhinaya teams sorted with ranks');
   ok(actorState.lastReveal.title.length > 0, 'film revealed after turn');
 
   // reaction sticker
@@ -117,6 +121,8 @@ async function api(path, body) {
   await api('/api/act', { code, playerId: actor2.id, action: 'begin' });
   const passState = (await api('/api/act', { code, playerId: actor2.id, action: 'pass' })).json;
   ok(passState.phase === 'reveal' && passState.lastReveal.result === 'pass', 'pass works');
+  ok(passState.lastReveal.points === 0 && passState.scores[1-team] === 0,
+     'score card: pass at 0 shows actual 0 point (floor), not -2');
 
   // ---- multi-team: 6 players, 3 teams ----
   const c2 = await api('/api/create');
@@ -1263,9 +1269,11 @@ async function api(path, body) {
      'Punishment TV fit v8: winner/words compact, Truth-Dare/wheel visible, Veendum small bottom, no scroll');
   ok(home.includes('Punishment overlap v10')
      && home.includes('function punishmentDone()')
-     && home.includes('punishmentDone()&&iw')
+     && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}')
+     && home.includes('impScoreList(true)')
      && home.includes('punishmentDone()?impWordsHtml(im)')
-     && home.includes('punishmentDone()&&mw')
+     && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}')
+     && home.includes('miniScoreList(true)')
      && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===4
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
@@ -1406,6 +1414,9 @@ async function api(path, body) {
   const scoreOf = id => impSt.imposter.scores.find(x => x.playerId === id).score;
   ok(normalViews.every(v => scoreOf(v.pl.id) === 5), 'correct voters +5 each');
   ok(scoreOf(imposterView.pl.id) === 5, 'caught imposter guess +5');
+  ok(impSt.imposter.scores.length === 5
+     && impSt.imposter.scores.every(x=>x.score===5 && x.rank===1),
+     'score card: Kallan tie all rank 1 (not 1,2,3...)');
 
   // Round 2: only ONE correct vote (majority wrong) still catches imposter.
   // Round 3: zero correct votes, imposter escapes (+10), then finish.
@@ -1462,6 +1473,11 @@ async function api(path, body) {
   impSt = (await api('/api/host', { code: impCode, hostToken: impHost, action: 'impNext' })).json;
   ok(impSt.phase === 'imp-finished' && impSt.imposter.winners.length >= 1,
      'imposter finished after 3 words, winner: ' + impSt.imposter.winners.map(w=>w.name).join('+'));
+  ok(impSt.imposter.scores.length === impPlayers.length
+     && impSt.imposter.scores.every((x,i)=>i===0 || impSt.imposter.scores[i-1].score>=x.score)
+     && impSt.imposter.scores.every(x=>x.rank===1+impSt.imposter.scores.filter(y=>y.score>x.score).length)
+     && impSt.imposter.winners.length===impSt.imposter.scores.filter(x=>x.score===impSt.imposter.scores[0].score).length,
+     'Kallan final score card: all players, sorted, tie ranks, all winners');
   ok(impSt.imposter.history.length === 3 && impSt.imposter.history.every((w,i) => w.round === i + 1 && w.secretWord && w.similarWord),
      'finished screen history reveals all 3 words: ' + impSt.imposter.history.map(w=>w.secretWord).join(', '));
   // Imposter punishment: lowest score queue, wheel/truth-dare reuse
@@ -1600,6 +1616,12 @@ async function api(path, body) {
       st = (await api('/api/host', { code, hostToken: host, action: 'miniNext' })).json;
     }
     ok(st.phase === 'mini-finished' && st.mini.winners.length >= 1, gt + ' finished, winner present');
+    ok(st.mini.scores.length === pls.length
+       && st.mini.scores.every((x,i)=>i===0 || st.mini.scores[i-1].score>=x.score)
+       && st.mini.scores.every(x=>x.rank===1+st.mini.scores.filter(y=>y.score>x.score).length)
+       && st.mini.winners.every(w=>w.rank===1 && w.score===st.mini.scores[0].score)
+       && st.mini.winners.length===st.mini.scores.filter(x=>x.score===st.mini.scores[0].score).length,
+       gt + ' final score card: all players, sorted, tie ranks, all winners');
     ok(st.punishment && st.punishment.queue.length >= 1 && st.punishmentOpen && st.punishmentReady,
        gt + ' punishment lowest-score queue ready');
     const low = Math.min(...st.mini.scores.map(x=>x.score));
@@ -1649,6 +1671,94 @@ async function api(path, body) {
        'speed scoring: 10 pool split 5/3/2 by speed rank ('+JSON.stringify(r.points)+')');
     ok(r.speedRank[pls[0].id]===1 && r.speedRank[pls[2].id]===3 && r.answerMs[pls[0].id] < r.answerMs[pls[2].id],
        'speed scoring: server timestamps rank + answerMs');
+  }
+
+
+  // ---- Final score card UI + Emoji speed split + tie game ----
+  {
+    const scSrc = home.slice(home.indexOf('// ---- Score card:'),
+                             home.indexOf('// ---- end score card ----'));
+    const sc = new Function('state','TEAM_NAMES','avatarHtml','esc','teamCount',
+      scSrc + '; return {rankedClientRows,scoreCardHtml,playerScoreCardHtml,teamScoreCardHtml,winnerNamesHtml};')(
+      { scores:[10,10,5], teamScores:[{team:0,score:10,rank:1},{team:1,score:10,rank:1},{team:2,score:5,rank:3}] },
+      ['Chakka','Manga','Pazham','Thenga'],
+      pl=>'<span class="av">'+pl.name[0]+'</span>',
+      x=>String(x), ()=>3);
+    const rows = sc.rankedClientRows([
+      {name:'A',score:10},{name:'B',score:10},{name:'C',score:5},{name:'D',score:5},{name:'E',score:0}]);
+    ok(rows.map(r=>r.rank).join(',') === '1,1,3,3,5',
+       'score card client: competition ranking ties 1,1,3,3,5');
+    const card = sc.playerScoreCardHtml([
+      {name:'A',score:10},{name:'B',score:10},{name:'C',score:5}], 'x', true);
+    ok(card.includes('🏁 Final score card') && card.includes('#1') && card.includes('#3')
+       && card.includes('Samanila: A + B') && card.includes('10 <small>point</small>'),
+       'score card client: final heading, ranks, tie note, totals');
+    const teamCard = sc.teamScoreCardHtml('x', true);
+    ok(teamCard.includes('Chakka') && teamCard.includes('Manga') && teamCard.includes('Pazham')
+       && teamCard.includes('Samanila: Chakka + Manga'),
+       'score card client: Abhinaya team tie card');
+    ok(sc.winnerNamesHtml([{name:'A',score:7},{name:'B',score:7},{name:'C',score:1}])
+         .includes('A + B samanila'),
+       'score card client: tied winners both named');
+    ok(home.includes("miniScoreList(m.round>=m.rounds)")
+       && home.includes("impScoreList(im.round>=im.rounds)")
+       && home.includes("lastRound?'🏁 Last round score card'")
+       && home.includes('punishmentDone()?teamScoreCardHtml')
+       && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}')
+       && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}'),
+       'score card UI: last round + final after punishment, ella game');
+  }
+  {
+    // Emoji Padam: same fastest-answer 10-point speed split as Dialogue.
+    const cr = await api('/api/create', { gameType: 'emoji' });
+    const code = cr.json.code, host = cr.json.hostToken, pls = [];
+    for (const nm of ['EmojiFast1','EmojiFast2','EmojiFast3','EmojiWrong']) {
+      const j = await api('/api/join', { code, name: nm });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'emoji', miniRounds: 3 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const item = miniData.emoji.find(d=>d.q===st.mini.prompt);
+    const correctIdx = st.mini.options.indexOf(item.options[item.a]);
+    const wrongIdx = st.mini.options.findIndex((_,i)=>i!==correctIdx);
+    const sleep = ms => new Promise(r=>setTimeout(r,ms));
+    for (let i=0;i<3;i++){ st=(await api('/api/act',{code,playerId:pls[i].id,action:'miniAnswer',choice:correctIdx})).json; await sleep(60); }
+    st=(await api('/api/act',{code,playerId:pls[3].id,action:'miniAnswer',choice:wrongIdx})).json;
+    const r=st.mini.reveal;
+    ok(st.phase==='mini-reveal' && r.correctCount===3 && r.fastestId===pls[0].id
+       && r.points[pls[0].id]===5 && r.points[pls[1].id]===3 && r.points[pls[2].id]===2
+       && !r.points[pls[3].id],
+       'Emoji Padam speed scoring: same 10 pool split 5/3/2 fastest first');
+    ok(st.mini.scores.map(x=>x.score).join(',')==='5,3,2,0'
+       && st.mini.scores.map(x=>x.rank).join(',')==='1,2,3,4',
+       'Emoji Padam score card totals match speed split');
+  }
+  {
+    // All-wrong mini game: everyone tied 0, all winners rank 1.
+    const cr = await api('/api/create', { gameType: 'dialogue' });
+    const code = cr.json.code, host = cr.json.hostToken, pls = [];
+    for (const nm of ['Tie1','Tie2','Tie3']) {
+      const j = await api('/api/join', { code, name: nm });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'dialogue', miniRounds: 3 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    for (let round=1; round<=3; round++) {
+      const item = miniData.dialogue.find(d=>d.q===st.mini.prompt);
+      const correctIdx = st.mini.options.indexOf(item.options[item.a]);
+      const wrongIdx = st.mini.options.findIndex((_,i)=>i!==correctIdx);
+      for (const v of pls)
+        st=(await api('/api/act',{code,playerId:v.id,action:'miniAnswer',choice:wrongIdx})).json;
+      if (round<3) st=(await api('/api/host',{code,hostToken:host,action:'miniNext'})).json;
+    }
+    ok(st.phase==='mini-reveal' && st.mini.round===3
+       && st.mini.scores.every(x=>x.score===0 && x.rank===1),
+       'score card last round: all tied rank 1 before final');
+    st=(await api('/api/host',{code,hostToken:host,action:'miniNext'})).json;
+    ok(st.phase==='mini-finished' && st.mini.winners.length===3
+       && st.mini.scores.every(x=>x.score===0 && x.rank===1)
+       && st.punishment.queue.length===3,
+       'score card final tie: 3 winners, all rank 1, punishment queue all');
   }
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
