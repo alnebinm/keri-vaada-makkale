@@ -58,6 +58,8 @@ async function api(path, body) {
   await api('/api/host', { code, hostToken, action: 'settings', language: 'malayalam', timerSec: 60, moviesPerTeam: 10 });
   st = (await api('/api/host', { code, hostToken, action: 'start' })).json;
   ok(st.phase === 'ready', 'game started, phase ready');
+  ok(st.thinkSec === 20 && st.deadline - st.serverNow > 18000 && st.deadline - st.serverNow <= 20000,
+     'Abhinaya think time: max 20s countdown from movie given');
   ok(st.secretFilm === null, 'TV/host state has NO secret film');
   ok(st.totalTurns === 20, '20 turns = 10 films per team');
 
@@ -77,6 +79,9 @@ async function api(path, body) {
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'swap' })).json;
   ok(actorState.secretFilm.title !== beforeSwap, 'swap gave new film: ' + actorState.secretFilm.title);
   ok(actorState.swapsLeft[actorState.currentTeam] === 0, 'swap consumed for team');
+  ok(actorState.phase === 'ready' && actorState.deadline - actorState.serverNow > 18000
+     && actorState.deadline - actorState.serverNow <= 20000,
+     'Abhinaya think time: swap new film gets fresh max-20s think');
 
   // begin + hint + correct
   actorState = (await api('/api/act', { code, playerId: actor.id, action: 'begin' })).json;
@@ -123,6 +128,25 @@ async function api(path, body) {
   ok(passState.phase === 'reveal' && passState.lastReveal.result === 'pass', 'pass works');
   ok(passState.lastReveal.points === 0 && passState.scores[1-team] === 0,
      'score card: pass at 0 shows actual 0 point (floor), not -2');
+
+  // ---- Abhinaya think time: 20s kazhinjaal acting thaniye thudangum ----
+  {
+    const cT = await api('/api/create');
+    const codeT = cT.json.code, hostT = cT.json.hostToken;
+    for (const name of ['T1','T2','T3','T4']) await api('/api/join', { code: codeT, name });
+    await api('/api/host', { code: codeT, hostToken: hostT, action: 'settings', timerSec: 60 });
+    const thinkSt = (await api('/api/host', { code: codeT, hostToken: hostT, action: 'start' })).json;
+    ok(thinkSt.phase === 'ready' && thinkSt.thinkSec === 20, 'think auto-start room: ready with 20s think');
+    const homeThink = await (await fetch(BASE + '/')).text();
+    ok(homeThink.includes('Think cheyyu — maximum') && homeThink.includes('Samayam kazhinjaal abhinayam thaniye thudangum')
+       && homeThink.includes('Ready aanu, ippo thudangu') && homeThink.includes("['ready','acting','steal'"),
+       'think UI: countdown + auto-start text host/player, early begin button');
+    await new Promise(r => setTimeout(r, 20600));
+    const autoSt = (await api('/api/state', { code: codeT, hostToken: hostT })).json;
+    ok(autoSt.phase === 'acting' && autoSt.deadline - autoSt.serverNow > 55000
+       && autoSt.deadline - autoSt.serverNow <= 60000,
+       'think auto-start: 20s kazhinju acting timer thaniye thudangi');
+  }
 
   // ---- multi-team: 6 players, 3 teams ----
   const c2 = await api('/api/create');

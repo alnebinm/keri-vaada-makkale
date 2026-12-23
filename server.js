@@ -317,7 +317,8 @@ const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for
 // removes a player. Re-entering the same room code reconnects them to
 // the same player and team. Rooms are cleaned up only when finished
 // and idle for over 2 hours.
-const PRESENCE = { connectedMs: 3500, actorMs: 15000,
+const THINK_SEC = 20; // Abhinaya: max 20s to think, then acting auto-starts
+const PRESENCE = { connectedMs: 3500, actorMs: 25000,
   reconnectMs: 24 * 3600 * 1000, roomMs: 2 * 3600 * 1000 };
 // Host-marked awards (anytime: lobby / game / winner).
 const AWARD_PRESETS = ['Best Actor', 'Comedy King/Queen', 'Mass Entry', 'Super Guess', 'Sticker Star'];
@@ -853,6 +854,7 @@ function normalizeRoom(room) {
   if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
   if (room.awardSeq == null) room.awardSeq = 0;
   if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
+  if (room.phase === 'ready' && room.film && !room.deadline) room.deadline = Date.now() + THINK_SEC * 1000;
   normalizeImposter(room); normalizeMini(room);
   return room;
 }
@@ -978,7 +980,7 @@ function setupTurn(room) {
   room.film = drawFilm(room);
   room.hintUsed = false;
   room.phase = 'ready';
-  room.deadline = null;
+  room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then auto acting
   room.lastReveal = null;
   room.commentary = isSuperRound(room) ? pick(COMMENTARY.super)
     : room.suddenDeath ? 'Sudden death! Aaru jayikkum?' : pick(COMMENTARY.start);
@@ -1044,7 +1046,11 @@ setInterval(() => {
     if (!room.deadline || now < room.deadline) continue;
     if (impDeadline(room, now)) continue;
     if (miniDeadline(room, now)) continue;
-    if (room.phase === 'acting') {
+    if (room.phase === 'ready') {
+      room.phase = 'acting';
+      room.deadline = now + room.timerSec * 1000;
+      room.commentary = 'Think time kazhinju! Abhinayam thudangu!';
+    } else if (room.phase === 'acting') {
       room.phase = 'steal';
       room.deadline = now + 15000;
       room.commentary = pick(COMMENTARY.timeout);
@@ -1061,7 +1067,7 @@ function publicState(room, viewer) {
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
-    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), language: room.language, timerSec: room.timerSec,
+    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
@@ -1334,7 +1340,7 @@ const api = {
         room.film = drawFilm(room);
         room.hintUsed = false;
         room.commentary = pick(COMMENTARY.swap);
-        if (room.phase === 'acting') room.deadline = Date.now() + room.timerSec * 1000;
+        room.deadline = Date.now() + (room.phase === 'acting' ? room.timerSec : THINK_SEC) * 1000; // swap: new film, fresh max-20s think
       }
     } else if (a === 'hint' && isActor && room.phase === 'acting' && !room.hintUsed) {
       room.hintUsed = true;
