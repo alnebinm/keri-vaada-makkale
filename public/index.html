@@ -2836,15 +2836,12 @@ body[data-phase="lobby"]{background:
   .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:block;font-size:12.5px}
   .wrap.phase-lobby .chip{min-height:44px}
 }
-/* ===== Malayali Whispers (6th game): draw/describe chain ===== */
+/* ===== Malayali Whispers: draw/describe chain (5 games total) ===== */
 body[data-phase^="wh-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef 55%,#e0f2fe)}
 body[data-phase^="wh-"] .bgart{display:none!important}
 .wrap[class*="phase-wh-"] .card{background:#ffffff!important;color:#2b2118!important}
 .wrap[class*="phase-wh-"] .topbar .name{color:#3b1d8f!important}
-.wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
-.wrap.phase-home .hostcard .gamecard:nth-child(-n+2){grid-column:span 6}
-.wrap.phase-home .hostcard .gamecard:nth-child(n+3){grid-column:span 3}
-.wrap.phase-lobby .lobbygrid .gamecard.mini:nth-child(6) .gc-art{
+.wrap.phase-lobby .lobbygrid .gamecard.mini:nth-child(5) .gc-art{
   background:linear-gradient(140deg,#0284c7,#7c3aed 60%,#e91e63)}
 .whwrap{width:min(1020px,100%);margin:0 auto;text-align:center}
 .whprogress{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:1vh 0}
@@ -2885,22 +2882,8 @@ body[data-phase^="wh-"] .bgart{display:none!important}
 @media (min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-wh-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .whwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(-n+2){grid-column:span 6}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n+3){grid-column:span 3}
   .whcanvasbox{width:min(460px,52vh,94vw)}
   .whchainstep .whcanvasbox{width:min(340px,40vh,88vw)}
-}
-@media (max-width:899px){
-  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wrap.phase-home .hostcard .gamecard:nth-child(-n+2),
-  .wrap.phase-home .hostcard .gamecard:nth-child(n+3),
-  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
-}
-@media (max-width:899px) and (orientation:landscape) and (max-height:560px){
-  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
 }
 
 
@@ -3110,15 +3093,14 @@ const GAME_META={
  keri:['🎬 Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam'],
  imposter:['🕵️ Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku'],
  dialogue:['💬 Dialogue Master','Ee dialogue ethu movie? Guess cheyyu!'],
- emoji:['😀 Emoji Padam','Emoji kandu padam guess cheyyu'],
  oruvakkil:['☝️ Oru Vakkil','Oru vakkil clue, word guess'],
  whispers:['🤫 Malayali Whispers','Varaykku, describe cheyyu, chain kalakku!'],
 };
-const MINI_GAME_TYPES=['dialogue','emoji','oruvakkil'];
+const MINI_GAME_TYPES=['dialogue','oruvakkil'];
 function gameCardsHtml(selected, attr){
   const faces = CHARACTERS.slice(0,3).map(c=>
     `<span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>`).join('');
-  const icons={dialogue:'💬',emoji:'😀🎬',oruvakkil:'☝️',whispers:'✏️🤫'};
+  const icons={dialogue:'💬',oruvakkil:'☝️',whispers:'✏️🤫'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -3226,7 +3208,7 @@ const sfx = {
 };
 // ---- Background music for every game (TV/host screen only) ----
 // NEBIN's lofi loop plays very low in the lobby + Abhinaya Samrat +
-// Dialogue Master + Emoji Padam + Oru Vakkil. Kallan Kappalil Thanne
+// Dialogue Master + Oru Vakkil + Malayali Whispers. Kallan Kappalil Thanne
 // keeps its original light spy groove (NOT the James Bond theme):
 // minor-key muted plucks + soft brass stabs, generated live, quieter
 // in vote, stops on guess/reveal/finished so suspense + winner and
