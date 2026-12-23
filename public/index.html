@@ -894,6 +894,34 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .stickercard summary{font-size:15px;padding:3px}
 }
 
+
+/* ===== Final score card (ella game, last round + final) ===== */
+.finalscorecard{width:min(680px,100%);margin:10px auto;padding:12px 14px;background:#fff;
+  border:3px solid #ffd23f;border-radius:22px;box-shadow:0 10px 28px rgba(146,90,20,.16);text-align:left}
+.finalscorecard h3{margin:0 0 8px;text-align:center;color:#3b1d8f;font-size:clamp(19px,3.4vw,27px)}
+.finalscorecard .scorerows{display:grid;gap:6px;max-height:34vh;overflow-y:auto;padding-right:2px}
+.finalscorecard .scorerow{display:flex;align-items:center;gap:9px;background:#fff8ee;
+  border:2px solid #f0ddc4;border-radius:999px;padding:5px 14px 5px 7px;font-weight:900;min-width:0}
+.finalscorecard .scorerow.rank1{background:linear-gradient(90deg,#fff3c4,#ffeef6);border-color:#ffb300}
+.finalscorecard .rankbadge{flex:none;min-width:42px;text-align:center;background:#7c3aed;color:#fff;
+  border-radius:999px;padding:3px 7px;font-size:14px}
+.finalscorecard .rank1 .rankbadge{background:#e91e63}
+.finalscorecard .pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.finalscorecard .scoreval{margin-left:auto;flex:none;color:#3b1d8f;font-size:clamp(18px,3vw,24px);
+  font-variant-numeric:tabular-nums}
+.finalscorecard .scoreval small{font-size:.58em;color:#75665a}
+.finalscorecard .tienote{margin:8px 0 0;text-align:center;font-weight:900;color:#c2185b}
+.winner .finalscorecard{margin-top:10px}
+.punishscreen .finalscorecard{flex:none;margin:4px auto}
+@media (min-width:900px) and (orientation:landscape){
+  .finalscorecard{padding:.8vh 1vw;margin:.6vh auto}
+  .finalscorecard h3{font-size:clamp(17px,2.8vh,24px);margin-bottom:.5vh}
+  .finalscorecard .scorerows{max-height:25vh;gap:.45vh}
+  .finalscorecard .scorerow{padding:3px 12px 3px 5px;font-size:clamp(13px,2.2vh,18px)}
+  .finalscorecard .scorerow .av{width:clamp(26px,4vh,36px);height:clamp(26px,4vh,36px)}
+  .finalscorecard .tienote{margin-top:.5vh;font-size:clamp(13px,2.1vh,17px)}
+}
+
 /* ===== Winner celebration + nice punishment wheel (NEBIN) ===== */
 .winner{position:relative;overflow:hidden;text-align:center;
   background:linear-gradient(165deg,#ffffff 0%,#fff6e5 52%,#ffeef6 100%);
@@ -3851,6 +3879,53 @@ function scoreChips(activeTeam){
   return `<div class="scorechips" aria-label="Score">${[...Array(tc).keys()].map(t=>
     `<div class="scorechip team${t}${t===activeTeam?' active':''}"><span class="dot"></span>${TEAM_NAMES[t]} <b>${state.scores[t]}</b></div>`).join('')}</div>`;
 }
+
+// ---- Score card: ranked totals, ties share the same rank ----
+function rankedClientRows(rows){
+  const sorted=[...rows].sort((a,b)=>b.score-a.score);
+  let rank=0, prev=null;
+  sorted.forEach((row,i)=>{
+    if(row.score!==prev){ rank=i+1; prev=row.score; }
+    row.rank=rank;
+  });
+  return sorted;
+}
+function scoreCardHtml(title, rows, final=false){
+  const ranked=rankedClientRows(rows.map(r=>({...r})));
+  const winners=ranked.filter(r=>r.rank===1);
+  const medal=r=>r.rank===1?'🏆':r.rank===2?'🥈':r.rank===3?'🥉':'';
+  return `<section class="finalscorecard" aria-label="${esc(title)}">
+    <h3>${final?'🏁 Final score card':esc(title)}</h3>
+    <div class="scorerows">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
+      <span class="rankbadge">${medal(r)} #${r.rank}</span>
+      ${r.avatarHtml||''}<span class="pname">${esc(r.name)}</span>
+      <span class="scoreval">${r.score} <small>point</small></span></div>`).join('')}</div>
+    ${winners.length>1?`<p class="tienote">🤝 Samanila: ${winners.map(r=>esc(r.name)).join(' + ')} · ${winners[0].score} point</p>`:''}
+  </section>`;
+}
+function playerScoreCardHtml(list,title,final=false){
+  return scoreCardHtml(title,(list||[]).map(x=>({
+    name:x.name, score:x.score||0,
+    avatarHtml:avatarHtml({name:x.name,avatar:x.avatar}),
+  })),final);
+}
+function teamScoreCardHtml(title,final=false){
+  const rows=(state.teamScores&&state.teamScores.length)
+    ? state.teamScores.map(x=>({name:TEAM_NAMES[x.team],score:x.score||0,
+        avatarHtml:`<span class="dot" style="width:16px;height:16px;border-radius:50%;flex:none;background:var(--team${x.team})"></span>`}))
+    : [...Array(teamCount()).keys()].map(t=>({name:TEAM_NAMES[t],score:state.scores[t]||0,
+        avatarHtml:`<span class="dot" style="width:16px;height:16px;border-radius:50%;flex:none;background:var(--team${t})"></span>`}));
+  return scoreCardHtml(title,rows,final);
+}
+function winnerNamesHtml(list){
+  const ranked=rankedClientRows((list||[]).map(x=>({...x})));
+  const winners=ranked.filter(x=>x.rank===1);
+  if(!winners.length) return '';
+  return winners.length>1
+    ? `🤝 ${winners.map(w=>esc(w.name)).join(' + ')} samanila! · ${winners[0].score} point`
+    : `🏆 ${esc(winners[0].name)} jayichu! · ${winners[0].score} point`;
+}
+// ---- end score card ----
 function render(){
   if(!state || !me) return;
   syncBackgroundMusic(); // host TV BGM ella game-ilum; phones silent
@@ -3981,13 +4056,14 @@ function render(){
 
   if(state.phase==='reveal' && state.lastReveal){
     const r = state.lastReveal;
+    const lastRound = state.suddenDeath || state.turnIndex+1>=state.totalTurns;
     h += `<div class="commentary">${esc(state.commentary)}</div>
-      ${scoreChips(state.currentTeam)}
+      ${teamScoreCardHtml(lastRound?'🏁 Last round score card':'📊 Score card',false)}
       <div class="card revealcard">
         <div class="lbl">Padam ithaayirunnu</div>
         <div class="secret">${esc(r.title)}</div>
         <div class="year">${r.year}</div>
-        <p class="result">${r.result==='correct'?'Njangal kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Illa theernju 😭 <span class="pts">-2 point</span>':'Aarkkum kittiyilla'}</p>
+        <p class="result">${r.result==='correct'?'Njangal kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Illa theernju 😭 <span class="pts">'+(r.points>0?'+':'')+r.points+' point</span>':'Aarkkum kittiyilla'}</p>
         ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
       </div>`;
     if(!isHost) h += stickerCard();
@@ -3997,6 +4073,7 @@ function render(){
     // Punishment FULL separate screen only (testing): no winner/scores.
     ensurePunishmentClip(isHost);
     h += `<div class="card punishscreen ${punishScreenClass()}">
+      ${punishmentDone()?teamScoreCardHtml('🏁 Final score card',true):''}
       ${!state.punishmentReady
         ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
         : punishmentHtml(isHost)}
@@ -4006,7 +4083,7 @@ function render(){
     ensurePunishmentClip(isHost);
     const tied = state.winner===-1;
     const topScore = Math.max(...state.scores.slice(0,teamCount()));
-    const heroTeams = tied ? state.scores.map((v,i)=>v===topScore?i:-1).filter(i=>i>=0) : [state.winner];
+    const heroTeams = tied ? state.scores.slice(0,teamCount()).map((v,i)=>v===topScore?i:-1).filter(i=>i>=0) : [state.winner];
     const heroes = state.players.filter(pl=>heroTeams.includes(pl.team));
     const confettiDots = Array.from({length:22},(_,i)=>{
       const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
@@ -4025,10 +4102,10 @@ function render(){
       <div class="winner-confetti" aria-hidden="true">${confettiDots}</div>
       <section class="winner-hero">
         <div><span class="winner-eyebrow">🎉 Abhinaya Samrat kazhinju!</span></div>
-        <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?'Samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
-        <div class="shubham">${tied?'Randuperum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
+        <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?heroTeams.map(t=>TEAM_NAMES[t]).join(' + ')+' samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
+        <div class="shubham">${tied?'Ellavarum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
         <div class="winner-avatars">${heroes.map(pl=>`<div class="winner-person">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span></div>`).join('')}</div>
-        ${scoreChips(tied?-1:state.winner)}
+        ${teamScoreCardHtml('🏁 Final score card',true)}
       </section>
       <section class="awards">
         <h3>🏅 Awards</h3>
@@ -4087,9 +4164,9 @@ function render(){
 
 
 
-function miniScoreList(){
+function miniScoreList(final=false){
   const list=(state.mini&&state.mini.scores)||[];
-  return `<div class="impscores">${list.map((x,i)=>`<div class="impscorerow"><span>${i+1}.</span>${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>`;
+  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
 }
 function miniHtml(isHost){
   const m=state.mini||{};
@@ -4126,12 +4203,11 @@ function miniHtml(isHost){
       ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
       <p class="result">${r.correctCount} per correct! 🎉${r.fastestId?' ⚡ Fastest: '+esc((state.players.find(pl=>pl.id===r.fastestId)||{}).name||'')+(r.answerMs&&r.answerMs[r.fastestId]!=null?' ('+(r.answerMs[r.fastestId]/1000).toFixed(1)+' sec)':''):''}</p>
       <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.speedRank&&r.speedRank[pl.id]?' · ⚡#'+r.speedRank[pl.id]:''}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
-      </div>${miniScoreList()}`;
+      </div>${miniScoreList(m.round>=m.rounds)}`;
     h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
   }
   if(state.phase==='mini-finished'){
-    const mw=(m.scores||[])[0];
-    h+=`<div class="card punishscreen ${punishScreenClass()}">${punishmentDone()&&mw?`<div class="loserspill">🏆 ${esc(mw.name)} jayichu! · ${mw.score} point</div>`:''}${punishmentHtml(isHost)}
+    h+=`<div class="card punishscreen ${punishScreenClass()}">${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}`:''}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
   }
@@ -4140,9 +4216,9 @@ function miniHtml(isHost){
 }
 
 function impPlayer(id){ return state.players.find(p=>p.id===id); }
-function impScoreList(){
+function impScoreList(final=false){
   const list=(state.imposter&&state.imposter.scores)||[];
-  return `<div class="impscores">${list.map((x,i)=>`<div class="impscorerow"><span>${i+1}.</span>${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span><b>${x.score}</b></div>`).join('')}</div>`;
+  return playerScoreCardHtml(list,final?'🏁 Final score card':'📊 Score card',final);
 }
 function impWordsHtml(im){
   const hist=(im&&im.history)||[];
@@ -4229,14 +4305,13 @@ function imposterHtml(isHost){
       <p style="font-weight:800">Sherikkulla word: <b>${esc(r.secretWord)}</b><br>Imposter word: <b>${esc(r.similarWord)}</b></p>
       ${im.guessResult?`<p style="font-weight:800">${im.guessResult.correct?'Word guess sheriyaayi! +5 🎯':'Word guess thetti 😄'}</p>`:''}
       ${impVoteBreakdown(im)}
-      </div>${impWordsHtml(im)}${impScoreList()}`;
+      </div>${impWordsHtml(im)}${impScoreList(im.round>=im.rounds)}`;
     if(isHost) h+=`<button class="btn impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
     else h+=`<button class="btn soft impnextbtn" id="impNextBtn">${im.round>=im.rounds?'Final result 🏆':'Adutha word 👉'}</button>`;
   }
   if(state.phase==='imp-finished'){
-    const iw=(im.scores||[])[0];
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      ${punishmentDone()&&iw?`<div class="loserspill">🏆 ${esc(iw.name)} jayichu! · ${iw.score} point</div>`:''}
+      ${punishmentDone()?`<div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}`:''}
       ${punishmentDone()?impWordsHtml(im):''}
       ${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
