@@ -179,8 +179,8 @@ function loserPool(mode, genre, kind) {
   return TRUTH_DARE[kind][genre];
 }
 function loserPlayers(room) {
-  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished') {
-    const im = room.phase === 'mini-finished' ? (room.mini || {}) : (room.imposter || {});
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
@@ -380,7 +380,7 @@ function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Ma
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -552,7 +552,7 @@ function impRemovePlayer(room, playerId){
 // ---- Three inbuilt mini games (same room/players) ----
 const MINI_GAMES = ['dialogue','emoji','oruvakkil'];
 const MINI_LABELS = {dialogue:'Dialogue Master',emoji:'Emoji Padam',oruvakkil:'Oru Vakkil'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES];
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
@@ -779,6 +779,479 @@ function publicMini(room, viewer){
   };
 }
 
+
+// ---- Malayali Whispers (6th game): draw -> describe -> draw chain ----
+// Every player owns a secret prompt chain. All chains run in parallel
+// in synchronised steps: step 0 everyone draws their own prompt, step 1
+// each drawing passes to a DIFFERENT player who describes/guesses it in
+// text, step 2 that description passes to another player who draws it,
+// and so on. Assignment is a rotation ((chain+step) % players), so a
+// player never gets their own chain back and never the same chain two
+// steps in a row. Final step is always a text guess, scored against the
+// original prompt by a LOCAL semantic check (no external AI, free):
+// synonym groups + Manglish transliteration folding + spelling edit
+// distance + keyword coverage. NEBIN rule: ethelum onnu match aayaal
+// point pass — at least ONE word/meaning match always earns points.
+const WH_DRAW_SEC_DEFAULT = 60;
+function normalizeWhispers(room){
+  if(!room.whispers || typeof room.whispers!=='object') room.whispers={};
+  const w=room.whispers;
+  if(![45,60,90].includes(w.drawSec)) w.drawSec=WH_DRAW_SEC_DEFAULT;
+  if(!w.scores || typeof w.scores!=='object') w.scores={};
+  if(!Array.isArray(w.chains)) w.chains=[];
+  if(!Array.isArray(w.order)) w.order=[];
+  if(!Array.isArray(w.usedPrompts)) w.usedPrompts=[];
+  if(!w.submissions || typeof w.submissions!=='object') w.submissions={};
+  if(w.step==null) w.step=0;
+  if(w.totalSteps==null) w.totalSteps=0;
+  if(w.revealChain==null) w.revealChain=0;
+  if(w.revealStep==null) w.revealStep=0;
+  return w;
+}
+function whStepType(step){ return step%2===0 ? 'draw' : 'describe'; }
+function whAssigneeIndex(chainIdx, step, n){ return (chainIdx+step)%n; }
+function whTotalSteps(n){
+  // Even final step count so the last step is a text guess. Everyone
+  // works every step; cap 8 steps for big groups (party pace).
+  if(n>=8) return 8;
+  return n%2===0 ? n : n-1;
+}
+// --- Local semantic similarity (free, no external AI) ---
+const WH_SYNONYMS = [
+  ['chaaya','chaya','tea','kattan','chayakkada','tea shop','teashop'],
+  ['aana','elephant','aanakutti','kunj aana'],
+  ['poocha','cat','pooncha','kitten'],
+  ['naay','nay','dog','naykutti','patti'],
+  ['kozhi','hen','chicken','kozhikunju'],
+  ['aadu','goat','aadukutti'],
+  ['meen','fish','meenu'],
+  ['mazha','rain','mazhayil','peyunnu'],
+  ['kuda','umbrella','kooda'],
+  ['auto','rickshaw','autorickshaw','auto rickshaw'],
+  ['bus','busil','bus stop'],
+  ['kappal','ship','boat','vallam','vallam kali'],
+  ['kadal','sea','beach','theeram'],
+  ['veedu','veettil','house','home','veettamma'],
+  ['school','skool','class','teacher','kuttikal','students'],
+  ['kuttikal','kuttan','children','kids','kutti'],
+  ['ammachi','grandma','grandmother','appoppan','grandpa'],
+  ['chettan','chetta','brother','annan'],
+  ['amma','mother','mom','veettamma'],
+  ['hero','nayak','star'],
+  ['villain','prathinayakan'],
+  ['kallan','thief','kallanmaar'],
+  ['police','policeman','policekaran'],
+  ['paattu','song','paadunnu','singing','music'],
+  ['dance','nritham','dance cheyyunnu','aadunnu'],
+  ['chirikkunnu','laughing','chiri','chirichu'],
+  ['shock','surprised','athbhutham','shock aayi','bayannu','scared','fear'],
+  ['odunnu','running','odi','odikkunnu','driving'],
+  ['kazhikkunnu','eating','kazhichu','food','bhakshanam'],
+  ['kudikkunnu','drinking','kudichu'],
+  ['urangunnu','sleeping','urangi','sleep'],
+  ['nokkunnu','looking','watching','kaanunnu','kandu'],
+  ['phone','smartphone','mobile','cellphone'],
+  ['selfie','photo','picture','video'],
+  ['sadhya','feast','onam sadhya','ila','banana leaf'],
+  ['payasam','dessert','sweet'],
+  ['pazham','banana','pazham pori'],
+  ['chakka','jackfruit'],
+  ['kinar','well','kinaril'],
+  ['maram','tree','marathil'],
+  ['queue','vari','line','kaathu nikkunnu','waiting'],
+  ['ticket','ticket eduthu'],
+  ['fridge','refrigerator'],
+  ['ice cream','icecream','aiskrim'],
+  ['popcorn','pop corn'],
+  ['theatre','cinema','padam','movie','film'],
+  ['stage','vedi'],
+  ['football','goal','referee','whistle'],
+  ['cricket','bat','ball'],
+  ['gym','dumbbell','weight','exercise'],
+  ['cycle','bicycle','bike','motorcycle'],
+  ['helmet','helmat'],
+  ['mundu','dhoti','mundukaran'],
+  ['kathakali','vesham'],
+  ['theyyam','thira'],
+  ['pookkalam','pookkal','flowers','flower'],
+  ['bucket','baakkat'],
+  ['bag','sanchi','school bag'],
+  ['glass','glaas'],
+  ['curry','koottan','meen curry'],
+  ['vellam','water','vellathil'],
+  ['current','electricity','power','mombathi','candle'],
+  ['cooker','pressure cooker','whistle'],
+  ['blackboard','board','chalk'],
+  ['market','chantha','kada','shop','store'],
+  ['bank','bankil'],
+  ['captain','driver','sarang'],
+  ['trumpet','kombu','band'],
+  ['dialogue','dialog','mass dialogue','parayunnu','saying','speaking'],
+  ['entry','mass entry','varunnu','coming'],
+  ['fans','aaradhakar','aalkkar','people','crowd','ellavarum'],
+  ['steering','wheel'],
+  ['gps','map','vazhi','route','direction'],
+  ['charge','charging','plug'],
+  ['pappadam','papad'],
+  ['mutta','egg','muttayum'],
+  ['straw','strow'],
+  ['thumpikkai','trunk'],
+  ['kannadi','mirror'],
+  ['mukham','face'],
+  ['kai','hand','kaiyil'],
+  ['pinnil','behind','back'],
+  ['mukalil','above','on top','top'],
+  ['aduthu','near','beside','next to'],
+  ['chuttum','around'],
+  ['valikkunnu','pulling','thallunnu','pushing'],
+  ['chaadunnu','jumping','jump','chadi'],
+  ['veezhunnu','falling','fall','vazhuthi','slipping'],
+  ['pidichu','holding','pidikkunnu','catching'],
+  ['vaangunnu','buying','vaangi','bought'],
+  ['vilkkunnu','selling'],
+  ['undakkunnu','making','cooking','undakki'],
+  ['thuzhayunnu','rowing','thuzhayan'],
+  ['ozhukkunnu','floating'],
+  ['neettunnu','stretching','reaching'],
+  ['uyarthunnu','lifting','lift'],
+  ['eriyunnu','throwing'],
+  ['adikkunnu','hitting','beating','kai adikkunnu','clapping'],
+  ['keri','entered','kerunnu','climbing','keriya'],
+  ['ethunnu','reaching','arriving','ethi'],
+  ['pokunnu','going','poyi','went'],
+  ['varunnu','coming','vannu','came'],
+  ['nikkunnu','standing','ninnu','stood'],
+  ['irikkunnu','sitting','irunnu','sat'],
+  ['kidannu','lying','kidakkunnu'],
+  ['thudangunnu','starting'],
+  ['kazhinju','finished','done','over'],
+  ['mass','mass entry','style'],
+  ['funny','comedy','comedian','thamaasha'],
+  ['love','prem','romantic','heroine'],
+];
+const WH_STOP = new Set(('oru the a an in on at to of and or is are was were with for '+
+  'aanu aan aayi aayirunnu il yil um ne nte ente ninte avan aval avar ithu athu ee aa '+
+  'cheyyunnu cheythu cheyyan und undu illa illaa ennu paranjhu paranju kondu vechu '+
+  'mukalil thazhe pinnil munnil aduthu chuttum orumichu thanne mathram koodi pinne '+
+  'appol ippol evide engane enthu aaru aaraanu').split(/\s+/));
+function whFoldWord(w){
+  let x=String(w||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+  x=x.replace(/[^a-z]/g,'');
+  x=x.replace(/zh/g,'l').replace(/ph/g,'f').replace(/ck/g,'k')
+     .replace(/aa+/g,'a').replace(/ee+/g,'i').replace(/oo+/g,'u')
+     .replace(/ai/g,'ay').replace(/au/g,'av')
+     .replace(/(.)\1+/g,'$1');
+  // Common Manglish suffixes so chayakkadayil ~ chayakkada, veettil ~ veedu.
+  x=x.replace(/(yil|il|ilekku|ile|inte|ine|odu|um|ne|kku|ku)$/,'');
+  return x;
+}
+function whTokens(text){
+  return String(text||'').toLowerCase().split(/[^a-zA-Z\u0D00-\u0D7F]+/)
+    .map(whFoldWord).filter(t=>t.length>=3 && !WH_STOP.has(t));
+}
+const WH_SYN_MAP = (()=>{ const m={};
+  WH_SYNONYMS.forEach((group,gi)=>{ group.forEach(term=>{
+    whTokens(term).forEach(t=>{ (m[t]=m[t]||new Set()).add(gi); });
+    const whole=whFoldWord(term.replace(/\s+/g,''));
+    if(whole.length>=3){ (m[whole]=m[whole]||new Set()).add(gi); }
+  }); });
+  return m;
+})();
+function whEdit(a,b){
+  const m=a.length,n=b.length;
+  if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const cur=[i];
+    for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur; }
+  return prev[n];
+}
+function whWordMatch(a,b){
+  if(a===b) return 1;
+  const ga=WH_SYN_MAP[a], gb=WH_SYN_MAP[b];
+  if(ga&&gb){ for(const g of ga) if(gb.has(g)) return 0.92; }
+  if(a.length>=4&&b.length>=4&&(a.startsWith(b)||b.startsWith(a))) return 0.85;
+  const d=whEdit(a,b), mx=Math.max(a.length,b.length);
+  if(mx>=4&&d<=1) return 0.85;
+  if(mx>=6&&d<=2) return 0.7;
+  if(mx>=8&&d<=3) return 0.55;
+  return 0;
+}
+// Returns {score:0..1, matched:[keyword...], anyMatch:boolean}.
+// anyMatch = at least one keyword/meaning matched (NEBIN point-pass rule).
+function whSimilarity(promptText, keywords, guessText){
+  const guessTokens=[...new Set(whTokens(guessText))];
+  const keys=[...new Set([...(keywords||[]), ...whTokens(promptText)]
+    .flatMap(k=>whTokens(k)))].filter(t=>t.length>=3);
+  if(!guessTokens.length||!keys.length) return {score:0,matched:[],anyMatch:false};
+  const matched=[]; let sum=0;
+  for(const k of keys){
+    let best=0;
+    for(const g of guessTokens) best=Math.max(best,whWordMatch(k,g));
+    if(best>=0.55){ matched.push(k); sum+=best; }
+  }
+  const coverage=sum/keys.length;
+  // Precision: how much of the guess was on-topic (long random text
+  // cannot farm full marks from one lucky word).
+  let gSum=0;
+  for(const g of guessTokens){
+    let best=0;
+    for(const k of keys) best=Math.max(best,whWordMatch(k,g));
+    if(best>=0.55) gSum+=best;
+  }
+  const precision=gSum/guessTokens.length;
+  const f1=(coverage+precision)>0 ? 2*coverage*precision/(coverage+precision) : 0;
+  // Keyword-heavy prompts: coverage of the named keywords matters most.
+  const kwKeys=[...new Set((keywords||[]).flatMap(k=>whTokens(k)))];
+  let kwSum=0; const kwMatched=[];
+  for(const k of kwKeys){
+    let best=0;
+    for(const g of guessTokens) best=Math.max(best,whWordMatch(k,g));
+    if(best>=0.55){ kwMatched.push(k); kwSum+=best; }
+  }
+  const kwCoverage=kwKeys.length?kwSum/kwKeys.length:coverage;
+  let score=Math.max(f1, 0.75*kwCoverage+0.25*precision);
+  if(matched.length||kwMatched.length) score=Math.max(score,0.18); // one match = point pass
+  return { score:Math.min(1,score),
+    matched:[...new Set([...kwMatched,...matched])],
+    anyMatch:matched.length>0||kwMatched.length>0 };
+}
+function whSanitizeStrokes(raw){
+  if(!Array.isArray(raw)) return [];
+  const out=[]; let totalPts=0;
+  for(const s of raw.slice(0,120)){
+    if(!s||!Array.isArray(s.pts)) continue;
+    const pts=[];
+    for(const pt of s.pts.slice(0,400)){
+      if(!Array.isArray(pt)||pt.length<2) continue;
+      const x=Math.round(Number(pt[0])), y=Math.round(Number(pt[1]));
+      if(!Number.isFinite(x)||!Number.isFinite(y)) continue;
+      const cx=Math.max(0,Math.min(1000,x)), cy=Math.max(0,Math.min(1000,y));
+      const last=pts[pts.length-1];
+      if(last&&Math.abs(last[0]-cx)<4&&Math.abs(last[1]-cy)<4) continue;
+      pts.push([cx,cy]);
+      if(++totalPts>=4000) break;
+    }
+    if(pts.length) out.push({
+      c:Number.isInteger(s.c)&&s.c>=0&&s.c<=7?s.c:0,
+      w:[3,6,10].includes(s.w)?s.w:6,
+      pts });
+    if(totalPts>=4000) break;
+  }
+  return out;
+}
+function whStepSeconds(room, step){
+  const w=normalizeWhispers(room);
+  return whStepType(step)==='draw' ? w.drawSec : Math.max(30,Math.round(w.drawSec*0.75));
+}
+function whBeginStep(room){
+  const w=normalizeWhispers(room);
+  w.submissions={};
+  room.phase='wh-play';
+  room.deadline=Date.now()+whStepSeconds(room,w.step)*1000;
+  const type=whStepType(w.step);
+  room.commentary = type==='draw'
+    ? (w.step===0 ? 'Malayali Whispers! Ninte secret prompt varaykku 🎨' : 'Description kitti! Athu varaykku 🎨')
+    : 'Drawing kitti! Enthaannu describe / guess cheyyu 🤔';
+  room.lastActivity=Date.now();
+}
+function startWhispers(room){
+  const w=normalizeWhispers(room);
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Malayali Whispers-inu!';
+  const pool=(MINI_DATA.whispers||[]);
+  if(pool.length<room.players.length) return 'Prompt pool kuravaanu!';
+  let avail=pool.map((_,i)=>i).filter(i=>!w.usedPrompts.includes(i));
+  if(avail.length<room.players.length){ w.usedPrompts=[]; avail=pool.map((_,i)=>i); }
+  const chosen=impShuffle(avail).slice(0,room.players.length);
+  w.usedPrompts.push(...chosen);
+  w.order=impShuffle(room.players.map(p=>p.id));
+  w.scores={}; room.players.forEach(p=>w.scores[p.id]=0);
+  w.step=0; w.totalSteps=whTotalSteps(room.players.length);
+  w.revealChain=0; w.revealStep=0; w.finishedAt=null;
+  w.chains=chosen.map((pi,ci)=>{
+    const item=pool[pi];
+    return { id:ci, ownerId:w.order[ci], prompt:item.p, keywords:item.k||[],
+      steps:[], finalGuess:null, similarity:null, matched:[], anyMatch:false,
+      guesserPoints:0, ownerPoints:0, guesserId:null };
+  });
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  whBeginStep(room);
+  return null;
+}
+function whChainInput(chain, step){
+  // What the assignee of this step receives.
+  if(step===0) return { kind:'prompt', text:chain.prompt };
+  const prev=chain.steps[step-1];
+  if(whStepType(step)==='describe')
+    return { kind:'drawing', strokes:prev?prev.strokes||[]:[] };
+  return { kind:'text', text:prev?prev.text||'':'' };
+}
+function whMyAssignment(room, playerId){
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-play'||!playerId) return null;
+  const n=w.order.length;
+  if(!n) return null;
+  const myIdx=w.order.indexOf(playerId);
+  if(myIdx<0) return null;
+  // Chain c is assigned to order[(c+step)%n]; solve for c.
+  const chainIdx=((myIdx-w.step)%n+n)%n;
+  const chain=w.chains[chainIdx];
+  if(!chain) return null;
+  return { chainIdx, chain, type:whStepType(w.step),
+    input:whChainInput(chain,w.step),
+    submitted:!!w.submissions[playerId] };
+}
+function whAdvanceStep(room){
+  const w=normalizeWhispers(room);
+  const n=w.order.length;
+  // Commit every chain's step (blank fill for missing/deadline).
+  w.chains.forEach((chain,ci)=>{
+    const assigneeId=w.order[whAssigneeIndex(ci,w.step,n)];
+    const sub=w.submissions[assigneeId];
+    const type=whStepType(w.step);
+    if(type==='draw')
+      chain.steps[w.step]={ type, playerId:assigneeId,
+        strokes:sub&&sub.chainIdx===ci?sub.strokes||[]:[] };
+    else
+      chain.steps[w.step]={ type, playerId:assigneeId,
+        text:sub&&sub.chainIdx===ci?String(sub.text||'').slice(0,240):'' };
+  });
+  w.step++;
+  if(w.step>=w.totalSteps){ whFinishChains(room); return; }
+  whBeginStep(room);
+}
+function whFinishChains(room){
+  const w=normalizeWhispers(room);
+  // Score: final guesser up to 20, chain owner up to 10, by similarity.
+  // At least one word/meaning match => point pass (min 5 / min 2).
+  for(const chain of w.chains){
+    const last=chain.steps[chain.steps.length-1]||{};
+    chain.finalGuess=last.text||'';
+    chain.guesserId=last.playerId||null;
+    const sim=whSimilarity(chain.prompt,chain.keywords,chain.finalGuess);
+    chain.similarity=Math.round(sim.score*100);
+    chain.matched=sim.matched; chain.anyMatch=sim.anyMatch;
+    chain.guesserPoints=sim.anyMatch
+      ? Math.max(5,Math.round(sim.score*20)) : 0;
+    chain.ownerPoints=sim.anyMatch
+      ? Math.max(2,Math.round(sim.score*10)) : 0;
+    if(chain.guesserId&&w.scores[chain.guesserId]!=null)
+      w.scores[chain.guesserId]+=chain.guesserPoints;
+    if(w.scores[chain.ownerId]!=null)
+      w.scores[chain.ownerId]+=chain.ownerPoints;
+  }
+  w.submissions={};
+  room.phase='wh-reveal'; room.deadline=null;
+  w.revealChain=0; w.revealStep=0;
+  room.commentary='Chain kazhinju! Ini funny reveal kaanam 😂';
+  room.lastActivity=Date.now();
+}
+function whSubmit(room, player, body){
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-play') return;
+  const mine=whMyAssignment(room,player.id);
+  if(!mine||mine.submitted) return;
+  if(mine.type==='draw'){
+    const strokes=whSanitizeStrokes(body&&body.strokes);
+    w.submissions[player.id]={ chainIdx:mine.chainIdx, strokes, at:Date.now() };
+  } else {
+    const text=String((body&&body.text)||'').trim().slice(0,240);
+    if(!text) return;
+    w.submissions[player.id]={ chainIdx:mine.chainIdx, text, at:Date.now() };
+  }
+  room.lastActivity=Date.now();
+  const present=w.order.filter(id=>room.players.some(p=>p.id===id));
+  if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
+}
+function whRevealNext(room){
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-reveal') return;
+  const chain=w.chains[w.revealChain];
+  if(!chain){ whToFinished(room); return; }
+  // revealStep 0 = original prompt; then each step; last = score.
+  if(w.revealStep<chain.steps.length){ w.revealStep++; }
+  else if(w.revealChain<w.chains.length-1){ w.revealChain++; w.revealStep=0; }
+  else { whToFinished(room); return; }
+  room.lastActivity=Date.now();
+}
+function whToFinished(room){
+  const w=normalizeWhispers(room);
+  room.phase='wh-finished'; room.deadline=null;
+  room.commentary='Malayali Whispers kazhinju!';
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function whDeadline(room, now){
+  if(room.phase!=='wh-play'||!room.deadline||now<room.deadline) return false;
+  whAdvanceStep(room);
+  return true;
+}
+function whRemovePlayer(room, playerId){
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-play') return;
+  delete w.submissions[playerId];
+  const present=w.order.filter(id=>room.players.some(p=>p.id===id));
+  if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
+}
+function publicWhispers(room, viewer){
+  const w=normalizeWhispers(room);
+  const meId=viewer.playerId||null;
+  const scoreList=rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:w.scores[p.id]||0})));
+  const inPlay=room.phase==='wh-play';
+  const mine=inPlay?whMyAssignment(room,meId):null;
+  const nameOf=id=>{ const p=room.players.find(x=>x.id===id); return p?p.name:'?'; };
+  const avatarOf=id=>{ const p=room.players.find(x=>x.id===id); return p?p.avatar||null:null; };
+  let reveal=null;
+  if(room.phase==='wh-reveal'||room.phase==='wh-finished'){
+    const chain=w.chains[w.revealChain];
+    if(chain&&room.phase==='wh-reveal'){
+      reveal={ chainIndex:w.revealChain, chainCount:w.chains.length,
+        ownerId:chain.ownerId, ownerName:nameOf(chain.ownerId),
+        ownerAvatar:avatarOf(chain.ownerId),
+        prompt:chain.prompt, revealStep:w.revealStep,
+        totalSteps:chain.steps.length,
+        steps:chain.steps.slice(0,w.revealStep).map(s=>({
+          type:s.type, playerId:s.playerId, name:nameOf(s.playerId),
+          avatar:avatarOf(s.playerId),
+          text:s.type==='describe'?(s.text||''):null,
+          strokes:s.type==='draw'?(s.strokes||[]):null })),
+        scored:w.revealStep>=chain.steps.length,
+        finalGuess:w.revealStep>=chain.steps.length?chain.finalGuess:null,
+        similarity:w.revealStep>=chain.steps.length?chain.similarity:null,
+        matched:w.revealStep>=chain.steps.length?chain.matched:[],
+        anyMatch:w.revealStep>=chain.steps.length?chain.anyMatch:false,
+        guesserId:chain.guesserId, guesserName:nameOf(chain.guesserId),
+        guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints };
+    }
+  }
+  // Finished: compact chain summaries for the score screen.
+  const summaries=room.phase==='wh-finished' ? w.chains.map(chain=>({
+    ownerName:nameOf(chain.ownerId), prompt:chain.prompt,
+    finalGuess:chain.finalGuess, similarity:chain.similarity,
+    matched:chain.matched, anyMatch:chain.anyMatch,
+    guesserName:nameOf(chain.guesserId),
+    guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints })) : null;
+  return {
+    label:'Malayali Whispers', drawSec:w.drawSec,
+    describeSec:Math.max(30,Math.round(w.drawSec*0.75)),
+    step:w.step||0, totalSteps:w.totalSteps||0,
+    stepType:inPlay?whStepType(w.step):null,
+    submittedIds:inPlay?Object.keys(w.submissions):[],
+    playerCount:w.order.length||room.players.length,
+    // Private task ONLY on the assignee's own phone. TV/host and other
+    // players never receive prompts, drawings or descriptions in play.
+    myTask:mine?{ type:mine.type, submitted:mine.submitted,
+      inputKind:mine.input.kind,
+      text:mine.input.kind!=='drawing'?mine.input.text:null,
+      strokes:mine.input.kind==='drawing'?mine.input.strokes:null }:null,
+    scores:scoreList, reveal, summaries,
+    winners:room.phase==='wh-finished'&&scoreList.length
+      ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
+  };
+}
+
+
 function publicImposter(room, viewer){
   const im=normalizeImposter(room);
   const meId=viewer.playerId||null;
@@ -827,7 +1300,7 @@ function newRoom() {
     actorId: null, film: null, hintUsed: false, deadline: null,
     commentary: 'Keri vaada makkale!', lastReveal: null,
     reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 },
+    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 },
   };
   rooms.set(code, room);
   return room;
@@ -855,7 +1328,7 @@ function normalizeRoom(room) {
   if (room.awardSeq == null) room.awardSeq = 0;
   if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
   if (room.phase === 'ready' && room.film && !room.deadline) room.deadline = Date.now() + THINK_SEC * 1000;
-  normalizeImposter(room); normalizeMini(room);
+  normalizeImposter(room); normalizeMini(room); normalizeWhispers(room);
   return room;
 }
 function balanceTeams(room) {
@@ -884,7 +1357,7 @@ function removePlayer(room, playerId) {
   if (idx < 0) return false;
   const wasActor = room.actorId === playerId;
   room.players.splice(idx, 1);
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId);
   if (room.phase === 'lobby') {
     normalizeRoom(room);
     rebalanceCounts(room);
@@ -1046,6 +1519,7 @@ setInterval(() => {
     if (!room.deadline || now < room.deadline) continue;
     if (impDeadline(room, now)) continue;
     if (miniDeadline(room, now)) continue;
+    if (whDeadline(room, now)) continue;
     if (room.phase === 'ready') {
       room.phase = 'acting';
       room.deadline = now + room.timerSec * 1000;
@@ -1067,7 +1541,7 @@ function publicState(room, viewer) {
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
-    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
@@ -1213,7 +1687,7 @@ const api = {
       if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
       if ([5,10,15,20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; }
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; }
       room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
       if ([2,3,4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
         room.teamCount = body.teamCount;
@@ -1227,6 +1701,7 @@ const api = {
       normalizeRoom(room);
       if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
         if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+      if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
@@ -1243,7 +1718,7 @@ const api = {
       setupTurn(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
-    } else if (a === 'restart' && ['finished','imp-finished','mini-finished'].includes(room.phase)) {
+    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase)) {
       normalizeRoom(room);
       const tc = teamCountOf(room);
       room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -1257,18 +1732,22 @@ const api = {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
       room.punishmentReady = true;
-    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       selectPunishment(room, body);
-    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       spinPunishment(room, body);
-    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       backPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       nextPunishment(room);
     } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
       } else if (a === 'miniReveal' && ['mini-question','mini-clue'].includes(room.phase)) {
         miniReveal(room);
+      } else if (a === 'whNext' && room.phase === 'wh-reveal') {
+        whRevealNext(room);
+      } else if (a === 'whSkip' && room.phase === 'wh-play') {
+        whAdvanceStep(room);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
       } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
@@ -1300,7 +1779,11 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'miniAnswer') {
+    if (a === 'whSubmit') {
+        whSubmit(room, player, body);
+      } else if (a === 'whNext' && room.phase === 'wh-reveal') {
+        whRevealNext(room);
+      } else if (a === 'miniAnswer') {
         miniAnswer(room, player, body.choice);
       } else if (a === 'miniClue') {
         miniClue(room, player, body.clue);
@@ -1318,7 +1801,7 @@ const api = {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       // Current losing player can tap Adutha aal on their own phone;
       // host can also advance from TV via /api/host. Nobody else can.
       const pun = ensurePunishment(room);

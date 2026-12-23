@@ -1298,7 +1298,7 @@ async function api(path, body) {
      && home.includes('punishmentDone()?impWordsHtml(im)')
      && home.includes('punishmentDone()?`<div class="loserspill">${winnerNamesHtml(m.scores||[])}')
      && home.includes('miniScoreList(true)')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===4
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===5
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1783,6 +1783,152 @@ async function api(path, body) {
        && st.mini.scores.every(x=>x.score===0 && x.rank===1)
        && st.punishment.queue.length===3,
        'score card final tie: 3 winners, all rank 1, punishment queue all');
+  }
+
+
+  // ---- Malayali Whispers: draw/describe chain + local semantic scoring ----
+  {
+    ok(miniData.whispers && miniData.whispers.length>=60
+       && miniData.whispers.every(x=>x.p&&Array.isArray(x.k)&&x.k.length>=3),
+       'Whispers prompt pool 60+ funny prompts with keywords ('+(miniData.whispers||[]).length+')');
+    ok(home.includes('Malayali Whispers') && home.includes('whispersHtml')
+       && home.includes('whCanvas') && home.includes('data-whcolor')
+       && home.includes('whUndoBtn') && home.includes('whClearBtn')
+       && home.includes("'wh-play','wh-reveal'"),
+       'Whispers client: card, canvas, colours, undo/clear, BGM phases wired');
+    // Local semantic check unit test (synonyms/spelling/one-match pass).
+    const fs2 = require('fs');
+    const srv = fs2.readFileSync(__dirname + '/server.js', 'utf8');
+    const whSrc = srv.slice(srv.indexOf('// ---- Malayali Whispers'),
+                            srv.indexOf('function publicImposter'));
+    const whApi = new Function('MINI_DATA','impShuffle','rankedScoreList','freshPunishment',
+      whSrc + '; return {whSimilarity,whSanitizeStrokes,whTotalSteps,whAssigneeIndex};')(
+      miniData, a=>a, x=>x, ()=>({}));
+    const syn = whApi.whSimilarity('Chayakkadayil aana chaaya kudikkunnu',
+      ['aana','chaaya','chayakkada'], 'elephant drinking tea at a tea shop');
+    ok(syn.anyMatch && syn.score>0.5, 'Whispers AI check: English synonyms match ('+Math.round(syn.score*100)+'%)');
+    const spell = whApi.whSimilarity('Aana chaaya kudikkunnu',['aana','chaaya'],'aanna chaya kudikunnu');
+    ok(spell.anyMatch && spell.score>0.4, 'Whispers AI check: spelling variants match ('+Math.round(spell.score*100)+'%)');
+    const one = whApi.whSimilarity('Kozhi bike odikkunnu helmet vechu',
+      ['kozhi','bike','helmet'], 'oru kozhi mathram kandu');
+    ok(one.anyMatch && one.score>=0.18, 'Whispers scoring: one word match = point pass');
+    const none = whApi.whSimilarity('Kozhi bike odikkunnu',['kozhi','bike'],'kadalil vallam pokunnu');
+    ok(!none.anyMatch && none.score===0, 'Whispers scoring: no match = no points');
+    ok(whApi.whTotalSteps(4)===4 && whApi.whTotalSteps(5)===4
+       && whApi.whTotalSteps(6)===6 && whApi.whTotalSteps(12)===8,
+       'Whispers chain length: even steps, final guess, cap 8');
+    let rotationOk=true;
+    for (const n of [4,5,6,7,8,12]) {
+      const steps=whApi.whTotalSteps(n);
+      for (let c=0;c<n;c++) for (let s2=0;s2<steps;s2++) {
+        const who=whApi.whAssigneeIndex(c,s2,n);
+        if (s2>0 && who===c) rotationOk=false; // never own chain back
+        if (s2>0 && who===whApi.whAssigneeIndex(c,s2-1,n)) rotationOk=false;
+      }
+      for (let s2=0;s2<steps;s2++) {
+        const seen=new Set([...Array(n).keys()].map(c=>whApi.whAssigneeIndex(c,s2,n)));
+        if (seen.size!==n) rotationOk=false; // parallel: everyone busy
+      }
+    }
+    ok(rotationOk, 'Whispers rotation: never own/consecutive, all parallel');
+    const clean = whApi.whSanitizeStrokes([{c:99,w:99,pts:[[0,0],[5,5],[2000,-5],[500,500]]},
+      {c:2,w:10,pts:[[100,100]]},'junk',{pts:'no'}]);
+    ok(clean.length===2 && clean[0].c===0 && clean[0].w===6
+       && clean[0].pts.every(p=>p[0]>=0&&p[0]<=1000&&p[1]>=0&&p[1]<=1000),
+       'Whispers strokes sanitized/clamped efficient data');
+
+    // E2E 4 players: draw -> describe -> draw -> final guess.
+    const cr = await api('/api/create', { gameType: 'whispers' });
+    const code = cr.json.code, host = cr.json.hostToken, pls = [];
+    for (const nm of ['Wh1','Wh2','Wh3','Wh4']) {
+      const j = await api('/api/join', { code, name: nm });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings', gameType: 'whispers', whDrawSec: 45 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase==='wh-play' && st.whispers.step===0 && st.whispers.totalSteps===4
+       && st.whispers.stepType==='draw' && st.whispers.drawSec===45,
+       'Whispers started: step 1/4 draw, 45s setting');
+    const prompts=[];
+    for (const pl of pls) {
+      const view=(await api('/api/state',{code,playerId:pl.id})).json;
+      ok(view.whispers.myTask && view.whispers.myTask.type==='draw'
+         && view.whispers.myTask.inputKind==='prompt' && view.whispers.myTask.text,
+         'Whispers secret prompt only own phone: '+pl.name);
+      prompts.push(view.whispers.myTask.text);
+    }
+    ok(new Set(prompts).size===4, 'Whispers: 4 different secret prompts');
+    ok(prompts.every(pr=>!JSON.stringify(st).includes(pr)),
+       'Whispers prompts absent host/TV payload');
+    const strokes=[{c:1,w:6,pts:[[100,100],[300,200],[500,500],[700,300]]},
+                   {c:5,w:10,pts:[[200,800],[800,800]]}];
+    for (const pl of pls)
+      st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',strokes})).json;
+    ok(st.phase==='wh-play' && st.whispers.step===1 && st.whispers.stepType==='describe',
+       'Whispers all drew -> describe step');
+    for (const pl of pls) {
+      const view=(await api('/api/state',{code,playerId:pl.id})).json;
+      ok(view.whispers.myTask.inputKind==='drawing'
+         && view.whispers.myTask.strokes.length===2,
+         'Whispers drawing passed to different player: '+pl.name);
+    }
+    for (const pl of pls)
+      st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',
+        text:'aana chaaya kudikkunnu chayakkadayil'})).json;
+    ok(st.whispers.step===2 && st.whispers.stepType==='draw',
+       'Whispers descriptions -> draw again');
+    for (const pl of pls) {
+      const view=(await api('/api/state',{code,playerId:pl.id})).json;
+      ok(view.whispers.myTask.inputKind==='text'
+         && view.whispers.myTask.text.includes('aana'),
+         'Whispers description passed on: '+pl.name);
+    }
+    for (const pl of pls)
+      st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',strokes})).json;
+    ok(st.whispers.step===3 && st.whispers.stepType==='describe',
+       'Whispers final guess step');
+    for (const pl of pls)
+      st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',
+        text:'elephant drinking tea'})).json;
+    ok(st.phase==='wh-reveal' && st.whispers.reveal
+       && st.whispers.reveal.chainCount===4 && st.whispers.reveal.revealStep===0,
+       'Whispers chains done -> reveal');
+    // Walk every reveal step of every chain.
+    let guard=0, sawScored=false, sawDrawing=false, sawText=false;
+    while (st.phase==='wh-reveal' && guard++<60) {
+      const r=st.whispers.reveal;
+      if (r.steps.some(x=>x.type==='draw'&&x.strokes&&x.strokes.length)) sawDrawing=true;
+      if (r.steps.some(x=>x.type==='describe'&&x.text)) sawText=true;
+      if (r.scored) {
+        sawScored=true;
+        if (r.anyMatch)
+          ok(r.guesserPoints>=5 && r.ownerPoints>=2,
+             'Whispers point pass: one match min points chain '+(r.chainIndex+1));
+      }
+      st=(await api('/api/host',{code,hostToken:host,action:'whNext'})).json;
+    }
+    ok(sawDrawing&&sawText&&sawScored, 'Whispers reveal step-by-step drawings+texts+score');
+    ok(st.phase==='wh-finished' && st.whispers.winners.length>=1
+       && st.whispers.summaries.length===4,
+       'Whispers finished winners + summaries');
+    ok(st.whispers.scores.length===4
+       && st.whispers.scores.every(x=>x.rank===1+st.whispers.scores.filter(y=>y.score>x.score).length),
+       'Whispers final scorecard ranks');
+    const low=Math.min(...st.whispers.scores.map(x=>x.score));
+    ok(st.punishment && st.punishment.queue.length>=1
+       && st.punishment.queue.every(q=>st.whispers.scores.find(x=>x.playerId===q.playerId).score===low),
+       'Whispers punishment lowest-score queue');
+    st=(await api('/api/host',{code,hostToken:host,action:'restart'})).json;
+    ok(st.phase==='lobby' && st.gameType==='whispers' && !st.punishment,
+       'Whispers restart lobby game kept');
+    // Minimum 4 enforced.
+    const cr2=await api('/api/create',{gameType:'whispers'});
+    const code2=cr2.json.code, host2=cr2.json.hostToken;
+    for (const nm of ['Only1','Only2','Only3'])
+      await api('/api/join',{code:code2,name:nm});
+    const bad=await api('/api/host',{code:code2,hostToken:host2,action:'start'});
+    ok(bad.status===400 && /Minimum 4/.test(bad.json.error||''),
+       'Whispers minimum 4 players enforced');
   }
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
