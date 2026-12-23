@@ -3089,13 +3089,30 @@ const sfx = {
     }catch(e){}
   },
 };
-// ---- Original light spy background (NOT the James Bond theme) ----
-// Minor-key groove: muted guitar-like plucks + soft brass stabs, generated
-// live. Low volume, TV/host only, imposter clue/discussion; quieter in
-// vote, stops on reveal/guess/finished. Mute respected.
+// ---- Background music for every game (TV/host screen only) ----
+// NEBIN's lofi loop plays very low in the lobby + Abhinaya Samrat +
+// Dialogue Master + Emoji Padam + Oru Vakkil. Kallan Kappalil Thanne
+// keeps its original light spy groove (NOT the James Bond theme):
+// minor-key muted plucks + soft brass stabs, generated live, quieter
+// in vote, stops on guess/reveal/finished so suspense + winner and
+// punishment voice clips stay clear. Player phones stay silent and
+// the mute button stops everything. If autoplay is blocked, the
+// first tap / remote-OK interaction starts it (armLofiOnFirstTap).
+const HOME_LOFI_VOLUME=0.35, BGM_LOFI_VOLUME=0.12, BGM_DUCK_VOLUME=0.04;
+function backgroundMusicWanted(){
+  if(muted || testPunishment || !me || me.role!=='host' || !state || !isMainScreen()) return null;
+  if(document.visibilityState==='hidden') return null;
+  const ph=state.phase;
+  if(ph==='lobby') return 'lofi'; // ella game lobby-yilum cheriya music
+  if(state.gameType==='imposter')
+    return ['imp-clue','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
+  if(['ready','acting','steal','reveal',
+      'mini-clue','mini-question','mini-reveal'].includes(ph)) return 'lofi';
+  return null; // finished/punishment: celebration + voice clip only
+}
 let spyTimer=null, spyStep=0, spyLevel=0; // 0 off, 1 low (vote), 2 groove
 function spyNote(){
-  if(muted || !(me && me.role==='host') || !spyLevel) return;
+  if(muted || !(me && me.role==='host') || !isMainScreen() || !spyLevel) return;
   // Original 16-step pattern in A minor (no borrowed melody).
   const bass=[110,0,110,0,131,0,110,0,98,0,98,0,147,0,131,0];
   const pluck=[0,440,0,523,0,0,440,0,0,392,0,494,0,0,587,523];
@@ -3110,12 +3127,12 @@ function spyNote(){
 }
 function syncSpyMusic(){
   const ph=state && state.phase;
-  const want=(!muted && me && me.role==='host' && state && state.gameType==='imposter')
-    ? (ph==='imp-clue'?2:ph==='imp-vote'?1:0) : 0;
+  const want=backgroundMusicWanted()==='spy' ? (ph==='imp-clue'?2:1) : 0;
   spyLevel=want;
   if(want && !spyTimer){ spyStep=0; spyNote(); spyTimer=setInterval(spyNote,300); }
   if(!want && spyTimer){ clearInterval(spyTimer); spyTimer=null; }
 }
+function syncBackgroundMusic(){ syncSpyMusic(); syncLofi(); }
 
 // ---- Dialogue voice moments (NEBIN's own recordings, no film audio) ----
 // Main-screen audio only: opening voice + lofi play on the TV / large
@@ -3133,15 +3150,16 @@ const startAudio = new Audio('/keri-vaada-start.mp3');
 startAudio.preload = 'metadata';
 const winnerAudio = new Audio('/keri-vaada-winner.mp3');
 winnerAudio.preload = 'metadata';
-// Main/home page lofi (TV main screen only, not mobile): NEBIN's clip on
-// loop at low volume until the next page (lobby/game) loads. Paused while
-// the opening voice plays.
+// NEBIN's lofi clip: home page at HOME_LOFI_VOLUME, then the same loop
+// continues much quieter (BGM_LOFI_VOLUME) through the lobby and every
+// non-Kallan game on the TV/host screen only — never on player phones.
+// Paused under the opening voice, ducked under the game-start voice.
 const lofiAudio = new Audio('/keri-vaada-lofi.mp3');
 lofiAudio.preload = 'metadata';
 lofiAudio.loop = true;
-lofiAudio.volume = 0.35;
+lofiAudio.volume = HOME_LOFI_VOLUME;
 try{ if(isMainScreen()) openingAudio.load(); }catch(e){}
-let openingPlaying=false, lofiArmed=false;
+let openingPlaying=false, startPlaying=false, lofiArmed=false;
 function stopLofi(){ try{ lofiAudio.pause(); }catch(e){} }
 function disarmLofi(){
   lofiArmed=false;
@@ -3156,8 +3174,13 @@ function armLofiOnFirstTap(){
 lofiAudio.addEventListener('playing',disarmLofi);
 function syncLofi(){
   const onHome = document.body.dataset.phase==='home' && !me;
-  if(muted || openingPlaying || !onHome || !isMainScreen()){ stopLofi(); return; }
-  lofiAudio.loop=true; lofiAudio.volume=0.35;
+  const gameBgm = backgroundMusicWanted()==='lofi';
+  if(muted || openingPlaying || document.visibilityState==='hidden'
+     || (!onHome && !gameBgm) || (onHome && !isMainScreen())){ stopLofi(); return; }
+  lofiAudio.loop=true;
+  lofiAudio.volume = gameBgm
+    ? (startPlaying ? BGM_DUCK_VOLUME : BGM_LOFI_VOLUME)
+    : HOME_LOFI_VOLUME;
   if(!lofiAudio.paused) return;
   try{
     const p=lofiAudio.play();
@@ -3181,6 +3204,7 @@ function unlockAudio(){
       if(p && p.then) p.then(done).catch(()=>{ a.muted=false; }); else done();
     }catch(e){ a.muted=false; }
   });
+  syncBackgroundMusic(); // interaction unlock: BGM/home lofi may start now
 }
 ['pointerdown','keydown','touchstart','click'].forEach(ev=>
   document.addEventListener(ev,unlockAudio,{capture:true}));
@@ -3227,12 +3251,12 @@ function initOpeningVoice(){
 // phone/portrait, start it if the screen becomes the TV main screen.
 function onMainScreenChange(){
   if(!isMainScreen()){
-    openingPlaying=false; stopLofi(); disarmLofi();
+    openingPlaying=false; stopLofi(); disarmLofi(); syncSpyMusic();
     try{ openingAudio.pause(); }catch(e){}
     return;
   }
   try{ openingAudio.load(); }catch(e){}
-  initOpeningVoice(); syncLofi();
+  initOpeningVoice(); syncBackgroundMusic();
 }
 if(mainScreenMq.addEventListener) mainScreenMq.addEventListener('change',onMainScreenChange);
 else if(mainScreenMq.addListener) mainScreenMq.addListener(onMainScreenChange);
@@ -3263,10 +3287,13 @@ function playStartLine(){
   if(!me || muted) return;
   if(me.role==='host' || me.hostToken){
     sfx.drama(0.15);
+    startPlaying=true; syncBackgroundMusic(); // duck BGM under the voice
+    const unduck=()=>{ startPlaying=false; syncBackgroundMusic(); };
     try{ startAudio.muted=false; startAudio.currentTime=0;
+      startAudio.onended=unduck;
       const p=startAudio.play();
-      if(p && p.catch) p.catch(()=>{ startLinePlayed=false; });
-    }catch(e){ startLinePlayed=false; }
+      if(p && p.catch) p.catch(()=>{ startLinePlayed=false; unduck(); });
+    }catch(e){ startLinePlayed=false; unduck(); }
   }
   else if(state && state.you && state.you.id===state.actorId) sfx.drama(0.14);
 }
@@ -3310,13 +3337,16 @@ function confetti(n=60){
   }
 }
 $('#muteBtn').textContent = muted ? '🔇' : '🔊';
+$('#muteBtn').setAttribute('aria-pressed',String(muted));
 $('#muteBtn').onclick = () => {
   muted=!muted; localStorage.setItem('kvmMute',muted?'1':'0'); $('#muteBtn').textContent=muted?'🔇':'🔊';
-  if(muted){ openingPlaying=false; stopLofi(); syncSpyMusic();
+  $('#muteBtn').setAttribute('aria-pressed',String(muted));
+  if(muted){ openingPlaying=false; startPlaying=false; stopLofi(); syncSpyMusic();
     try{ openingAudio.pause(); }catch(e){}
     try{ startAudio.pause(); }catch(e){}
     try{ winnerAudio.pause(); }catch(e){} }
   else if(testPunishment){}
+  else if(me && state) syncBackgroundMusic(); // unmute in game: BGM resumes
   else if(!openingPlayed) playOpeningLine();
   else syncLofi();
 };
@@ -3380,6 +3410,7 @@ function syncWakeLock(){
 function leave(notifyServer=true){
   if(testPunishment){ location.replace('/'); return; }
   spyLevel=0; if(spyTimer){ clearInterval(spyTimer); spyTimer=null; }
+  startPlaying=false; stopLofi();
   // Works in every phase (lobby/gameplay/winner), host or player.
   const sess = me;
   if(notifyServer && sess && sess.code){
@@ -3432,6 +3463,8 @@ function armBackGuard(){
   try{ history.pushState({kvmBackGuard:true},'',location.href); }catch(e){}
 }
 function resetToHomeInPlace(){
+  spyLevel=0; if(spyTimer){ clearInterval(spyTimer); spyTimer=null; }
+  startPlaying=false; stopLofi();
   sessionGen++; pollQueued=false; releaseWakeLock();
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0;
   wheelDeg=0; lastTdRevealKey='';
@@ -3552,7 +3585,7 @@ function renderHome(err, unlockCode=false){
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda &nbsp;·&nbsp; <a href="/?test=punishment">😈 Punishment test</a>'}</div>`;
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
-    stopLofi();
+    // lofi keeps playing: lobby render lowers it to BGM volume
     try{ const r = await api('/api/create',{gameType:homeGame}); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
     catch(e){ renderHome(e.message); }
   };
@@ -3820,7 +3853,7 @@ function scoreChips(activeTeam){
 }
 function render(){
   if(!state || !me) return;
-  stopLofi(); // left the main page: lofi stops
+  syncBackgroundMusic(); // host TV BGM ella game-ilum; phones silent
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
@@ -4728,7 +4761,7 @@ function stopPunishmentWheel(targetDeg){
 function effects(){
   if(!state) return;
   showAwardPops();
-  syncSpyMusic();
+  syncBackgroundMusic();
   const im=state.imposter||{};
   // Clue turn change (not every poll): ding; round start gets suspense.
   if(state.phase==='imp-clue'){
@@ -4863,7 +4896,8 @@ function syncSessionNow(){
   poll();
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible') syncSessionNow();
+  if(document.visibilityState==='visible'){ syncSessionNow(); syncBackgroundMusic(); }
+  else syncBackgroundMusic(); // hidden: BGM pauses, visible-il resume
 });
 document.addEventListener('resume',syncSessionNow);
 window.addEventListener('focus',syncSessionNow);
