@@ -9,6 +9,8 @@ const IMPOSTER_WORDS = IMPOSTER_WORDS_CJS.default || IMPOSTER_WORDS_CJS;
 import INDEX_HTML from './public/index.html';
 import MANIFEST from './public/manifest.webmanifest';
 import ICON_SVG from './public/icon.svg';
+import ICON_180 from './public/icon-180.png';
+import ICON_512 from './public/icon-512.png';
 import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
 import WINNER_MP3 from './public/keri-vaada-winner.mp3';
@@ -1966,6 +1968,8 @@ const STATIC = {
   '/index.html': [INDEX_HTML, 'text/html; charset=utf-8'],
   '/manifest.webmanifest': [MANIFEST, 'application/manifest+json'],
   '/icon.svg': [ICON_SVG, 'image/svg+xml'],
+  '/icon-180.png': [ICON_180, 'image/png'],
+  '/icon-512.png': [ICON_512, 'image/png'],
   '/keri-vaada-open.mp3': [OPEN_MP3, 'audio/mpeg'],
   '/keri-vaada-start.mp3': [START_MP3, 'audio/mpeg'],
   '/keri-vaada-winner.mp3': [WINNER_MP3, 'audio/mpeg'],
