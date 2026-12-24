@@ -2870,11 +2870,22 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   border:3px solid #f0ddc4;border-radius:18px;padding:14px;resize:vertical;background:#fff}
 .whsubmit{max-width:480px;margin:1vh auto}
 .whsubmitted{font-size:clamp(24px,5vh,40px);font-weight:900;color:#0d9488;margin:3vh auto}
-.whchain{display:flex;flex-direction:column;gap:12px;width:min(760px,100%);margin:1vh auto;text-align:left}
-.whchainstep{background:#fff;border:3px solid #f0ddc4;border-radius:20px;padding:12px 16px}
-.whchainstep .whwho{display:flex;align-items:center;gap:8px;font-weight:900;color:#3b1d8f;margin-bottom:6px}
-.whchainstep .whtext{font-size:clamp(19px,3.4vh,27px);font-weight:800;line-height:1.3}
-.whchainstep .whcanvasbox{width:min(420px,88vw);margin:6px auto}
+/* Final reveal side-by-side (NEBIN): scroll cheythaal pictures compare
+   cheyyan pattilla, athukondu chain motham oru row-il arrows-ode. */
+.whchain{display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;justify-content:center;
+  gap:8px;width:min(1500px,100%);margin:1vh auto;text-align:left}
+.whchainstep{position:relative;flex:1 1 150px;max-width:300px;min-width:0;
+  background:#fff;border:3px solid #f0ddc4;border-radius:20px;padding:10px 12px}
+.whchainstep:not(:last-child)::after{content:'➡️';position:absolute;right:-16px;top:50%;
+  transform:translateY(-50%);font-size:18px;z-index:2;pointer-events:none}
+.whchainstep .whwho{display:flex;align-items:center;gap:6px;font-weight:900;color:#3b1d8f;
+  margin-bottom:6px;font-size:clamp(13px,2vh,17px);line-height:1.2;overflow-wrap:anywhere}
+.whchainstep .whtext{font-size:clamp(15px,2.6vh,22px);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.whchainstep .whcanvasbox{width:100%;margin:4px auto}
+@media (max-width:700px){
+  .whchainstep{flex:1 1 42%;max-width:none}
+  .whchainstep:not(:last-child)::after{display:none}
+}
 .whscorebanner{background:linear-gradient(135deg,#fff7e8,#ffe4ef);border:3px solid #f9a8d4;
   border-radius:20px;padding:14px 18px;font-weight:900;font-size:clamp(17px,3vh,24px);color:#3b1d8f}
 .whsummary{text-align:left;background:#fff;border:3px solid #f0ddc4;border-radius:18px;
@@ -2883,7 +2894,7 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .wrap[class*="phase-wh-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .whwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;scrollbar-width:none}
   .whcanvasbox{width:min(460px,52vh,94vw)}
-  .whchainstep .whcanvasbox{width:min(340px,40vh,88vw)}
+  .whchainstep .whcanvasbox{width:100%}
 }
 
 
