@@ -4041,7 +4041,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer"></span></div>`;
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer" style="font-weight:800;letter-spacing:.15em">Room ${esc(state.code||'')}</span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
