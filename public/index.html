@@ -4376,6 +4376,30 @@ function miniHtml(isHost){
 const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7c3aed','#ec4899'];
 let whDraft={key:'',strokes:[],color:0,width:6};
 let whTextDraft={key:'',text:''};
+// Draft autosave (minimal): throttled silent save so disconnect/screen-off
+// doesn't blank the drawing/text. No UI, no re-render.
+let whDraftTimer=null, whDraftLast=0, whDraftSending=false, whDraftPending=false;
+function whSaveDraft(force){
+  if(!me||me.role!=='player'||!state||state.phase!=='wh-play') return;
+  const task=state.whispers&&state.whispers.myTask;
+  if(!task||task.submitted) return;
+  const now=Date.now();
+  if(!force&&now-whDraftLast<2500){
+    clearTimeout(whDraftTimer);
+    whDraftTimer=setTimeout(()=>whSaveDraft(true),2500-(now-whDraftLast));
+    return;
+  }
+  if(whDraftSending){ whDraftPending=true; return; }
+  whDraftSending=true; whDraftLast=now;
+  const payload=task.type==='draw'?{strokes:whDraft.strokes}:{text:whTextDraft.text};
+  fetch('/api/act',{method:'POST',keepalive:true,
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code:me.code,playerId:me.playerId,action:'whDraft',...payload})})
+    .catch(()=>{}).finally(()=>{ whDraftSending=false;
+      if(whDraftPending){ whDraftPending=false; whSaveDraft(true); } });
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden') whSaveDraft(true); });
 function whDraftKey(){
   const w=state&&state.whispers;
   return state?state.code+':'+(w?w.step:0)+':'+(me&&me.playerId||''):''; }
@@ -4415,7 +4439,7 @@ function whispersHtml(isHost){
       h+=`<div class="whsubmitted">Submit cheythu ✅<br><span style="font-size:.55em;color:#3b1d8f">Mattullavar kazhiyaan kaathirikku...</span></div>`;
     } else if(task&&task.type==='draw'){
       const key=whDraftKey();
-      if(whDraft.key!==key) whDraft={key,strokes:[],color:0,width:6};
+      if(whDraft.key!==key) whDraft={key,strokes:task.draftStrokes||[],color:0,width:6};
       h+=`<p class="bigline">${task.inputKind==='prompt'?'🤫 Ninte secret prompt — ithu varaykku!':'💬 Ee description varaykku!'}</p>
         <div class="whprompt">${esc(task.text||'')}</div>
         <div class="whcanvasbox"><canvas id="whCanvas" width="1000" height="1000" aria-label="Varaykkanulla canvas"></canvas></div>
@@ -4428,10 +4452,10 @@ function whispersHtml(isHost){
         <button class="btn whsubmit" id="whSubmitBtn">Drawing ayaykku 🎨</button>`;
     } else if(task&&task.type==='describe'){
       const key=whDraftKey();
-      if(whTextDraft.key!==key) whTextDraft={key,text:''};
+      if(whTextDraft.key!==key) whTextDraft={key,text:task.draftText||''};
       h+=`<p class="bigline">🎨 Ee drawing enthaannu describe / guess cheyyu!</p>
         ${whStrokesSvg(task.strokes)}
-        <textarea class="whtextinput" id="whTextInput" maxlength="240" placeholder="Enthaannu thonnunnathu ezhuthu... (eg: aana chaaya kudikkunnu)">${esc(whTextDraft.text)}</textarea>
+        <textarea class="whtextinput" id="whTextInput" maxlength="240" placeholder="Enthaannu thonnunnathu ezhuthu... (eg: elephant drinking tea)">${esc(whTextDraft.text)}</textarea>
         <button class="btn whsubmit" id="whSubmitBtn">Description ayaykku 💬</button>`;
     } else {
       h+=`<p class="bigline">Kaathirikku bhai...</p>`;
@@ -4509,7 +4533,7 @@ function bindWhCanvas(){
     drawing.pts.push(p);
     whDrawStrokesOnCanvas(canvas,whDraft.strokes);
   });
-  const end=ev=>{ if(drawing){ ev.preventDefault(); drawing=null; } };
+  const end=ev=>{ if(drawing){ ev.preventDefault(); drawing=null; whSaveDraft(false); } };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
 }
@@ -5059,14 +5083,17 @@ function bind(){
   on('#whNextBtn',()=>{ if(me && me.role==='host') hostAction('whNext'); else act('whNext'); });
   document.querySelectorAll('[data-whcolor]').forEach(b=>b.onclick=()=>{ whDraft.color=+b.dataset.whcolor; render(); });
   document.querySelectorAll('[data-whwidth]').forEach(b=>b.onclick=()=>{ whDraft.width=+b.dataset.whwidth; render(); });
-  on('#whUndoBtn',()=>{ whDraft.strokes.pop(); const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); });
-  on('#whClearBtn',()=>{ whDraft.strokes=[]; const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); });
+  on('#whUndoBtn',()=>{ whDraft.strokes.pop(); const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); whSaveDraft(true); });
+  on('#whClearBtn',()=>{ whDraft.strokes=[]; const c=$('#whCanvas'); if(c) whDrawStrokesOnCanvas(c,whDraft.strokes); whSaveDraft(true); });
   const whText=$('#whTextInput');
-  if(whText) whText.addEventListener('input',()=>{ whTextDraft={key:whDraftKey(),text:whText.value}; });
+  if(whText) whText.addEventListener('input',()=>{ whTextDraft={key:whDraftKey(),text:whText.value}; whSaveDraft(false); });
   on('#whSubmitBtn',()=>{
     const task=state.whispers&&state.whispers.myTask;
     if(!task) return;
-    if(task.type==='draw'){ sfx.pop(); act('whSubmit',{strokes:whDraft.strokes}); }
+    if(task.type==='draw'){
+      const hasInk=whDraft.strokes.some(st=>(st.pts||[]).length);
+      if(!hasInk&&!confirm('Blank aanu, varachu submit cheyyu! Ennalum blank ayaykkano?')) return;
+      sfx.pop(); act('whSubmit',{strokes:whDraft.strokes}); }
     else { const t=$('#whTextInput'); const text=t?t.value.trim():'';
       if(!text){ alert('Enthenkilum ezhuthu bhai!'); return; }
       sfx.voteTap(); act('whSubmit',{text}); }
