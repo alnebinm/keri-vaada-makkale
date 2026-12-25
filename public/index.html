@@ -3411,6 +3411,10 @@ let startLinePlayed=false;
 function playStartLine(){
   if(startLinePlayed) return;
   startLinePlayed=true;
+  // NEBIN: game thudangiyaal first paattu nikkam — opening clip must stop
+  // the moment the game starts, not play through over the game.
+  try{ openingAudio.pause(); openingAudio.currentTime=0; }catch(e){}
+  openingPlaying=false; openingPlayed=true;
   showDialogueSplash('Appo engana, <span class="accent">thudangaam alle? Haro Hara!</span>', 4500);
   if(!me || muted) return;
   if(me.role==='host' || me.hostToken){
@@ -5161,6 +5165,11 @@ function effects(){
     // Game start (also after restart): lobby -> first turn.
     if(state.phase==='lobby'){ startLinePlayed=false; lastClueKey=''; lastSuperKey=''; lastVoteCount=-1; }
     if(state.phase!=='finished') resetPunishmentClip();
+    if(prevPhase==='lobby' && state.phase!=='lobby'){
+      // Any game starting stops the opening paattu (NEBIN).
+      try{ openingAudio.pause(); openingAudio.currentTime=0; }catch(e){}
+      openingPlaying=false; openingPlayed=true;
+    }
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.stealAlarm();
     if(state.phase==='reveal' && state.lastReveal){
