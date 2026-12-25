@@ -332,8 +332,8 @@ function drawPunishmentTask(room, mode, genre, kind, avoid) {
   return task;
 }
 function loserPlayers(room) {
-  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished') {
-    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : (room.imposter || {});
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
@@ -810,7 +810,7 @@ function pickFilm(room, pool, isUsedToday, poolKey){
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -1029,7 +1029,7 @@ function impPower(room, player, power){
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
 const MINI_GAMES = ['dialogue','oruvakkil'];
 const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers'];
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
@@ -1271,6 +1271,183 @@ function publicMini(room, viewer){
   };
 }
 
+
+// ---- Peru Sthalam Sadhanam: letter + 4 Malayali categories ----
+// Everyone types, on their own phone, a Peru (person name), Kerala
+// sthalam (place), Veetile sadhanam (thing at home) and Animal/Bird
+// starting with the round letter. Answers stay private until reveal.
+// Scoring per category: valid + unique 10, valid duplicate 5 each,
+// blank/wrong letter 0. No dictionary — friends judge, host can tap
+// an answer at reveal to cancel/restore its points.
+const PERU_CATEGORIES = [
+  {key:'peru', label:'Peru', icon:'🧑'},
+  {key:'sthalam', label:'Kerala sthalam', icon:'🌴'},
+  {key:'sadhanam', label:'Veetile sadhanam', icon:'🏠'},
+  {key:'animal', label:'Animal / Bird', icon:'🐘'},
+];
+// Common letters only (no Q/X/Z); shuffled deck, no repeat until the
+// deck cycles, deck survives restarts in the same room.
+const PERU_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWY'.split('');
+function normalizePeru(room){
+  if(!room.peru || typeof room.peru!=='object') room.peru={};
+  const p=room.peru;
+  if(![3,5,10].includes(p.rounds)) p.rounds=5;
+  if(![45,60,90].includes(p.timerSec)) p.timerSec=60;
+  if(!p.scores || typeof p.scores!=='object') p.scores={};
+  if(!p.answers || typeof p.answers!=='object') p.answers={};
+  if(!p.submitted || typeof p.submitted!=='object') p.submitted={};
+  if(!Array.isArray(p.letterDeck)) p.letterDeck=[];
+  p.letterDeck=[...new Set(p.letterDeck.filter(l=>PERU_LETTERS.includes(l)))];
+  if(p.round==null) p.round=0;
+  if(p.letter!=null && !PERU_LETTERS.includes(p.letter)) p.letter=null;
+  if(p.reveal!=null && typeof p.reveal!=='object') p.reveal=null;
+  return p;
+}
+function peruDrawLetter(room){
+  const p=normalizePeru(room);
+  if(!p.letterDeck.length){
+    p.letterDeck=impShuffle(PERU_LETTERS);
+    // Avoid the same letter twice in a row across a reshuffle.
+    if(p.letter && p.letterDeck[p.letterDeck.length-1]===p.letter && p.letterDeck.length>1){
+      const t=p.letterDeck[0]; p.letterDeck[0]=p.letterDeck[p.letterDeck.length-1];
+      p.letterDeck[p.letterDeck.length-1]=t;
+    }
+  }
+  return p.letterDeck.pop();
+}
+function setupPeruRound(room){
+  const p=normalizePeru(room);
+  p.letter=peruDrawLetter(room);
+  p.answers={}; p.submitted={}; p.reveal=null;
+  room.phase='peru-play'; room.deadline=Date.now()+p.timerSec*1000;
+  room.commentary='Letter '+p.letter+'! Peru, sthalam, sadhanam, animal — phone-il ezhuthu! 🔤';
+  room.lastActivity=Date.now();
+}
+function startPeru(room){
+  const p=normalizePeru(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Peru Sthalam Sadhanam-inu!';
+  p.round=1; p.scores={};
+  room.players.forEach(pl=>p.scores[pl.id]=0);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  setupPeruRound(room);
+  return null;
+}
+function peruNormAnswer(text){
+  return String(text||'').trim().toLowerCase().replace(/[^a-z0-9 ]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function peruValidAnswer(text, letter){
+  const clean=String(text||'').trim();
+  if(clean.length<2) return false;
+  const first=clean.replace(/^[^A-Za-z]+/,'').charAt(0).toUpperCase();
+  return first===letter;
+}
+function peruReveal(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-play') return;
+  // Duplicate counts per category among valid answers only.
+  const counts=PERU_CATEGORIES.map(()=>({}));
+  for(const pl of room.players){
+    const ans=Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[];
+    PERU_CATEGORIES.forEach((cat,i)=>{
+      if(peruValidAnswer(ans[i],p.letter)){
+        const n=peruNormAnswer(ans[i]);
+        counts[i][n]=(counts[i][n]||0)+1;
+      }
+    });
+  }
+  const points={};
+  const rows=room.players.map(pl=>{
+    const ans=Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[];
+    let total=0;
+    const cells=PERU_CATEGORIES.map((cat,i)=>{
+      const text=String(ans[i]||'').trim().slice(0,40);
+      const valid=peruValidAnswer(text,p.letter);
+      const duplicate=valid && counts[i][peruNormAnswer(text)]>1;
+      const pts=!valid?0:(duplicate?5:10);
+      total+=pts;
+      return {text, valid, duplicate, points:pts, awarded:pts, cancelled:false};
+    });
+    points[pl.id]=total;
+    p.scores[pl.id]=(p.scores[pl.id]||0)+total;
+    return {playerId:pl.id, name:pl.name, avatar:pl.avatar||null, cells, total};
+  });
+  p.reveal={letter:p.letter, rows, points};
+  room.phase='peru-reveal'; room.deadline=null;
+  const dupCount=rows.reduce((n,r)=>n+r.cells.filter(c=>c.duplicate).length,0);
+  room.commentary=dupCount?'Same answer vannu makkale! 😂 Duplicate-inu 5 point mathram!':'Reveal! Aarkku ettavum point? 🎉';
+  room.lastActivity=Date.now();
+}
+function peruSubmit(room, player, answers){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-play') return;
+  const arr=Array.isArray(answers)?answers:[];
+  p.answers[player.id]=PERU_CATEGORIES.map((cat,i)=>
+    String(arr[i]==null?'':arr[i]).trim().slice(0,40));
+  p.submitted[player.id]=true;
+  room.lastActivity=Date.now();
+  if(room.players.length && room.players.every(pl=>p.submitted[pl.id])) peruReveal(room);
+}
+// Host tap at reveal: cancel an answer's points (friends judge it
+// invalid) or tap again to restore. Scores adjust by the delta.
+function peruCancel(room, playerId, catIndex){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-reveal' || !p.reveal) return;
+  const row=p.reveal.rows.find(r=>r.playerId===playerId);
+  if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  const cell=row.cells[catIndex];
+  if(!cell.points) return;
+  cell.cancelled=!cell.cancelled;
+  const delta=cell.cancelled?-cell.points:cell.points;
+  cell.awarded=cell.cancelled?0:cell.points;
+  row.total+=delta;
+  p.reveal.points[playerId]=(p.reveal.points[playerId]||0)+delta;
+  p.scores[playerId]=Math.max(0,(p.scores[playerId]||0)+delta);
+  room.commentary=cell.cancelled?'Answer cancel cheythu! 🚫 Point poyi!':'Answer thirichu koduthu! ✅';
+  room.lastActivity=Date.now();
+}
+function peruNextRound(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-reveal') return;
+  if(p.round>=p.rounds){
+    room.phase='peru-finished'; room.deadline=null;
+    room.commentary='Peru Sthalam Sadhanam kazhinju!';
+    room.punishment=freshPunishment(room);
+    room.punishmentOpen=true; room.punishmentReady=true;
+  } else { p.round++; setupPeruRound(room); }
+  room.lastActivity=Date.now();
+}
+function peruDeadline(room, now){
+  if(room.phase!=='peru-play' || !room.deadline || now<room.deadline) return false;
+  peruReveal(room); return true;
+}
+function peruRemovePlayer(room, playerId){
+  const p=normalizePeru(room);
+  delete p.answers[playerId]; delete p.submitted[playerId];
+  if(room.phase==='peru-play' && room.players.length
+      && room.players.every(pl=>p.submitted[pl.id])) peruReveal(room);
+}
+function publicPeru(room, viewer){
+  const p=normalizePeru(room);
+  const meId=viewer.playerId||null;
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
+  const inGame=['peru-play','peru-reveal','peru-finished'].includes(room.phase);
+  return {
+    label:'Peru Sthalam Sadhanam', categories:PERU_CATEGORIES,
+    rounds:p.rounds, round:p.round||0, timerSec:p.timerSec,
+    letter:inGame?p.letter:null,
+    submittedIds:Object.keys(p.submitted).filter(id=>room.players.some(pl=>pl.id===id)),
+    playerCount:room.players.length,
+    // Own answers only, so a phone refresh restores them; others' stay
+    // hidden until reveal.
+    myAnswers:meId && Array.isArray(p.answers[meId])?p.answers[meId]:null,
+    mySubmitted:!!(meId && p.submitted[meId]),
+    scores:scoreList,
+    reveal:['peru-reveal','peru-finished'].includes(room.phase)?p.reveal:null,
+    winners:room.phase==='peru-finished' && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
 
 // ---- Malayali Whispers: draw -> describe -> draw chain ----
 // Every player owns a secret prompt chain. All chains run in parallel
@@ -2067,7 +2244,7 @@ export class GameDO {
     const wasActor = room.actorId === playerId;
     room.players.splice(idx, 1);
   if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId);
     if (room.phase === 'lobby') {
       this.normalizeRoom(room);
       this.rebalanceCounts(room);
@@ -2250,6 +2427,7 @@ export class GameDO {
       if (impDeadline(room, now)) continue;
       if (miniDeadline(room, now)) continue;
       if (whDeadline(room, now)) continue;
+      if (peruDeadline(room, now)) continue;
       if (room.phase === 'ready') {
         // Think time over: acting does NOT auto-start (NEBIN). Actor taps
         // the Start button on their phone; timer starts only then.
@@ -2273,7 +2451,7 @@ export class GameDO {
     const actor = room.players.find(p => p.id === room.actorId);
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
-      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
       teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
       punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: this.isConnected(p) })),
@@ -2335,7 +2513,7 @@ export class GameDO {
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, punishDecks: {}, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-        actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 },
+        actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 }, peru: { rounds:5, timerSec:60, scores:{}, answers:{}, submitted:{}, letterDeck:[], round:0, letter:null, reveal:null },
       };
       if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
       this.rooms[code] = room;
@@ -2411,7 +2589,7 @@ export class GameDO {
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
         if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; }
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; }
         room.totalTurns = abhinayaTotalTurns(room);
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
@@ -2426,6 +2604,7 @@ export class GameDO {
         if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'peru') { const err=startPeru(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
@@ -2442,7 +2621,7 @@ export class GameDO {
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
-      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase)) {
+      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase)) {
         this.normalizeRoom(room);
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -2456,13 +2635,13 @@ export class GameDO {
         room.punishmentOpen = true;
       } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
         room.punishmentReady = true;
-      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         selectPunishment(room, body);
-      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         spinPunishment(room, body);
-      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         backPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
       } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
@@ -2472,6 +2651,12 @@ export class GameDO {
         whRevealNext(room);
       } else if (a === 'whSkip' && room.phase === 'wh-play') {
         whAdvanceStep(room);
+      } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
+        peruNextRound(room);
+      } else if (a === 'peruReveal' && room.phase === 'peru-play') {
+        peruReveal(room);
+      } else if (a === 'peruCancel' && room.phase === 'peru-reveal') {
+        peruCancel(room, body.playerId, body.cat);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
       } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
@@ -2504,7 +2689,11 @@ export class GameDO {
       const mult = this.isSuperRound(room) ? 2 : 1;
       const a = body.action;
 
-      if (a === 'whSubmit') {
+      if (a === 'peruSubmit') {
+        peruSubmit(room, player, body.answers);
+      } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
+        peruNextRound(room);
+      } else if (a === 'whSubmit') {
         whSubmit(room, player, body);
       } else if (a === 'whDraft') {
         whDraftSave(room, player, body);
@@ -2530,7 +2719,7 @@ export class GameDO {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         // Current losing player can tap Adutha aal on their own phone;
         // host can also advance from TV via /api/host. Nobody else can.
         const pun = ensurePunishment(room);
