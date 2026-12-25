@@ -549,6 +549,74 @@ function seedImposterQueueMidGame(room, im){
   im.imposterQueueSeeded=true;
 }
 
+// ---- Movie repeat vararuth (NEBIN) ----
+// Used film titles persist ON THE ROOM (room.usedFilms, oldest first),
+// so deploys/evictions/restarts in the same room never repeat a film.
+// Seeded from history + current film for a game already running.
+// Applies across languages: same title never repeats.
+function filmKey(t){ return String(t||'').trim().toLowerCase(); }
+function markFilmUsed(room, title){
+  if(!title) return;
+  if(!Array.isArray(room.usedFilms)) room.usedFilms=[];
+  const k=filmKey(title);
+  room.usedFilms=room.usedFilms.filter(t=>filmKey(t)!==k);
+  room.usedFilms.push(title); // most recent last (LRU order)
+}
+function seedUsedFilms(room){
+  if(!Array.isArray(room.usedFilms)) room.usedFilms=[];
+  const seen=new Set();
+  room.usedFilms=room.usedFilms.filter(t=>{
+    const k=filmKey(t); if(!k||seen.has(k)) return false; seen.add(k); return true;
+  });
+  for(const h of (Array.isArray(room.history)?room.history:[]))
+    if(h && h.title && !seen.has(filmKey(h.title))){
+      seen.add(filmKey(h.title)); room.usedFilms.push(h.title);
+    }
+  if(room.film && room.film.title) markFilmUsed(room, room.film.title);
+  return room.usedFilms;
+}
+function pickFilm(room, pool, isUsedToday, poolKey){
+  seedUsedFilms(room);
+  const used=new Set(room.usedFilms.map(filmKey));
+  const byKey=new Map(pool.map(f=>[filmKey(f.title), f]));
+  // Shuffled deck on the room (NEBIN: live game-il varan ulla movie
+  // shuffle cheyy): upcoming movies are shuffled once, then drawn
+  // from the deck. Legacy live game: deck builds on first draw after
+  // deploy from pool minus history/current/used. Language change
+  // rebuilds the deck (used titles stay excluded across languages).
+  if(!Array.isArray(room.filmDeck) || room.filmDeckLang!==poolKey){
+    room.filmDeck=[]; room.filmDeckLang=poolKey;
+  }
+  const inDeck=new Set();
+  room.filmDeck=room.filmDeck.filter(t=>{
+    const k=filmKey(t);
+    if(!byKey.has(k) || used.has(k) || inDeck.has(k)) return false;
+    inDeck.add(k); return true;
+  });
+  if(!room.filmDeck.length){
+    let refill=pool.filter(f=>!used.has(filmKey(f.title))
+      && !(isUsedToday && isUsedToday(f.title)));
+    // Room list is authoritative: prefer a film unused in THIS room
+    // over repeating one here, even if used today in another room.
+    if(!refill.length) refill=pool.filter(f=>!used.has(filmKey(f.title)));
+    if(!refill.length){
+      // Whole pool exhausted: reuse least-recently-used titles, never
+      // the immediately previous film if avoidable.
+      const order=new Map(room.usedFilms.map((t,i)=>[filmKey(t),i]));
+      const last=room.usedFilms.length
+        ? filmKey(room.usedFilms[room.usedFilms.length-1]) : null;
+      let cand=[...pool].sort((a,b)=>
+        (order.get(filmKey(a.title))??-1)-(order.get(filmKey(b.title))??-1));
+      if(cand.length>1) cand=cand.filter(f=>filmKey(f.title)!==last);
+      refill=cand.slice(0, Math.min(10, cand.length));
+    }
+    room.filmDeck=impShuffle(refill.map(f=>f.title));
+  }
+  const film=byKey.get(filmKey(room.filmDeck.pop()));
+  markFilmUsed(room, film.title); // swapped-away films stay used too
+  return film;
+}
+
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
@@ -1583,6 +1651,7 @@ export class GameDO {
     room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
     room.actorCursor = fit(room.actorCursor, 0);
     seedActorQueuesMidGame(room);
+    seedUsedFilms(room);
     // Mid-game: never shrink, but raise turns so everyone acts once.
     if ((!room.gameType || room.gameType === 'keri') && !room.suddenDeath
         && ['ready','ready-start','acting','steal','reveal'].includes(room.phase))
@@ -1702,10 +1771,8 @@ export class GameDO {
     return FILMS[room.language] || FILMS.malayalam;
   }
   drawFilm(room) {
-    const pool = this.poolFor(room).filter(f => !this.isUsed(f.title) && !room.history.some(h => h.title === f.title));
-    const src = pool.length ? pool : this.poolFor(room);
-    const film = src[Math.floor(Math.random() * src.length)];
-    this.markUsed(film.title);
+    const film = pickFilm(room, this.poolFor(room), t => this.isUsed(t), room.language);
+    this.markUsed(film.title); // same-day guard across rooms
     return film;
   }
   currentTeam(room) {
@@ -1886,7 +1953,7 @@ export class GameDO {
         turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
-        reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
+        reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
         actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 },
       };
       if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
