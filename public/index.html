@@ -2989,6 +2989,51 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .finalscorecard .rankbadge{min-width:38px;padding:2px 6px;font-size:13px}
   .finalscorecard .rounddelta{font-size:.66em;padding:2px 6px}
 }
+
+/* ===== Lobby TV fit v16 (NEBIN Kallan lobby photo: game cards blank bars,
+   left cut off, Start at bottom edge) =====
+   Root cause: right settings card is a fixed-height flex column and
+   .gamecards{flex:1;min-height:0} absorbed all squeeze from Kallan's
+   category/word/imposter chip rows, collapsing cards to thin bars.
+   Fix: game cards get fixed vh rows (never collapse), chips compact,
+   QR row can shrink/wrap inside the left column, Start stays in view. */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby{padding:1vh 2.5vw calc(1vh + 46px)!important}
+  .wrap.phase-lobby .lobbygrid{grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr)}
+  .wrap.phase-lobby .lobbygrid>div:first-child{overflow:visible}
+  .wrap.phase-lobby .qrjoin{flex-wrap:wrap;min-width:0}
+  .wrap.phase-lobby .qrbox{flex:none}
+  .wrap.phase-lobby .qrbox svg{width:clamp(96px,15vh,132px)}
+  .wrap.phase-lobby .qrjoin .qrtxt{min-width:0;flex:1 1 150px}
+  .wrap.phase-lobby .lobbygrid>.card{overflow:visible}
+  .wrap.phase-lobby .lobbygrid .gamecards{flex:none;
+    grid-auto-rows:clamp(84px,13vh,112px);gap:9px}
+  .wrap.phase-lobby .lobbygrid .gamecard{height:auto;min-height:0}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-art{flex:1 1 auto;min-height:30px}
+  .wrap.phase-lobby .lobbygrid .gamecard.mini .gc-art{font-size:clamp(30px,6vh,52px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av{
+    width:clamp(38px,7vh,58px);height:clamp(38px,7vh,58px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av:nth-child(2){
+    width:clamp(46px,8.5vh,70px);height:clamp(46px,8.5vh,70px)}
+  .wrap.phase-lobby .lobbygrid .gamecard.keri .gc-mltitle{font-size:clamp(18px,3.4vh,28px)}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{padding:.7vh 12px .8vh}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:clamp(15.5px,2.4vh,20px)}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{font-size:12px}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:clamp(15px,2.2vh,19px);
+    margin:.7vh 0 .4vh}
+  .wrap.phase-lobby .seg{grid-auto-rows:minmax(32px,auto)!important;
+    grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+  .wrap.phase-lobby .chip{min-height:32px!important;
+    font-size:clamp(13.5px,2.1vh,16.5px);padding:5px 8px}
+  .wrap.phase-lobby .lobbyactions{margin-top:.8vh}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:50px}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:76px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+  .wrap.phase-lobby .chip{min-height:28px!important;font-size:13px}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:42px}
+}
 </style>
 
 </head>
@@ -4478,13 +4523,16 @@ function whStrokesSvg(strokes){
   const lines=(strokes||[]).map(s=>{
     if(Number.isInteger(s.st)&&WH_STICKERS[s.st]&&(s.pts||[]).length)
       return `<text x="${s.pts[0][0]}" y="${s.pts[0][1]}" font-size="110" text-anchor="middle" dominant-baseline="central">${WH_STICKERS[s.st]}</text>`;
-    const pts=(s.pts||[]).map(p=>p[0]+','+p[1]).join(' ');
-    if(!pts) return '';
     const col=WH_COLORS[s.c]||WH_COLORS[0];
     const wid=(s.w||6)*2.2;
-    if((s.pts||[]).length===1)
-      return `<circle cx="${s.pts[0][0]}" cy="${s.pts[0][1]}" r="${wid/2}" fill="${col}"/>`;
-    return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Break on implausible jumps: a lift/second finger must never render
+    // as a straight line joining separate parts of the drawing.
+    return whStrokeRuns(s.pts).map(run=>{
+      if(run.length===1)
+        return `<circle cx="${run[0][0]}" cy="${run[0][1]}" r="${wid/2}" fill="${col}"/>`;
+      const pts=run.map(q=>q[0]+','+q[1]).join(' ');
+      return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }).join('');
   }).join('');
   return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing"><rect width="1000" height="1000" fill="#ffffff"/>${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
 }
@@ -4567,6 +4615,17 @@ function whispersHtml(isHost){
   if(!isHost&&state.phase!=='wh-finished') h+=stickerCard();
   return h+'</div>';
 }
+const WH_MAX_JUMP=180; // 1000-coord units; beyond this a point starts a new run
+function whStrokeRuns(pts){
+  const runs=[]; let run=[];
+  for(const q of pts||[]){
+    const last=run[run.length-1];
+    if(last&&Math.hypot(q[0]-last[0],q[1]-last[1])>WH_MAX_JUMP){ runs.push(run); run=[]; }
+    run.push(q);
+  }
+  if(run.length) runs.push(run);
+  return runs;
+}
 function whDrawStrokesOnCanvas(canvas, strokes){
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,1000,1000);
@@ -4579,25 +4638,30 @@ function whDrawStrokesOnCanvas(canvas, strokes){
     ctx.strokeStyle=WH_COLORS[s.c]||WH_COLORS[0];
     ctx.fillStyle=ctx.strokeStyle;
     ctx.lineWidth=(s.w||6)*2.2;
-    const pts=s.pts||[];
-    if(pts.length===1){ ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1],ctx.lineWidth/2,0,7); ctx.fill(); continue; }
-    ctx.beginPath();
-    pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
-    ctx.stroke();
+    for(const run of whStrokeRuns(s.pts)){
+      if(run.length===1){ ctx.beginPath(); ctx.arc(run[0][0],run[0][1],ctx.lineWidth/2,0,7); ctx.fill(); continue; }
+      ctx.beginPath();
+      run.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.stroke();
+    }
   }
 }
 function bindWhCanvas(){
   const canvas=$('#whCanvas');
   if(!canvas) return;
   whDrawStrokesOnCanvas(canvas,whDraft.strokes);
-  let drawing=null;
+  let drawing=null, activePointer=null;
   const pos=ev=>{
     const r=canvas.getBoundingClientRect();
-    return [Math.round((ev.clientX-r.left)/r.width*1000),
-            Math.round((ev.clientY-r.top)/r.height*1000)];
+    const clamp=v=>Math.max(0,Math.min(1000,Math.round(v)));
+    return [clamp((ev.clientX-r.left)/r.width*1000),
+            clamp((ev.clientY-r.top)/r.height*1000)];
   };
   canvas.addEventListener('pointerdown',ev=>{
+    // One finger only: a second touch must not hijack or join the stroke.
+    if(activePointer!==null||ev.isPrimary===false) return;
     ev.preventDefault();
+    activePointer=ev.pointerId;
     try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
     if(whDraft.sticker!==null&&whDraft.sticker!==undefined){
       whDraft.strokes.push({st:whDraft.sticker,pts:[pos(ev)]});
@@ -4607,17 +4671,34 @@ function bindWhCanvas(){
     whDrawStrokesOnCanvas(canvas,whDraft.strokes);
   });
   canvas.addEventListener('pointermove',ev=>{
-    if(!drawing) return;
+    if(!drawing||ev.pointerId!==activePointer) return;
+    if(ev.pointerType==='mouse'&&!(ev.buttons&1)){ drawing=null; activePointer=null; return; }
     ev.preventDefault();
-    const p=pos(ev), last=drawing.pts[drawing.pts.length-1];
-    if(Math.abs(last[0]-p[0])<6&&Math.abs(last[1]-p[1])<6) return;
-    if(drawing.pts.length>=400) return;
-    drawing.pts.push(p);
+    const events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    for(const e of events){
+      const p=pos(e), last=drawing.pts[drawing.pts.length-1];
+      if(Math.abs(last[0]-p[0])<6&&Math.abs(last[1]-p[1])<6) continue;
+      if(Math.hypot(p[0]-last[0],p[1]-last[1])>WH_MAX_JUMP){
+        // Implausible jump (lift/scroll/second finger): new stroke, no line.
+        drawing={c:whDraft.color,w:whDraft.width,pts:[p]};
+        whDraft.strokes.push(drawing);
+        continue;
+      }
+      if(drawing.pts.length>=400) break;
+      drawing.pts.push(p);
+    }
     whDrawStrokesOnCanvas(canvas,whDraft.strokes);
   });
-  const end=ev=>{ if(drawing){ ev.preventDefault(); drawing=null; whSaveDraft(false); } };
+  const end=ev=>{
+    if(ev.pointerId!==activePointer) return;
+    ev.preventDefault();
+    activePointer=null;
+    if(drawing){ drawing=null; whSaveDraft(false); }
+  };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
+  canvas.addEventListener('pointerleave',end);
+  canvas.addEventListener('lostpointercapture',end);
 }
 
 
