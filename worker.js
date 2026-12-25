@@ -355,7 +355,7 @@ const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europ
 // removes a player. Re-entering the same room code reconnects them to
 // the same player and team. Rooms are cleaned up only when finished
 // and idle for over 2 hours.
-const THINK_SEC = 20; // Abhinaya: max 20s to think, then acting auto-starts
+const THINK_SEC = 20; // Abhinaya: max 20s think, then actor taps Start (no auto-start)
 const PRESENCE = { connectedMs: 3500, actorMs: 25000,
   reconnectMs: 24 * 3600 * 1000, roomMs: 2 * 3600 * 1000 };
 // Host-marked awards (anytime: lobby / game / winner).
@@ -1386,7 +1386,7 @@ export class GameDO {
     for (const room of Object.values(this.rooms)) {
       consider(room.deadline);
       if (room.phase === 'finished') consider(this.roomLastActivity(room) + PRESENCE.roomMs);
-      if (room.phase === 'ready') {
+      if (['ready', 'ready-start'].includes(room.phase)) {
         const actor = room.players.find(p => p.id === room.actorId);
         if (actor && actor.lastSeen) consider(actor.lastSeen + PRESENCE.actorMs + 1);
       }
@@ -1430,6 +1430,7 @@ export class GameDO {
     if (room.awardSeq == null) room.awardSeq = 0;
     if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
     if (room.phase === 'ready' && room.film && !room.deadline) room.deadline = Date.now() + THINK_SEC * 1000;
+    if (room.phase === 'ready-start') room.deadline = null; // waiting for actor Start tap
     normalizeImposter(room); normalizeMini(room); normalizeWhispers(room);
     return room;
   }
@@ -1473,7 +1474,7 @@ export class GameDO {
         if (pun.currentIndex > pun.queue.length) pun.currentIndex = pun.queue.length;
         mirrorCurrent(pun);
       }
-    } else if (wasActor && ['ready', 'acting', 'steal'].includes(room.phase) && room.film) {
+    } else if (wasActor && ['ready', 'ready-start', 'acting', 'steal'].includes(room.phase) && room.film) {
       // Actor left mid-turn: end the turn with no points instead of hanging.
       room.commentary = 'Actor kadannu poyi! Adutha turn.';
       this.endTurn(room, 'timeout', null, 0);
@@ -1499,7 +1500,7 @@ export class GameDO {
       if (!snap || now - snap.removedAt > PRESENCE.reconnectMs) delete room.reconnect[pid];
     // No lobby/mid-game expiry: screen-off players stay in their team
     // till the game ends. Only Kadakk Purathu / host kick removes them.
-    if (room.phase === 'ready' && room.film) {
+    if (['ready', 'ready-start'].includes(room.phase) && room.film) {
       // Actor phone died before starting: don't hang the game forever.
       const actor = room.players.find(p => p.id === room.actorId);
       if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
@@ -1558,7 +1559,7 @@ export class GameDO {
     room.film = this.drawFilm(room);
     room.hintUsed = false;
     room.phase = 'ready';
-    room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then auto acting
+    room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then Start button
     room.lastReveal = null;
     room.commentary = this.isSuperRound(room) ? pick(COMMENTARY.super)
       : room.suddenDeath ? 'Sudden death! Aaru jayikkum?' : pick(COMMENTARY.start);
@@ -1627,9 +1628,11 @@ export class GameDO {
       if (miniDeadline(room, now)) continue;
       if (whDeadline(room, now)) continue;
       if (room.phase === 'ready') {
-        room.phase = 'acting';
-        room.deadline = now + room.timerSec * 1000;
-        room.commentary = 'Think time kazhinju! Abhinayam thudangu!';
+        // Think time over: acting does NOT auto-start (NEBIN). Actor taps
+        // the Start button on their phone; timer starts only then.
+        room.phase = 'ready-start';
+        room.deadline = null;
+        room.commentary = 'Think time kazhinju! Actor start cheyyan kaathirikkunnu...';
       } else if (room.phase === 'acting') {
         room.phase = 'steal';
         room.deadline = now + 15000;
@@ -1660,8 +1663,7 @@ export class GameDO {
       commentary: room.commentary, lastReveal: room.lastReveal,
       hintUsed: room.hintUsed,
       // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
-      secretFilm: isActor && room.film && ['ready', 'acting', 'steal'].includes(room.phase)
-        ? { title: room.film.title, year: room.film.year } : null,
+      secretFilm: isActor && room.film && ['ready', 'ready-start', 'acting', 'steal'].includes(room.phase) ? { title: room.film.title, year: room.film.year } : null,
       // Clue content ONLY for actor; others get hintUsed flag only.
       hint: isActor && room.hintUsed && room.film && ['acting', 'steal'].includes(room.phase) ? `${room.film.year} film, lead: ${room.film.hint}` : null,
       reactions: room.reactions.slice(-12),
@@ -1913,16 +1915,17 @@ export class GameDO {
           room.reactions.push({ id: ++room.reactionSeq, name: player.name, text, at: Date.now() });
           player.stats.stickers++;
         }
-      } else if (a === 'begin' && isActor && room.phase === 'ready') {
+      } else if (a === 'begin' && isActor && ['ready', 'ready-start'].includes(room.phase)) {
         room.phase = 'acting';
         room.deadline = Date.now() + room.timerSec * 1000;
         room.commentary = 'Abhinayam thudangi! Guess cheyyu makkale!';
-      } else if (a === 'swap' && isActor && ['ready', 'acting'].includes(room.phase)) {
+      } else if (a === 'swap' && isActor && ['ready', 'ready-start', 'acting'].includes(room.phase)) {
         if (room.swapsLeft[team] > 0) {
           room.swapsLeft[team]--;
           room.film = this.drawFilm(room);
           room.hintUsed = false;
           room.commentary = pick(COMMENTARY.swap);
+          if (room.phase === 'ready-start') room.phase = 'ready'; // swap while waiting: fresh think
           room.deadline = Date.now() + (room.phase === 'acting' ? room.timerSec : THINK_SEC) * 1000; // swap: new film, fresh max-20s think
         }
       } else if (a === 'hint' && isActor && room.phase === 'acting' && !room.hintUsed) {
