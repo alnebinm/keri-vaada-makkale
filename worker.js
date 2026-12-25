@@ -1272,10 +1272,10 @@ function publicMini(room, viewer){
 }
 
 
-// ---- Peru Sthalam Sadhanam: letter + 4 Malayali categories ----
+// ---- Peru Sthalam Sadhanam: letter + 5 Malayali categories ----
 // Everyone types, on their own phone, a Peru (person name), Kerala
-// sthalam (place), Veetile sadhanam (thing at home) and Animal/Bird
-// starting with the round letter. Answers stay private until reveal.
+// sthalam (place), Veetile sadhanam (thing at home), Animal/Bird and
+// Paattu (song name) starting with the round letter. Answers stay private until reveal.
 // Scoring per category: valid + unique 10, valid duplicate 5 each,
 // blank/wrong letter 0. No dictionary — friends judge, host can tap
 // an answer at reveal to cancel/restore its points.
@@ -1284,6 +1284,7 @@ const PERU_CATEGORIES = [
   {key:'sthalam', label:'Kerala sthalam', icon:'🌴'},
   {key:'sadhanam', label:'Veetile sadhanam', icon:'🏠'},
   {key:'animal', label:'Animal / Bird', icon:'🐘'},
+  {key:'paattu', label:'Paattu', icon:'🎵'},
 ];
 // Common letters only (no Q/X/Z); shuffled deck, no repeat until the
 // deck cycles, deck survives restarts in the same room.
@@ -1320,7 +1321,7 @@ function setupPeruRound(room){
   p.letter=peruDrawLetter(room);
   p.answers={}; p.submitted={}; p.reveal=null;
   room.phase='peru-play'; room.deadline=Date.now()+p.timerSec*1000;
-  room.commentary='Letter '+p.letter+'! Peru, sthalam, sadhanam, animal — phone-il ezhuthu! 🔤';
+  room.commentary='Letter '+p.letter+'! Peru, sthalam, sadhanam, animal, paattu — phone-il ezhuthu! 🔤';
   room.lastActivity=Date.now();
 }
 function startPeru(room){
