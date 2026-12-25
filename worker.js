@@ -1095,6 +1095,7 @@ function normalizeWhispers(room){
   if(!Array.isArray(w.order)) w.order=[];
   if(!Array.isArray(w.usedPrompts)) w.usedPrompts=[];
   if(!w.submissions || typeof w.submissions!=='object') w.submissions={};
+  if(!w.drafts || typeof w.drafts!=='object') w.drafts={};
   if(w.step==null) w.step=0;
   if(w.totalSteps==null) w.totalSteps=0;
   if(w.revealChain==null) w.revealChain=0;
@@ -1221,6 +1222,36 @@ const WH_SYNONYMS = [
   ['mass','mass entry','style'],
   ['funny','comedy','comedian','thamaasha'],
   ['love','prem','romantic','heroine'],
+  ['passenger','yaathrakkaran','traveller','traveler'],
+  ['fritter','fritters','parippuvada','pazham pori','banana fritters'],
+  ['pudding','payasam','dessert','sweet'],
+  ['owner','seller','chettan','shopkeeper'],
+  ['shocked','shock','surprised','bayannu'],
+  ['papadum','papadums','pappadam','papad'],
+  ['flower carpet','pookkalam','flowers'],
+  ['race','malsaram','boat race','vallam kali'],
+  ['peel','tholi','banana peel'],
+  ['front','munpil','first'],
+  ['candlelight','mombathi','candle'],
+  ['stuck','ninnu poyi','stopped'],
+  ['family','kudumbam','ellavarum'],
+  ['boy','kuttan','kutti'],
+  ['puppy','naykutti','dog'],
+  ['fisherman','meen pidikkunnavan'],
+  ['dancer','nritham','dance'],
+  ['playing','kalikkunnu','kali'],
+  ['indoors','veettil','house','inside'],
+  ['leaf','ila','banana leaf'],
+  ['grand entry','mass entry','entry'],
+  ['drawing','varakkunnu','varaykku'],
+  ['speaking','dialogue','parayunnu'],
+  ['video call','video','call'],
+  ['grandpa','appoppan','grandfather'],
+  ['grandma','ammachi','grandmother'],
+  ['charging','charge','plug'],
+  ['frying','porikkunnu'],
+  ['cooking','undakkunnu','making'],
+  ['waiting','queue','kaathu nikkunnu'],
 ];
 const WH_STOP = new Set(('oru the a an in on at to of and or is are was were with for '+
   'aanu aan aayi aayirunnu il yil um ne nte ente ninte avan aval avar ithu athu ee aa '+
@@ -1339,7 +1370,7 @@ function whStepSeconds(room, step){
 }
 function whBeginStep(room){
   const w=normalizeWhispers(room);
-  w.submissions={};
+  w.submissions={}; w.drafts={};
   room.phase='wh-play';
   room.deadline=Date.now()+whStepSeconds(room,w.step)*1000;
   const type=whStepType(w.step);
@@ -1400,7 +1431,10 @@ function whAdvanceStep(room){
   // Commit every chain's step (blank fill for missing/deadline).
   w.chains.forEach((chain,ci)=>{
     const assigneeId=w.order[whAssigneeIndex(ci,w.step,n)];
-    const sub=w.submissions[assigneeId];
+    // Draft autosave fallback: disconnect/screen-off uses saved draft, not blank.
+    const draft=w.drafts[assigneeId];
+    const sub=w.submissions[assigneeId]
+      || (draft&&draft.chainIdx===ci&&draft.step===w.step?draft:null);
     const type=whStepType(w.step);
     if(type==='draw')
       chain.steps[w.step]={ type, playerId:assigneeId,
@@ -1433,7 +1467,7 @@ function whFinishChains(room){
     if(w.scores[chain.ownerId]!=null)
       w.scores[chain.ownerId]+=chain.ownerPoints;
   }
-  w.submissions={};
+  w.submissions={}; w.drafts={};
   room.phase='wh-reveal'; room.deadline=null;
   w.revealChain=0; w.revealStep=0;
   room.commentary='Chain kazhinju! Ini funny reveal kaanam 😂';
@@ -1455,6 +1489,22 @@ function whSubmit(room, player, body){
   room.lastActivity=Date.now();
   const present=w.order.filter(id=>room.players.some(p=>p.id===id));
   if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
+}
+function whDraftSave(room, player, body){
+  // Minimal autosave: same sanitize/caps as submit, never marks submitted,
+  // never advances the step. Used at deadline if player disconnects.
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-play') return;
+  const mine=whMyAssignment(room,player.id);
+  if(!mine||mine.submitted) return;
+  if(mine.type==='draw'){
+    w.drafts[player.id]={ chainIdx:mine.chainIdx, step:w.step,
+      strokes:whSanitizeStrokes(body&&body.strokes), at:Date.now() };
+  } else {
+    w.drafts[player.id]={ chainIdx:mine.chainIdx, step:w.step,
+      text:String((body&&body.text)||'').slice(0,240), at:Date.now() };
+  }
+  room.lastActivity=Date.now();
 }
 function whRevealNext(room){
   const w=normalizeWhispers(room);
@@ -1483,7 +1533,8 @@ function whDeadline(room, now){
 function whRemovePlayer(room, playerId){
   const w=normalizeWhispers(room);
   if(room.phase!=='wh-play') return;
-  delete w.submissions[playerId];
+  // Keep their submission/draft: a disconnected player's drawing must
+  // still reach the next player / reveal, not turn blank.
   const present=w.order.filter(id=>room.players.some(p=>p.id===id));
   if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
 }
@@ -1562,7 +1613,11 @@ function publicWhispers(room, viewer){
     myTask:mine?{ type:mine.type, submitted:mine.submitted,
       inputKind:mine.input.kind,
       text:mine.input.kind!=='drawing'?mine.input.text:null,
-      strokes:mine.input.kind==='drawing'?mine.input.strokes:null }:null,
+      strokes:mine.input.kind==='drawing'?mine.input.strokes:null,
+      draftStrokes:mine.type==='draw'&&w.drafts[meId]&&w.drafts[meId].step===w.step
+        ?(w.drafts[meId].strokes||[]):null,
+      draftText:mine.type==='describe'&&w.drafts[meId]&&w.drafts[meId].step===w.step
+        ?(w.drafts[meId].text||''):null }:null,
     scores:scoreList, reveal, summaries,
     winners:room.phase==='wh-finished'&&scoreList.length
       ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
@@ -2175,6 +2230,8 @@ export class GameDO {
 
       if (a === 'whSubmit') {
         whSubmit(room, player, body);
+      } else if (a === 'whDraft') {
+        whDraftSave(room, player, body);
       } else if (a === 'whNext' && room.phase === 'wh-reveal') {
         whRevealNext(room);
       } else if (a === 'miniAnswer') {
