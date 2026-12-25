@@ -416,6 +416,81 @@ const IMP_CLUE_SEC = 30; // 30 sec per person per clue round, auto-advance
 const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+
+// ---- Equal chance (NEBIN: ella game-ilum ellarkkum equal chance) ----
+// Fair rotation queue: {queue:[ids not yet picked this cycle],
+// acted:[ids already picked this cycle]}. Everyone is picked once
+// before anyone repeats. Ineligible (disconnected) players are skipped
+// WITHOUT losing their queue place; they are picked before repeats
+// once eligible again. Exited players are pruned; (re)joiners append.
+function fairQueueReset(ids){ return { queue: impShuffle([...ids]), acted: [] }; }
+function fairQueueSync(state, ids){
+  if(!state || typeof state!=='object') state={};
+  if(!Array.isArray(state.queue)) state.queue=[];
+  if(!Array.isArray(state.acted)) state.acted=[];
+  const idSet=new Set(ids);
+  const clean=a=>[...new Set(a.filter(id=>idSet.has(id)))];
+  state.queue=clean(state.queue);
+  state.acted=clean(state.acted).filter(id=>!state.queue.includes(id));
+  const known=new Set([...state.queue,...state.acted]);
+  const missing=ids.filter(id=>!known.has(id));
+  if(missing.length) state.queue.push(...impShuffle(missing));
+  return state;
+}
+function fairQueueRemove(state, playerId){
+  if(!state || typeof state!=='object') return state;
+  if(Array.isArray(state.queue)) state.queue=state.queue.filter(id=>id!==playerId);
+  if(Array.isArray(state.acted)) state.acted=state.acted.filter(id=>id!==playerId);
+  return state;
+}
+function fairPick(state, ids, count=1, eligible=null){
+  state=fairQueueSync(state, ids);
+  const picked=[];
+  const can=id=>!eligible || eligible(id);
+  while(picked.length<count){
+    const idx=state.queue.findIndex(id=>can(id) && !picked.includes(id));
+    if(idx>=0){
+      const id=state.queue.splice(idx,1)[0];
+      state.acted.push(id); picked.push(id); continue;
+    }
+    if(state.queue.length && eligible){
+      // Everyone left in this cycle is ineligible (disconnected):
+      // forced repeat from already-acted eligible players (rotated so
+      // the same person is not forced twice), queue place preserved.
+      const repeat=state.acted.find(id=>can(id) && !picked.includes(id));
+      if(repeat){
+        state.acted=state.acted.filter(id=>id!==repeat); state.acted.push(repeat);
+        picked.push(repeat); continue;
+      }
+      // Nobody eligible at all: take queue front so the game never hangs.
+      const id=state.queue.shift(); state.acted.push(id); picked.push(id); continue;
+    }
+    // Cycle complete: refill from acted (excluding anyone just picked
+    // in this same call, e.g. double imposter crossing a cycle).
+    const refill=state.acted.filter(id=>!picked.includes(id));
+    if(!refill.length) break;
+    state.queue=impShuffle(refill);
+    state.acted=[...picked];
+  }
+  return { state, picked };
+}
+// Abhinaya: turns per team at least the largest team size, so every
+// player acts at least once even if moviesPerTeam is smaller.
+function abhinayaTotalTurns(room){
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  const movies=[5,10,15,20].includes(room.moviesPerTeam)?room.moviesPerTeam:5;
+  let largest=0;
+  for(let t=0;t<tc;t++)
+    largest=Math.max(largest, room.players.filter(p=>p.team===t).length);
+  return tc*Math.max(movies, largest);
+}
+function resetActorQueues(room){
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  room.actorQueues=Array.from({length:tc},(_,t)=>
+    fairQueueReset(room.players.filter(p=>p.team===t).map(p=>p.id)));
+  return room.actorQueues;
+}
+
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
@@ -437,6 +512,8 @@ function normalizeImposter(room){
   im.clueRounds=3;
   if(![1,2,3].includes(im.clueRound)) im.clueRound=1;
   if(!Array.isArray(im.history)) im.history=[];
+  if(!im.imposterQueue || typeof im.imposterQueue!=='object') im.imposterQueue={queue:[],acted:[]};
+  if(!Array.isArray(im.clueBase)) im.clueBase=[];
   // Legacy clue rooms (no timer) get a fresh 30s for the current person.
   if(room.phase==='imp-clue' && !room.deadline) room.deadline=Date.now()+IMP_CLUE_SEC*1000;
   return im;
@@ -445,16 +522,31 @@ function impPool(im){
   if(im.category==='mixed') return Object.values(IMPOSTER_WORDS).flat();
   return IMPOSTER_WORDS[im.category]||[];
 }
+function impClueOrder(room){
+  // Everyone clues once per clue round; the starting position rotates
+  // through the whole group across clue rounds/words (equal chance).
+  const im=normalizeImposter(room);
+  const ids=room.players.map(p=>p.id);
+  im.clueBase=im.clueBase.filter(id=>ids.includes(id));
+  for(const id of impShuffle(ids.filter(id=>!im.clueBase.includes(id)))) im.clueBase.push(id);
+  if(!im.clueBase.length) return [];
+  const offset=(((im.round||1)-1)*3+((im.clueRound||1)-1))%im.clueBase.length;
+  return [...im.clueBase.slice(offset), ...im.clueBase.slice(0,offset)];
+}
 function setupImpRound(room){
   const im=normalizeImposter(room);
   let pool=impPool(im).filter(p=>!im.usedWords.includes(p[0]));
   if(!pool.length){ im.usedWords=[]; pool=impPool(im); }
+  im.clueRound=1;
   const pair=pick(pool);
   im.secretWord=pair[0]; im.similarWord=pair[1]; im.usedWords.push(pair[0]);
   const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
-  im.imposterIds=impShuffle(room.players.map(p=>p.id)).slice(0,count);
-  im.order=impShuffle(room.players.map(p=>p.id));
-  im.clueIndex=0; im.clueRound=1; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
+  // Equal chance: imposter rotates through everyone before repeats
+  // (double imposter likewise); queue survives across games in room.
+  const impPick=fairPick(im.imposterQueue, room.players.map(p=>p.id), count);
+  im.imposterQueue=impPick.state; im.imposterIds=impPick.picked;
+  im.order=impClueOrder(room);
+  im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
   room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
   const first=room.players.find(p=>p.id===im.order[0]);
   room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
@@ -464,7 +556,7 @@ function startImposter(room){
   const im=normalizeImposter(room);
   if(room.players.length<4) return 'Minimum 4 kalikkar venam Kallan Kappalil Thanne-inu!';
   if(im.imposterCount===2 && room.players.length<6) return 'Double imposter-inu minimum 6 kalikkar venam (8+ aanu best)!';
-  im.round=1; im.scores={}; im.usedWords=[]; im.history=[];
+  im.round=1; im.scores={}; im.usedWords=[]; im.history=[]; im.clueBase=impShuffle(room.players.map(p=>p.id));
   room.players.forEach(p=>im.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   setupImpRound(room);
@@ -479,7 +571,7 @@ function impAdvanceClue(room){
   if(im.clueIndex>=im.order.length && im.clueRound<im.clueRounds){
     // Same secret/similar word, next clue round: everyone clues again.
     im.clueRound++;
-    im.order=impShuffle(room.players.map(p=>p.id));
+    im.order=impClueOrder(room);
     im.clueIndex=0;
     while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
     room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
@@ -582,6 +674,8 @@ function impDeadline(room, now){
 }
 function impRemovePlayer(room, playerId){
   const im=normalizeImposter(room);
+  fairQueueRemove(im.imposterQueue, playerId);
+  im.clueBase=im.clueBase.filter(id=>id!==playerId);
   delete im.votes[playerId];
   for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
@@ -595,7 +689,8 @@ const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
-  if(![3,5,10].includes(m.rounds)) m.rounds=5;
+  if(!Number.isInteger(m.rounds) || m.rounds<3 || m.rounds>20) m.rounds=5;
+  if(!m.actorQueue || typeof m.actorQueue!=='object') m.actorQueue={queue:[],acted:[]};
   if(!m.scores || typeof m.scores!=='object') m.scores={};
   if(!Array.isArray(m.used)) m.used=[];
   if(!m.deckByGame || typeof m.deckByGame!=='object') m.deckByGame={};
@@ -667,8 +762,9 @@ function setupMiniRound(room){
   m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
   m.secretWord=null; m.actorId=null;
   if(room.gameType==='oruvakkil'){
-    const order=impShuffle(room.players.map(p=>p.id));
-    m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
+    // Equal chance: clue actor rotates through everyone before repeats.
+    const pickRes=fairPick(m.actorQueue, room.players.map(p=>p.id), 1);
+    m.actorQueue=pickRes.state; m.actorId=pickRes.picked[0]||null; m.actorIndex++;
   }
   if(room.gameType==='dialogue'){
     const s=miniShuffleOptions(item);
@@ -697,6 +793,12 @@ function startMini(room){
   m.lastSetByGame[room.gameType]=prevSet;
   m.currentSetByGame[room.gameType]=[];
   m.round=1; m.scores={}; m.used=[]; m.actorIndex=0;
+  // Oru Vakkil: at least as many rounds as players, so everyone gets
+  // to be clue actor at least once. Dialogue rounds unchanged.
+  if(room.gameType==='oruvakkil'){
+    if([3,5,10].includes(m.rounds)) m.roundsSetting=m.rounds;
+    m.rounds=Math.max(m.roundsSetting||5, room.players.length);
+  } else if(![3,5,10].includes(m.rounds)) m.rounds=m.roundsSetting||5;
   prepareMiniDeck(room);
   room.players.forEach(p=>m.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -781,6 +883,7 @@ function miniDeadline(room, now){
 }
 function miniRemovePlayer(room, playerId){
   const m=normalizeMini(room);
+  fairQueueRemove(m.actorQueue, playerId);
   delete m.votes[playerId]; delete m.voteTimes[playerId];
   if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
   else if(room.phase==='mini-question' && miniVoters(room).length
@@ -1420,6 +1523,9 @@ export class GameDO {
     const fit = (arr, v) => Array.from({ length: tc }, (_, i) => arr && arr[i] != null ? arr[i] : v);
     room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
     room.actorCursor = fit(room.actorCursor, 0);
+    if (!Array.isArray(room.actorQueues)) room.actorQueues = [];
+    room.actorQueues = Array.from({ length: tc }, (_, t) =>
+      fairQueueSync(room.actorQueues[t], room.players.filter(p => p.team === t).map(p => p.id)));
     if (!Array.isArray(room.sdTeams)) room.sdTeams = [];
     if (room.sdIndex == null) room.sdIndex = 0;
     if (room.currentTeamIdx == null) room.currentTeamIdx = room.turnIndex % tc;
@@ -1460,6 +1566,7 @@ export class GameDO {
     if (idx < 0) return false;
     const wasActor = room.actorId === playerId;
     room.players.splice(idx, 1);
+  if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
     impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId);
     if (room.phase === 'lobby') {
       this.normalizeRoom(room);
@@ -1551,9 +1658,13 @@ export class GameDO {
     room.currentTeamIdx = team;
     const members = this.teamPlayers(room, team);
     if (!members.length) return;
-    const live = members.filter(p => this.isConnected(p));
-    const pool = live.length ? live : members;
-    const actor = pool[room.actorCursor[team] % pool.length];
+    // Equal chance: stable per-team queue, everyone acts once before
+    // repeats; disconnected skipped without losing their place.
+    const byId = Object.fromEntries(members.map(p => [p.id, p]));
+    const pickRes = fairPick(room.actorQueues[team], members.map(p => p.id), 1,
+      id => this.isConnected(byId[id]));
+    room.actorQueues[team] = pickRes.state;
+    const actor = byId[pickRes.picked[0]] || members[0];
     room.actorCursor[team]++;
     room.actorId = actor.id;
     room.film = this.drawFilm(room);
@@ -1789,15 +1900,15 @@ export class GameDO {
         if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
         { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; }
-        room.totalTurns = this.teamCountOf(room) * room.moviesPerTeam;
+        room.totalTurns = abhinayaTotalTurns(room);
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
           this.normalizeRoom(room);
-          this.balanceTeams(room);
+          this.balanceTeams(room); resetActorQueues(room);
         }
-        room.totalTurns = this.teamCountOf(room) * room.moviesPerTeam;
+        room.totalTurns = abhinayaTotalTurns(room);
       } else if (a === 'shuffle' && room.phase === 'lobby') {
-        this.balanceTeams(room);
+        this.balanceTeams(room); resetActorQueues(room);
       } else if (a === 'start' && room.phase === 'lobby') {
         this.normalizeRoom(room);
         if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
@@ -1806,10 +1917,10 @@ export class GameDO {
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
-        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam;
+        room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room);
         room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
-        room.actorCursor = Array(tc).fill(0);
+        room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
         room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
         room.winner = null; room.awards = null;
         // Lobby-marked award bonuses survive the score reset (player's current team).
@@ -1823,8 +1934,8 @@ export class GameDO {
         this.normalizeRoom(room);
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
-        room.actorCursor = Array(tc).fill(0);
-        room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
+        room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
+        room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room); room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
         room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
         room.actorId = null; room.film = null;
         room.players.forEach(p => p.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
