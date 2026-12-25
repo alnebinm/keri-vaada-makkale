@@ -667,7 +667,7 @@ function normalizeImposter(room){
   if(!Array.isArray(im.order)) im.order=[];
   if(!Array.isArray(im.imposterIds)) im.imposterIds=[];
   if(!im.votes || typeof im.votes!=='object') im.votes={};
-  if(!im.suspicions || typeof im.suspicions!=='object') im.suspicions={};
+  delete im.suspicions; // suspicion meter removed; clean legacy rooms
   if(!im.powers || typeof im.powers!=='object') im.powers={};
   if(im.round==null) im.round=0;
   if(im.clueIndex==null) im.clueIndex=0;
@@ -709,7 +709,7 @@ function setupImpRound(room){
   im.clueRound=1;
   const entry=pick(pool), pair=entry.pair;
   im.secretWord=pair[0]; im.similarWord=pair[1]; im.wordCategory=entry.cat; im.usedWords.push(pair[0]);
-  im.suspicions={}; im.powers={};
+  im.powers={};
   const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
   // Equal chance: imposter rotates through everyone before repeats
   // (double imposter likewise); queue survives across games in room.
@@ -849,8 +849,7 @@ function impRemovePlayer(room, playerId){
   const im=normalizeImposter(room);
   fairQueueRemove(im.imposterQueue, playerId);
   im.clueBase=im.clueBase.filter(id=>id!==playerId);
-  delete im.votes[playerId]; delete im.suspicions[playerId]; delete im.powers[playerId];
-  for(const [v,t] of Object.entries(im.suspicions)) if(t===playerId) delete im.suspicions[v];
+  delete im.votes[playerId]; delete im.powers[playerId];
   for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
@@ -872,18 +871,6 @@ function impPower(room, player, power){
     impAdvanceClue(room); // generic next-clue commentary, no reveal
   }
 }
-// Suspicion meter: private tap during clue rounds, changeable; only the
-// tally is public, never who suspected whom.
-function impSuspect(room, player, targetId){
-  const im=normalizeImposter(room);
-  if(room.phase!=='imp-clue') return;
-  const target=room.players.find(p=>p.id===targetId);
-  if(!target || target.id===player.id) return;
-  if(im.suspicions[player.id]===target.id) delete im.suspicions[player.id];
-  else im.suspicions[player.id]=target.id;
-  room.lastActivity=Date.now();
-}
-
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
 const MINI_GAMES = ['dialogue','oruvakkil'];
 const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
@@ -1744,10 +1731,6 @@ function publicImposter(room, viewer){
     myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
     isImposter: inRound && meId ? isImp : null,
     myVote: meId ? (im.votes[meId]||null) : null,
-    // Suspicion meter: public tally only; my own pick only to myself.
-    mySuspicion: meId ? (im.suspicions[meId]||null) : null,
-    suspicionCounts: room.players.reduce((acc,p)=>{ acc[p.id]=Object.values(im.suspicions).filter(t=>t===p.id).length; return acc; },{}),
-    suspicionTotal: Object.keys(im.suspicions).length,
     // Kallan powers ONLY on the imposter's own phone.
     myPowers: (inRound && isImp) ? { skipLeft:!(im.powers[meId]&&im.powers[meId].skipUsed),
       hintLeft:!(im.powers[meId]&&im.powers[meId].hintUsed),
@@ -2316,7 +2299,7 @@ export class GameDO {
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
       } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
-        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.suspicions={}; im.powers={}; im.reveal=null;
+        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.powers={}; im.reveal=null;
       } else if (a === 'awardMark') {
         // Host can mark an award anytime: lobby, game, or winner screen.
         markAward(room, body);
@@ -2355,8 +2338,6 @@ export class GameDO {
         impAdvanceClue(room);
       } else if (a === 'impPower') {
         impPower(room, player, body.power);
-      } else if (a === 'impSuspect') {
-        impSuspect(room, player, body.targetId);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {
         const target=room.players.find(x=>x.id===body.targetId);
         if (target && target.id!==player.id) {
