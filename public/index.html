@@ -2910,31 +2910,42 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   border-radius:999px;padding:8px 18px;margin:1vh auto;font-weight:900;
   font-size:clamp(17px,3vh,26px);color:#9d174d;width:fit-content;max-width:96%}
 .whsubmitted{font-size:clamp(24px,5vh,40px);font-weight:900;color:#0d9488;margin:3vh auto}
-/* Final reveal side-by-side (NEBIN): scroll cheythaal pictures compare
-   cheyyan pattilla, athukondu chain motham oru row-il arrows-ode. */
-.whchain{display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;justify-content:center;
-  gap:8px;width:min(1500px,100%);margin:1vh auto;text-align:left}
-.whchainstep{position:relative;flex:1 1 150px;max-width:300px;min-width:0;
-  background:#fff;border:3px solid #f0ddc4;border-radius:20px;padding:10px 12px}
-.whchainstep:not(:last-child)::after{content:'➡️';position:absolute;right:-16px;top:50%;
-  transform:translateY(-50%);font-size:18px;z-index:2;pointer-events:none}
-.whchainstep .whwho{display:flex;align-items:center;gap:6px;font-weight:900;color:#3b1d8f;
-  margin-bottom:6px;font-size:clamp(13px,2vh,17px);line-height:1.2;overflow-wrap:anywhere}
-.whchainstep .whtext{font-size:clamp(15px,2.6vh,22px);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
-.whchainstep .whcanvasbox{width:100%;margin:4px auto}
-@media (max-width:700px){
-  .whchainstep{flex:1 1 42%;max-width:none}
-  .whchainstep:not(:last-child)::after{display:none}
-}
-.whscorebanner{background:linear-gradient(135deg,#fff7e8,#ffe4ef);border:3px solid #f9a8d4;
-  border-radius:20px;padding:14px 18px;font-weight:900;font-size:clamp(17px,3vh,24px);color:#3b1d8f}
+/* Final reveal SIMPLE (NEBIN: ui kure koodi simple aakku): oru step
+   mathram, valiya drawing/text, clutter illa. Prompt -> drawing ->
+   description -> final guess + match + points, pinne simple score list. */
+.whstage{width:min(760px,100%);margin:.6vh auto;background:#fff;
+  border:3px solid #f0ddc4;border-radius:24px;padding:1.4vh 3vw}
+.whstage .whwho{display:flex;align-items:center;justify-content:center;gap:8px;
+  font-weight:900;color:#3b1d8f;font-size:clamp(16px,2.8vh,22px);line-height:1.25}
+.whstage .whbig{font-size:clamp(30px,6vh,52px);font-weight:900;color:#2b2118;
+  line-height:1.2;overflow-wrap:anywhere;margin:.8vh 0}
+.whstage .whcanvasbox{width:min(520px,54vh,92vw);margin:.6vh auto}
+.whstage .whpromptline{font-size:clamp(16px,2.8vh,22px);font-weight:800;color:#75665a}
+.whstage .whmatch{font-size:clamp(30px,6vh,52px);font-weight:900;color:#0d7a5f;line-height:1.15}
+.whstage .whpoints{font-size:clamp(17px,3vh,24px);font-weight:900;color:#3b1d8f;line-height:1.35}
+.whstage .whmatched{font-size:clamp(14px,2.4vh,18px);font-weight:700;color:#75665a}
+.whscored{display:flex;flex-direction:column;align-items:center;width:100%}
+.whsimplescores{width:min(560px,100%);margin:.6vh auto;text-align:left}
+.whsimplescores h3{text-align:center;margin:.4vh 0;font-size:clamp(17px,3vh,24px);color:#3b1d8f}
+.whsimplescore{display:flex;align-items:center;gap:10px;background:#fff;
+  border:2px solid #f0ddc4;border-radius:14px;padding:6px 14px;margin:5px 0;
+  font-weight:800;font-size:clamp(16px,2.8vh,21px)}
+.whsimplescore .pname{flex:1;min-width:0;overflow-wrap:anywhere}
+.whsimplescore .whdelta{color:#0d7a5f;font-size:.85em}
+.whsimplescore .whscoreval{font-weight:900;color:#3b1d8f}
 .whsummary{text-align:left;background:#fff;border:3px solid #f0ddc4;border-radius:18px;
   padding:10px 14px;margin:8px auto;width:min(760px,100%);font-weight:700}
+.whwinnerline{font-size:clamp(26px,5vh,44px);font-weight:900;color:#3b1d8f;
+  line-height:1.2;margin:.6vh 0;text-align:center}
+@media (min-width:900px) and (orientation:landscape){
+  .whscored{flex-direction:row;justify-content:center;align-items:center;gap:2vw}
+  .whscored .whstage{flex:1 1 auto;max-width:640px}
+  .whscored .whsimplescores{flex:0 1 430px}
+}
 @media (min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-wh-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .whwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;scrollbar-width:none}
   .whcanvasbox{width:min(460px,52vh,94vw)}
-  .whchainstep .whcanvasbox{width:100%}
 }
 
 
@@ -3088,14 +3099,11 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   /* Whispers */
   .whprompt{font-size:clamp(19px,3.6vh,30px)!important;padding:1.1vh 2vw!important;margin:.6vh auto!important}
   .whcanvasbox{width:min(400px,46vh,94vw)!important}
-  .whchainstep .whcanvasbox{width:100%!important}
+  .whstage .whcanvasbox{width:min(500px,52vh,92vw)!important}
   .whfunny{font-size:clamp(14px,2.4vh,20px)!important;padding:6px 14px!important}
   .whsteppill{font-size:clamp(12.5px,2vh,16px)!important;padding:4px 12px!important}
   .whsubmitted{font-size:clamp(20px,3.8vh,32px)!important;margin:1.5vh auto!important}
-  .whscorebanner{font-size:clamp(15px,2.5vh,20px)!important;padding:9px 14px!important}
   .whsummary{font-size:clamp(13px,2.1vh,17px)!important;padding:7px 12px!important}
-  .whchainstep{padding:8px 10px!important}
-  .whchainstep .whtext{font-size:clamp(13px,2.2vh,18px)!important}
   /* Lobby */
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(72px,11.5vh,98px)!important}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:clamp(14px,2.2vh,18px)!important}
@@ -3128,7 +3136,8 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .actorname,.impcluename{font-size:21px!important}
   .timernum{font-size:30px!important}
   .whcanvasbox{width:min(320px,44vh,94vw)!important}
-  .whchainstep .whcanvasbox{width:100%!important}
+  .whstage .whcanvasbox{width:min(380px,46vh,92vw)!important}
+  .whstage .whbig,.whstage .whmatch{font-size:30px!important}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:66px!important}
 }
 </style>
@@ -4634,15 +4643,19 @@ function whStrokesSvg(strokes){
   return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing"><rect width="1000" height="1000" fill="#ffffff"/>${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
 }
 function whScoreList(final=false,deltas=null,listOverride=null,title=null){
-  const list=listOverride||(state.whispers&&state.whispers.scores)||[];
-  return playerScoreCardHtml(list,title||(final?'🏁 Final scoreboard':'📊 Scoreboard'),
-    final,deltas);
+  // Simple score list (NEBIN): rank, peru, ee-chain points, total. Clutter illa.
+  const list=rankedClientRows(((listOverride||(state.whispers&&state.whispers.scores)||[])).map(x=>({...x})));
+  return `<section class="whsimplescores"><h3>${esc(title||(final?'🏁 Final scoreboard':'📊 Scoreboard'))}</h3>
+    ${list.map(x=>`<div class="whsimplescore"><span>#${x.rank}</span>
+      ${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span>
+      ${deltas&&deltas[x.playerId]?`<span class="whdelta">+${deltas[x.playerId]}</span>`:''}
+      <span class="whscoreval">${x.score||0} point</span></div>`).join('')}</section>`;
 }
 function whispersHtml(isHost){
   const w=state.whispers||{};
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   const submitted=new Set(w.submittedIds||[]);
-  let h=`<div class="whwrap"><div class="commentary">${esc(state.commentary)}</div>`;
+  let h=`<div class="whwrap">${state.phase==='wh-reveal'?'':`<div class="commentary">${esc(state.commentary)}</div>`}`;
   if(state.phase==='wh-play'){
     const total=w.totalSteps||1, step=w.step||0;
     h+=`<div class="turnline">🤫 Malayali Whispers · Step ${step+1}/${total} · ${w.stepType==='draw'?'🎨 Varaykku':'🤔 Describe cheyyu'}${remain!==null?' · <span id="timerNum">'+remain+'</span> sec':''}</div>
@@ -4682,34 +4695,45 @@ function whispersHtml(isHost){
   }
   if(state.phase==='wh-reveal'&&w.reveal){
     const r=w.reveal;
-    h+=`<div class="turnline">🤫 Malayali Whispers Reveal · Chain ${r.chainIndex+1}/${r.chainCount}</div>
-      ${r.funnyComment?`<div class="whfunny">${esc(r.funnyComment)}</div>`:''}
-      <div class="whchain">
-        <div class="whchainstep"><div class="whwho">${avatarHtml({name:r.ownerName,avatar:r.ownerAvatar})} ${esc(r.ownerName)}-inte secret prompt 🤫</div>
-          <div class="whtext">${esc(r.prompt)}</div></div>
-        ${r.steps.map((s,i)=>`<div class="whchainstep"><div class="whwho">${avatarHtml({name:s.name,avatar:s.avatar})} ${esc(s.name)} ${s.type==='draw'?'varachu 🎨':'paranjhu 💬'}</div>
-          ${s.type==='draw'?whStrokesSvg(s.strokes):`<div class="whtext">${esc(s.text||'(blank)')}</div>`}</div>`).join('')}
-      </div>`;
+    const latest=r.steps[r.steps.length-1]||null;
+    h+=`<div class="turnline">🤫 Chain ${r.chainIndex+1}/${r.chainCount}</div>
+      ${r.funnyComment?`<div class="whfunny">${esc(r.funnyComment)}</div>`:''}`;
     if(r.scored){
-      h+=`<div class="whscorebanner">🎯 Final guess: “${esc(r.finalGuess||'(blank)')}”<br>
-        AI meaning check: <b>${r.similarity}% match</b>${r.matched&&r.matched.length?' · Match aaya words: '+r.matched.map(esc).join(', '):''}<br>
-        ${r.anyMatch?'✅ Oru match undenkilum point pass!':'😄 Onnum match aayilla, point illa.'}<br>
-        ${esc(r.guesserName)} +${r.guesserPoints} point · ${esc(r.ownerName)} (chain owner) +${r.ownerPoints} point</div>
+      h+=`<div class="whscored"><div class="whstage">
+        <div class="whpromptline">🤫 Prompt: ${esc(r.prompt)}</div>
+        <div class="whwho">${avatarHtml({name:r.guesserName})} ${esc(r.guesserName)}-inte final guess 🎯</div>
+        <div class="whbig">“${esc(r.finalGuess||'(blank)')}”</div>
+        <div class="whmatch">${r.similarity}% match</div>
+        ${r.matched&&r.matched.length?`<div class="whmatched">Match aaya words: ${r.matched.map(esc).join(', ')}</div>`:''}
+        <div class="whpoints">${esc(r.guesserName)} +${r.guesserPoints} point · ${esc(r.ownerName)} +${r.ownerPoints} point</div>
+        </div>
         ${whScoreList(false,r.points||{},r.scores||null,
-          '📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard')}`;
+          '📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard')}</div>`;
+    } else if(!latest){
+      h+=`<div class="whstage">
+        <div class="whwho">${avatarHtml({name:r.ownerName,avatar:r.ownerAvatar})} ${esc(r.ownerName)}-inte secret prompt 🤫</div>
+        <div class="whbig">${esc(r.prompt)}</div></div>`;
+    } else if(latest.type==='draw'){
+      h+=`<div class="whstage">
+        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)} varachu 🎨</div>
+        ${whStrokesSvg(latest.strokes)}</div>`;
+    } else {
+      h+=`<div class="whstage">
+        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)} paranjhu 💬</div>
+        <div class="whbig">“${esc(latest.text||'(blank)')}”</div></div>`;
     }
     h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'Final result 🏆':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
   }
   if(state.phase==='wh-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      ${endFunHtml(w.scores||[],'Malayali Whispers kazhinju!')}${whScoreList(true)}
+      ${winnerNamesHtml(w.scores||[])&&`<div class="whwinnerline">${winnerNamesHtml(w.scores||[])}</div>`}${whScoreList(true)}
       ${w.funnyLine?`<div class="whfunny">${esc(w.funnyLine)}</div>`:''}
-        ${punishmentDone()?(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b><br>🎯 ${esc(s.guesserName)}: “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}% match${s.matched&&s.matched.length?' ('+s.matched.map(esc).join(', ')+')':''} · +${s.guesserPoints} / owner +${s.ownerPoints}</div>`).join(''):''}
+        ${punishmentDone()?(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b> → 🎯 “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}%</div>`).join(''):''}
       ${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
   }
-  if(!isHost&&state.phase!=='wh-finished') h+=stickerCard();
+  if(!isHost&&state.phase==='wh-play') h+=stickerCard();
   return h+'</div>';
 }
 const WH_MAX_JUMP=180; // 1000-coord units; beyond this a point starts a new run
@@ -5609,7 +5633,7 @@ function effects(){
     }
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
-    if(state.phase==='wh-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='wh-finished'){ sfx.fanfare(); }
     if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
