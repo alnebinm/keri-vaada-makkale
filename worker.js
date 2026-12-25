@@ -1443,10 +1443,22 @@ function whSanitizeStrokes(raw){
     if(pts.length&&'st' in s){
       if(Number.isInteger(s.st)&&s.st>=0&&s.st<WH_STICKERS.length)
         out.push({ st:s.st, pts:[pts[0]] }); // emoji sticker stamp
-    } else if(pts.length) out.push({
-      c:Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0,
-      w:[2,4,6,10,16].includes(s.w)?s.w:6,
-      pts });
+    } else if(pts.length){
+      // Split on implausible jumps so a lift/second finger in old clients
+      // never becomes a straight line joining separate drawing parts.
+      const c=Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0;
+      const w=[2,4,6,10,16].includes(s.w)?s.w:6;
+      let run=[pts[0]];
+      for(let i=1;i<pts.length;i++){
+        if(Math.hypot(pts[i][0]-run[run.length-1][0],
+                      pts[i][1]-run[run.length-1][1])>180){
+          if(out.length<120) out.push({c,w,pts:run});
+          run=[];
+        }
+        run.push(pts[i]);
+      }
+      if(run.length&&out.length<120) out.push({c,w,pts:run});
+    }
     if(totalPts>=4000) break;
   }
   return out;
