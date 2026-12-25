@@ -2962,9 +2962,9 @@ body[data-phase^="wh-"] .bgart{display:none!important}
 .punishscreen::-webkit-scrollbar{display:none}
 .punishscreen .finalscorecard{width:min(760px,100%);flex:none}
 .punishscreen .wheelwrap{flex:none!important}
-.phase-wh-finished .whwrap,.phase-mini-finished .miniwrap,
+.phase-wh-finished .whwrap,.phase-mini-finished .miniwrap,.phase-peru-finished .peruwrap,
 .phase-imp-finished .impwrap{display:flex;flex-direction:column;min-height:0}
-.phase-wh-finished .commentary,.phase-wh-finished .turnline{display:none!important}
+.phase-wh-finished .commentary,.phase-wh-finished .turnline,.phase-peru-finished .commentary,.phase-peru-finished .turnline{display:none!important}
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-wh-finished{height:100dvh;max-height:100dvh;overflow:hidden}
   .phase-wh-finished .whwrap{flex:1;overflow:hidden}
@@ -3140,6 +3140,50 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .whstage .whbig,.whstage .whmatch{font-size:30px!important}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:66px!important}
 }
+
+/* ===== Peru Sthalam Sadhanam ===== */
+body[data-phase^="peru-"]{background:linear-gradient(160deg,#fff6e5,#e0f2fe)}
+body[data-phase^="peru-"] .bgart{display:none!important}
+.wrap[class*="phase-peru-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-peru-"] .topbar .name{color:#3b1d8f!important}
+.peruwrap{width:min(1080px,100%);margin:0 auto;text-align:center}
+.peruletter{font-size:clamp(64px,14vh,120px);font-weight:900;line-height:1;color:#e91e63;
+  background:#fff;border:4px solid #ffd6e7;border-radius:28px;width:fit-content;
+  padding:.5vh 4vw;margin:.6vh auto;box-shadow:0 10px 30px rgba(233,30,99,.18)}
+.perucats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.6vh auto}
+.perucat{font-weight:900;font-size:clamp(14px,2.4vh,19px);background:#fff;border:3px solid #f0ddc4;
+  border-radius:999px;padding:6px 16px}
+.peruinputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  width:min(720px,100%);margin:1vh auto;text-align:left}
+.peruinputs label{font-weight:900;font-size:15px;display:block}
+.peruinput{width:100%;box-sizing:border-box;font:inherit;font-size:20px;font-weight:800;
+  padding:14px;border-radius:16px;border:3px solid #f0ddc4;margin-top:4px;background:#fff;color:#2b2118}
+.peruinput:focus{outline:none;border-color:#e91e63}
+.perustatus{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.6vh auto}
+.perutablewrap{overflow-x:auto;margin:.6vh auto;width:100%}
+.perutable{display:grid;grid-template-columns:minmax(96px,1.1fr) repeat(4,minmax(110px,1fr)) 64px;
+  gap:6px;min-width:640px;text-align:left}
+.peruth{font-weight:900;font-size:13.5px;color:#3b1d8f;padding:4px 8px}
+.perucell{background:#fff;border:3px solid #f0ddc4;border-radius:14px;padding:7px 10px;
+  font-weight:800;font-size:clamp(13.5px,2.2vh,17px);word-break:break-word}
+.perucell .pts{display:block;font-size:.78em;color:#0d9488;font-weight:900}
+.perucell.dup{border-color:#f59e0b;background:#fffbeb}
+.perucell.invalid{opacity:.45}
+.perucell.cancelled{opacity:.5;text-decoration:line-through;border-color:#e11d48}
+.perucell.cancelled .pts{color:#e11d48;text-decoration:none}
+button.perucell{font:inherit;cursor:pointer;text-align:left;width:100%}
+.peruname{display:flex;align-items:center;gap:7px;font-weight:900;padding:4px 6px;
+  font-size:clamp(13.5px,2.2vh,17px)}
+.perutotal{font-weight:900;font-size:clamp(16px,2.8vh,22px);color:#3b1d8f;
+  display:flex;align-items:center;justify-content:center}
+@media(max-width:720px){.peruinputs{grid-template-columns:minmax(0,1fr)}
+  .peruletter{font-size:72px}}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-peru-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .peruwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+  .peruletter{font-size:clamp(52px,11vh,96px)}
+  .perucell{padding:5px 9px}
+}
 </style>
 
 </head>
@@ -3311,12 +3355,13 @@ const GAME_META={
  dialogue:['💬 Dialogue Master','Ee dialogue ethu movie? Guess cheyyu!'],
  oruvakkil:['☝️ Oru Vakkil','6 words vare clue, word guess'],
  whispers:['🤫 Malayali Whispers','Varaykku, describe cheyyu, chain kalakku!'],
+ peru:['🔤 Peru Sthalam Sadhanam','Letter kandu peru, sthalam, sadhanam, animal ezhuthu!'],
 };
 const MINI_GAME_TYPES=['dialogue','oruvakkil'];
 function gameCardsHtml(selected, attr){
   const faces = CHARACTERS.slice(0,3).map(c=>
     `<span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>`).join('');
-  const icons={dialogue:'💬',oruvakkil:'☝️',whispers:'✏️🤫'};
+  const icons={dialogue:'💬',oruvakkil:'☝️',whispers:'✏️🤫',peru:'🔤🐘'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -3325,6 +3370,7 @@ function gameCardsHtml(selected, attr){
     + card('imposter','imposter',`<span class="gc-q">?</span>${faces}`)
     + MINI_GAME_TYPES.map(g=>card(g,'mini',icons[g])).join('')
     + card('whispers','mini',icons.whispers)
+    + card('peru','mini',icons.peru)
     + `</div>`;
 }
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
@@ -4304,6 +4350,13 @@ function render(){
         ${[3,5,10].map(n=>`<button class="chip ${(state.mini&&state.mini.rounds)===n?'on':''}" data-minirounds="${n}">${n} round</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu 10 point pool — vegam answer cheythaal kooduthal share! ⚡ Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':GAME_META[state.gameType][0]+' thudangu 🎮'}</button></div>
+        ` : state.gameType==='peru' ? `
+        <h3>Ethra round?</h3><div class="seg">
+        ${[3,5,10].map(n=>`<button class="chip ${(state.peru&&state.peru.rounds)===n?'on':''}" data-perurounds="${n}">${n} round</button>`).join('')}</div>
+        <h3>Oru round-inu samayam?</h3><div class="seg">
+        ${[45,60,90].map(n=>`<button class="chip ${(state.peru&&state.peru.timerSec)===n?'on':''}" data-perutimer="${n}">${n} sec</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">🔤 Oro round-um oru letter varum. Aa letter-il thudangunna <b>Peru · Kerala sthalam · Veetile sadhanam · Animal/Bird</b> phone-il ezhuthu. Unique answer 10 point, same answer vere aalkkum undenkil 5 point 😂 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Peru Sthalam Sadhanam thudangu 🔤'}</button></div>
         ` : state.gameType==='whispers' ? `
         <h3>Varaykkan ethra samayam?</h3><div class="seg">
         ${[45,60,90].map(n=>`<button class="chip ${(state.whispers&&state.whispers.drawSec)===n?'on':''}" data-whdraw="${n}">${n} sec varaykkan</button>`).join('')}</div>
@@ -4348,6 +4401,7 @@ function render(){
   if(state.phase && state.phase.startsWith('imp-')) h += imposterHtml(isHost);
   if(state.phase && state.phase.startsWith('mini-')) h += miniHtml(isHost);
   if(state.phase && state.phase.startsWith('wh-')) h += whispersHtml(isHost);
+  if(state.phase && state.phase.startsWith('peru-')) h += peruHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -4503,7 +4557,8 @@ function render(){
   const KNOWN_PHASES=['lobby','ready','ready-start','acting','steal','reveal','finished',
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
     'mini-clue','mini-question','mini-reveal','mini-finished',
-    'wh-play','wh-reveal','wh-finished'];
+    'wh-play','wh-reveal','wh-finished',
+    'peru-play','peru-reveal','peru-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4592,6 +4647,65 @@ function miniHtml(isHost){
   return h+'</div>';
 }
 
+
+// ---- Peru Sthalam Sadhanam client ----
+let peruDraft={key:'',answers:['','','','']};
+function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
+function peruScoreList(final=false,deltas=null){
+  const p=state.peru||{};
+  return playerScoreCardHtml(p.scores||[],
+    final?'🏁 Final scoreboard':'📊 Round '+(p.round||1)+'/'+(p.rounds||5)+' scoreboard',
+    final,deltas);
+}
+function peruHtml(isHost){
+  const p=state.peru||{};
+  const cats=p.categories||[];
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let h=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🔤 Peru Sthalam Sadhanam · Round ${p.round||1}/${p.rounds||5}${remain!==null&&state.phase==='peru-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+  if(state.phase==='peru-play'){
+    h+=`<div class="peruletter">${esc(p.letter||'?')}</div>
+      <div class="perucats">${cats.map(c=>`<span class="perucat">${c.icon} ${esc(c.label)}</span>`).join('')}</div>
+      <p class="muted" style="font-weight:800">${(p.submittedIds||[]).length}/${p.playerCount||state.players.length} submit cheythu</p>
+      <div class="perustatus">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${(p.submittedIds||[]).includes(pl.id)?'✅':'⏳'}</span>`).join('')}</div>`;
+    if(!isHost && state.you){
+      const key=peruDraftKey();
+      const vals=peruDraft.key===key?peruDraft.answers:(p.myAnswers||['','','','']);
+      h+=`<div class="peruinputs">${cats.map((c,i)=>`<div><label for="peruInput${i}">${c.icon} ${esc(c.label)} (${esc(p.letter||'')}...)</label>
+        <input class="peruinput" id="peruInput${i}" data-peruinput="${i}" maxlength="40" autocomplete="off"
+          placeholder="${esc(p.letter||'')}..." value="${esc(vals[i]||'')}"></div>`).join('')}</div>
+        <button class="btn" id="peruSubmitBtn" style="max-width:420px;margin:8px auto">${p.mySubmitted?'Veendum submit cheyyu (edit cheyyam) ✏️':'Submit cheyyu 🔤'}</button>
+        ${p.mySubmitted?'<p class="muted" style="font-weight:800">Submit aayi ✅ Samayam theerum vare edit cheyyam!</p>':''}`;
+    }
+    if(isHost) h+=`<button class="btn soft" id="peruRevealBtn" style="max-width:420px;margin:8px auto">Reveal cheyyu 👀</button>`;
+  }
+  if(state.phase==='peru-reveal' && p.reveal){
+    const r=p.reveal;
+    h+=`<p class="bigline">Letter ${esc(r.letter)} — answers itha! 👀</p>
+      <div class="perutablewrap"><div class="perutable">
+      <div class="peruth">Kalikaran</div>${cats.map(c=>`<div class="peruth">${c.icon} ${esc(c.label)}</div>`).join('')}<div class="peruth">Point</div>
+      ${r.rows.map(row=>`<div class="peruname">${avatarHtml({name:row.name,avatar:row.avatar})}<span>${esc(row.name)}</span></div>`
+        + row.cells.map((cell,i)=>{
+            const cls='perucell'+(cell.cancelled?' cancelled':!cell.valid?' invalid':cell.duplicate?' dup':'');
+            const inner=`${esc(cell.text||'—')}<span class="pts">${cell.cancelled?'🚫 cancel':cell.awarded?('+'+cell.awarded+(cell.duplicate?' · same answer 😂':'')):'0'}</span>`;
+            return isHost&&cell.points
+              ? `<button type="button" class="${cls}" data-perucancel="${esc(row.playerId)}|${i}" title="Tap cheythaal point cancel / thirichu">${inner}</button>`
+              : `<div class="${cls}">${inner}</div>`;
+          }).join('')
+        + `<div class="perutotal">+${row.total}</div>`).join('')}
+      </div></div>
+      ${isHost?'<p class="muted" style="font-weight:700">Thappaya answer tap cheythaal point cancel aavum 🚫</p>':''}
+      ${peruScoreList(false,r.points||{})}`;
+    h+=`<button class="btn impnextbtn" id="peruNextBtn">${p.round>=p.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
+  }
+  if(state.phase==='peru-finished'){
+    h+=`<div class="card punishscreen ${punishScreenClass()}">${endFunHtml(p.scores||[],'Peru Sthalam Sadhanam kazhinju!')}${peruScoreList(true)}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='peru-finished') h+=stickerCard();
+  return h+'</div>';
+}
 
 // ---- Malayali Whispers client: finger canvas + describe + reveal ----
 const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7c3aed','#ec4899','#92400e','#0d9488','#65a30d','#f8fafc'];
@@ -5489,6 +5603,20 @@ function bind(){
   document.querySelectorAll('[data-whdraw]').forEach(b=>b.onclick=()=>hostAction('settings',{whDrawSec:+b.dataset.whdraw}));
   on('#whSkipBtn',()=>hostAction('whSkip'));
   on('#whNextBtn',()=>{ if(me && me.role==='host') hostAction('whNext'); else act('whNext'); });
+  document.querySelectorAll('[data-perurounds]').forEach(b=>b.onclick=()=>hostAction('settings',{peruRounds:+b.dataset.perurounds}));
+  document.querySelectorAll('[data-perutimer]').forEach(b=>b.onclick=()=>hostAction('settings',{peruTimerSec:+b.dataset.perutimer}));
+  document.querySelectorAll('[data-peruinput]').forEach(inp=>inp.addEventListener('input',()=>{
+    const key=peruDraftKey();
+    if(peruDraft.key!==key) peruDraft={key,answers:[0,1,2,3].map(i=>{const el=$('#peruInput'+i);return el?el.value:'';})};
+    peruDraft.answers[+inp.dataset.peruinput]=inp.value;
+  }));
+  on('#peruSubmitBtn',()=>{ sfx.voteTap();
+    act('peruSubmit',{answers:[0,1,2,3].map(i=>{const el=$('#peruInput'+i);return el?el.value.trim():'';})}); });
+  on('#peruNextBtn',()=>{ if(me && me.role==='host') hostAction('peruNext'); else act('peruNext'); });
+  on('#peruRevealBtn',()=>hostAction('peruReveal'));
+  document.querySelectorAll('[data-perucancel]').forEach(b=>b.onclick=()=>{
+    const [pid,cat]=b.dataset.perucancel.split('|');
+    hostAction('peruCancel',{playerId:pid,cat:+cat}); });
   document.querySelectorAll('[data-whcolor]').forEach(b=>b.onclick=()=>{ whDraft.color=+b.dataset.whcolor; whDraft.sticker=null; render(); });
   document.querySelectorAll('[data-whsticker]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.whsticker; whDraft.sticker=whDraft.sticker===i?null:i; sfx.pop(); render(); });
   document.querySelectorAll('[data-whwidth]').forEach(b=>b.onclick=()=>{ whDraft.width=+b.dataset.whwidth; render(); });
@@ -5634,6 +5762,7 @@ function effects(){
     if(state.phase==='finished'){ sfx.win(); confetti(120); }
     if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-finished'){ sfx.fanfare(); }
+    if(state.phase==='peru-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
@@ -5767,10 +5896,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question','wh-play'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question','wh-play','peru-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
