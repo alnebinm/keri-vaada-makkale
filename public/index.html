@@ -3234,8 +3234,8 @@ function backgroundMusicWanted(){
   if(ph==='lobby') return 'lofi'; // ella game lobby-yilum cheriya music
   if(state.gameType==='imposter')
     return ['imp-clue','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
-  if(['ready','ready-start','acting','steal','reveal',
-      'mini-clue','mini-question','mini-reveal','wh-play','wh-reveal'].includes(ph)) return 'lofi';
+  // NEBIN 2026-12-25: game thudangiyaal first paattu nikkam — lofi song
+  // stops when the game starts, no BGM during gameplay.
   return null; // finished/punishment: celebration + voice clip only
 }
 let spyTimer=null, spyStep=0, spyLevel=0; // 0 off, 1 low (vote), 2 groove
@@ -3349,9 +3349,9 @@ function playOpeningClip(){
     }catch(e){ openingPlaying=false; syncLofi(); resolve(false); }
   });
 }
-let openingPlayed=false, openingArmed=false;
+let openingPlayed=false, openingArmed=false, openingDone=false;
 function playOpeningLine(){
-  if(openingPlayed || muted || !isMainScreen()) return;
+  if(openingPlayed || openingDone || muted || !isMainScreen()) return;
   sfx.drama(0.15);
   playOpeningClip().then(ok=>{ openingPlayed=ok; if(!ok) armOpeningOnFirstTap(); });
 }
@@ -3361,7 +3361,7 @@ function playOpeningLine(){
 function armOpeningOnFirstTap(){
   if(openingArmed || openingPlayed || !isMainScreen()) return; openingArmed=true;
   const go=()=>{
-    if(openingPlayed){ disarm(); return; }
+    if(openingPlayed || openingDone){ disarm(); return; }
     if(!muted && isMainScreen()) playOpeningLine();
   };
   const disarm=()=>{ openingArmed=false;
@@ -3414,7 +3414,7 @@ function playStartLine(){
   // NEBIN: game thudangiyaal first paattu nikkam — opening clip must stop
   // the moment the game starts, not play through over the game.
   try{ openingAudio.pause(); openingAudio.currentTime=0; }catch(e){}
-  openingPlaying=false; openingPlayed=true;
+  openingPlaying=false; openingPlayed=true; openingDone=true; stopLofi();
   showDialogueSplash('Appo engana, <span class="accent">thudangaam alle? Haro Hara!</span>', 4500);
   if(!me || muted) return;
   if(me.role==='host' || me.hostToken){
@@ -5168,7 +5168,7 @@ function effects(){
     if(prevPhase==='lobby' && state.phase!=='lobby'){
       // Any game starting stops the opening paattu (NEBIN).
       try{ openingAudio.pause(); openingAudio.currentTime=0; }catch(e){}
-      openingPlaying=false; openingPlayed=true;
+      openingPlaying=false; openingPlayed=true; openingDone=true; stopLofi();
     }
     if(prevPhase==='lobby' && ['ready','acting'].includes(state.phase)) playStartLine();
     if(state.phase==='steal') sfx.stealAlarm();
