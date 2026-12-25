@@ -3234,7 +3234,7 @@ function backgroundMusicWanted(){
   if(ph==='lobby') return 'lofi'; // ella game lobby-yilum cheriya music
   if(state.gameType==='imposter')
     return ['imp-clue','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
-  if(['ready','acting','steal','reveal',
+  if(['ready','ready-start','acting','steal','reveal',
       'mini-clue','mini-question','mini-reveal','wh-play','wh-reveal'].includes(ph)) return 'lofi';
   return null; // finished/punishment: celebration + voice clip only
 }
@@ -4107,7 +4107,7 @@ function render(){
   if(state.phase && state.phase.startsWith('imp-')) h += imposterHtml(isHost);
   if(state.phase && state.phase.startsWith('mini-')) h += miniHtml(isHost);
   if(state.phase && state.phase.startsWith('wh-')) h += whispersHtml(isHost);
-  if(['ready','acting','steal'].includes(state.phase)){
+  if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
     h += `<div class="commentary">${esc(state.commentary)}</div>
@@ -4121,7 +4121,7 @@ function render(){
       h += `<div class="timernum${remain!==null&&remain<=5?' urgent':''}" id="timerNum">${remain===null?thinkSec:remain}</div>
         <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${thinkPct}%"></div></div>
         <p class="bigline">🤔 Think cheyyu — maximum ${thinkSec} second!</p>
-        <p class="ruleline">Samayam kazhinjaal abhinayam thaniye thudangum.</p>`;
+        <p class="ruleline">Think time kazhinjaal Start button varum — athu amarthiyaal abhinayam thudangum.</p>`;
       h += isActor
         ? `<div class="secretcard">
              <div class="lbl">Rahasya padam · Ninakku mathram</div>
@@ -4132,6 +4132,21 @@ function render(){
              <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam ariyilla, maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
            </div>`
         : `<p class="bigline muted" style="font-weight:500">${esc(state.actorName)} padam kandu think cheyyunnu...</p>`;
+    }
+    if(state.phase==='ready-start'){
+      // Think kazhinju: acting auto-start illa (NEBIN). Actor Start amarthanam.
+      h += `<p class="bigline">⏰ Think time kazhinju!</p>`;
+      h += isActor
+        ? `<div class="secretcard">
+             <div class="lbl">Rahasya padam · Ninakku mathram</div>
+             <div class="secret">${esc(state.secretFilm?.title||'')}</div>
+           </div>
+           <div class="actions" style="max-width:760px;margin-left:auto;margin-right:auto">
+             <button class="btn wide" id="beginBtn" style="font-size:1.35em;padding:18px">🎬 Abhinayam thudangu ▶️</button>
+             <button class="btn soft wide" id="swapBtn" ${state.swapsLeft[state.currentTeam]<=0?'disabled':''}>${state.swapsLeft[state.currentTeam]<=0?'Padam maattu theernnu':'Padam ariyilla, maattu ('+state.swapsLeft[state.currentTeam]+' baakki)'}</button>
+           </div>
+           <p class="ruleline">Start amarthiyaal timer thudangum.</p>`
+        : `<p class="bigline muted" style="font-weight:500">Think time kazhinju! ${esc(state.actorName)} start cheyyan kaathirikkunnu...</p>`;
     }
     if(state.phase==='acting'){
       const pct = remain!==null ? Math.max(0,Math.min(100, remain/state.timerSec*100)) : 100;
@@ -4244,7 +4259,7 @@ function render(){
     if(!isHost) h += stickerCard();
   }
 
-  const KNOWN_PHASES=['lobby','ready','acting','steal','reveal','finished',
+  const KNOWN_PHASES=['lobby','ready','ready-start','acting','steal','reveal','finished',
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
     'mini-clue','mini-question','mini-reveal','mini-finished',
     'wh-play','wh-reveal','wh-finished'];
@@ -5138,7 +5153,7 @@ function effects(){
     if(n!==lastVoteCount){ lastVoteCount=n; }
   }
   // Super round sting once per super turn.
-  if(state.superRound && ['ready','acting'].includes(state.phase)){
+  if(state.superRound && ['ready','ready-start','acting'].includes(state.phase)){
     const key='super:'+state.turnIndex;
     if(key!==lastSuperKey){ lastSuperKey=key; sfx.superRound(); }
   }
