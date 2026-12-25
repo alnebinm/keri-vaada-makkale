@@ -1394,7 +1394,7 @@ function whSanitizeStrokes(raw){
         out.push({ st:s.st, pts:[pts[0]] }); // emoji sticker stamp
     } else if(pts.length) out.push({
       c:Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0,
-      w:[3,6,10].includes(s.w)?s.w:6,
+      w:[2,4,6,10,16].includes(s.w)?s.w:6,
       pts });
     if(totalPts>=4000) break;
   }
