@@ -1358,14 +1358,8 @@ body[data-phase="home"] .joincard{
 .impvoterow.correct .vbadge{color:#15803d}
 .impvoterow.wrong .vbadge{color:#b91c1c}
 .phase-imp-reveal .impvotebreak,.phase-imp-guess .impvotebreak{margin:.6vh auto}
-.impsuspect,.imppowers{background:rgba(255,255,255,.82);border:2px solid #f3c6d8;border-radius:16px;padding:8px 12px;margin:.6vh auto;width:min(680px,100%)}
-.impsuspect .lbl,.imppowers .lbl{font-weight:900;color:#3b1d8f;font-size:clamp(13px,2vh,16px)}
-.impsusrow{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:clamp(13px,2.1vh,16px)}
-.impsusrow .pname{min-width:90px;text-align:left;font-weight:800}
-.impsusbar{flex:1;height:12px;background:#f3e2ec;border-radius:99px;overflow:hidden}
-.impsusbar span{display:block;height:100%;background:linear-gradient(90deg,#ffb300,#e91e63);border-radius:99px;transition:width .3s}
-.impsuspick{margin:.6vh auto;width:min(680px,100%);font-weight:800}
-.impsusbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+.imppowers{background:rgba(255,255,255,.82);border:2px solid #f3c6d8;border-radius:16px;padding:8px 12px;margin:.6vh auto;width:min(680px,100%)}
+.imppowers .lbl{font-weight:900;color:#3b1d8f;font-size:clamp(13px,2vh,16px)}
 .imppowerbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .imppowerbtns .btn{min-height:44px}
 .imphint{font-weight:900;color:#e91e63;margin:6px 0 0}
@@ -3034,6 +3028,109 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .wrap.phase-lobby .chip{min-height:28px!important;font-size:13px}
   .wrap.phase-lobby .lobbyactions .btn{min-height:42px}
 }
+
+/* ===== Compact TV fonts v17 (NEBIN: "Font okke cheruthaakki ellam
+   ullil kaanikkamo") — smaller fonts/padding/avatars at TV landscape
+   so every gameplay screen fits one screen, nothing cut off. ===== */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap{padding:1vh 2.2vw 1.2vh!important;max-width:min(1240px,100%)}
+  .topbar{margin-bottom:.6vh!important;padding-top:2px;padding-bottom:4px}
+  .topbar .name{font-size:clamp(14px,2.1vh,18px)!important}
+  .topbar .leavebtn{font-size:clamp(12px,1.9vh,15px)!important;padding:6px 13px!important}
+  .commentary{font-size:clamp(15px,2.5vh,21px)!important;margin:.3vh 0!important;line-height:1.25}
+  .turnline{font-size:clamp(13px,2.1vh,17px)!important;margin-top:.6vh!important}
+  .card{padding:1.2vh 1.4vw!important}
+  .card h2{font-size:clamp(19px,3.2vh,27px)!important;margin:.4vh 0}
+  .card h3{font-size:clamp(15px,2.4vh,20px)!important;margin:.5vh 0 .3vh}
+  .btn{font-size:clamp(15px,2.4vh,20px)!important;padding:1vh 18px!important;min-height:44px}
+  .chip{min-height:30px!important;font-size:clamp(13px,2vh,16px)!important;padding:4px 10px}
+  .av-lg{width:clamp(56px,9vh,84px)!important;height:clamp(56px,9vh,84px)!important}
+  .av-md{width:clamp(40px,6.2vh,58px)!important;height:clamp(40px,6.2vh,58px)!important}
+  .av-sm{width:clamp(26px,4vh,36px)!important;height:clamp(26px,4vh,36px)!important}
+  /* Abhinaya */
+  .actorname{font-size:clamp(22px,4vh,36px)!important;line-height:1.15}
+  .bigline{font-size:clamp(19px,3.4vh,30px)!important;line-height:1.25}
+  .timernum{font-size:clamp(30px,5.5vh,52px)!important;line-height:1.05}
+  .timerbar{height:10px!important;margin:.6vh auto!important}
+  .secretcard,.revealcard{padding:1.2vh 1.6vw!important}
+  .secret{font-size:clamp(24px,4.6vh,42px)!important;line-height:1.2}
+  .scorechips{gap:6px!important;margin:.6vh 0!important}
+  .scorechip{font-size:clamp(13px,2.1vh,17px)!important;padding:5px 12px!important}
+  .teams{gap:8px!important;margin:.6vh 0!important}
+  .team{padding:.8vh 1vw!important}
+  .player{font-size:clamp(13px,2.1vh,17px)!important;padding:4px 10px!important}
+  .actions{gap:8px!important;margin-top:.8vh!important}
+  .stickers{gap:6px!important}
+  .sticker{font-size:clamp(18px,3vh,26px)!important;padding:4px 8px!important}
+  /* Kallan clue/vote/reveal */
+  .impwrap{gap:.6vh!important}
+  .impcluestage{padding:.8vh 1vw!important;gap:.4vh!important}
+  .impcluename{font-size:clamp(21px,3.8vh,34px)!important;line-height:1.15}
+  .impcluesay{font-size:clamp(14px,2.3vh,19px)!important}
+  .impclueorder{gap:6px!important;margin:.5vh 0!important}
+  .impplayer{font-size:clamp(12.5px,2vh,16px)!important;padding:4px 11px!important}
+  .impword{font-size:clamp(26px,5vh,46px)!important;line-height:1.15}
+  .impwords{gap:8px!important}
+  .impvote,.impvotestatus{padding:.9vh 1.2vw!important}
+  .impvotebtn{font-size:clamp(14px,2.3vh,19px)!important;padding:.8vh 14px!important;min-height:42px}
+  .impvoterow,.impvotestatusrow{font-size:clamp(13px,2.1vh,17px)!important;padding:4px 10px!important}
+  .impvotebreak{font-size:clamp(13px,2.1vh,17px)!important}
+  .impfunny{font-size:clamp(15px,2.5vh,21px)!important;padding:6px 16px!important;margin:.5vh auto!important}
+  .imppowers{padding:.7vh 1vw!important}
+  .imppowerbtns .btn{min-height:40px}
+  .impscorerow{font-size:clamp(13px,2.1vh,17px)!important;padding:4px 10px!important}
+  /* Mini games */
+  .miniwrap{gap:.6vh!important}
+  .miniprompt{font-size:clamp(20px,3.8vh,34px)!important;line-height:1.25;padding:1vh 1.4vw!important}
+  .miniclueshow{font-size:clamp(18px,3.4vh,29px)!important}
+  .minioptions{gap:8px!important;margin:.6vh auto!important}
+  .miniopt{font-size:clamp(15px,2.5vh,21px)!important;padding:1vh 16px!important;min-height:46px}
+  /* Whispers */
+  .whprompt{font-size:clamp(19px,3.6vh,30px)!important;padding:1.1vh 2vw!important;margin:.6vh auto!important}
+  .whcanvasbox{width:min(400px,46vh,94vw)!important}
+  .whchainstep .whcanvasbox{width:100%!important}
+  .whfunny{font-size:clamp(14px,2.4vh,20px)!important;padding:6px 14px!important}
+  .whsteppill{font-size:clamp(12.5px,2vh,16px)!important;padding:4px 12px!important}
+  .whsubmitted{font-size:clamp(20px,3.8vh,32px)!important;margin:1.5vh auto!important}
+  .whscorebanner{font-size:clamp(15px,2.5vh,20px)!important;padding:9px 14px!important}
+  .whsummary{font-size:clamp(13px,2.1vh,17px)!important;padding:7px 12px!important}
+  .whchainstep{padding:8px 10px!important}
+  .whchainstep .whtext{font-size:clamp(13px,2.2vh,18px)!important}
+  /* Lobby */
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(72px,11.5vh,98px)!important}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:clamp(14px,2.2vh,18px)!important}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{font-size:11.5px!important}
+  .wrap.phase-lobby .code{font-size:clamp(34px,7vh,50px)!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(84px,13.5vh,116px)!important}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:44px!important}
+  /* Scoreboards + end + punishment */
+  .finalscorecard{padding:.7vh 1vw!important;margin:.4vh auto!important}
+  .finalscorecard h3{font-size:clamp(15px,2.4vh,20px)!important;margin-bottom:.3vh!important}
+  .finalscorecard .scorerows{gap:.35vh 8px!important}
+  .finalscorecard .scorerow{font-size:clamp(12.5px,2vh,16px)!important;padding:3px 10px 3px 5px!important;min-height:0!important}
+  .finalscorecard .scorerow .av{width:clamp(22px,3.4vh,30px)!important;height:clamp(22px,3.4vh,30px)!important}
+  .finalscorecard .scoreval{font-size:clamp(14px,2.4vh,19px)!important}
+  .winner{padding:1.2vh 1.4vw!important}
+  .winner .trophy{font-size:clamp(30px,5.5vh,48px)!important}
+  .winnername{font-size:clamp(23px,4.4vh,40px)!important;margin:.5vh 0 2px!important}
+  .winner .shubham{font-size:clamp(14px,2.2vh,18px)!important}
+  .endhero .endwinner{font-size:clamp(23px,4.4vh,40px)!important}
+  .endaward{font-size:clamp(12.5px,2vh,16px)!important;padding:5px 12px!important}
+  .punishcard{padding:1vh 1.2vw!important}
+  .punishcard .ptask{font-size:clamp(18px,3.4vh,29px)!important;margin:.6vh 0 3px!important}
+  .punishbanner{font-size:clamp(16px,2.8vh,24px)!important;padding:.7vh 1.2vw!important}
+  .wheelstage{width:min(210px,27vh,24vw)!important}
+  .tdcard,.stepcard{min-height:clamp(56px,11vh,86px)!important;padding:.8vh 1vw!important}
+  .btn.winnernextbtn{font-size:clamp(18px,3.2vh,28px)!important;padding:1.1vh 22px!important}
+}
+@media (min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .commentary{font-size:15px!important}
+  .actorname,.impcluename{font-size:21px!important}
+  .timernum{font-size:30px!important}
+  .whcanvasbox{width:min(320px,44vh,94vw)!important}
+  .whchainstep .whcanvasbox{width:100%!important}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:66px!important}
+}
 </style>
 
 </head>
@@ -4210,7 +4307,7 @@ function render(){
         ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} word</button>`).join('')}</div>
         <h3>Ethra imposter?</h3><div class="seg">
         ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n===2?'2 imposter — Double Kallan (6+ per, 8+ best)':n+' imposter'}</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round, oro aalkkum 30 sec clue, pinne direct vote — oru correct vote undenkilum imposter pidikkappedum! Clue time-il aare doubt ennu tap cheyyu (suspicion meter TV-il), kallan-inu secret powers-um und 🕵️</p>
+        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round, oro aalkkum 30 sec clue, pinne direct vote — oru correct vote undenkilum imposter pidikkappedum! Kallan-inu secret powers-um und 🕵️</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Kallan Kappalil Thanne thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
@@ -4736,19 +4833,6 @@ function impVoteStatus(im){
   }).join('');
   return `<div class="impvotestatus"><div class="lbl">🗳️ Voting status · ${voted.size}/${state.players.length} vote cheythu</div><div class="impvotestatusrows">${rows}</div></div>`;
 }
-function impSuspicionHtml(im,isHost){
-  const counts=im.suspicionCounts||{};
-  const rows=[...state.players].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0)).map(pl=>{
-    const c=counts[pl.id]||0, pct=state.players.length?Math.round(c/state.players.length*100):0;
-    return `<div class="impsusrow">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span><span class="impsusbar"><span style="width:${pct}%"></span></span><b>${c?'🤨'.repeat(Math.min(c,5))+' '+c:'—'}</b></div>`;
-  }).join('');
-  let h=`<div class="impsuspect"><div class="lbl">🤨 Suspicion meter · ${im.suspicionTotal||0}/${state.players.length} doubt paranjhu</div>${rows}</div>`;
-  if(!isHost && state.you && state.phase==='imp-clue'){
-    h+=`<div class="impsuspick"><span>Aare doubt? Tap cheyyu (private)</span><div class="impsusbtns">${state.players.filter(pl=>pl.id!==state.you.id).map(pl=>
-      `<button class="chip ${im.mySuspicion===pl.id?'on':''}" data-impsuspect="${pl.id}">${esc(pl.name)}${im.mySuspicion===pl.id?' 🤨':''}</button>`).join('')}</div></div>`;
-  }
-  return h;
-}
 function impPowersHtml(im){
   const pw=im.myPowers;
   if(!pw) return '';
@@ -4782,7 +4866,6 @@ function imposterHtml(isHost){
     h+=wordCard;
     h+=`<div class="impplayers impclueorder">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
     h+=impPowersHtml(im);
-    h+=impSuspicionHtml(im,isHost);
     if(state.you && state.you.id===im.currentClueId)
       h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
     else if(isHost)
@@ -5306,7 +5389,6 @@ function bind(){
   on('#impNextBtn',()=>{ if(me && me.role==='host') hostAction('impNext'); else act('impNext'); });
   document.querySelectorAll('[data-impvote]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('impVote',{targetId:b.dataset.impvote}); });
   document.querySelectorAll('[data-impguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('impGuess',{word:b.dataset.impguess}); });
-  document.querySelectorAll('[data-impsuspect]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('impSuspect',{targetId:b.dataset.impsuspect}); });
   on('#impPowerSkip',()=>{ sfx.pop(); act('impPower',{power:'skip'}); });
   on('#impPowerHint',()=>{ sfx.pop(); act('impPower',{power:'hint'}); });
   on('#beginBtn',()=>act('begin'));
