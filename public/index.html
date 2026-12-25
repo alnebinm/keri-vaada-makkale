@@ -930,6 +930,24 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
   .finalscorecard .tienote{margin-top:.5vh;font-size:clamp(13px,2.1vh,17px)}
 }
 
+
+/* ===== Fun end screens (NEBIN: end kurachoode fun aakamo) ===== */
+.endhero{position:relative;text-align:center;width:100%;max-width:860px;margin:0 auto;flex:none}
+.endhero .endtrophy{font-size:clamp(40px,7vh,64px);line-height:1;display:inline-block;animation:trophybounce 1.6s ease-in-out infinite}
+.endhero .endwinner{font-size:clamp(26px,5.2vh,44px);font-weight:900;color:#3b1d8f;line-height:1.1;overflow-wrap:anywhere}
+.endhero .endfunny{font-size:clamp(15px,2.6vh,20px);font-weight:800;color:#c2185b;margin-top:2px}
+.endhero .endavatars{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px auto 2px}
+.endhero .endperson{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:110px;font-weight:800;font-size:13px}
+.endhero .endperson .av{width:clamp(44px,7vh,64px);height:clamp(44px,7vh,64px);border:4px solid #ffd23f;background:#fff;box-shadow:0 8px 20px rgba(255,179,0,.45)}
+.endawards{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;max-width:860px;margin:4px auto;flex:none}
+.endaward{display:flex;align-items:center;gap:7px;background:#fff;border:2px solid #ffd9a8;border-radius:999px;padding:5px 14px 5px 8px;font-weight:900;color:#3b1d8f;box-shadow:0 5px 14px rgba(146,90,20,.12)}
+.endaward .av{width:30px;height:30px;border:2px solid #ffd23f}
+.endaward small{color:#c2185b;font-weight:800}
+.punishbanner{background:linear-gradient(90deg,#3b1d8f,#e91e63);color:#fff;font-weight:900;border-radius:999px;padding:7px 20px;font-size:clamp(16px,2.8vh,22px);box-shadow:0 8px 20px rgba(233,30,99,.35);text-align:center}
+.punishscreen{overflow-y:auto}
+.finalscorecard .scorerow{min-height:34px}
+@media (max-width:700px){.endhero .endwinner{font-size:30px}.endaward{font-size:14px}}
+
 /* ===== Winner celebration + nice punishment wheel (NEBIN) ===== */
 .winner{position:relative;overflow:hidden;text-align:center;
   background:linear-gradient(165deg,#ffffff 0%,#fff6e5 52%,#ffeef6 100%);
@@ -2863,8 +2881,8 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   border:4px solid #f0c98a;border-radius:22px;overflow:hidden;
   box-shadow:0 14px 34px rgba(190,90,20,.18)}
 .whcanvasbox canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none;
-  cursor:crosshair;background:#fffdf7}
-.whcanvasbox svg{display:block;width:100%;aspect-ratio:1/1;background:#fffdf7}
+  cursor:crosshair;background:#ffffff}
+.whcanvasbox svg{display:block;width:100%;aspect-ratio:1/1;background:#ffffff}
 .whtools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:1vh auto}
 .whcolor{width:36px;height:36px;border-radius:50%;border:4px solid #fff;
   box-shadow:0 0 0 2px #e7d3b3;cursor:pointer;padding:0}
@@ -4024,9 +4042,9 @@ function scoreCardHtml(title, rows, final=false){
   const medal=r=>r.rank===1?'🏆':r.rank===2?'🥈':r.rank===3?'🥉':'';
   const deltaHtml=r=>r.delta==null?''
     :`<span class="rounddelta ${r.delta>0?'':r.delta<0?'neg':'zero'}">${r.delta>0?'+':''}${r.delta} ee round</span>`;
-  return `<section class="finalscorecard${ranked.length>4?' many':''}" aria-label="${esc(title)}">
+  return `<section class="finalscorecard${ranked.length>6?' many':''}" aria-label="${esc(title)}">
     <h3>${final?'🏁 Final scoreboard':esc(title)}</h3>
-    <div class="scorerows${ranked.length>10?' many lots':ranked.length>4?' many':''}">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
+    <div class="scorerows${ranked.length>10?' many lots':ranked.length>6?' many':''}">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
       <span class="rankbadge">${medal(r)} #${r.rank}</span>
       ${r.avatarHtml||''}<span class="pname">${esc(r.name)}</span>${deltaHtml(r)}
       <span class="scoreval">${r.score} <small>point</small></span></div>`).join('')}</div>
@@ -4057,6 +4075,38 @@ function winnerNamesHtml(list){
   return winners.length>1
     ? `🤝 ${winners.map(w=>esc(w.name)).join(' + ')} samanila! · ${winners[0].score} point`
     : `🏆 ${esc(winners[0].name)} jayichu! · ${winners[0].score} point`;
+}
+
+const END_FUNNY_LINES=[
+  'Adipoli! Trophy ningalkku thanne 🏆',
+  'Mass performance! Ellavarum kai adikku 👏',
+  'Champion vannu, baakki ellam audience! 😄',
+  'Ithu aanu sherikkulla kali! 🔥',
+  'Winner-inu oru chaaya free! ☕😄',
+];
+function endFunHtml(list,label){
+  const ranked=rankedClientRows((list||[]).map(x=>({...x})));
+  if(!ranked.length) return '';
+  const winners=ranked.filter(x=>x.rank===1);
+  const lowScore=Math.min(...ranked.map(x=>x.score||0));
+  const losers=ranked.filter(x=>(x.score||0)===lowScore);
+  const seed=(winners.map(w=>w.name).join('').length+(winners[0].score||0))%END_FUNNY_LINES.length;
+  const confettiDots=Array.from({length:18},(_,i)=>{
+    const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
+    return `<i style="left:${(i*53)%100}%;background:${colors[i%colors.length]};animation-duration:${2.6+(i%5)*.55}s;animation-delay:${(i%7)*.38}s"></i>`;
+  }).join('');
+  const awards=[`<span class="endaward">🏆 Champion ${avatarHtml({name:winners[0].name,avatar:winners[0].avatar})}${esc(winners.map(w=>w.name).join(' + '))} <small>${winners[0].score} point</small></span>`];
+  if(losers.length && lowScore<(winners[0].score||0))
+    awards.push(`<span class="endaward">😂 Comedy Star ${avatarHtml({name:losers[0].name,avatar:losers[0].avatar})}${esc(losers.map(w=>w.name).join(' + '))} <small>${lowScore} point</small></span>`);
+  if(ranked.length>2 && ranked[1] && (winners[0].score-ranked[1].score)<=5 && winners.length===1)
+    awards.push(`<span class="endaward">🔥 Close Fight <small>${winners[0].score-ranked[1].score} point difference mathram!</small></span>`);
+  return `<div class="endhero"><div class="winner-confetti" aria-hidden="true">${confettiDots}</div>
+    <div><span class="winner-eyebrow">🎉 ${esc(label||'Game kazhinju!')}</span></div>
+    <div><span class="endtrophy">${winners.length>1?'🤝':'🏆'}</span>
+    <span class="endwinner">${esc(winners.map(w=>w.name).join(' + '))}${winners.length>1?' samanila!':' jayichu!'}</span></div>
+    <div class="endavatars">${winners.map(w=>`<div class="endperson">${avatarHtml({name:w.name,avatar:w.avatar},'av-lg')}<span>${esc(w.name)}</span></div>`).join('')}</div>
+    <div class="endfunny">${END_FUNNY_LINES[seed]}</div></div>
+    <div class="endawards">${awards.join('')}</div>`;
 }
 // ---- end score card ----
 function render(){
@@ -4264,7 +4314,7 @@ function render(){
       <section class="winner-hero">
         <div><span class="winner-eyebrow">🎉 Abhinaya Samrat kazhinju!</span></div>
         <div><span class="trophy">${tied?'🤝':'🏆'}</span><span class="winnername">${tied?heroTeams.map(t=>TEAM_NAMES[t]).join(' + ')+' samanila!':TEAM_NAMES[state.winner]+' jayichu!'}</span></div>
-        <div class="shubham">${tied?'Ellavarum adipoli! Trophy share cheyyam 😄':'Adipoli! Trophy ningalkku thanne 🏆'}</div>
+        <div class="shubham">${tied?'Ellavarum adipoli! Trophy share cheyyam 😄':END_FUNNY_LINES[(topScore+heroes.length)%END_FUNNY_LINES.length]}</div>
         <div class="winner-avatars">${heroes.map(pl=>`<div class="winner-person">${avatarHtml(pl,'av-lg')}<span>${esc(pl.name)}</span></div>`).join('')}</div>
         ${teamScoreCardHtml('🏁 Final scoreboard',true)}
       </section>
@@ -4371,7 +4421,7 @@ function miniHtml(isHost){
     h+=`<button class="btn impnextbtn" id="miniNextBtn">${m.round>=m.rounds?'Final result 🏆':'Adutha round 👉'}</button>`;
   }
   if(state.phase==='mini-finished'){
-    h+=`<div class="card punishscreen ${punishScreenClass()}"><div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}${punishmentHtml(isHost)}
+    h+=`<div class="card punishscreen ${punishScreenClass()}">${endFunHtml(m.scores||[],(GAME_META[state.gameType]||[])[0]?GAME_META[state.gameType][0].replace(/^[^A-Za-z]+/,'')+' kazhinju!':'Game kazhinju!')}${miniScoreList(true)}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
   }
@@ -4424,7 +4474,7 @@ function whStrokesSvg(strokes){
       return `<circle cx="${s.pts[0][0]}" cy="${s.pts[0][1]}" r="${wid/2}" fill="${col}"/>`;
     return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }).join('');
-  return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing">${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
+  return `<div class="whcanvasbox"><svg viewBox="0 0 1000 1000" role="img" aria-label="Drawing"><rect width="1000" height="1000" fill="#ffffff"/>${lines||'<text x="500" y="520" text-anchor="middle" font-size="54" font-weight="900" fill="#b8a88f">Blank drawing 😄</text>'}</svg></div>`;
 }
 function whScoreList(final=false,deltas=null,listOverride=null,title=null){
   const list=listOverride||(state.whispers&&state.whispers.scores)||[];
@@ -4457,7 +4507,7 @@ function whispersHtml(isHost){
         <div class="whtools" role="group" aria-label="Colours">${WH_COLORS.map((c,i)=>`<button type="button" class="whcolor ${whDraft.color===i?'on':''}" data-whcolor="${i}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('')}</div>
         <div class="whtools" role="group" aria-label="Stickers"><span style="font-weight:900">Sticker ottikku 👇</span>${WH_STICKERS.map((e,i)=>`<button type="button" class="whsticker ${whDraft.sticker===i?'on':''}" data-whsticker="${i}" aria-label="Sticker ${e}">${e}</button>`).join('')}</div>
         <div class="whtools">
-          ${[3,6,10].map(n=>`<button type="button" class="whwidth ${whDraft.width===n?'on':''}" data-whwidth="${n}">${n===3?'Cheruthu':n===6?'Medium':'Valuthu'}</button>`).join('')}
+          <span style="font-weight:900">Brush size 👇</span>${[2,4,6,10,16].map(n=>`<button type="button" class="whwidth ${whDraft.width===n?'on':''}" data-whwidth="${n}" aria-label="Brush size ${n}"><span style="display:inline-block;border-radius:50%;background:currentColor;width:${4+n}px;height:${4+n}px;vertical-align:middle"></span> ${n}</button>`).join('')}
           <button type="button" class="whtoolbtn" id="whUndoBtn">↩️ Undo</button>
           <button type="button" class="whtoolbtn" id="whClearBtn">🗑️ Clear</button>
         </div>
@@ -4495,7 +4545,7 @@ function whispersHtml(isHost){
   }
   if(state.phase==='wh-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      <div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}
+      ${endFunHtml(w.scores||[],'Malayali Whispers kazhinju!')}${whScoreList(true)}
       ${w.funnyLine?`<div class="whfunny">${esc(w.funnyLine)}</div>`:''}
         ${punishmentDone()?(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b><br>🎯 ${esc(s.guesserName)}: “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}% match${s.matched&&s.matched.length?' ('+s.matched.map(esc).join(', ')+')':''} · +${s.guesserPoints} / owner +${s.ownerPoints}</div>`).join(''):''}
       ${punishmentHtml(isHost)}
@@ -4508,7 +4558,7 @@ function whispersHtml(isHost){
 function whDrawStrokesOnCanvas(canvas, strokes){
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,1000,1000);
-  ctx.fillStyle='#fffdf7'; ctx.fillRect(0,0,1000,1000);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,1000,1000);
   ctx.lineCap='round'; ctx.lineJoin='round';
   for(const s of strokes||[]){
     if(Number.isInteger(s.st)&&WH_STICKERS[s.st]&&(s.pts||[]).length){
@@ -4657,7 +4707,7 @@ function imposterHtml(isHost){
   }
   if(state.phase==='imp-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      <div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}
+      ${endFunHtml(im.scores||[],'Kallan Kappalil Thanne kazhinju!')}${impScoreList(true)}
       ${punishmentDone()?impWordsHtml(im):''}
       ${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
@@ -4722,6 +4772,7 @@ function punishmentHtml(isHost){
   const stepTitle = step===1 ? '😈 Punishment session thudangaam!'
     : step===2 ? 'Genre etha?' : '😈 Thottavarkku oru cheriya paripaadi';
   let h = `<div class="wheelwrap">
+    ${step===1?'<div class="punishbanner">😈 Punishment-inu ready aayikko!</div>':''}
     <div class="loserlbl">${stepTitle}</div>
     <div><span class="loserspill">${esc(losers)}</span></div>`;
   if(step===3){
