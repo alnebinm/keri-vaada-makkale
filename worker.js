@@ -58,6 +58,13 @@ const PUNISHMENTS = [
   '☕ Chayakkada order acting — "Oru kattan, randu parippuvada!" style-il!',
   '🎫 Bus conductor aayi "Ticket ticket, munnottu keru!" ennu abhinayikkanam!',
   '🛺 Auto driver aayi horn adichu "Chetta, evidekka?" ennu chodikkkanam!',
+  '🎙️ Winners-inu oru radio jockey style-il intro kodukkanam!',
+  '🦸 Superhero pose-il ninnu oru dialogue parayanam!',
+  '🍌 Pazham kazhikkunna pole slow-motion acting cheyyanam!',
+  '📣 Ellavarudeyum peru vilichu oru cheer undaakkanam!',
+  '🎩 Magic show pole oru sadhanam disappear cheyyunna acting!',
+  '🐘 Aana nadakkunna pole muriyil oru round nadakkanam!',
+  '🎬 Winners parayunna scene trailer voice-il announce cheyyanam!',
 ];
 const NAUGHTY_WHEEL = [
   '🌶️ Winners choose cheyyunna partner-ude aduthu ninnu slow dance — kannil nokki, chirikkaathe! (sammathathode mathram)',
@@ -78,6 +85,18 @@ const NAUGHTY_WHEEL = [
   '🌶️ Partner-ude koode romantic pose photo — aduthu ninnu, heart pose! (sammathathode mathram)',
   '🌶️ Kai pidichu slow walk cheythu oru romantic dialogue parayanam! (sammathathode mathram)',
   '🌶️ Winners-inu oru hot compliment oro aalkkum — kannil nokki parayanam!',
+  '🌶️ Winners-il oraale nokki slow wink + smile, 10 second kannil nokkanam!',
+  '🌶️ Partner-inu oru romantic nickname ittu ellavarudeyum munnil vilikkanam! (sammathathode mathram)',
+  '🌶️ Filmy style-il partner-inte kai pidichu oru love dialogue parayanam! (sammathathode mathram)',
+  '🌶️ Winners-inu oro aalkkum oru flirty compliment, blush aavunna style-il!',
+  '🌶️ Partner-e nokki oru romantic paattinte 2 lines paadanam!',
+  '🌶️ First date scene abhinayikkanam — nervous smile, kai virakkal ellam!',
+  '🌶️ Winners choose cheyyunna aalodu knee-il irunnu funny proposal cheyyanam!',
+  '🌶️ Partner-inte aduthu ninnu heart pose photo edukkanam! (sammathathode mathram)',
+  '🌶️ Oru love letter vaayikkunna pole expression-ode vaayikkanam!',
+  '🌶️ Ellaa winners-inum flying kiss, ettavum filmy style-il!',
+  '🌶️ Partner-ude kannil nokki 30 second chirikkaathe nilkkanam! (sammathathode mathram)',
+  '🌶️ Ninte crush type-ine kurichu oru mini speech, ellavarum kelkkanam!',
 ];
 const TRUTH_DARE = {
   truth: {
@@ -97,6 +116,16 @@ const TRUTH_DARE = {
       '🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?',
       '🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!',
       '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
+      '🤔 Nee ettavum kooduthal chiricha sambhavam enthaanu?',
+      '🤔 Oru divasam full phone illathe irunnaal enthu cheyyum?',
+      '🤔 Ninte ettavum valiya thallu ethaayirunnu?',
+      '🤔 Aarum kaanathe cheyyunna oru funny habit parayoo!',
+      '🤔 Nee ettavum kooduthal thavana maranna sadhanam enthaanu?',
+      '🤔 School/college-il ettavum funny aaya teacher aaraayirunnu?',
+      '🤔 Oru lottery adichaal aadyam enthu vaangum?',
+      '🤔 Ninte ettavum mosham cooking experience parayoo!',
+      '🤔 Aareyenkilum kandu aal maari poyi samsaarichittundo?',
+      '🤔 Nee ettavum kooduthal paadiya paattu ethaanu?',
     ],
     naughty: [
       '🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?',
@@ -119,6 +148,21 @@ const TRUTH_DARE = {
       '🔥 Ninte ettavum romantic aaya private moment entha?',
       '🔥 Ninte phone-il ettavum flirty chat aarumayi aanu?',
       '🔥 Oru aalude aduthu irikkumbol butterflies varunna feeling undayittundo?',
+      '🔥 Aadyam aayi butterflies thonniya aal aaraanu, enthaayirunnu sambhavam?',
+      '🔥 Ninte ettavum romantic aaya oru orma parayoo!',
+      '🔥 Oru aalude enthu kaaryam aanu ninne ettavum attract cheyyunnathu?',
+      '🔥 Crush-inodu parayaan pattathe poya oru kaaryam enthaanu?',
+      '🔥 Ettavum nalla compliment kittiyathu eppolaayirunnu, aaraanu paranjathu?',
+      '🔥 Date-inu pokaan ettavum ishtamulla sthalam evideyaanu, enthukondu?',
+      '🔥 Oru romantic message ayachittu reply kaathirunna katha parayoo!',
+      '🔥 Kannil nokki samsaarikkumbol nervous aavunna aal undo?',
+      '🔥 Ninte dream partner-inte 3 qualities parayoo!',
+      '🔥 Aarenkilum ninne blush aakkiya oru moment parayoo!',
+      '🔥 Ettavum ishtamulla romantic paattu ethaanu, aareya orma varunnathu?',
+      '🔥 Oru aalude chiri kandu crush aayittundo? Katha parayoo!',
+      '🔥 Secret aayi ishtam thonniya oru aale kurichu clues tharoo!',
+      '🔥 Ninte ettavum bold aaya romantic move enthaayirunnu?',
+      '🔥 Ivide ullavaril ettavum nalla date partner aaraavum, enthukondu?',
     ],
   },
   dare: {
@@ -138,6 +182,16 @@ const TRUTH_DARE = {
       '🎯 Mundu madakki style walk cheythu kaanikkanam!',
       '🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!',
       '🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!',
+      '🎯 Oru minute news reader pole innathe kaaryangal parayanam!',
+      '🎯 Ellavarudeyum peru paattaakki paadanam!',
+      '🎯 Kannadachu oru aana varaykkanam, team guess cheyyanam!',
+      '🎯 30 second statue pole nilkkanam, aarum chirippikkaan nokkum!',
+      '🎯 Oru cinema dialogue kunjinte voice-il parayanam!',
+      '🎯 Thalayil pusthakam vechu muriyil nadakkanam, veezharuthu!',
+      '🎯 Robot pole dance cheyyanam 30 second!',
+      '🎯 Ellavarkkum oro funny vilipperu idanam!',
+      '🎯 Chayakkada chettan aayi order edukkanam full acting-ode!',
+      '🎯 Auto horn sound undaakki traffic scene abhinayikkanam!',
     ],
     naughty: [
       '🌶️ Ivide ullavaril ninn kiss cheyyan thonnunna oraaline choose cheyyuka.',
@@ -160,6 +214,36 @@ const TRUTH_DARE = {
       '🌶️ Ninte ex-ne kurichu oru naughty memory parayuka.',
       '🌶️ Oru aaline choose cheythu avarude attractive quality whisper cheyyuka. (sammathathode mathram)',
       '🌶️ 1 minute full flirty dialogue paranju oraaline blush aakkanam.',
+      '🌶️ Winners-il oraale nokki slow wink cheythu smile kodukkuka.',
+      '🌶️ Oru aalkku oru flirty compliment kannil nokki parayuka.',
+      '🌶️ Partner-inu oru romantic nickname ittu vilikkuka. (sammathathode mathram)',
+      '🌶️ Oru love dialogue filmy style-il parayuka, expression-ode.',
+      '🌶️ Oru aale nokki 20 second kannil nokkanam, chirikkaathe. (sammathathode mathram)',
+      '🌶️ Romantic paattinte 2 lines oraale nokki paaduka.',
+      '🌶️ First date scene abhinayikkuka — nervous aayi, smile-ode.',
+      '🌶️ Oru aalodu knee-il irunnu funny proposal cheyyuka.',
+      '🌶️ Ellavarkkum flying kiss kodukkuka, filmy style-il.',
+      '🌶️ Oru aalude chiri-ye kurichu compliment parayuka.',
+      '🌶️ Partner-ude koode heart pose photo edukuka. (sammathathode mathram)',
+      '🌶️ Oru romantic message vaayikkunna pole expression-ode vaayikkuka.',
+      '🌶️ Oru aale choose cheythu avarude style-ine kurichu compliment parayuka.',
+      '🌶️ 30 second full flirty dialogue parayuka, ellavarum kelkkanam.',
+      '🌶️ Oru aalodu "Ninte chiri kandaa enikku butterflies" ennu parayuka.',
+      '🌶️ Slow dance pose-il ninnu oru romantic dialogue parayuka. (sammathathode mathram)',
+      '🌶️ Oru aalude peru romantic aayi vilichu oru compliment parayuka.',
+      '🌶️ Crush-inu ayakkunna pole oru bold message urakke vaayikkuka.',
+      '🌶️ Oru aale nokki double meaning dialogue parayuka, chirichu kond.',
+      '🌶️ Partner-inte kai pidichu oru love dialogue parayuka. (sammathathode mathram)',
+      '🌶️ Oru aalkku shoulder massage 30 second kodukkuka. (sammathathode mathram)',
+      '🌶️ Romantic hero entry pole slow-motion walk cheythu varuka.',
+      '🌶️ Oru aale choose cheythu avarude kannine kurichu compliment parayuka.',
+      '🌶️ Oru love letter ezhuthunna pole vaayichu kaanikkuka.',
+      '🌶️ Ellavarudeyum munnil oru aale blush aakkunna compliment parayuka.',
+      '🌶️ Oru romantic scene abhinayikkuka, partner sammathathode mathram.',
+      '🌶️ Oru aalodu whisper aayi oru compliment parayuka. (sammathathode mathram)',
+      '🌶️ Date-inu vilikkunna pole oru aale invite cheyyuka, filmy style-il.',
+      '🌶️ Oru aale nokki heart shape kai kondu kaanichu smile kodukkuka.',
+      '🌶️ 1 minute romantic hero/heroine pole dialogue parayuka.',
     ],
   },
 };
@@ -173,6 +257,79 @@ const LOSER_GENRES = ['funny', 'naughty'];
 function loserPool(mode, genre, kind) {
   if (mode === 'wheel') return genre === 'naughty' ? NAUGHTY_WHEEL : PUNISHMENTS;
   return TRUTH_DARE[kind][genre];
+}
+// ---- Punishment no-repeat decks (NEBIN: naughty dares repeat vararuth) ----
+// One shuffled deck per pool (wheel/truth/dare x funny/naughty), persisted
+// ON THE ROOM (room.punishDecks) so repeats never happen across punishment
+// sessions or games in the same room — restart/new game keeps the decks.
+// Only when a pool is fully exhausted is it reshuffled, avoiding an
+// immediate repeat of the last task and tasks already given this session.
+function punishKey(mode, genre, kind) {
+  return (mode === 'wheel' ? 'wheel' : kind) + ':' + genre;
+}
+function ensurePunishDecks(room) {
+  if (!room.punishDecks || typeof room.punishDecks !== 'object' || Array.isArray(room.punishDecks))
+    room.punishDecks = {};
+  for (const mode of LOSER_MODES) for (const genre of LOSER_GENRES) {
+    const kinds = mode === 'wheel' ? ['wheel'] : ['truth', 'dare'];
+    for (const kind of kinds) {
+      const key = punishKey(mode, genre, kind);
+      const pool = loserPool(mode, genre, kind);
+      let st = room.punishDecks[key];
+      if (!st || typeof st !== 'object') st = room.punishDecks[key] = {};
+      const clean = arr => {
+        const seen = new Set(), out = [];
+        for (const t of (Array.isArray(arr) ? arr : []))
+          if (pool.includes(t) && !seen.has(t)) { seen.add(t); out.push(t); }
+        return out;
+      };
+      st.used = clean(st.used);
+      st.deck = clean(st.deck).filter(t => !st.used.includes(t));
+      if (!pool.includes(st.last)) st.last = st.used.length ? st.used[st.used.length - 1] : null;
+    }
+  }
+  // Seed from a punishment session already running (legacy rooms saved
+  // before decks existed): tasks already given stay used.
+  const p = room.punishment;
+  if (p && Array.isArray(p.results) && p.mode && p.genre) {
+    for (const r of p.results) {
+      if (!r || !r.task || !r.kind) continue;
+      const st = room.punishDecks[punishKey(p.mode, p.genre, r.kind)];
+      if (!st) continue;
+      st.used = st.used.filter(t => t !== r.task); st.used.push(r.task);
+      st.deck = st.deck.filter(t => t !== r.task);
+      st.last = r.task;
+    }
+  }
+  return room.punishDecks;
+}
+function drawPunishmentTask(room, mode, genre, kind, avoid) {
+  ensurePunishDecks(room);
+  const pool = [...new Set(loserPool(mode, genre, kind))];
+  const st = room.punishDecks[punishKey(mode, genre, kind)];
+  const avoidSet = new Set([...(avoid || [])].filter(t => pool.includes(t)));
+  st.deck = st.deck.filter(t => !st.used.includes(t) && !avoidSet.has(t));
+  if (!st.deck.length) {
+    const remaining = pool.filter(t => !st.used.includes(t) && !avoidSet.has(t));
+    if (remaining.length) {
+      st.deck = impShuffle(remaining);
+    } else {
+      // Pool exhausted: reshuffle everything except this session's tasks,
+      // and never draw the immediately previous task first again.
+      const cand = pool.filter(t => !avoidSet.has(t));
+      const deckPool = cand.length ? cand : pool;
+      st.used = [...avoidSet];
+      st.deck = impShuffle(deckPool);
+      if (st.deck.length > 1 && st.deck[st.deck.length - 1] === st.last) {
+        const tmp = st.deck[0]; st.deck[0] = st.deck[st.deck.length - 1];
+        st.deck[st.deck.length - 1] = tmp;
+      }
+    }
+  }
+  const task = st.deck.pop();
+  st.used = st.used.filter(t => t !== task); st.used.push(task);
+  st.last = task;
+  return task;
 }
 function loserPlayers(room) {
   if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished') {
@@ -279,12 +436,10 @@ function spinPunishment(room, body = {}) {
     kind = existing ? existing.kind : body.kind; // each player picks Truth or Dare
     if (!['truth', 'dare'].includes(kind)) return;
   }
-  const pool = loserPool(p.mode, p.genre, kind);
-  // Avoid repeating tasks already given to other losers (and own task on re-draw).
-  const used = new Set(p.results.map(r => r.task));
-  let task = pick(pool);
-  let guard = 0;
-  while (used.has(task) && guard++ < 60) task = pick(pool);
+  // No repeats across sessions/games in this room: shuffled deck per pool
+  // persisted on the room; this session's tasks are also avoided.
+  const task = drawPunishmentTask(room, p.mode, p.genre, kind,
+    new Set(p.results.map(r => r.task)));
   const result = {
     ...who, kind, task,
     spins: existing ? existing.spins + 1 : 1,
@@ -1825,6 +1980,7 @@ export class GameDO {
     room.actorCursor = fit(room.actorCursor, 0);
     seedActorQueuesMidGame(room);
     seedUsedFilms(room);
+    ensurePunishDecks(room);
     // Mid-game: never shrink, but raise turns so everyone acts once.
     if ((!room.gameType || room.gameType === 'keri') && !room.suddenDeath
         && ['ready','ready-start','acting','steal','reveal'].includes(room.phase))
@@ -2152,7 +2308,7 @@ export class GameDO {
         turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
-        reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
+        reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, punishDecks: {}, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
         actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 },
       };
       if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
