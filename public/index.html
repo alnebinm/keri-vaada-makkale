@@ -899,7 +899,7 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 .finalscorecard{width:min(680px,100%);margin:10px auto;padding:12px 14px;background:#fff;
   border:3px solid #ffd23f;border-radius:22px;box-shadow:0 10px 28px rgba(146,90,20,.16);text-align:left}
 .finalscorecard h3{margin:0 0 8px;text-align:center;color:#3b1d8f;font-size:clamp(19px,3.4vw,27px)}
-.finalscorecard .scorerows{display:grid;gap:6px;max-height:34vh;overflow-y:auto;padding-right:2px}
+.finalscorecard .scorerows{display:grid;gap:6px} /* ella kalikkarum kaananam: no max-height clip (NEBIN 2026-12-25) */
 .finalscorecard .scorerow{display:flex;align-items:center;gap:9px;background:#fff8ee;
   border:2px solid #f0ddc4;border-radius:999px;padding:5px 14px 5px 7px;font-weight:900;min-width:0}
 .finalscorecard .scorerow.rank1{background:linear-gradient(90deg,#fff3c4,#ffeef6);border-color:#ffb300}
@@ -916,9 +916,17 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 @media (min-width:900px) and (orientation:landscape){
   .finalscorecard{padding:.8vh 1vw;margin:.6vh auto}
   .finalscorecard h3{font-size:clamp(17px,2.8vh,24px);margin-bottom:.5vh}
-  .finalscorecard .scorerows{max-height:25vh;gap:.45vh}
+  .finalscorecard .scorerows{gap:.45vh}
+  .finalscorecard.many{width:min(1020px,96vw)}
+  .finalscorecard .scorerows.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4vh 10px}
   .finalscorecard .scorerow{padding:3px 12px 3px 5px;font-size:clamp(13px,2.2vh,18px)}
+  .finalscorecard .scorerows.many .scorerow{padding:2px 10px 2px 4px;font-size:clamp(12px,2vh,16px)}
   .finalscorecard .scorerow .av{width:clamp(26px,4vh,36px);height:clamp(26px,4vh,36px)}
+  .finalscorecard .scorerows.many .scorerow .av{width:clamp(22px,3.4vh,30px);height:clamp(22px,3.4vh,30px)}
+  .finalscorecard .scorerows.many .scoreval{font-size:clamp(15px,2.5vh,20px)}
+  .finalscorecard .scorerows.many .rankbadge{min-width:38px;padding:2px 6px;font-size:13px}
+  .finalscorecard .scorerows.lots .scorerow{padding:1px 8px 1px 3px;font-size:clamp(11px,1.8vh,15px)}
+  .finalscorecard .scorerows.lots .scorerow .av{width:clamp(20px,3vh,26px);height:clamp(20px,3vh,26px)}
   .finalscorecard .tienote{margin-top:.5vh;font-size:clamp(13px,2.1vh,17px)}
 }
 
@@ -2920,7 +2928,7 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .punishscreen .finalscorecard{padding:.55vh .8vw;margin:.3vh auto}
   .punishscreen .finalscorecard h3{font-size:clamp(16px,2.5vh,22px);margin-bottom:.35vh}
   .punishscreen .finalscorecard .scorerows{
-    grid-template-columns:repeat(2,minmax(0,1fr));max-height:19vh;gap:.35vh 8px}
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:.35vh 8px}
   .punishscreen .finalscorecard .scorerow{padding:2px 10px 2px 4px;
     font-size:clamp(12px,2vh,16px)}
   .punishscreen .finalscorecard .scorerow .av{width:clamp(22px,3.4vh,30px);
@@ -2929,10 +2937,18 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   .punishscreen .wheelstage{width:min(230px,29vh,26vw)}
   .punishscreen .wheelwrap:has(.punishcard) .wheelstage{width:min(160px,20vh,18vw)}
   .punishscreen .tdcard,.punishscreen .stepcard{min-height:clamp(62px,13vh,96px)}
-  .whwrap .finalscorecard .scorerows{max-height:22vh}
+}
+@media (min-width:900px) and (orientation:landscape){
+  /* Scoreboard clip aavaruthu: winner screen scroll safety, rows full visible */
+  .phase-finished .winner,.phase-imp-finished .winner,.phase-mini-finished .winner{
+    overflow-y:auto;scrollbar-width:none}
 }
 @media (max-width:899px){
-  .punishscreen .finalscorecard .scorerows{max-height:30vh}
+  .finalscorecard{padding:10px}
+  .finalscorecard .scorerows{gap:5px}
+  .finalscorecard .scorerow{padding:4px 10px 4px 5px;gap:7px;font-size:15px}
+  .finalscorecard .scorerow .av{width:30px;height:30px}
+  .finalscorecard .rankbadge{min-width:38px;padding:2px 6px;font-size:13px}
   .finalscorecard .rounddelta{font-size:.66em;padding:2px 6px}
 }
 </style>
@@ -4000,9 +4016,9 @@ function scoreCardHtml(title, rows, final=false){
   const medal=r=>r.rank===1?'🏆':r.rank===2?'🥈':r.rank===3?'🥉':'';
   const deltaHtml=r=>r.delta==null?''
     :`<span class="rounddelta ${r.delta>0?'':r.delta<0?'neg':'zero'}">${r.delta>0?'+':''}${r.delta} ee round</span>`;
-  return `<section class="finalscorecard" aria-label="${esc(title)}">
+  return `<section class="finalscorecard${ranked.length>4?' many':''}" aria-label="${esc(title)}">
     <h3>${final?'🏁 Final scoreboard':esc(title)}</h3>
-    <div class="scorerows">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
+    <div class="scorerows${ranked.length>10?' many lots':ranked.length>4?' many':''}">${ranked.map(r=>`<div class="scorerow rank${r.rank}">
       <span class="rankbadge">${medal(r)} #${r.rank}</span>
       ${r.avatarHtml||''}<span class="pname">${esc(r.name)}</span>${deltaHtml(r)}
       <span class="scoreval">${r.score} <small>point</small></span></div>`).join('')}</div>
