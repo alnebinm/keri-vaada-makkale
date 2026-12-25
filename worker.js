@@ -356,6 +356,7 @@ const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europ
 // the same player and team. Rooms are cleaned up only when finished
 // and idle for over 2 hours.
 const THINK_SEC = 20; // Abhinaya: max 20s think, then actor taps Start (no auto-start)
+const ACTOR_WAIT_MS = 90000; // max wait for picked actor to open phone
 const PRESENCE = { connectedMs: 3500, actorMs: 25000,
   reconnectMs: 24 * 3600 * 1000, roomMs: 2 * 3600 * 1000 };
 // Host-marked awards (anytime: lobby / game / winner).
@@ -418,12 +419,17 @@ const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
 
 // ---- Equal chance (NEBIN: ella game-ilum ellarkkum equal chance) ----
-// Fair rotation queue: {queue:[ids not yet picked this cycle],
-// acted:[ids already picked this cycle]}. Everyone is picked once
-// before anyone repeats. Ineligible (disconnected) players are skipped
-// WITHOUT losing their queue place; they are picked before repeats
-// once eligible again. Exited players are pruned; (re)joiners append.
-function fairQueueReset(ids){ return { queue: impShuffle([...ids]), acted: [] }; }
+// Fair rotation queue: {queue, acted, counts}. STRICT equal division
+// (NEBIN: correct aayi equally divide cheythu kodukkanam): the player
+// with the FEWEST turns is always picked next, regardless of phone
+// connection state — disconnected/screen-off players are NEVER skipped
+// (that made one active phone, Rosy, repeat majority of turns). Counts
+// differ by at most 1. Exited players pruned; (re)joiners append at
+// the current minimum count so they catch up without overtaking.
+function fairQueueReset(ids){
+  const counts={}; ids.forEach(id=>counts[id]=0);
+  return { queue: impShuffle([...ids]), acted: [], counts };
+}
 function fairQueueSync(state, ids){
   if(!state || typeof state!=='object') state={};
   if(!Array.isArray(state.queue)) state.queue=[];
@@ -431,10 +437,18 @@ function fairQueueSync(state, ids){
   const idSet=new Set(ids);
   const clean=a=>[...new Set(a.filter(id=>idSet.has(id)))];
   state.queue=clean(state.queue);
-  state.acted=clean(state.acted).filter(id=>!state.queue.includes(id));
+  state.acted=clean(state.acted); // may overlap queue when counts govern
   const known=new Set([...state.queue,...state.acted]);
   const missing=ids.filter(id=>!known.has(id));
   if(missing.length) state.queue.push(...impShuffle(missing));
+  if(!state.counts || typeof state.counts!=='object'){
+    // Legacy queue: acted = picked once this cycle, queue = not yet.
+    state.counts={};
+    ids.forEach(id=>state.counts[id]=state.acted.includes(id)?1:0);
+  }
+  const present=ids.filter(id=>Number.isFinite(state.counts[id]));
+  const minCount=present.length?Math.min(...present.map(id=>state.counts[id])):0;
+  ids.forEach(id=>{ if(!Number.isFinite(state.counts[id])) state.counts[id]=minCount; });
   return state;
 }
 function fairQueueRemove(state, playerId){
@@ -443,34 +457,26 @@ function fairQueueRemove(state, playerId){
   if(Array.isArray(state.acted)) state.acted=state.acted.filter(id=>id!==playerId);
   return state;
 }
-function fairPick(state, ids, count=1, eligible=null){
+function fairPick(state, ids, count=1){
+  // NOTE: no eligibility/connection filter — strict equal division.
   state=fairQueueSync(state, ids);
   const picked=[];
-  const can=id=>!eligible || eligible(id);
-  while(picked.length<count){
-    const idx=state.queue.findIndex(id=>can(id) && !picked.includes(id));
-    if(idx>=0){
-      const id=state.queue.splice(idx,1)[0];
-      state.acted.push(id); picked.push(id); continue;
+  const order=[...state.queue, ...state.acted.filter(id=>!state.queue.includes(id))];
+  while(picked.length<count && ids.length){
+    const candidates=ids.filter(id=>!picked.includes(id));
+    if(!candidates.length) break;
+    const min=Math.min(...candidates.map(id=>state.counts[id]||0));
+    const id=candidates.filter(x=>(state.counts[x]||0)===min)
+      .sort((a,b)=>order.indexOf(a)-order.indexOf(b))[0];
+    state.counts[id]=(state.counts[id]||0)+1;
+    state.queue=state.queue.filter(x=>x!==id);
+    if(!state.acted.includes(id)) state.acted.push(id);
+    if(!state.queue.length && ids.length>1){
+      // Cycle complete: everyone back in queue, counts keep governing.
+      state.queue=impShuffle(ids.filter(x=>x!==id));
+      state.acted=[id];
     }
-    if(state.queue.length && eligible){
-      // Everyone left in this cycle is ineligible (disconnected):
-      // forced repeat from already-acted eligible players (rotated so
-      // the same person is not forced twice), queue place preserved.
-      const repeat=state.acted.find(id=>can(id) && !picked.includes(id));
-      if(repeat){
-        state.acted=state.acted.filter(id=>id!==repeat); state.acted.push(repeat);
-        picked.push(repeat); continue;
-      }
-      // Nobody eligible at all: take queue front so the game never hangs.
-      const id=state.queue.shift(); state.acted.push(id); picked.push(id); continue;
-    }
-    // Cycle complete: refill from acted (excluding anyone just picked
-    // in this same call, e.g. double imposter crossing a cycle).
-    const refill=state.acted.filter(id=>!picked.includes(id));
-    if(!refill.length) break;
-    state.queue=impShuffle(refill);
-    state.acted=[...picked];
+    picked.push(id);
   }
   return { state, picked };
 }
@@ -488,7 +494,8 @@ function resetActorQueues(room){
   const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
   room.actorQueues=Array.from({length:tc},(_,t)=>
     fairQueueReset(room.players.filter(p=>p.team===t).map(p=>p.id)));
-  room.actorQueuesSeeded=true;
+  room.actorQueuesSeeded=2;
+  delete room.equalTurnsPerTeam;
   return room.actorQueues;
 }
 
@@ -499,7 +506,7 @@ function resetActorQueues(room){
 // queue = teammates with the fewest turns, acted = the rest, so
 // nobody repeats before a teammate who has not acted yet.
 function seedActorQueuesMidGame(room){
-  if(room.actorQueuesSeeded) return;
+  if(room.actorQueuesSeeded===2) return; // v2: strict-count reseed (Rosy rebalance)
   if(room.gameType && room.gameType!=='keri') return;
   if(!['ready','ready-start','acting','steal','reveal'].includes(room.phase)) return;
   const history=Array.isArray(room.history)?room.history:[];
@@ -518,16 +525,31 @@ function seedActorQueuesMidGame(room){
   // Current turn actor has not reached history yet.
   if(['ready','ready-start','acting','steal'].includes(room.phase)
      && room.actorId && counts[room.actorId]!=null) counts[room.actorId]++;
+  let equalPerTeam=0;
   room.actorQueues=Array.from({length:tc},(_,t)=>{
     const members=room.players.filter(p=>p.team===t);
-    if(!members.length) return {queue:[],acted:[]};
+    if(!members.length) return {queue:[],acted:[],counts:{}};
     const min=Math.min(...members.map(p=>counts[p.id]||0));
-    return {
-      queue: impShuffle(members.filter(p=>(counts[p.id]||0)===min).map(p=>p.id)),
-      acted: members.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
-    };
+    const max=Math.max(...members.map(p=>counts[p.id]||0));
+    // Minimal team turns so final counts differ by at most 1:
+    // everyone reaches max-1, those already at max stay there.
+    const atMax=members.filter(p=>(counts[p.id]||0)===max).length;
+    equalPerTeam=Math.max(equalPerTeam,
+      max===0?0:(max-1)*members.length+atMax);
+    const byCount=[...members].sort((a,b)=>(counts[a.id]||0)-(counts[b.id]||0));
+    // Shuffle only within equal-count groups; fewest turns first,
+    // majority player (Rosy) last until teammates catch up.
+    const queue=[];
+    for(let i=0;i<byCount.length;){
+      let j=i; while(j<byCount.length && (counts[byCount[j].id]||0)===(counts[byCount[i].id]||0)) j++;
+      queue.push(...impShuffle(byCount.slice(i,j).map(p=>p.id))); i=j;
+    }
+    const teamCounts={}; members.forEach(p=>teamCounts[p.id]=counts[p.id]||0);
+    return { queue, acted: members.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
+             counts: teamCounts };
   });
-  room.actorQueuesSeeded=true;
+  if(equalPerTeam) room.equalTurnsPerTeam=Math.max(room.equalTurnsPerTeam||0, equalPerTeam);
+  room.actorQueuesSeeded=2;
 }
 // Same seeding for Kallan imposter queue from imposter history.
 function seedImposterQueueMidGame(room, im){
@@ -585,12 +607,12 @@ function pickFilm(room, pool, isUsedToday, poolKey){
   // deploy from pool minus history/current/used. Language change
   // rebuilds the deck (used titles stay excluded across languages).
   if(!Array.isArray(room.filmDeck) || room.filmDeckLang!==poolKey){
-    room.filmDeck=[]; room.filmDeckLang=poolKey;
+    room.filmDeck=[]; room.filmDeckLang=poolKey; room.filmDeckReuse=false;
   }
   const inDeck=new Set();
   room.filmDeck=room.filmDeck.filter(t=>{
     const k=filmKey(t);
-    if(!byKey.has(k) || used.has(k) || inDeck.has(k)) return false;
+    if(!byKey.has(k) || (used.has(k) && !room.filmDeckReuse) || inDeck.has(k)) return false;
     inDeck.add(k); return true;
   });
   if(!room.filmDeck.length){
@@ -609,10 +631,12 @@ function pickFilm(room, pool, isUsedToday, poolKey){
         (order.get(filmKey(a.title))??-1)-(order.get(filmKey(b.title))??-1));
       if(cand.length>1) cand=cand.filter(f=>filmKey(f.title)!==last);
       refill=cand.slice(0, Math.min(10, cand.length));
+      room.filmDeckReuse=true; // deck titles are used; don't filter them out
     }
     room.filmDeck=impShuffle(refill.map(f=>f.title));
   }
   const film=byKey.get(filmKey(room.filmDeck.pop()));
+  if(!room.filmDeck.length) room.filmDeckReuse=false;
   markFilmUsed(room, film.title); // swapped-away films stay used too
   return film;
 }
@@ -1614,7 +1638,7 @@ export class GameDO {
     let next = null;
     const consider = t => { if (t && (next === null || t < next)) next = t; };
     for (const room of Object.values(this.rooms)) {
-      consider(room.deadline);
+      consider(room.deadline); consider(room.actorWaitUntil);
       if (room.phase === 'finished') consider(this.roomLastActivity(room) + PRESENCE.roomMs);
       if (['ready', 'ready-start'].includes(room.phase)) {
         const actor = room.players.find(p => p.id === room.actorId);
@@ -1655,7 +1679,8 @@ export class GameDO {
     // Mid-game: never shrink, but raise turns so everyone acts once.
     if ((!room.gameType || room.gameType === 'keri') && !room.suddenDeath
         && ['ready','ready-start','acting','steal','reveal'].includes(room.phase))
-      room.totalTurns = Math.max(room.totalTurns || 0, abhinayaTotalTurns(room));
+      room.totalTurns = Math.max(room.totalTurns || 0, abhinayaTotalTurns(room),
+        tc * (room.equalTurnsPerTeam || 0));
     if (!Array.isArray(room.actorQueues)) room.actorQueues = [];
     room.actorQueues = Array.from({ length: tc }, (_, t) =>
       fairQueueSync(room.actorQueues[t], room.players.filter(p => p.team === t).map(p => p.id)));
@@ -1668,7 +1693,18 @@ export class GameDO {
     if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
     if (room.awardSeq == null) room.awardSeq = 0;
     if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
-    if (room.phase === 'ready' && room.film && !room.deadline) room.deadline = Date.now() + THINK_SEC * 1000;
+    if (room.phase === 'ready' && room.film && room.actorWaitUntil == null
+        && room.actorTurnAt == null) {
+      // Legacy live turn: if actor phone is away, pause think clock.
+      const actor = room.players.find(p => p.id === room.actorId);
+      room.actorTurnAt = Date.now();
+      if (actor && !(actor.lastSeen && Date.now() - actor.lastSeen <= PRESENCE.connectedMs)) {
+        room.actorWaitUntil = Date.now() + ACTOR_WAIT_MS;
+        room.deadline = null;
+      }
+    }
+    if (room.phase === 'ready' && room.film && !room.deadline && !room.actorWaitUntil)
+      room.deadline = Date.now() + THINK_SEC * 1000;
     if (room.phase === 'ready-start') room.deadline = null; // waiting for actor Start tap
     normalizeImposter(room); normalizeMini(room); normalizeWhispers(room);
     return room;
@@ -1725,7 +1761,11 @@ export class GameDO {
   isConnected(p, now = Date.now()) { return !!(p && p.lastSeen && now - p.lastSeen <= PRESENCE.connectedMs); }
   touchPlayer(room, playerId, now = Date.now()) {
     const p = room.players.find(x => x.id === playerId);
-    if (p) { p.lastSeen = now; room.lastActivity = now; }
+    if (p) { p.lastSeen = now; room.lastActivity = now;
+      if (room.phase === 'ready' && room.actorId === playerId && room.actorWaitUntil) {
+        room.actorWaitUntil = null;
+        room.deadline = now + THINK_SEC * 1000; // actor arrived: normal think
+      } }
     return p || null;
   }
   touchHost(room, now = Date.now()) { room.hostLastSeen = now; room.lastActivity = now; }
@@ -1743,7 +1783,12 @@ export class GameDO {
     if (['ready', 'ready-start'].includes(room.phase) && room.film) {
       // Actor phone died before starting: don't hang the game forever.
       const actor = room.players.find(p => p.id === room.actorId);
-      if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+      if (room.actorWaitUntil && now <= room.actorWaitUntil) {
+        // Picked actor hasn't opened phone yet: think clock paused,
+        // turn not burned (cap ACTOR_WAIT_MS).
+      } else if (actor && (room.actorWaitUntil
+          || !actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+        room.actorWaitUntil = null;
         room.commentary = 'Actor connection poyi! Adutha turn.';
         this.endTurn(room, 'timeout', null, 0);
       }
@@ -1789,11 +1834,9 @@ export class GameDO {
     room.currentTeamIdx = team;
     const members = this.teamPlayers(room, team);
     if (!members.length) return;
-    // Equal chance: stable per-team queue, everyone acts once before
-    // repeats; disconnected skipped without losing their place.
+    // Strict equal division: fewest turns first, connection ignored.
     const byId = Object.fromEntries(members.map(p => [p.id, p]));
-    const pickRes = fairPick(room.actorQueues[team], members.map(p => p.id), 1,
-      id => this.isConnected(byId[id]));
+    const pickRes = fairPick(room.actorQueues[team], members.map(p => p.id), 1);
     room.actorQueues[team] = pickRes.state;
     const actor = byId[pickRes.picked[0]] || members[0];
     room.actorCursor[team]++;
@@ -1801,7 +1844,14 @@ export class GameDO {
     room.film = this.drawFilm(room);
     room.hintUsed = false;
     room.phase = 'ready';
-    room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then Start button
+    room.actorTurnAt = Date.now();
+    if (actor.lastSeen && Date.now() - actor.lastSeen <= PRESENCE.connectedMs) {
+      room.actorWaitUntil = null;
+      room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then Start
+    } else {
+      room.actorWaitUntil = Date.now() + ACTOR_WAIT_MS; // pause till actor opens phone
+      room.deadline = null;
+    }
     room.lastReveal = null;
     room.commentary = this.isSuperRound(room) ? pick(COMMENTARY.super)
       : room.suddenDeath ? 'Sudden death! Aaru jayikkum?' : pick(COMMENTARY.start);
@@ -2158,7 +2208,7 @@ export class GameDO {
           player.stats.stickers++;
         }
       } else if (a === 'begin' && isActor && ['ready', 'ready-start'].includes(room.phase)) {
-        room.phase = 'acting';
+        room.phase = 'acting'; room.actorWaitUntil = null;
         room.deadline = Date.now() + room.timerSec * 1000;
         room.commentary = 'Abhinayam thudangi! Guess cheyyu makkale!';
       } else if (a === 'swap' && isActor && ['ready', 'ready-start', 'acting'].includes(room.phase)) {
@@ -2167,6 +2217,7 @@ export class GameDO {
           room.film = this.drawFilm(room);
           room.hintUsed = false;
           room.commentary = pick(COMMENTARY.swap);
+          room.actorWaitUntil = null;
           if (room.phase === 'ready-start') room.phase = 'ready'; // swap while waiting: fresh think
           room.deadline = Date.now() + (room.phase === 'acting' ? room.timerSec : THINK_SEC) * 1000; // swap: new film, fresh max-20s think
         }
