@@ -1007,10 +1007,16 @@ function miniAnswer(room, player, choice){
 function miniClue(room, player, clue){
   const m=normalizeMini(room);
   if(room.phase!=='mini-clue' || room.gameType!=='oruvakkil' || m.actorId!==player.id) return;
-  const clean=String(clue||'').trim().split(/\s+/)[0].slice(0,24);
+  // NEBIN: clue up to 6 words (was one word); extra words trimmed.
+  const words=String(clue||'').trim().split(/\s+/).filter(Boolean)
+    .slice(0,6).map(w=>w.slice(0,24));
+  const clean=words.join(' ').slice(0,120);
   if(!clean) return;
-  // Clue cannot be the secret word itself.
-  if(clean.toLowerCase()===String(m.secretWord).toLowerCase()) return;
+  // Clue cannot contain the secret word itself.
+  const secret=String(m.secretWord||'').toLowerCase();
+  const norm=w=>w.toLowerCase().replace(/[^a-z0-9]/gi,'');
+  if(words.some(w=>norm(w)===norm(secret))
+     || (secret && clean.toLowerCase().includes(secret))) return;
   m.clue=clean;
   room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
   room.commentary='Clue: '+clean+' — enthaanu word?';
@@ -1340,6 +1346,33 @@ function whSimilarity(promptText, keywords, guessText){
     matched:[...new Set([...kwMatched,...matched])],
     anyMatch:matched.length>0||kwMatched.length>0 };
 }
+// Emoji stickers drawer can stamp (index stored in stroke.st).
+const WH_STICKERS=['😂','❤️','⭐','🔥','👑','🍌','🐘','🐱','☕','🌴','🎉','💩'];
+// Funny Manglish reveal comments (NEBIN fun factor): react to match %,
+// blanks and chain progress; deterministic rotate, no back-to-back repeat.
+const WH_FUNNY={
+  blank:['Blank drawing! Artist urangi poyo? 😂','Canvas full white! Modern art aano? 🤣','Varaykkanda, imagination mathi ennu karuthiyo? 😄'],
+  great:['Adipoli, almost correct! 🔥','Ithu thanne aanu uddeshichathu! 🎯','Chain kalangiyilla, super! 👏'],
+  good:['Kurachu maari, ennalum pidichu! 😄','Half correct, half comedy! 😂','Sadhanam kayyilundu, kurachu miss aayi! 🤭'],
+  low:['Ayyo ithu evide poyi! 😂','Prompt oru vazhi, guess vere vazhi! 🤣','Chain full kalangi maranju! 🙈'],
+  zero:['Onnum match aayilla, full comedy! 😂','Ithu vere oru kadha aayi poyi! 🤣','AI polum confuse aayi! 🤖😄'],
+  mid:['Aaha, kadha maarunnu! 👀','Ithu evide ethum ennu nokkaam! 😄','Chain kalangaan thudangi! 🤭','Adutha aal enthu cheyyum? 😂'],
+};
+function whFunnyComment(chain, revealStep, chainIndex){
+  const steps=(chain&&chain.steps)||[];
+  const shown=steps.slice(0,revealStep||0);
+  const hasBlank=shown.some(x=>(x.type==='draw'&&!(x.strokes||[]).length)
+    ||(x.type==='describe'&&!String(x.text||'').trim()));
+  const scored=(revealStep||0)>=steps.length&&steps.length>0;
+  let pool;
+  if(hasBlank) pool=WH_FUNNY.blank;
+  else if(scored){
+    const sim=chain.similarity||0;
+    pool=sim>=70?WH_FUNNY.great:sim>=35?WH_FUNNY.good:sim>0?WH_FUNNY.low:WH_FUNNY.zero;
+  } else pool=WH_FUNNY.mid;
+  const idx=Math.abs((chainIndex||0)+(revealStep||0))%pool.length;
+  return pool[idx];
+}
 function whSanitizeStrokes(raw){
   if(!Array.isArray(raw)) return [];
   const out=[]; let totalPts=0;
@@ -1356,8 +1389,11 @@ function whSanitizeStrokes(raw){
       pts.push([cx,cy]);
       if(++totalPts>=4000) break;
     }
-    if(pts.length) out.push({
-      c:Number.isInteger(s.c)&&s.c>=0&&s.c<=7?s.c:0,
+    if(pts.length&&'st' in s){
+      if(Number.isInteger(s.st)&&s.st>=0&&s.st<WH_STICKERS.length)
+        out.push({ st:s.st, pts:[pts[0]] }); // emoji sticker stamp
+    } else if(pts.length) out.push({
+      c:Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0,
       w:[3,6,10].includes(s.w)?s.w:6,
       pts });
     if(totalPts>=4000) break;
@@ -1580,6 +1616,7 @@ function publicWhispers(room, viewer){
           text:s.type==='describe'?(s.text||''):null,
           strokes:s.type==='draw'?(s.strokes||[]):null })),
         scored:w.revealStep>=chain.steps.length,
+        funnyComment:whFunnyComment(chain,w.revealStep,w.revealChain),
         finalGuess:w.revealStep>=chain.steps.length?chain.finalGuess:null,
         similarity:w.revealStep>=chain.steps.length?chain.similarity:null,
         matched:w.revealStep>=chain.steps.length?chain.matched:[],
@@ -1619,6 +1656,9 @@ function publicWhispers(room, viewer){
       draftText:mine.type==='describe'&&w.drafts[meId]&&w.drafts[meId].step===w.step
         ?(w.drafts[meId].text||''):null }:null,
     scores:scoreList, reveal, summaries,
+    funnyLine:room.phase==='wh-finished'&&scoreList.length
+      ? '🏆 '+scoreList[0].name+' jayichu, adipoli! · 😂 Last aayavar punishment-inu ready aayikko!'
+      : null,
     winners:room.phase==='wh-finished'&&scoreList.length
       ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
   };
