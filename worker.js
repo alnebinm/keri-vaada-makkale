@@ -488,7 +488,65 @@ function resetActorQueues(room){
   const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
   room.actorQueues=Array.from({length:tc},(_,t)=>
     fairQueueReset(room.players.filter(p=>p.team===t).map(p=>p.id)));
+  room.actorQueuesSeeded=true;
   return room.actorQueues;
+}
+
+// Mid-game seeding (NEBIN: ippo kalichondirikkunna gamilum equal
+// chance): a room created before fair queues existed has no
+// actorQueues (or empty-acted queues from the first equal-chance
+// deploy). Seed once from history actor counts (+ current actor):
+// queue = teammates with the fewest turns, acted = the rest, so
+// nobody repeats before a teammate who has not acted yet.
+function seedActorQueuesMidGame(room){
+  if(room.actorQueuesSeeded) return;
+  if(room.gameType && room.gameType!=='keri') return;
+  if(!['ready','ready-start','acting','steal','reveal'].includes(room.phase)) return;
+  const history=Array.isArray(room.history)?room.history:[];
+  if(!history.length && !room.turnIndex) return;
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  const counts={}; room.players.forEach(p=>counts[p.id]=0);
+  const dupPtr={};
+  for(const h of history){
+    if(!h || h.actor==null) continue;
+    const matches=room.players.filter(p=>p.team===h.team && p.name===h.actor);
+    if(!matches.length) continue;
+    const key=h.team+'|'+h.actor;
+    const idx=dupPtr[key]||0; dupPtr[key]=idx+1;
+    counts[matches[idx%matches.length].id]++;
+  }
+  // Current turn actor has not reached history yet.
+  if(['ready','ready-start','acting','steal'].includes(room.phase)
+     && room.actorId && counts[room.actorId]!=null) counts[room.actorId]++;
+  room.actorQueues=Array.from({length:tc},(_,t)=>{
+    const members=room.players.filter(p=>p.team===t);
+    if(!members.length) return {queue:[],acted:[]};
+    const min=Math.min(...members.map(p=>counts[p.id]||0));
+    return {
+      queue: impShuffle(members.filter(p=>(counts[p.id]||0)===min).map(p=>p.id)),
+      acted: members.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
+    };
+  });
+  room.actorQueuesSeeded=true;
+}
+// Same seeding for Kallan imposter queue from imposter history.
+function seedImposterQueueMidGame(room, im){
+  if(im.imposterQueueSeeded) return;
+  if(!String(room.phase||'').startsWith('imp-')) return;
+  const history=Array.isArray(im.history)?im.history:[];
+  if(!history.length && !(im.imposterIds||[]).length) return;
+  const counts={}; room.players.forEach(p=>counts[p.id]=0);
+  for(const h of history) for(const id of (h.imposterIds||[]))
+    if(counts[id]!=null) counts[id]++;
+  if(['imp-clue','imp-discuss','imp-vote'].includes(room.phase))
+    for(const id of (im.imposterIds||[])) if(counts[id]!=null) counts[id]++;
+  if(!room.players.length) return;
+  const min=Math.min(...room.players.map(p=>counts[p.id]||0));
+  im.imposterQueue={
+    queue: impShuffle(room.players.filter(p=>(counts[p.id]||0)===min).map(p=>p.id)),
+    acted: room.players.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
+  };
+  im.imposterQueueSeeded=true;
 }
 
 function normalizeImposter(room){
@@ -513,6 +571,7 @@ function normalizeImposter(room){
   if(![1,2,3].includes(im.clueRound)) im.clueRound=1;
   if(!Array.isArray(im.history)) im.history=[];
   if(!im.imposterQueue || typeof im.imposterQueue!=='object') im.imposterQueue={queue:[],acted:[]};
+  seedImposterQueueMidGame(room, im);
   if(!Array.isArray(im.clueBase)) im.clueBase=[];
   // Legacy clue rooms (no timer) get a fresh 30s for the current person.
   if(room.phase==='imp-clue' && !room.deadline) room.deadline=Date.now()+IMP_CLUE_SEC*1000;
@@ -1523,6 +1582,11 @@ export class GameDO {
     const fit = (arr, v) => Array.from({ length: tc }, (_, i) => arr && arr[i] != null ? arr[i] : v);
     room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
     room.actorCursor = fit(room.actorCursor, 0);
+    seedActorQueuesMidGame(room);
+    // Mid-game: never shrink, but raise turns so everyone acts once.
+    if ((!room.gameType || room.gameType === 'keri') && !room.suddenDeath
+        && ['ready','ready-start','acting','steal','reveal'].includes(room.phase))
+      room.totalTurns = Math.max(room.totalTurns || 0, abhinayaTotalTurns(room));
     if (!Array.isArray(room.actorQueues)) room.actorQueues = [];
     room.actorQueues = Array.from({ length: tc }, (_, t) =>
       fairQueueSync(room.actorQueues[t], room.players.filter(p => p.team === t).map(p => p.id)));
