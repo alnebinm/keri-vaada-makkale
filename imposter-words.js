@@ -8,6 +8,7 @@ const IMPOSTER_WORDS = {
     ['Thenga','Chakka'],['Ice Cream','Kulfi'],['Burger','Pizza'],['Noodles','Fried Rice'],
     ['Shawarma','Roll'],['Samosa','Cutlet'],['Jalebi','Laddu'],['Milk','Curd'],
     ['Egg','Chicken'],['Rice','Wheat'],['Sugar','Jaggery'],['Chilli','Pepper'],
+    ['Pazham Pori','Bonda'],['Kattan Chaya','Sulaimani'],['Beef Fry','Chicken Fry'],['Appam','Idiyappam'],
   ],
   cinema: [
     ['Premam','Bangalore Days'],['Aadu','Aadu 2'],['Drishyam','Memories'],['Manichitrathazhu','Ezra'],
@@ -16,6 +17,7 @@ const IMPOSTER_WORDS = {
     ['Kattappa','Thangabali'],['Hero','Villain'],['Director','Producer'],['Camera','Light'],
     ['Theatre','OTT'],['Popcorn','Pepsi'],['Interval','Climax'],['Song','Dance'],
     ['Comedy','Horror'],['Poster','Trailer'],['Ticket','Seat'],['Award','Trophy'],
+    ['First Show','Fans Show'],['Interval','Second Half'],['Mass Entry','Slow Motion'],['Climax','Twist'],
   ],
   kerala: [
     ['Mundu','Saree'],['Onam','Vishu'],['Sadhya','Biriyani'],['Houseboat','Vallam'],
@@ -24,6 +26,7 @@ const IMPOSTER_WORDS = {
     ['Munnar','Wayanad'],['Kochi','Kozhikode'],['Thrissur Pooram','Onam'],['Pookalam','Rangoli'],
     ['Kasavu Saree','Set Mundu'],['Banana Leaf','Plate'],['Ferry','Boat'],['Toddy','Juice'],
     ['Elephant','Horse'],['Peacock','Parrot'],['Jackfruit','Mango'],['Rubber Tree','Teak Tree'],
+    ['Pookalam','Athapookalam'],['Vallamkali','Boat Race'],['Kavadi','Theyyam'],['Nadan Pattu','Mappila Pattu'],
   ],
   veedu: [
     ['Kattil','Sofa'],['Kitchen','Dining Room'],['TV','Fridge'],['Fan','AC'],
@@ -32,6 +35,7 @@ const IMPOSTER_WORDS = {
     ['Phone','Laptop'],['Charger','Battery'],['Key','Lock'],['Broom','Mop'],
     ['Bucket','Mug'],['Plate','Glass'],['Spoon','Fork'],['Stove','Oven'],
     ['Curtain','Carpet'],['Clock','Calendar'],['Bag','Box'],['Shoe','Slipper'],
+    ['Kattil','Charu Kasera'],['Ammi Kallu','Mixi'],['Para','Edangazhi'],['Nilavilakku','Mombathi'],
   ],
   yathra: [
     ['Train','Bus'],['Flight','Helicopter'],['Car','Bike'],['Boat','Ship'],
@@ -40,6 +44,7 @@ const IMPOSTER_WORDS = {
     ['Petrol Pump','Workshop'],['Traffic','Signal'],['Driver','Conductor'],['Window Seat','Aisle Seat'],
     ['Dubai','Qatar'],['London','Paris'],['Village','City'],['Mountain','Waterfall'],
     ['Sunrise','Sunset'],['Tent','Cottage'],['Cycle','Scooter'],['Metro','Tram'],
+    ['Houseboat','Shikara'],['Auto','Taxi'],['Lorry','Tempo'],['Helipad','Airport'],
   ],
   dialogue: [
     ['Keri Vaada Makkale','Appo Thudangaam Alle'],['Nee Po Mone Dinesha','Sadhanam Kayyilundo'],
@@ -51,6 +56,7 @@ const IMPOSTER_WORDS = {
     ['Mundu Madakku','Mass Walk'],['Scene Contra','Climax'],['Interval','Second Half'],
     ['Housefull','First Show'],['Fans Show','Premiere'],['Slow Motion','Mass Entry'],
     ['Dialogue Adikku','Punch Dialogue'],['Comedy Scene','Sentimental Scene'],
+    ['Scene Contra','Scene Mone'],['Mass Da','Kidu Da'],['Ayyo Paavam','Paavam Pilla'],['Dhe Nokkiye','Ingottu Nokku'],
   ],
   paattu: [
     ['Mohabbath','Premam Song'],['Malarvaadi','Thattathin Marayathu Song'],['Jimikki Kammal','Manikya Malaraya'],
@@ -61,6 +67,7 @@ const IMPOSTER_WORDS = {
     ['Kadhal Rojave','Roja Song'],['Mukkala Muqabla','Humse Hai Muqabla'],['Chaiyya Chaiyya','Dil Se Song'],
     ['Kal Ho Naa Ho','Kabhi Khushi Song'],['Tum Hi Ho','Aashiqui Song'],['Kesariya','Brahmastra Song'],
     ['Naatu Naatu','RRR Song'],['Butta Bomma','Ala Vaikunthapurramuloo Song'],['Arabic Kuthu','Beast Song'],
+    ['Lungi Dance','Kolaveri'],['Vaathi Coming','Master Song'],['Enjoy Enjaami','Rowdy Baby'],['Illuminati','Aavesham Song'],
   ],
   sthalam: [
     ['Munnar','Wayanad'],['Alappuzha','Kumarakom'],['Kochi','Thrissur'],['Kozhikode','Kannur'],
@@ -69,6 +76,17 @@ const IMPOSTER_WORDS = {
     ['Thekkady','Kumily'],['Ponmudi','Vagamon'],['Guruvayur','Sabarimala'],['Padmanabhaswamy Temple','Vadakkunnathan Temple'],
     ['Dubai','Abu Dhabi'],['London','Norwich'],['Chennai','Bengaluru'],['Mumbai','Delhi'],
     ['Goa','Pondicherry'],['Mysuru','Coorg'],['Ooty','Kodaikanal'],['Paris','Rome'],
+    ['Wayanad','Idukki'],['Kumarakom','Alappuzha'],['Fort Kochi','Mattancherry'],['Bekal','Kanhangad'],
+  ],
+  funny: [
+    ['Chaya Kada','Kallu Shop'],['Auto Driver','Bus Conductor'],['Mundu Madakku','Mass Walk'],
+    ['Pazham Pori','Parippu Vada'],['Kattan','Sulaimani'],['Thallu','Kallakatha'],
+    ['Scene Contra','Scene Mone'],['Ayyo Paavam','Paavam'],['Kidu','Adipoli'],
+    ['Mass Entry','Slow Motion'],['Fans Show','First Show'],['Interval','Climax'],
+    ['Pookalam','Rangoli'],['Sadhya','Biriyani'],['Houseboat','Vallam'],
+    ['Theyyam','Kathakali'],['Chenda','Mridangam'],['Auto','Taxi'],
+    ['Lorry','Tempo'],['Kinar','Kulam'],['Nilavilakku','Mombathi'],
+    ['Para','Edangazhi'],['Ammi Kallu','Mixi'],['Charu Kasera','Sofa'],
   ],
 };
 module.exports = IMPOSTER_WORDS;

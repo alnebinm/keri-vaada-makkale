@@ -414,8 +414,19 @@ function scoreAdjust(room, body) {
 
 // ---- Kallan Kappalil Thanne (second inbuilt game, same room/players) ----
 const IMP_CLUE_SEC = 30; // 30 sec per person per clue round, auto-advance
-const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
-const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
+const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','funny','mixed'];
+const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',funny:'Funny 😂',mixed:'Mixed'};
+// Funny reveal comments (rotate by round, outcome-based).
+const IMP_FUNNY = {
+  caught:['Pidichu! Kallan kappalil thanne undaayirunnu 😂','Ayyo kallan, clue-il thanne pidichu! 🕵️','Kallan scene contra aayi! 😄','Oru vote mathi, kallan out! 🎉'],
+  escaped:['Kallan rakshapettu, ellarum urangi poyo? 😂','Aarum kandilla, kallan mass! 😈','Kappalil kallan, aarkkum ariyilla! 🤣','Ellarum thetti vote cheythu, comedy! 😂'],
+  guessed:['Word-um kandu pidichu, kallan genius! 🎯','Pidichalum point eduthu, adipoli! 🔥','Kallan last laugh adichu! 😂'],
+  guessWrong:['Guess thetti, kallan full comedy! 😂','Word ariyilla, ennalum acting mass! 🤣','Last chance-um poyi, ayyo! 😄'],
+};
+function impFunnyComment(im, outcome){
+  const pool=IMP_FUNNY[outcome]||IMP_FUNNY.caught;
+  return pool[(((im.round||1)-1)%pool.length+pool.length)%pool.length];
+}
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
 
 // ---- Equal chance (NEBIN: ella game-ilum ellarkkum equal chance) ----
@@ -656,6 +667,8 @@ function normalizeImposter(room){
   if(!Array.isArray(im.order)) im.order=[];
   if(!Array.isArray(im.imposterIds)) im.imposterIds=[];
   if(!im.votes || typeof im.votes!=='object') im.votes={};
+  if(!im.suspicions || typeof im.suspicions!=='object') im.suspicions={};
+  if(!im.powers || typeof im.powers!=='object') im.powers={};
   if(im.round==null) im.round=0;
   if(im.clueIndex==null) im.clueIndex=0;
   // Each word goes 3 clue rounds before discussion/vote/reveal.
@@ -673,6 +686,11 @@ function impPool(im){
   if(im.category==='mixed') return Object.values(IMPOSTER_WORDS).flat();
   return IMPOSTER_WORDS[im.category]||[];
 }
+function impPoolEntries(im){
+  if(im.category==='mixed')
+    return Object.entries(IMPOSTER_WORDS).flatMap(([cat,pairs])=>pairs.map(pair=>({pair,cat})));
+  return (IMPOSTER_WORDS[im.category]||[]).map(pair=>({pair,cat:im.category}));
+}
 function impClueOrder(room){
   // Everyone clues once per clue round; the starting position rotates
   // through the whole group across clue rounds/words (equal chance).
@@ -686,11 +704,12 @@ function impClueOrder(room){
 }
 function setupImpRound(room){
   const im=normalizeImposter(room);
-  let pool=impPool(im).filter(p=>!im.usedWords.includes(p[0]));
-  if(!pool.length){ im.usedWords=[]; pool=impPool(im); }
+  let pool=impPoolEntries(im).filter(e=>!im.usedWords.includes(e.pair[0]));
+  if(!pool.length){ im.usedWords=[]; pool=impPoolEntries(im); }
   im.clueRound=1;
-  const pair=pick(pool);
-  im.secretWord=pair[0]; im.similarWord=pair[1]; im.usedWords.push(pair[0]);
+  const entry=pick(pool), pair=entry.pair;
+  im.secretWord=pair[0]; im.similarWord=pair[1]; im.wordCategory=entry.cat; im.usedWords.push(pair[0]);
+  im.suspicions={}; im.powers={};
   const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
   // Equal chance: imposter rotates through everyone before repeats
   // (double imposter likewise); queue survives across games in room.
@@ -767,7 +786,8 @@ function impReveal(room){
   }
   im.reveal={ secretWord:im.secretWord, similarWord:im.similarWord,
     imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
-    votes:{...im.votes}, counts, points };
+    votes:{...im.votes}, counts, points,
+    funnyComment:impFunnyComment(im, caught.length?'caught':'escaped') };
   if(!im.history.some(h=>h.round===im.round))
     im.history.push({ round:im.round, secretWord:im.secretWord, similarWord:im.similarWord,
       imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
@@ -794,6 +814,7 @@ function impGuess(room, player, word){
     if(im.reveal) im.reveal.points[player.id]=(im.reveal.points[player.id]||0)+5;
     const hist=im.history.find(h=>h.round===im.round);
     if(hist) hist.points[player.id]=(hist.points[player.id]||0)+5; }
+  if(im.reveal) im.reveal.funnyComment=impFunnyComment(im, correct?'guessed':'guessWrong');
   room.phase='imp-reveal'; room.deadline=null;
   room.commentary=correct?'Word kandu pidichu! Imposter-inu +5.':'Guess thetti! Point illa.';
   room.lastActivity=Date.now();
@@ -820,6 +841,7 @@ function impDeadline(room, now){
   if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
   if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
     im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
+    if(im.reveal) im.reveal.funnyComment=impFunnyComment(im,'guessWrong');
     room.phase='imp-reveal'; room.deadline=null; room.commentary='Guess time kazhinju!'; return true; }
   return false;
 }
@@ -827,10 +849,39 @@ function impRemovePlayer(room, playerId){
   const im=normalizeImposter(room);
   fairQueueRemove(im.imposterQueue, playerId);
   im.clueBase=im.clueBase.filter(id=>id!==playerId);
-  delete im.votes[playerId];
+  delete im.votes[playerId]; delete im.suspicions[playerId]; delete im.powers[playerId];
+  for(const [v,t] of Object.entries(im.suspicions)) if(t===playerId) delete im.suspicions[v];
   for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
+}
+// Kallan special powers: imposter-only, once per word each, server-enforced.
+// Skip = skip own clue turn stealthily; Hint = real category + word length.
+function impPower(room, player, power){
+  const im=normalizeImposter(room);
+  if(!['imp-clue','imp-vote'].includes(room.phase)) return;
+  if(!im.imposterIds.includes(player.id)) return;
+  const pw=im.powers[player.id]||(im.powers[player.id]={skipUsed:false,hintUsed:false,hint:null});
+  if(power==='hint' && !pw.hintUsed){
+    pw.hintUsed=true;
+    const letters=String(im.secretWord||'').replace(/[^A-Za-z]/g,'').length;
+    pw.hint='Category: '+(IMP_CATEGORY_LABELS[im.wordCategory]||IMP_CATEGORY_LABELS[im.category]||'Mixed')+' · Sheri word '+letters+' letters';
+    room.lastActivity=Date.now();
+  } else if(power==='skip' && !pw.skipUsed && room.phase==='imp-clue' && impCurrentClueId(room)===player.id){
+    pw.skipUsed=true;
+    impAdvanceClue(room); // generic next-clue commentary, no reveal
+  }
+}
+// Suspicion meter: private tap during clue rounds, changeable; only the
+// tally is public, never who suspected whom.
+function impSuspect(room, player, targetId){
+  const im=normalizeImposter(room);
+  if(room.phase!=='imp-clue') return;
+  const target=room.players.find(p=>p.id===targetId);
+  if(!target || target.id===player.id) return;
+  if(im.suspicions[player.id]===target.id) delete im.suspicions[player.id];
+  else im.suspicions[player.id]=target.id;
+  room.lastActivity=Date.now();
 }
 
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
@@ -1681,6 +1732,14 @@ function publicImposter(room, viewer){
     myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
     isImposter: inRound && meId ? isImp : null,
     myVote: meId ? (im.votes[meId]||null) : null,
+    // Suspicion meter: public tally only; my own pick only to myself.
+    mySuspicion: meId ? (im.suspicions[meId]||null) : null,
+    suspicionCounts: room.players.reduce((acc,p)=>{ acc[p.id]=Object.values(im.suspicions).filter(t=>t===p.id).length; return acc; },{}),
+    suspicionTotal: Object.keys(im.suspicions).length,
+    // Kallan powers ONLY on the imposter's own phone.
+    myPowers: (inRound && isImp) ? { skipLeft:!(im.powers[meId]&&im.powers[meId].skipUsed),
+      hintLeft:!(im.powers[meId]&&im.powers[meId].hintUsed),
+      hint:(im.powers[meId]&&im.powers[meId].hint)||null } : null,
     // Real-time voting status: WHO has voted (never their target) so TV +
     // phones can show Vote cheythu / Waiting live. Targets stay hidden
     // until reveal (only own myVote above is exposed, to oneself).
@@ -2245,7 +2304,7 @@ export class GameDO {
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
       } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
-        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.reveal=null;
+        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.suspicions={}; im.powers={}; im.reveal=null;
       } else if (a === 'awardMark') {
         // Host can mark an award anytime: lobby, game, or winner screen.
         markAward(room, body);
@@ -2282,6 +2341,10 @@ export class GameDO {
         miniNextRound(room);
       } else if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
         impAdvanceClue(room);
+      } else if (a === 'impPower') {
+        impPower(room, player, body.power);
+      } else if (a === 'impSuspect') {
+        impSuspect(room, player, body.targetId);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {
         const target=room.players.find(x=>x.id===body.targetId);
         if (target && target.id!==player.id) {
