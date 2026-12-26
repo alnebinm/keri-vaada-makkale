@@ -3172,6 +3172,19 @@ body[data-phase^="peru-"] .bgart{display:none!important}
 .perucell.invalid{opacity:.45}
 .perucell.cancelled{opacity:.5;text-decoration:line-through;border-color:#e11d48}
 .perucell.cancelled .pts{color:#e11d48;text-decoration:none}
+.perucell.rejected{opacity:.55;text-decoration:line-through;border-color:#e11d48;background:#fff1f2}
+.perucell.rejected .pts{color:#e11d48;text-decoration:none}
+.perucell.accepted{border-color:#16a34a}
+.peruaccbtns{display:flex;gap:5px;margin-top:6px}
+.peruaccbtn{flex:1;font:inherit;font-size:12.5px;font-weight:900;padding:7px 2px;border-radius:10px;
+  border:3px solid #e7dcc8;background:#fff;color:#8a7a63;cursor:pointer}
+.peruaccbtn.on-acc{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.peruaccbtn.on-rej{background:#ffe4e6;border-color:#e11d48;color:#881337}
+.perureviewbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1vh auto}
+.perureviewbar .btn{max-width:340px;margin:0}
+.perumyanswers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  width:min(640px,100%);margin:1vh auto;text-align:left}
+.perumyanswers>div:last-child{grid-column:1/-1}
 button.perucell{font:inherit;cursor:pointer;text-align:left;width:100%}
 .peruname{display:flex;align-items:center;gap:7px;font-weight:900;padding:4px 6px;
   font-size:clamp(13.5px,2.2vh,17px)}
@@ -4559,7 +4572,7 @@ function render(){
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
     'mini-clue','mini-question','mini-reveal','mini-finished',
     'wh-play','wh-reveal','wh-finished',
-    'peru-play','peru-reveal','peru-finished'];
+    'peru-play','peru-review','peru-reveal','peru-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4678,7 +4691,35 @@ function peruHtml(isHost){
         <button class="btn" id="peruSubmitBtn" style="max-width:420px;margin:8px auto">${p.mySubmitted?'Veendum submit cheyyu (edit cheyyam) ✏️':'Submit cheyyu 🔤'}</button>
         ${p.mySubmitted?'<p class="muted" style="font-weight:800">Submit aayi ✅ Samayam theerum vare edit cheyyam!</p>':''}`;
     }
-    if(isHost) h+=`<button class="btn soft" id="peruRevealBtn" style="max-width:420px;margin:8px auto">Reveal cheyyu 👀</button>`;
+    if(isHost) h+=`<button class="btn soft" id="peruRevealBtn" style="max-width:420px;margin:8px auto">Check cheyyan poku 👀</button>`;
+  }
+  if(state.phase==='peru-review'){
+    if(isHost && p.review){
+      const r=p.review;
+      h+=`<p class="bigline">Letter ${esc(r.letter)} — host check cheyyu 👀</p>
+        <p class="muted" style="font-weight:800">Oro word-um ✅ Accept / ❌ Reject cheyyu. Same answer aanel point split aavum 😂</p>
+        <div class="perureviewbar">
+          <button class="btn soft" id="peruAcceptAllBtn">Ellam accept cheyyu ✅</button>
+          <button class="btn" id="peruResultsBtn">Results kaanikku 🏆</button>
+        </div>
+        <div class="perutablewrap"><div class="perutable">
+        <div class="peruth">Kalikaran</div>${cats.map(c=>`<div class="peruth">${c.icon} ${esc(c.label)}</div>`).join('')}<div class="peruth"></div>
+        ${r.rows.map(row=>`<div class="peruname">${avatarHtml({name:row.name,avatar:row.avatar})}<span>${esc(row.name)}</span></div>`
+          + row.cells.map((cell,i)=>{
+              const cls='perucell '+(cell.accepted?'accepted':'rejected');
+              const btns=cell.text&&cell.text.trim().length>=2
+                ? `<span class="peruaccbtns"><button type="button" class="peruaccbtn${cell.accepted?' on-acc':''}" data-peruaccept="${esc(row.playerId)}|${i}|1">✅ Accept</button><button type="button" class="peruaccbtn${cell.accepted?'':' on-rej'}" data-peruaccept="${esc(row.playerId)}|${i}|0">❌ Reject</button></span>`
+                : '';
+              return `<div class="${cls}">${esc(cell.text||'—')}${btns}</div>`;
+            }).join('')
+          + `<div class="perutotal">${row.cells.filter(c=>c.accepted).length} ✅</div>`).join('')}
+        </div></div>`;
+    } else {
+      const mine=p.myAnswers||cats.map(()=>'');
+      h+=`<p class="bigline">Host check cheyyunnu... ⏳</p>
+        <p class="muted" style="font-weight:800">Ninte answers itha. Results TV-yil varum!</p>
+        <div class="perumyanswers">${cats.map((c,i)=>`<div class="perucell"><b>${c.icon} ${esc(c.label)}</b><span class="pts" style="color:#2b2118;font-size:1em">${esc(mine[i]||'—')}</span></div>`).join('')}</div>`;
+    }
   }
   if(state.phase==='peru-reveal' && p.reveal){
     const r=p.reveal;
@@ -4687,9 +4728,10 @@ function peruHtml(isHost){
       <div class="peruth">Kalikaran</div>${cats.map(c=>`<div class="peruth">${c.icon} ${esc(c.label)}</div>`).join('')}<div class="peruth">Point</div>
       ${r.rows.map(row=>`<div class="peruname">${avatarHtml({name:row.name,avatar:row.avatar})}<span>${esc(row.name)}</span></div>`
         + row.cells.map((cell,i)=>{
-            const cls='perucell'+(cell.cancelled?' cancelled':!cell.valid?' invalid':cell.duplicate?' dup':'');
-            const inner=`${esc(cell.text||'—')}<span class="pts">${cell.cancelled?'🚫 cancel':cell.awarded?('+'+cell.awarded+(cell.duplicate?' · same answer 😂':'')):'0'}</span>`;
-            return isHost&&cell.points
+            const rejected=cell.accepted===false;
+            const cls='perucell'+(cell.cancelled?' cancelled':rejected?' rejected':cell.duplicate?' dup':!cell.valid?' invalid':'');
+            const inner=`${esc(cell.text||'—')}<span class="pts">${cell.cancelled?'🚫 cancel':rejected?'❌ reject · 0':cell.awarded?('+'+cell.awarded+(cell.duplicate?' · same answer ×'+(cell.dupSize||2)+' · point split 😂':'')):'0'}</span>`;
+            return isHost&&(cell.points||cell.cancelled)
               ? `<button type="button" class="${cls}" data-perucancel="${esc(row.playerId)}|${i}" title="Tap cheythaal point cancel / thirichu">${inner}</button>`
               : `<div class="${cls}">${inner}</div>`;
           }).join('')
@@ -5614,7 +5656,12 @@ function bind(){
   on('#peruSubmitBtn',()=>{ sfx.voteTap();
     act('peruSubmit',{answers:((state.peru&&state.peru.categories)||[]).map((c,i)=>{const el=$('#peruInput'+i);return el?el.value.trim():'';})}); });
   on('#peruNextBtn',()=>{ if(me && me.role==='host') hostAction('peruNext'); else act('peruNext'); });
-  on('#peruRevealBtn',()=>hostAction('peruReveal'));
+  on('#peruRevealBtn',()=>hostAction('peruReview'));
+  on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
+  on('#peruResultsBtn',()=>hostAction('peruResults'));
+  document.querySelectorAll('[data-peruaccept]').forEach(b=>b.onclick=()=>{
+    const [pid,cat,acc]=b.dataset.peruaccept.split('|');
+    hostAction('peruAccept',{playerId:pid,cat:+cat,accepted:acc==='1'}); });
   document.querySelectorAll('[data-perucancel]').forEach(b=>b.onclick=()=>{
     const [pid,cat]=b.dataset.perucancel.split('|');
     hostAction('peruCancel',{playerId:pid,cat:+cat}); });
