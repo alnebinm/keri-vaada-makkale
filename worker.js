@@ -1275,10 +1275,13 @@ function publicMini(room, viewer){
 // ---- Peru Sthalam Sadhanam: letter + 5 Malayali categories ----
 // Everyone types, on their own phone, a Peru (person name), Kerala
 // sthalam (place), Veetile sadhanam (thing at home), Animal/Bird and
-// Paattu (song name) starting with the round letter. Answers stay private until reveal.
-// Scoring per category: valid + unique 10, valid duplicate 5 each,
-// blank/wrong letter 0. No dictionary — friends judge, host can tap
-// an answer at reveal to cancel/restore its points.
+// Paattu (song name) starting with the round letter. Answers stay
+// private during play. Then HOST REVIEW: TV/host accepts/rejects each
+// word (valid letter answers pre-accepted, blank/wrong-letter
+// pre-rejected, host can override). Only when the host taps
+// "Results kaanikku" are scores applied. Duplicate words (AI-style
+// fuzzy Manglish matching, local — haripad = haripaad) split the
+// 10 points equally among the players who wrote them.
 const PERU_CATEGORIES = [
   {key:'peru', label:'Peru', icon:'🧑'},
   {key:'sthalam', label:'Kerala sthalam', icon:'🌴'},
@@ -1302,6 +1305,24 @@ function normalizePeru(room){
   if(p.round==null) p.round=0;
   if(p.letter!=null && !PERU_LETTERS.includes(p.letter)) p.letter=null;
   if(p.reveal!=null && typeof p.reveal!=='object') p.reveal=null;
+  if(p.review!=null && typeof p.review!=='object') p.review=null;
+  // Legacy rooms mid-reveal (pre-review build): cells have no accepted
+  // flag — derive it so results render and cancel still works.
+  if(p.reveal && Array.isArray(p.reveal.rows)){
+    for(const row of p.reveal.rows){
+      if(!Array.isArray(row.cells)) row.cells=[];
+      for(const cell of row.cells){
+        if(cell.accepted==null) cell.accepted=!!cell.valid && !cell.cancelled;
+        if(cell.duplicate==null) cell.duplicate=false;
+        if(cell.dupSize==null) cell.dupSize=cell.duplicate?2:1;
+      }
+    }
+  }
+  // Room parked in review without review data (legacy/corrupt):
+  // rebuild defaults from the submitted answers, never stuck.
+  if(room.phase==='peru-review' && (!p.review || !Array.isArray(p.review.rows))){
+    p.review=peruBuildReview(room);
+  }
   return p;
 }
 function peruDrawLetter(room){
@@ -1319,7 +1340,7 @@ function peruDrawLetter(room){
 function setupPeruRound(room){
   const p=normalizePeru(room);
   p.letter=peruDrawLetter(room);
-  p.answers={}; p.submitted={}; p.reveal=null;
+  p.answers={}; p.submitted={}; p.reveal=null; p.review=null;
   room.phase='peru-play'; room.deadline=Date.now()+p.timerSec*1000;
   room.commentary='Letter '+p.letter+'! Peru, sthalam, sadhanam, animal, paattu — phone-il ezhuthu! 🔤';
   room.lastActivity=Date.now();
@@ -1343,40 +1364,161 @@ function peruValidAnswer(text, letter){
   const first=clean.replace(/^[^A-Za-z]+/,'').charAt(0).toUpperCase();
   return first===letter;
 }
-function peruReveal(room){
+// AI-style fuzzy normalisation for Manglish spelling variants:
+// haripad = haripaad, kochi = kochii, thrissur = trissur,
+// kozhikode = koshikode, chalakudy = chalakkudy.
+function peruFuzzyNorm(text){
+  let s=String(text||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  s=s.replace(/ph/g,'f').replace(/zh/g,'sh').replace(/sh/g,'s')
+     .replace(/ch/g,'c').replace(/th/g,'t').replace(/ck/g,'k')
+     .replace(/q/g,'k').replace(/x/g,'ks').replace(/w/g,'v');
+  s=s.replace(/ee/g,'i').replace(/oo/g,'u');
+  s=s.replace(/([aeiou])\1+/g,'$1');          // double vowels collapse
+  s=s.replace(/([^aeiou0-9])\1+/g,'$1');      // double consonants collapse
+  if(s.length>3 && s.endsWith('h')) s=s.slice(0,-1);
+  if(s.endsWith('y')) s=s.slice(0,-1)+'i';
+  return s;
+}
+function peruEditDistance(a,b){
+  const m=a.length, n=b.length;
+  if(Math.abs(m-n)>2) return 99;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[n];
+}
+function peruTokenFuzzy(a,b){
+  const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
+  if(!na || !nb) return false;
+  if(na===nb) return true;
+  if(na[0]!==nb[0]) return false;
+  const minLen=Math.min(na.length,nb.length);
+  if(minLen>=8) return peruEditDistance(na,nb)<=2;
+  if(minLen>=5) return peruEditDistance(na,nb)<=1;
+  return false;
+}
+function peruFuzzyDuplicate(a,b){
+  const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
+  if(!na || !nb) return false;
+  // Numbered answers (name0 vs name1) are different words, not typos.
+  const da=String(a).match(/\d+/g), db=String(b).match(/\d+/g);
+  if((da||db) && (!da || !db || da.join(',')!==db.join(','))) return false;
+  // Identical after spelling/spacing normalisation = same word/phrase.
+  if(na===nb) return true;
+  const ta=peruNormAnswer(a).split(' ').filter(Boolean);
+  const tb=peruNormAnswer(b).split(' ').filter(Boolean);
+  // Multi-word answers with different meanings are NOT duplicates just
+  // because they share a word ("Giraafe nte mon" vs "Giraafinte
+  // uppupa"). Fuzzy matching applies to single words, or to the same
+  // full phrase with spelling variants only: same word count and
+  // every word matching its counterpart.
+  if(ta.length!==tb.length) return false;
+  return ta.every((word,i)=>peruTokenFuzzy(word,tb[i]));
+}
+// Review rows with host accept/reject defaults: valid letter-starting
+// answers pre-accepted, blank/wrong-letter pre-rejected.
+function peruBuildReview(room){
+  const p=room.peru||{};
+  return {letter:p.letter, rows:(room.players||[]).map(pl=>{
+    const ans=Array.isArray(p.answers&&p.answers[pl.id])?p.answers[pl.id]:[];
+    return {playerId:pl.id, name:pl.name, avatar:pl.avatar||null,
+      cells:PERU_CATEGORIES.map((cat,i)=>{
+        const text=String(ans[i]==null?'':ans[i]).trim().slice(0,40);
+        const valid=peruValidAnswer(text,p.letter);
+        return {text, valid, accepted:valid};
+      })};
+  })};
+}
+function peruStartReview(room){
   const p=normalizePeru(room);
   if(room.phase!=='peru-play') return;
-  // Duplicate counts per category among valid answers only.
-  const counts=PERU_CATEGORIES.map(()=>({}));
-  for(const pl of room.players){
-    const ans=Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[];
-    PERU_CATEGORIES.forEach((cat,i)=>{
-      if(peruValidAnswer(ans[i],p.letter)){
-        const n=peruNormAnswer(ans[i]);
-        counts[i][n]=(counts[i][n]||0)+1;
+  p.review=peruBuildReview(room);
+  p.reveal=null;
+  room.phase='peru-review'; room.deadline=null;
+  room.commentary='Host check cheyyunnu... 👀 Oro word-um accept / reject cheyyu!';
+  room.lastActivity=Date.now();
+}
+function peruAccept(room, playerId, catIndex, accepted){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review) return;
+  const row=p.review.rows.find(r=>r.playerId===playerId);
+  if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  const cell=row.cells[catIndex];
+  cell.accepted=accepted==null?!cell.accepted:!!accepted;
+  room.lastActivity=Date.now();
+}
+function peruAcceptAll(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review) return;
+  for(const row of p.review.rows)
+    for(const cell of row.cells)
+      if(cell.text.trim().length>=2) cell.accepted=true;
+  room.commentary='Ellam accept cheythu ✅ Results kaanikku!';
+  room.lastActivity=Date.now();
+}
+// Build results from the review: accepted words score, fuzzy-duplicate
+// groups split the 10 points equally (2 -> 5, 3 -> 3, 4 -> 3,
+// Math.round(10/n), minimum 1). Rejected/blank/cancelled = 0.
+function peruBuildReveal(room, cancelledMap){
+  const p=normalizePeru(room);
+  const review=p.review||peruBuildReview(room);
+  const rows=review.rows.map(row=>({
+    playerId:row.playerId, name:row.name, avatar:row.avatar||null, total:0,
+    cells:row.cells.map((cell,i)=>({
+      text:cell.text, valid:!!cell.valid, accepted:!!cell.accepted,
+      duplicate:false, dupSize:1, dupGroup:null,
+      points:0, awarded:0,
+      cancelled:!!(cancelledMap && cancelledMap[row.playerId+'|'+i]),
+    })),
+  }));
+  PERU_CATEGORIES.forEach((cat,i)=>{
+    const eligible=rows.filter(r=>r.cells[i].accepted && !r.cells[i].cancelled
+      && r.cells[i].text.trim().length>=2);
+    // Union-find fuzzy duplicate groups among accepted answers only.
+    const parent=eligible.map((_,k)=>k);
+    const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
+    for(let a=0;a<eligible.length;a++)
+      for(let b=a+1;b<eligible.length;b++)
+        if(peruFuzzyDuplicate(eligible[a].cells[i].text, eligible[b].cells[i].text)){
+          const ra=find(a), rb=find(b);
+          if(ra!==rb) parent[ra]=rb;
+        }
+    const groups={};
+    eligible.forEach((r,k)=>{ const root=find(k); (groups[root]=groups[root]||[]).push(r); });
+    let groupNo=0;
+    for(const root of Object.keys(groups)){
+      const members=groups[root], n=members.length;
+      const pts=n===1?10:Math.max(1,Math.round(10/n));
+      if(n>1) groupNo++;
+      for(const r of members){
+        const cell=r.cells[i];
+        cell.duplicate=n>1; cell.dupSize=n;
+        cell.dupGroup=n>1?groupNo:null;
+        cell.points=pts; cell.awarded=pts;
       }
-    });
-  }
-  const points={};
-  const rows=room.players.map(pl=>{
-    const ans=Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[];
-    let total=0;
-    const cells=PERU_CATEGORIES.map((cat,i)=>{
-      const text=String(ans[i]||'').trim().slice(0,40);
-      const valid=peruValidAnswer(text,p.letter);
-      const duplicate=valid && counts[i][peruNormAnswer(text)]>1;
-      const pts=!valid?0:(duplicate?5:10);
-      total+=pts;
-      return {text, valid, duplicate, points:pts, awarded:pts, cancelled:false};
-    });
-    points[pl.id]=total;
-    p.scores[pl.id]=(p.scores[pl.id]||0)+total;
-    return {playerId:pl.id, name:pl.name, avatar:pl.avatar||null, cells, total};
+    }
   });
-  p.reveal={letter:p.letter, rows, points};
+  const points={};
+  for(const row of rows){
+    row.total=row.cells.reduce((sum,c)=>sum+c.awarded,0);
+    points[row.playerId]=row.total;
+  }
+  return {letter:review.letter||p.letter, rows, points};
+}
+function peruResults(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review') return;
+  p.reveal=peruBuildReveal(room,null);
+  for(const row of p.reveal.rows)
+    p.scores[row.playerId]=(p.scores[row.playerId]||0)+row.total;
   room.phase='peru-reveal'; room.deadline=null;
-  const dupCount=rows.reduce((n,r)=>n+r.cells.filter(c=>c.duplicate).length,0);
-  room.commentary=dupCount?'Same answer vannu makkale! 😂 Duplicate-inu 5 point mathram!':'Reveal! Aarkku ettavum point? 🎉';
+  const dupCount=p.reveal.rows.reduce((n,r)=>n+r.cells.filter(c=>c.duplicate).length,0);
+  room.commentary=dupCount?'Same answer vannu makkale! 😂 Point split cheythu!':'Results itha! Aarkku ettavum point? 🎉';
   room.lastActivity=Date.now();
 }
 function peruSubmit(room, player, answers){
@@ -1387,24 +1529,30 @@ function peruSubmit(room, player, answers){
     String(arr[i]==null?'':arr[i]).trim().slice(0,40));
   p.submitted[player.id]=true;
   room.lastActivity=Date.now();
-  if(room.players.length && room.players.every(pl=>p.submitted[pl.id])) peruReveal(room);
+  if(room.players.length && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
 }
-// Host tap at reveal: cancel an answer's points (friends judge it
-// invalid) or tap again to restore. Scores adjust by the delta.
+// Host tap at results: cancel an answer's points or tap again to
+// restore. Duplicate groups re-split among the remaining answers and
+// scores adjust by the delta.
 function peruCancel(room, playerId, catIndex){
   const p=normalizePeru(room);
   if(room.phase!=='peru-reveal' || !p.reveal) return;
   const row=p.reveal.rows.find(r=>r.playerId===playerId);
   if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  if(!p.review) return; // legacy reveal without review: leave as-is
   const cell=row.cells[catIndex];
-  if(!cell.points) return;
-  cell.cancelled=!cell.cancelled;
-  const delta=cell.cancelled?-cell.points:cell.points;
-  cell.awarded=cell.cancelled?0:cell.points;
-  row.total+=delta;
-  p.reveal.points[playerId]=(p.reveal.points[playerId]||0)+delta;
-  p.scores[playerId]=Math.max(0,(p.scores[playerId]||0)+delta);
-  room.commentary=cell.cancelled?'Answer cancel cheythu! 🚫 Point poyi!':'Answer thirichu koduthu! ✅';
+  if(!cell.points && !cell.cancelled) return;
+  const cancelledMap={};
+  for(const r of p.reveal.rows)
+    r.cells.forEach((c,i)=>{ if(c.cancelled) cancelledMap[r.playerId+'|'+i]=true; });
+  const key=playerId+'|'+catIndex;
+  if(cancelledMap[key]) delete cancelledMap[key]; else cancelledMap[key]=true;
+  const oldPoints=p.reveal.points||{};
+  p.reveal=peruBuildReveal(room,cancelledMap);
+  for(const r of p.reveal.rows)
+    p.scores[r.playerId]=Math.max(0,(p.scores[r.playerId]||0)
+      + (r.total-(oldPoints[r.playerId]||0)));
+  room.commentary=cancelledMap[key]?'Answer cancel cheythu! 🚫 Point poyi!':'Answer thirichu koduthu! ✅';
   room.lastActivity=Date.now();
 }
 function peruNextRound(room){
@@ -1420,19 +1568,21 @@ function peruNextRound(room){
 }
 function peruDeadline(room, now){
   if(room.phase!=='peru-play' || !room.deadline || now<room.deadline) return false;
-  peruReveal(room); return true;
+  peruStartReview(room); return true;
 }
 function peruRemovePlayer(room, playerId){
   const p=normalizePeru(room);
   delete p.answers[playerId]; delete p.submitted[playerId];
+  if(room.phase==='peru-review' && p.review)
+    p.review.rows=p.review.rows.filter(r=>r.playerId!==playerId);
   if(room.phase==='peru-play' && room.players.length
-      && room.players.every(pl=>p.submitted[pl.id])) peruReveal(room);
+      && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
 }
 function publicPeru(room, viewer){
   const p=normalizePeru(room);
   const meId=viewer.playerId||null;
   const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
-  const inGame=['peru-play','peru-reveal','peru-finished'].includes(room.phase);
+  const inGame=['peru-play','peru-review','peru-reveal','peru-finished'].includes(room.phase);
   return {
     label:'Peru Sthalam Sadhanam', categories:PERU_CATEGORIES,
     rounds:p.rounds, round:p.round||0, timerSec:p.timerSec,
@@ -1440,10 +1590,12 @@ function publicPeru(room, viewer){
     submittedIds:Object.keys(p.submitted).filter(id=>room.players.some(pl=>pl.id===id)),
     playerCount:room.players.length,
     // Own answers only, so a phone refresh restores them; others' stay
-    // hidden until reveal.
+    // hidden until results. Review rows go to the host/TV only —
+    // phones wait with their own answers, no scores leak early.
     myAnswers:meId && Array.isArray(p.answers[meId])?p.answers[meId]:null,
     mySubmitted:!!(meId && p.submitted[meId]),
     scores:scoreList,
+    review:room.phase==='peru-review' && viewer.host?p.review:null,
     reveal:['peru-reveal','peru-finished'].includes(room.phase)?p.reveal:null,
     winners:room.phase==='peru-finished' && scoreList.length
       ?scoreList.filter(s=>s.score===scoreList[0].score):null,
@@ -2514,7 +2666,7 @@ export class GameDO {
         actorId: null, film: null, hintUsed: false, deadline: null,
         commentary: 'Keri vaada makkale!', lastReveal: null,
         reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, punishDecks: {}, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-        actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 }, peru: { rounds:5, timerSec:60, scores:{}, answers:{}, submitted:{}, letterDeck:[], round:0, letter:null, reveal:null },
+        actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 }, peru: { rounds:5, timerSec:60, scores:{}, answers:{}, submitted:{}, letterDeck:[], round:0, letter:null, reveal:null, review:null },
       };
       if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
       this.rooms[code] = room;
@@ -2654,8 +2806,14 @@ export class GameDO {
         whAdvanceStep(room);
       } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
         peruNextRound(room);
-      } else if (a === 'peruReveal' && room.phase === 'peru-play') {
-        peruReveal(room);
+      } else if ((a === 'peruReview' || a === 'peruReveal') && room.phase === 'peru-play') {
+        peruStartReview(room);
+      } else if (a === 'peruAccept' && room.phase === 'peru-review') {
+        peruAccept(room, body.playerId, body.cat, body.accepted);
+      } else if (a === 'peruAcceptAll' && room.phase === 'peru-review') {
+        peruAcceptAll(room);
+      } else if (a === 'peruResults' && room.phase === 'peru-review') {
+        peruResults(room);
       } else if (a === 'peruCancel' && room.phase === 'peru-reveal') {
         peruCancel(room, body.playerId, body.cat);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
