@@ -944,6 +944,13 @@ body[data-phase="steal"] .bgart,body[data-phase="reveal"] .bgart{display:none}
 .endaward .av{width:30px;height:30px;border:2px solid #ffd23f}
 .endaward small{color:#c2185b;font-weight:800}
 .punishbanner{background:linear-gradient(90deg,#3b1d8f,#e91e63);color:#fff;font-weight:900;border-radius:999px;padding:7px 20px;font-size:clamp(16px,2.8vh,22px);box-shadow:0 8px 20px rgba(233,30,99,.35);text-align:center}
+.naughtywarn{max-width:760px;width:100%;background:linear-gradient(160deg,#2b0610,#7f1d3a);color:#fff;border:4px solid #ff2d78;border-radius:24px;padding:clamp(14px,3vh,28px);text-align:center;box-shadow:0 18px 44px rgba(194,24,91,.4)}
+.naughtywarn .nw-title{font-size:clamp(38px,8vh,72px);font-weight:1000;line-height:1.05;letter-spacing:.02em}
+.naughtywarn .nw-line{font-size:clamp(22px,4.6vh,40px);font-weight:900;line-height:1.18;margin-top:clamp(8px,1.6vh,16px)}
+.naughtywarn .nw-skip{color:#ffd23f}
+.naughtywarn .punishactions{margin:clamp(12px,2.4vh,22px) auto 0}
+.naughtyskip{font-size:clamp(16px,2.8vh,22px);font-weight:900;color:#c2185b;margin:0}
+@media (max-height:620px){.naughtywarn{padding:10px 14px}.naughtywarn .nw-title{font-size:clamp(30px,7vh,46px)}.naughtywarn .nw-line{font-size:clamp(18px,4vh,26px);margin-top:6px}}
 .punishscreen{overflow-y:auto}
 .finalscorecard .scorerow{min-height:34px}
 @media (max-width:700px){.endhero .endwinner{font-size:30px}.endaward{font-size:14px}}
@@ -5185,11 +5192,24 @@ function punishmentHtml(isHost){
   if(step===2){
     h += `<div><span class="stepsummary">${mode==='truthdare'?'🔥 Truth or Dare':'🎡 Punishment Wheel'}</span></div>
     <div class="stepcards">
-      ${stepCard('pgenre','funny','😂','Funny','Chiri mathram, tension illa')}
-      ${stepCard('pgenre','naughty','🌶️','Naughty','Kurachu hot + embarrassing',true)}
+      ${stepCard('pgenre','funny','😂','Funny','Light + funny, tension illa')}
+      ${stepCard('pgenre','naughty','🌶️','Naughty','Extra spicy · Adults only ⚠️',true)}
     </div>
     ${isHost?'<button class="stepback" id="punishBackBtn">← Thirichu poku</button>'
       :'<p class="muted" style="font-weight:700;margin:0">Host genre thiranjedukkum...</p>'}`;
+    return h + '</div>';
+  }
+  if(p && p.naughtyWarn && genre==='naughty'){
+    h += `<div class="naughtywarn" role="alert">
+      <div class="nw-title">⚠️ ADULTS ONLY</div>
+      <div class="nw-line">Mutual consent for every dare</div>
+      <div class="nw-line">Physical activities only if BOTH people clearly agree</div>
+      <div class="nw-line nw-skip">Anyone can skip — no explanation needed</div>
+      ${isHost?`<div class="punishactions">
+        <button class="btn punishnextbtn" id="punishConsentBtn">Ellavarum ok aanu, thudangu ▶️</button>
+        <button class="btn soft" id="punishBackBtn">← Funny choose cheyyam</button>
+      </div>`:'<p class="muted" style="font-weight:800;color:#ffd7e6;margin:12px 0 0">Host confirm cheyyum... ok alla enkil ippo parayu, Funny aakkam.</p>'}
+    </div>`;
     return h + '</div>';
   }
   h += `<div><span class="stepsummary">${mode==='truthdare'?'🔥 Truth or Dare':'🎡 Punishment Wheel'} · ${genre==='naughty'?'🌶️ Naughty':'😂 Funny'}</span></div>`;
@@ -5217,6 +5237,7 @@ function punishmentHtml(isHost){
       <div style="margin-top:10px">${personHtml(current)} ${genreBadge}</div>
       <div class="ptask">${esc(currentResult.task)}</div>
       <div class="pteam">${esc(current.name)} — cheythe pattu!</div>
+      ${genre==='naughty'?'<div class="naughtyskip">⏭️ Skip cheyyam — explanation venda, consent illa enkil venda!</div>':''}
     </div>`;
     const isCurrentPlayer = !!(me && me.role==='player' && current && me.playerId===current.playerId);
     if(isHost || isCurrentPlayer){
@@ -5239,7 +5260,8 @@ function punishmentHtml(isHost){
       ${card('truth','🤔','Truth','Sathyam parayanam')}
       ${card('dare','🎯','Dare','Cheythu kaanikkanam')}
     </div>
-    <p class="muted" style="font-weight:600;margin:0">${esc(current.name)} — Truth aano Dare aano?${isHost?' Thiranjedukku!':' Thiranjedukkunnu...'}</p>`;
+    <p class="muted" style="font-weight:600;margin:0">${esc(current.name)} — Truth aano Dare aano?${isHost?' Thiranjedukku!':' Thiranjedukkunnu...'}</p>
+    ${genre==='naughty'?'<p class="naughtyskip">⏭️ Ethum skip cheyyam — explanation venda!</p>':''}`;
   } else if(isHost){
     h += `<div>${personHtml(current,'av-lg')}</div>
       <button class="btn" id="punishBtn">🎡 ${esc(current.name)}-inu wheel karakku!</button>
@@ -5370,149 +5392,229 @@ const TEST_NAUGHTY_WHEEL = [
 const TEST_TRUTH_DARE = {
   truth: {
     funny: [
-      '🤔 Nee cheytha ettavum naanakkedulla kaaryam enthaanu?',
-      '🤔 Kallam paranju pidikkappetta oru sambhavam parayoo!',
-      '🤔 Ninte ettavum valiya pedi enthaanu?',
-      '🤔 Phone-il ettavum kooduthal samayam chelavakkunna app ethaanu?',
-      '🤔 Aarum ariyatha ninte oru rahasya kazhivu parayoo!',
-      '🤔 School-il cheytha ettavum valiya kusrithi enthaayirunnu?',
-      '🤔 Nee ettavum kooduthal thavana kanda cinema ethaanu?',
-      '🤔 Urakkathil samsarikkkarundo? Enthaana paranjathu?',
-      '🤔 Ninte ettavum mosham fashion style ethaayirunnu?',
-      '🤔 Aareyenkilum thettidharichu message ayachittundo?',
-      '🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?',
-      '🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?',
-      '🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?',
-      '🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!',
-      '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
-      '🤔 Nee ettavum kooduthal chiricha sambhavam enthaanu?',
-      '🤔 Oru divasam full phone illathe irunnaal enthu cheyyum?',
-      '🤔 Ninte ettavum valiya thallu ethaayirunnu?',
-      '🤔 Aarum kaanathe cheyyunna oru funny habit parayoo!',
-      '🤔 Nee ettavum kooduthal thavana maranna sadhanam enthaanu?',
-      '🤔 School/college-il ettavum funny aaya teacher aaraayirunnu?',
-      '🤔 Oru lottery adichaal aadyam enthu vaangum?',
-      '🤔 Ninte ettavum mosham cooking experience parayoo!',
-      '🤔 Aareyenkilum kandu aal maari poyi samsaarichittundo?',
-      '🤔 Nee ettavum kooduthal paadiya paattu ethaanu?',
+      "🤔 Nee cheytha ettavum naanakkedulla kaaryam enthaanu?",
+      "🤔 Kallam paranju pidikkappetta oru sambhavam parayoo!",
+      "🤔 Ninte ettavum valiya pedi enthaanu?",
+      "🤔 Phone-il ettavum kooduthal samayam chelavakkunna app ethaanu?",
+      "🤔 Aarum ariyatha ninte oru rahasya kazhivu parayoo!",
+      "🤔 School-il cheytha ettavum valiya kusrithi enthaayirunnu?",
+      "🤔 Nee ettavum kooduthal thavana kanda cinema ethaanu?",
+      "🤔 Urakkathil samsarikkkarundo? Enthaana paranjathu?",
+      "🤔 Ninte ettavum mosham fashion style ethaayirunnu?",
+      "🤔 Aareyenkilum thettidharichu message ayachittundo?",
+      "🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?",
+      "🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?",
+      "🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?",
+      "🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!",
+      "🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?",
+      "🤔 Nee ettavum kooduthal chiricha sambhavam enthaanu?",
+      "🤔 Oru divasam full phone illathe irunnaal enthu cheyyum?",
+      "🤔 Ninte ettavum valiya thallu ethaayirunnu?",
+      "🤔 Aarum kaanathe cheyyunna oru funny habit parayoo!",
+      "🤔 Nee ettavum kooduthal thavana maranna sadhanam enthaanu?",
+      "🤔 School/college-il ettavum funny aaya teacher aaraayirunnu?",
+      "🤔 Oru lottery adichaal aadyam enthu vaangum?",
+      "🤔 Ninte ettavum mosham cooking experience parayoo!",
+      "🤔 Aareyenkilum kandu aal maari poyi samsaarichittundo?",
+      "🤔 Nee ettavum kooduthal paadiya paattu ethaanu?",
+      "🤔 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!",
+      "🤔 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?",
+      "🤔 Date-il poyi ettavum mosham aaya experience parayoo!",
+      "🤔 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!",
+      "🤔 Celebrity crush aaraanu, enthukondu avar thanne?",
+      "🤔 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?",
+      "🤔 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?",
+      "🤔 Dream date full plan parayoo — evide, enthu, engane end aavum?",
+      "🤔 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?",
+      "🤔 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?",
+      "🤔 Oru aalude aduthu irikkumbol butterflies varunna feeling undayittundo?",
+      "🤔 Aadyam aayi butterflies thonniya aal aaraanu, enthaayirunnu sambhavam?",
+      "🤔 Ninte ettavum romantic aaya oru orma parayoo!",
+      "🤔 Oru aalude enthu kaaryam aanu ninne ettavum attract cheyyunnathu?",
+      "🤔 Crush-inodu parayaan pattathe poya oru kaaryam enthaanu?",
+      "🤔 Ettavum nalla compliment kittiyathu eppolaayirunnu, aaraanu paranjathu?",
+      "🤔 Date-inu pokaan ettavum ishtamulla sthalam evideyaanu, enthukondu?",
+      "🤔 Oru romantic message ayachittu reply kaathirunna katha parayoo!",
+      "🤔 Kannil nokki samsaarikkumbol nervous aavunna aal undo?",
+      "🤔 Ninte dream partner-inte 3 qualities parayoo!",
+      "🤔 Aarenkilum ninne blush aakkiya oru moment parayoo!",
+      "🤔 Ettavum ishtamulla romantic paattu ethaanu, aareya orma varunnathu?",
+      "🤔 Oru aalude chiri kandu crush aayittundo? Katha parayoo!",
+      "🤔 Secret aayi ishtam thonniya oru aale kurichu clues tharoo!",
+      "🤔 Ivide ullavaril ettavum nalla date partner aaraavum, enthukondu?",
     ],
     naughty: [
-      '🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?',
-      '🔥 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!',
-      '🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!',
-      '🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?',
-      '🔥 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?',
-      '🔥 Date-il poyi ettavum mosham aaya experience parayoo!',
-      '🔥 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!',
-      '🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?',
-      '🔥 Celebrity crush aaraanu, enthukondu avar thanne?',
-      '🔥 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?',
-      '🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?',
-      '🔥 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?',
-      '🔥 Dream date full plan parayoo — evide, enthu, engane end aavum?',
-      '🔥 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?',
-      '🔥 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?',
-      '🔥 Ivide ullavaril aareyenkilum kiss cheyyan thonniyittundo?',
-      '🔥 Ninte secret fantasy entha?',
-      '🔥 Ninte ettavum romantic aaya private moment entha?',
-      '🔥 Ninte phone-il ettavum flirty chat aarumayi aanu?',
-      '🔥 Oru aalude aduthu irikkumbol butterflies varunna feeling undayittundo?',
-      '🔥 Aadyam aayi butterflies thonniya aal aaraanu, enthaayirunnu sambhavam?',
-      '🔥 Ninte ettavum romantic aaya oru orma parayoo!',
-      '🔥 Oru aalude enthu kaaryam aanu ninne ettavum attract cheyyunnathu?',
-      '🔥 Crush-inodu parayaan pattathe poya oru kaaryam enthaanu?',
-      '🔥 Ettavum nalla compliment kittiyathu eppolaayirunnu, aaraanu paranjathu?',
-      '🔥 Date-inu pokaan ettavum ishtamulla sthalam evideyaanu, enthukondu?',
-      '🔥 Oru romantic message ayachittu reply kaathirunna katha parayoo!',
-      '🔥 Kannil nokki samsaarikkumbol nervous aavunna aal undo?',
-      '🔥 Ninte dream partner-inte 3 qualities parayoo!',
-      '🔥 Aarenkilum ninne blush aakkiya oru moment parayoo!',
-      '🔥 Ettavum ishtamulla romantic paattu ethaanu, aareya orma varunnathu?',
-      '🔥 Oru aalude chiri kandu crush aayittundo? Katha parayoo!',
-      '🔥 Secret aayi ishtam thonniya oru aale kurichu clues tharoo!',
-      '🔥 Ninte ettavum bold aaya romantic move enthaayirunnu?',
-      '🔥 Ivide ullavaril ettavum nalla date partner aaraavum, enthukondu?',
+      "🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?",
+      "🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!",
+      "🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?",
+      "🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?",
+      "🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?",
+      "🔥 Ivide ullavaril aareyenkilum kiss cheyyan thonniyittundo?",
+      "🔥 Ninte secret fantasy entha?",
+      "🔥 Ninte ettavum romantic aaya private moment entha?",
+      "🔥 Ninte phone-il ettavum flirty chat aarumayi aanu?",
+      "🔥 Ninte ettavum bold aaya romantic move enthaayirunnu?",
+      "🔥 Who in this room would you sleep with if you were both single?",
+      "🔥 Have you ever been attracted to your partner's friend?",
+      "🔥 What's your most forbidden fantasy?",
+      "🔥 Have you ever had a one-night stand?",
+      "🔥 What's the longest you've gone without intimacy?",
+      "🔥 Have you ever pretended to enjoy a kiss?",
+      "🔥 Have you ever been intimate somewhere you could have been caught?",
+      "🔥 What's your biggest bedroom turn-off?",
+      "🔥 Have you ever fantasised about someone while kissing someone else?",
+      "🔥 Would you ever consider a threesome?",
+      "🔥 Have you ever sent a nude and regretted it?",
+      "🔥 Who in this room do you think would be the best kisser?",
+      "🔥 Have you ever had feelings for two people simultaneously?",
+      "🔥 What's your biggest secret turn-on?",
+      "🔥 Have you ever had a secret relationship?",
+      "🔥 Do you prefer taking control or letting your partner take control?",
+      "🔥 What's the boldest thing someone has done to seduce you?",
+      "🔥 Have you ever had a crush on someone much older than you?",
+      "🔥 What's something you've wanted to ask your partner to try but felt too embarrassed?",
+      "🔥 Who in this room would you choose for a no-strings-attached date?",
+      "🔥 Have you ever secretly checked someone out while standing next to your partner?",
+      "🔥 What's the most inappropriate moment you've felt turned on?",
+      "🔥 Have you ever regretted spending the night with someone?",
+      "🔥 Have you ever had a holiday fling?",
+      "🔥 What's the biggest lie you've told to impress someone you fancied?",
+      "🔥 Have you ever kissed someone without knowing their name?",
+      "🔥 Have you ever been attracted to your friend's sibling?",
+      "🔥 What's your most embarrassing intimate experience?",
+      "🔥 Have you ever secretly enjoyed someone flirting with you while you were committed?",
+      "🔥 Would you rather have a passionate night with your celebrity crush or your first love?",
+      "🔥 Have you ever been jealous of your partner's previous intimate experiences?",
+      "🔥 What's the most scandalous rumour you've heard about yourself?",
+      "🔥 Have you ever been tempted to cheat?",
+      "🔥 What's your biggest weakness when someone is flirting with you?",
+      "🔥 Have you ever had a crush on two siblings?",
+      "🔥 Have you ever flirted with someone purely because you found them physically attractive?",
+      "🔥 What's the most daring outfit you've worn to attract someone?",
+      "🔥 Have you ever accidentally called someone by your ex's name?",
+      "🔥 Would you ever date someone in this group secretly?",
+      "🔥 What's one confession that would surprise your partner?",
     ],
   },
   dare: {
     funny: [
-      '🎯 Oru minute kuranganne pole abhinayikkanam!',
-      '🎯 Ninte peru paattaayi paadanam!',
-      '🎯 Kannadachu oru chithram varaykkanam, mattullavar oohikkanam!',
-      '🎯 Oru vaartha avathaarakanne pole innathe sambhavangal parayanam!',
-      '🎯 30 second chirikkaathe ellavareyum nokkanam!',
-      '🎯 Oru cinema dialogue kunjinte shabdhathil parayanam!',
-      '🎯 Thalayil oru pusthakam vechu muriyil nadakkanam!',
-      '🎯 Ninte priyappetta paattu vaaya moodi moolanam, team oohikkanam!',
-      '🎯 Oru minute robot pole samsarikkanam!',
-      '🎯 Ellavarkkum oro vilipperu idanam!',
-      '🎯 Kaserayil irunnu dance cheyyanam!',
-      '🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!',
-      '🎯 Mundu madakki style walk cheythu kaanikkanam!',
-      '🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!',
-      '🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!',
-      '🎯 Oru minute news reader pole innathe kaaryangal parayanam!',
-      '🎯 Ellavarudeyum peru paattaakki paadanam!',
-      '🎯 Kannadachu oru aana varaykkanam, team guess cheyyanam!',
-      '🎯 30 second statue pole nilkkanam, aarum chirippikkaan nokkum!',
-      '🎯 Oru cinema dialogue kunjinte voice-il parayanam!',
-      '🎯 Thalayil pusthakam vechu muriyil nadakkanam, veezharuthu!',
-      '🎯 Robot pole dance cheyyanam 30 second!',
-      '🎯 Ellavarkkum oro funny vilipperu idanam!',
-      '🎯 Chayakkada chettan aayi order edukkanam full acting-ode!',
-      '🎯 Auto horn sound undaakki traffic scene abhinayikkanam!',
+      "🎯 Oru minute kuranganne pole abhinayikkanam!",
+      "🎯 Ninte peru paattaayi paadanam!",
+      "🎯 Kannadachu oru chithram varaykkanam, mattullavar oohikkanam!",
+      "🎯 Oru vaartha avathaarakanne pole innathe sambhavangal parayanam!",
+      "🎯 30 second chirikkaathe ellavareyum nokkanam!",
+      "🎯 Oru cinema dialogue kunjinte shabdhathil parayanam!",
+      "🎯 Thalayil oru pusthakam vechu muriyil nadakkanam!",
+      "🎯 Ninte priyappetta paattu vaaya moodi moolanam, team oohikkanam!",
+      "🎯 Oru minute robot pole samsarikkanam!",
+      "🎯 Ellavarkkum oro vilipperu idanam!",
+      "🎯 Kaserayil irunnu dance cheyyanam!",
+      "🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!",
+      "🎯 Mundu madakki style walk cheythu kaanikkanam!",
+      "🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!",
+      "🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!",
+      "🎯 Oru minute news reader pole innathe kaaryangal parayanam!",
+      "🎯 Ellavarudeyum peru paattaakki paadanam!",
+      "🎯 Kannadachu oru aana varaykkanam, team guess cheyyanam!",
+      "🎯 30 second statue pole nilkkanam, aarum chirippikkaan nokkum!",
+      "🎯 Oru cinema dialogue kunjinte voice-il parayanam!",
+      "🎯 Thalayil pusthakam vechu muriyil nadakkanam, veezharuthu!",
+      "🎯 Robot pole dance cheyyanam 30 second!",
+      "🎯 Ellavarkkum oro funny vilipperu idanam!",
+      "🎯 Chayakkada chettan aayi order edukkanam full acting-ode!",
+      "🎯 Auto horn sound undaakki traffic scene abhinayikkanam!",
+      "🎯 30 seconds seductive aayi flirt cheythu impress cheyyuka.",
+      "🎯 Oru aaline choose cheythu 30 seconds seductive eye contact cheyyuka.",
+      "🎯 \"Njan ninne date cheythal...\" ennu thudangi oru naughty sentence complete cheyyuka.",
+      "🎯 Oru aaline romantic aayi proposal cheyyuka.",
+      "🎯 Ivide ullavaril ninn ninte dream date aareyennu choose cheyyuka.",
+      "🎯 Oru aalodu \"Ninte aduthu irikkumbol enikku butterflies varunnu\" ennu parayuka.",
+      "🎯 Ninte ex-ne kurichu oru naughty memory parayuka.",
+      "🎯 Oru aaline choose cheythu avarude attractive quality whisper cheyyuka. (sammathathode mathram)",
+      "🎯 1 minute full flirty dialogue paranju oraaline blush aakkanam.",
+      "🎯 Winners-il oraale nokki slow wink cheythu smile kodukkuka.",
+      "🎯 Oru aalkku oru flirty compliment kannil nokki parayuka.",
+      "🎯 Partner-inu oru romantic nickname ittu vilikkuka. (sammathathode mathram)",
+      "🎯 Oru love dialogue filmy style-il parayuka, expression-ode.",
+      "🎯 Oru aale nokki 20 second kannil nokkanam, chirikkaathe. (sammathathode mathram)",
+      "🎯 Romantic paattinte 2 lines oraale nokki paaduka.",
+      "🎯 First date scene abhinayikkuka — nervous aayi, smile-ode.",
+      "🎯 Oru aalodu knee-il irunnu funny proposal cheyyuka.",
+      "🎯 Ellavarkkum flying kiss kodukkuka, filmy style-il.",
+      "🎯 Oru aalude chiri-ye kurichu compliment parayuka.",
+      "🎯 Partner-ude koode heart pose photo edukuka. (sammathathode mathram)",
+      "🎯 Oru romantic message vaayikkunna pole expression-ode vaayikkuka.",
+      "🎯 Oru aale choose cheythu avarude style-ine kurichu compliment parayuka.",
+      "🎯 30 second full flirty dialogue parayuka, ellavarum kelkkanam.",
+      "🎯 Oru aalodu \"Ninte chiri kandaa enikku butterflies\" ennu parayuka.",
+      "🎯 Oru aalude peru romantic aayi vilichu oru compliment parayuka.",
+      "🎯 Partner-inte kai pidichu oru love dialogue parayuka. (sammathathode mathram)",
+      "🎯 Romantic hero entry pole slow-motion walk cheythu varuka.",
+      "🎯 Oru aale choose cheythu avarude kannine kurichu compliment parayuka.",
+      "🎯 Oru love letter ezhuthunna pole vaayichu kaanikkuka.",
+      "🎯 Ellavarudeyum munnil oru aale blush aakkunna compliment parayuka.",
+      "🎯 Oru aalodu whisper aayi oru compliment parayuka. (sammathathode mathram)",
+      "🎯 Date-inu vilikkunna pole oru aale invite cheyyuka, filmy style-il.",
+      "🎯 Oru aale nokki heart shape kai kondu kaanichu smile kodukkuka.",
+      "🎯 1 minute romantic hero/heroine pole dialogue parayuka.",
     ],
     naughty: [
-      '🌶️ Ivide ullavaril ninn kiss cheyyan thonnunna oraaline choose cheyyuka.',
-      '🌶️ Oru aalude cheviyil oru naughty dialogue whisper cheyyuka. (sammathathode mathram)',
-      '🌶️ 30 seconds seductive aayi flirt cheythu impress cheyyuka.',
-      '🌶️ Ninte ettavum naughty fantasy 2 lines-il describe cheyyuka.',
-      '🌶️ Oru aaline choose cheythu avarude lips-ne kurichu compliment cheyyuka.',
-      '🌶️ Oru romantic kiss scene act cheyyuka. (sammathathode mathram)',
-      '🌶️ Ninte crush-inu ayakkan agrahicha bold message parayuka.',
-      '🌶️ Oru aalude madiyil 1 minute irikkuka (consent undenkil).',
-      '🌶️ Oru aaline nokki double meaning dialogue parayuka.',
-      '🌶️ Ninte first kiss story full details-il parayuka.',
-      '🌶️ Oru aaline choose cheythu 30 seconds seductive eye contact cheyyuka.',
-      '🌶️ "Njan ninne date cheythal..." ennu thudangi oru naughty sentence complete cheyyuka.',
-      '🌶️ Oru aaline romantic aayi proposal cheyyuka.',
-      '🌶️ Ninte ettavum bold aaya chat experience parayuka.',
-      '🌶️ Oru romantic song seductive expressions-ode perform cheyyuka.',
-      '🌶️ Ivide ullavaril ninn ninte dream date aareyennu choose cheyyuka.',
-      '🌶️ Oru aalodu "Ninte aduthu irikkumbol enikku butterflies varunnu" ennu parayuka.',
-      '🌶️ Ninte ex-ne kurichu oru naughty memory parayuka.',
-      '🌶️ Oru aaline choose cheythu avarude attractive quality whisper cheyyuka. (sammathathode mathram)',
-      '🌶️ 1 minute full flirty dialogue paranju oraaline blush aakkanam.',
-      '🌶️ Winners-il oraale nokki slow wink cheythu smile kodukkuka.',
-      '🌶️ Oru aalkku oru flirty compliment kannil nokki parayuka.',
-      '🌶️ Partner-inu oru romantic nickname ittu vilikkuka. (sammathathode mathram)',
-      '🌶️ Oru love dialogue filmy style-il parayuka, expression-ode.',
-      '🌶️ Oru aale nokki 20 second kannil nokkanam, chirikkaathe. (sammathathode mathram)',
-      '🌶️ Romantic paattinte 2 lines oraale nokki paaduka.',
-      '🌶️ First date scene abhinayikkuka — nervous aayi, smile-ode.',
-      '🌶️ Oru aalodu knee-il irunnu funny proposal cheyyuka.',
-      '🌶️ Ellavarkkum flying kiss kodukkuka, filmy style-il.',
-      '🌶️ Oru aalude chiri-ye kurichu compliment parayuka.',
-      '🌶️ Partner-ude koode heart pose photo edukuka. (sammathathode mathram)',
-      '🌶️ Oru romantic message vaayikkunna pole expression-ode vaayikkuka.',
-      '🌶️ Oru aale choose cheythu avarude style-ine kurichu compliment parayuka.',
-      '🌶️ 30 second full flirty dialogue parayuka, ellavarum kelkkanam.',
-      '🌶️ Oru aalodu "Ninte chiri kandaa enikku butterflies" ennu parayuka.',
-      '🌶️ Slow dance pose-il ninnu oru romantic dialogue parayuka. (sammathathode mathram)',
-      '🌶️ Oru aalude peru romantic aayi vilichu oru compliment parayuka.',
-      '🌶️ Crush-inu ayakkunna pole oru bold message urakke vaayikkuka.',
-      '🌶️ Oru aale nokki double meaning dialogue parayuka, chirichu kond.',
-      '🌶️ Partner-inte kai pidichu oru love dialogue parayuka. (sammathathode mathram)',
-      '🌶️ Oru aalkku shoulder massage 30 second kodukkuka. (sammathathode mathram)',
-      '🌶️ Romantic hero entry pole slow-motion walk cheythu varuka.',
-      '🌶️ Oru aale choose cheythu avarude kannine kurichu compliment parayuka.',
-      '🌶️ Oru love letter ezhuthunna pole vaayichu kaanikkuka.',
-      '🌶️ Ellavarudeyum munnil oru aale blush aakkunna compliment parayuka.',
-      '🌶️ Oru romantic scene abhinayikkuka, partner sammathathode mathram.',
-      '🌶️ Oru aalodu whisper aayi oru compliment parayuka. (sammathathode mathram)',
-      '🌶️ Date-inu vilikkunna pole oru aale invite cheyyuka, filmy style-il.',
-      '🌶️ Oru aale nokki heart shape kai kondu kaanichu smile kodukkuka.',
-      '🌶️ 1 minute romantic hero/heroine pole dialogue parayuka.',
+      "🌶️ Ivide ullavaril ninn kiss cheyyan thonnunna oraaline choose cheyyuka.",
+      "🌶️ Oru aalude cheviyil oru naughty dialogue whisper cheyyuka. (sammathathode mathram)",
+      "🌶️ Ninte ettavum naughty fantasy 2 lines-il describe cheyyuka.",
+      "🌶️ Oru aaline choose cheythu avarude lips-ne kurichu compliment cheyyuka.",
+      "🌶️ Oru romantic kiss scene act cheyyuka. (sammathathode mathram)",
+      "🌶️ Ninte crush-inu ayakkan agrahicha bold message parayuka.",
+      "🌶️ Oru aalude madiyil 1 minute irikkuka (consent undenkil).",
+      "🌶️ Oru aaline nokki double meaning dialogue parayuka.",
+      "🌶️ Ninte first kiss story full details-il parayuka.",
+      "🌶️ Ninte ettavum bold aaya chat experience parayuka.",
+      "🌶️ Oru romantic song seductive expressions-ode perform cheyyuka.",
+      "🌶️ Slow dance pose-il ninnu oru romantic dialogue parayuka. (sammathathode mathram)",
+      "🌶️ Crush-inu ayakkunna pole oru bold message urakke vaayikkuka.",
+      "🌶️ Oru aale nokki double meaning dialogue parayuka, chirichu kond.",
+      "🌶️ Oru aalkku shoulder massage 30 second kodukkuka. (sammathathode mathram)",
+      "🌶️ Oru romantic scene abhinayikkuka, partner sammathathode mathram.",
+      "🌶️ Give someone a 15-second kiss. (willing player only)",
+      "🌶️ Perform a seductive lap dance for a willing player.",
+      "🌶️ Blindfold yourself and let a consenting player kiss your cheek or neck.",
+      "🌶️ Whisper something that would make another player blush. (willing player only)",
+      "🌶️ Demonstrate your favourite way of being kissed.",
+      "🌶️ Recreate a passionate movie kiss with a willing player.",
+      "🌶️ Let someone feed you a strawberry without using your hands. (willing player only)",
+      "🌶️ Slow dance with someone while holding them around the waist. (willing player only)",
+      "🌶️ Sit face-to-face on someone's lap for 30 seconds. (willing player only)",
+      "🌶️ Kiss someone in three different places: forehead, cheek and neck. (willing player only)",
+      "🌶️ Demonstrate how you would seduce your crush without speaking.",
+      "🌶️ Give someone a romantic massage for two minutes. (willing player only)",
+      "🌶️ Hold your lips an inch away from someone's for 30 seconds without kissing. (willing player only)",
+      "🌶️ Tell someone exactly what you find irresistible about them.",
+      "🌶️ Let a willing player whisper something flirty into your ear without reacting.",
+      "🌶️ Perform your best seductive walk across the room.",
+      "🌶️ Recreate your most romantic first kiss. (willing player only)",
+      "🌶️ Give someone a kiss while maintaining eye contact beforehand. (willing player only)",
+      "🌶️ Let another player choose a romantic dare for you. (skip anytime, no explanation needed)",
+      "🌶️ Spend one minute flirting with someone as though you're both on a secret date. (willing player only)",
+      "🌶️ Deliver your best seductive dialogue in your mother tongue.",
+      "🌶️ Act out how you behave the morning after a romantic night.",
+      "🌶️ Give your best impression of someone trying to hide a love bite.",
+      "🌶️ Read an ordinary food menu in your most seductive voice.",
+      "🌶️ Demonstrate how you would flirt with a stranger in a lift.",
+      "🌶️ Propose a secret romantic getaway to someone in the room. (willing player only)",
+      "🌶️ Let the group choose your imaginary dating-app bio.",
+      "🌶️ Act out being caught flirting by your partner.",
+      "🌶️ Give someone a romantic compliment without using any words. (willing player only)",
+      "🌶️ Perform a dramatic striptease using only your jacket or accessories.",
+      "🌶️ Pretend you're trying to convince your crush to stay the night.",
+      "🌶️ Recreate a steamy perfume advertisement with another willing player.",
+      "🌶️ Sing a romantic song while kneeling in front of someone. (willing player only)",
+      "🌶️ Describe your dream date using only double meanings.",
+      "🌶️ Pretend you're waking up beside your celebrity crush.",
+      "🌶️ Flirt with a pillow as though it's your secret lover.",
+      "🌶️ Give a willing player a blindfolded chocolate-tasting experience.",
+      "🌶️ Act out a romantic encounter that gets interrupted by a phone call.",
+      "🌶️ Deliver a fictional voicemail to your secret lover.",
+      "🌶️ Spend the next three rounds speaking in your most seductive voice.",
     ],
   },
 };
@@ -5550,7 +5652,7 @@ function testPunishmentState(){
     scores:[30,10], teamCount:2, moviesPerTeam:5, totalTurns:10, turnIndex:10,
     commentary:'', reactions:[], markedAwards:[], awards:[], winner:0,
     punishmentOpen:true, punishmentReady:true, you:null, serverNow:Date.now(),
-    punishment:{ step:1, mode:null, genre:null, kind:null, task:null, teams:[1],
+    punishment:{ step:1, mode:null, genre:null, kind:null, task:null, naughtyWarn:false, teams:[1],
       queue:players.filter(pl=>pl.team===1)
         .map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar,team:pl.team})),
       currentIndex:0, results:[], spins:0, totalSpins:0, double:false, done:false } };
@@ -5559,14 +5661,18 @@ function testPunishmentAction(action, extra={}){
   const p=state.punishment;
   if(action==='restart'){ state=testPunishmentState(); wheelDeg=0; lastPunishSpins=0; lastTdRevealKey=''; }
   else if(action==='punishmentSelect' && p.totalSpins<1){
-    if(extra.mode){ p.mode=extra.mode; p.genre=null; p.step=2; }
-    else if(extra.genre && p.mode){ p.genre=extra.genre; p.step=3; }
+    if(extra.mode){ p.mode=extra.mode; p.genre=null; p.step=2; p.naughtyWarn=false; }
+    else if(extra.genre && p.mode){ p.genre=extra.genre; p.step=3; p.naughtyWarn=extra.genre==='naughty'; }
+  }
+  else if(action==='punishmentConsent' && p.genre==='naughty' && p.naughtyWarn){
+    p.naughtyWarn=false;
   }
   else if(action==='punishmentBack' && p.totalSpins<1){
-    if(p.step===3){ p.step=2; p.genre=null; }
-    else if(p.step===2){ p.step=1; p.mode=null; p.genre=null; }
+    if(p.naughtyWarn){ p.step=2; p.genre=null; p.naughtyWarn=false; }
+    else if(p.step===3){ p.step=2; p.genre=null; p.naughtyWarn=false; }
+    else if(p.step===2){ p.step=1; p.mode=null; p.genre=null; p.naughtyWarn=false; }
   }
-  else if(action==='punishmentSpin' && p.step===3 && !p.done){
+  else if(action==='punishmentSpin' && p.step===3 && !p.naughtyWarn && !p.done){
     const existing=p.results[p.currentIndex]||null;
     if(!existing || existing.spins<2){
       const kind=p.mode==='wheel' ? 'wheel' : (existing ? existing.kind : extra.kind);
@@ -5631,6 +5737,7 @@ function bind(){
   on('#punishBtn',()=>hostAction('punishmentSpin'));
   on('#punishNextBtn',()=>{ if(me && me.role==='host') hostAction('punishmentNext'); else act('punishmentNext'); });
   on('#punishBackBtn',()=>hostAction('punishmentBack'));
+  on('#punishConsentBtn',()=>hostAction('punishmentConsent'));
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
