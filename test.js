@@ -1488,7 +1488,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===11
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===12
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1819,8 +1819,8 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 10 games total');
+      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!','🏆 Tournament']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 11 games total');
   ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
      'Oru Vakkil deleted from home/lobby (NEBIN)');
   ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
@@ -3328,6 +3328,138 @@ async function api(path, body) {
     const icon = await fetch(BASE + '/game-icons/para.webp');
     ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
        'para icon: /game-icons/para.webp serves webp');
+  }
+
+  // ---- Tournament: knockout bracket, 1v1 best-of-3, byes, champion ----
+  {
+    const small = await api('/api/create', { gameType: 'tournament' });
+    const sc = small.json.code, sh = small.json.hostToken;
+    for (const name of ['T1','T2','T3'])
+      await api('/api/join', { code: sc, name });
+    const smallStart = await api('/api/host', { code: sc, hostToken: sh, action: 'start' });
+    ok(smallStart.status === 400, 'tourney: minimum 4 players enforced');
+
+    const created = await api('/api/create', { gameType: 'tournament' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const name of ['Arun','Biju','Cijo','Deepu','Ebin']) {
+      const j = await api('/api/join', { code, name });
+      ps.push({ name, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'tourney-bracket' && st.tourney.rounds.length === 3,
+       'tourney: 5 players -> bracket with 3 rounds (bye round)');
+    ok(st.tourney.rounds[0].matches.length === 1
+       && st.tourney.rounds[1].matches.length === 2
+       && st.tourney.rounds[2].matches.length === 1,
+       'tourney: 5 players -> QF 1 match, SF 2, Final 1');
+    ok(st.tourney.rounds.map(r => r.name).join(',')
+       === 'Quarter Final,Semi Final,Final',
+       'tourney: round names QF/SF/Final');
+    const seated = st.tourney.rounds[1].matches
+      .flatMap(m => [m.aId, m.bId]).filter(Boolean);
+    ok(seated.length === 3, 'tourney: 3 bye players seated in Semi Final');
+    const firstMatch = st.tourney.currentMatch;
+    ok(firstMatch && firstMatch.aId && firstMatch.bId
+       && !seated.includes(firstMatch.aId) && !seated.includes(firstMatch.bId),
+       'tourney: first match is the 2 non-bye players');
+
+    // Play the whole tournament: answer every challenge type.
+    const seenTypes = new Set();
+    let guard = 0, paraSecretChecked = false, dialogueSecretChecked = false;
+    while (st.phase !== 'tourney-finished' && guard++ < 300) {
+      if (st.phase === 'tourney-bracket') {
+        st = (await api('/api/host', { code, hostToken: host,
+          action: 'tourneyStartMatch' })).json;
+        continue;
+      }
+      if (st.phase === 'tourney-point') {
+        st = (await api('/api/host', { code, hostToken: host,
+          action: 'tourneyNext' })).json;
+        continue;
+      }
+      if (st.phase !== 'tourney-match') break;
+      const m = st.tourney.currentMatch, c = st.tourney.challenge;
+      seenTypes.add(c.type);
+      const A = m.aId, B = m.bId;
+      if (c.type === 'para') {
+        const aSt = (await api('/api/state', { code, playerId: A })).json;
+        const spec = ps.find(p => p.id !== A && p.id !== B);
+        const specSt = (await api('/api/state', { code, playerId: spec.id })).json;
+        const word = aSt.tourney.challenge.myWord;
+        if (!paraSecretChecked) {
+          ok(!!word && specSt.tourney.challenge.myWord === null
+             && !JSON.stringify(specSt).includes(word)
+             && !JSON.stringify(st).includes(word),
+             'tourney para: secret word only on match phones, not TV/spectator');
+          paraSecretChecked = true;
+        }
+        st = (await api('/api/host', { code, hostToken: host,
+          action: 'tourneyJudge', winnerId: A })).json;
+      } else if (c.type === 'dialogue') {
+        if (!dialogueSecretChecked) {
+          ok(!('correctIndex' in c) && c.options.length === 4,
+             'tourney dialogue: correct index hidden, 4 options');
+          dialogueSecretChecked = true;
+        }
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'tourneyAnswer', value: 0 })).json;
+        st = (await api('/api/act', { code, playerId: B,
+          action: 'tourneyAnswer', value: 1 })).json;
+      } else if (c.type === 'wrong') {
+        ok(!('correctList' in c), 'tourney wrong: correct answers hidden');
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'tourneyAnswer', value: 'banana phone' })).json;
+        st = (await api('/api/act', { code, playerId: B,
+          action: 'tourneyAnswer', value: 'purple elephant' })).json;
+      } else if (c.type === 'higher') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'tourneyAnswer', value: 'higher' })).json;
+        st = (await api('/api/act', { code, playerId: B,
+          action: 'tourneyAnswer', value: 'lower' })).json;
+      } else if (c.type === 'peru') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'tourneyAnswer', value: c.letter + 'aaa' })).json;
+        st = (await api('/api/act', { code, playerId: B,
+          action: 'tourneyAnswer', value: 'Zzzzz' })).json;
+      } else if (c.type === 'prove') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'tourneyAnswer', value: 'Kochi, Kollam, Kannur' })).json;
+        st = (await api('/api/act', { code, playerId: B,
+          action: 'tourneyAnswer', value: 'Kochi' })).json;
+      }
+      // Spectator answer must be ignored (checked implicitly: phase
+      // only advances on the two match answers above).
+    }
+    ok(st.phase === 'tourney-finished', 'tourney: played to finished in ' + guard + ' steps');
+    ok(!!st.tourney.championId, 'tourney: champion crowned');
+    ok(st.tourney.standings.length === 5
+       && st.tourney.standings[0].playerId === st.tourney.championId
+       && st.tourney.standings[0].champion,
+       'tourney: standings champion first, all 5 listed');
+    ok(st.tourney.eliminated.length === 4
+       && !st.tourney.eliminated.includes(st.tourney.championId),
+       'tourney: 4 eliminated, champion never out');
+    const champScore = st.tourney.scores
+      .find(x => x.playerId === st.tourney.championId).score;
+    ok(champScore >= 20, 'tourney: champion score persisted (' + champScore + ')');
+    ok(st.punishment && st.punishment.queue.length >= 1
+       && st.punishment.queue.every(q => q.playerId !== st.tourney.championId),
+       'tourney: punishment queue is first-out/lowest, never champion');
+    const finalMatch = st.tourney.rounds[2].matches[0];
+    ok(finalMatch.winnerId === st.tourney.championId
+       && (finalMatch.scoreA >= 2 || finalMatch.scoreB >= 2),
+       'tourney: final winner is champion, best-of-3 score');
+    console.log('tourney challenge types seen:', [...seenTypes].join(','));
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('🏆 Tournament') && home.includes('tourneyStartMatchBtn')
+       && home.includes('tourneyBracketHtml') && home.includes('data-tourneyjudge')
+       && home.includes("'tournament'"),
+       'tourney client: card + bracket/match/judge UI present');
+    const icon = await fetch(BASE + '/game-icons/tournament.webp');
+    ok(icon.status === 200
+       && (icon.headers.get('content-type') || '').includes('image/webp'),
+       'tourney icon: /game-icons/tournament.webp serves webp');
   }
 
   // Home-screen support: PNG icons + manifest + short app title + PTR guard.
