@@ -426,6 +426,11 @@ function loserPlayers(room) {
     // Lowest score gets punishment; if everyone tied, everyone queues.
     return room.players.filter(p => (scores[p.id] || 0) === low);
   }
+  if (room.phase === 'tourney-finished') {
+    const ids=(room.tourney||{}).punishmentIds||[];
+    const q=room.players.filter(p=>ids.includes(p.id));
+    if(q.length) return q;
+  }
   if (room.phase === 'para-finished') {
     const pa = room.para || {};
     const ts = pa.teamScores || [0, 0];
@@ -879,7 +884,7 @@ function pickFilm(room, pool, isUsedToday, poolKey){
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')||String(room.phase||'').startsWith('wrong-')||String(room.phase||'').startsWith('prove-')||String(room.phase||'').startsWith('para-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')||String(room.phase||'').startsWith('wrong-')||String(room.phase||'').startsWith('prove-')||String(room.phase||'').startsWith('para-')||String(room.phase||'').startsWith('tourney-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -1098,7 +1103,7 @@ function impPower(room, player, power){
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
 const MINI_GAMES = ['dialogue'];
 const MINI_LABELS = {dialogue:'Dialogue Master'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher','wrong','prove','para'];
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher','wrong','prove','para','tournament'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
@@ -2467,6 +2472,398 @@ function publicPara(room, viewer){
   };
 }
 
+
+// ---- Tournament: knockout bracket, 1v1 best-of-3 quick challenges ----
+// Min 4. Seeding shuffled (equal chance); byes when players are not a
+// power of 2 (bye players wait in the next round). Each match is
+// best-of-3 challenges (first to 2 points) rotating through: Dialogue
+// speed MCQ, Thettaya Utharam, Kooduthal/Kuravu card, Peru letter,
+// Prove list count, Para/Kaanikku host-judged. Both match players
+// answer on phones; faster correct/valid wins the point, tie = replay
+// with a fresh challenge. Loser is out and spectates. Champion gets
+// trophy screen; punishment = first-out / lowest. Scores persist
+// across the whole tournament (+2 challenge point, +10 match win,
+// +20 champion).
+const TOURNEY_TYPES=['dialogue','wrong','higher','peru','prove','para'];
+const TOURNEY_LABELS={
+  dialogue:'💬 Dialogue Master', wrong:'🤪 Thettaya Utharam',
+  higher:'🃏 Kooduthal Aano Kuravaano?', peru:'🔤 Peru Sthalam Sadhanam',
+  prove:'💪 Prove Cheyyu!', para:'🎭 Para / Kaanikku',
+};
+const TOURNEY_SEC={dialogue:15, wrong:12, higher:10, peru:20, prove:25, para:45};
+function normalizeTourney(room){
+  if(!room.tourney || typeof room.tourney!=='object') room.tourney={};
+  const t=room.tourney;
+  if(!t.scores || typeof t.scores!=='object') t.scores={};
+  if(!Array.isArray(t.rounds)) t.rounds=[];
+  if(!Array.isArray(t.eliminated)) t.eliminated=[];
+  if(!Array.isArray(t.typeDeck)) t.typeDeck=[];
+  if(!t.used || typeof t.used!=='object') t.used={};
+  return t;
+}
+function tourneyRoundName(roundIndex, totalRounds){
+  const remaining=(totalRounds||1)-(roundIndex||0);
+  if(remaining<=1) return 'Final';
+  if(remaining===2) return 'Semi Final';
+  if(remaining===3) return 'Quarter Final';
+  return 'Round of '+Math.pow(2,remaining);
+}
+function tourneyMatch(t){
+  if(t.roundIndex==null || t.matchIndex==null) return null;
+  const round=t.rounds[t.roundIndex];
+  return round?round[t.matchIndex]||null:null;
+}
+function startTourney(room){
+  const t=normalizeTourney(room);
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Tournament-inu!';
+  const ids=impShuffle(room.players.map(p=>p.id));
+  let size=4; while(size<ids.length) size*=2;
+  const byes=size-ids.length;
+  const byeIds=ids.slice(0,byes), playIds=ids.slice(byes);
+  const first=[];
+  for(let i=0;i<playIds.length;i+=2)
+    first.push({aId:playIds[i], bId:playIds[i+1]||null, winnerId:null,
+      scoreA:0, scoreB:0, bye:false});
+  t.rounds=[first];
+  // Next round slots: bye players + first-round winners, paired in order.
+  let slots=byeIds.length+first.length;
+  while(slots>1){
+    const round=[];
+    for(let i=0;i<slots;i+=2)
+      round.push({aId:null, bId:null, winnerId:null, scoreA:0, scoreB:0, bye:false});
+    t.rounds.push(round);
+    slots=round.length;
+  }
+  // Seat bye players into round 2 (or final if only one round follows).
+  if(byes && t.rounds[1]){
+    byeIds.forEach((id,i)=>{
+      const m=t.rounds[1][i%t.rounds[1].length];
+      if(!m.aId) m.aId=id; else m.bId=id;
+      m.bye=true;
+    });
+  }
+  t.scores={}; room.players.forEach(p=>t.scores[p.id]=0);
+  t.eliminated=[]; t.championId=null; t.punishmentIds=[];
+  t.roundIndex=0; t.matchIndex=0; t.challenge=null; t.lastResult=null;
+  t.typeDeck=impShuffle([...TOURNEY_TYPES]);
+  room.winner=null; room.punishment=null;
+  room.punishmentOpen=false; room.punishmentReady=false;
+  room.phase='tourney-bracket'; room.deadline=null;
+  room.commentary='🏆 Tournament bracket ready! '+tourneyRoundName(0,t.rounds.length)
+    +' thudangam — host match start cheyyu!';
+  room.lastActivity=Date.now();
+  return null;
+}
+function tourneyDrawIndex(t, key, len){
+  if(!Array.isArray(t.used[key])) t.used[key]=[];
+  t.used[key]=t.used[key].filter(i=>Number.isInteger(i)&&i>=0&&i<len);
+  if(t.used[key].length>=len) t.used[key]=[];
+  let idx;
+  do{ idx=Math.floor(Math.random()*len); }while(t.used[key].includes(idx));
+  t.used[key].push(idx);
+  return idx;
+}
+function tourneyNewChallenge(room){
+  const t=normalizeTourney(room);
+  const m=tourneyMatch(t);
+  if(!m) return;
+  if(!t.typeDeck.length) t.typeDeck=impShuffle([...TOURNEY_TYPES]);
+  const type=t.typeDeck.pop();
+  const c={type, answers:{}, startedAt:Date.now()};
+  if(type==='dialogue'){
+    const pool=MINI_DATA.dialogue||[];
+    const q=pool[tourneyDrawIndex(t,'dialogue',pool.length)];
+    // Shuffle options so the correct one is not always first.
+    const opts=impShuffle(q.options.map((text,i)=>({text, ok:i===q.a})));
+    c.prompt=q.q; c.options=opts.map(o=>o.text);
+    c.correctIndex=opts.findIndex(o=>o.ok);
+  } else if(type==='wrong'){
+    const q=WRONG_QUESTIONS[tourneyDrawIndex(t,'wrong',WRONG_QUESTIONS.length)];
+    c.prompt=q[0]; c.correctList=q[1];
+  } else if(type==='higher'){
+    const deck=higherDeck();
+    c.current=deck.pop(); c.next=deck.pop();
+    if(c.next.rank===c.current.rank) c.next=deck.pop();
+  } else if(type==='peru'){
+    c.letter=PERU_LETTERS[Math.floor(Math.random()*PERU_LETTERS.length)];
+    const cat=PERU_CATEGORIES[Math.floor(Math.random()*PERU_CATEGORIES.length)];
+    c.category=cat.label; c.categoryIcon=cat.icon;
+  } else if(type==='prove'){
+    c.category=PROVE_CATEGORIES[tourneyDrawIndex(t,'prove',PROVE_CATEGORIES.length)];
+  } else if(type==='para'){
+    const words=PARA_WORDS.filter(w=>w[1]!=='hum');
+    c.word=words[tourneyDrawIndex(t,'para',words.length)][0];
+    c.mode=Math.random()<0.5?'para':'kaanikku';
+  }
+  t.challenge=c;
+  room.phase='tourney-match';
+  room.deadline=Date.now()+TOURNEY_SEC[type]*1000;
+  const a=room.players.find(p=>p.id===m.aId), b=room.players.find(p=>p.id===m.bId);
+  room.commentary=TOURNEY_LABELS[type]+'! '+(a?a.name:'')+' vs '+(b?b.name:'')
+    +' · '+m.scoreA+'-'+m.scoreB+' · '+TOURNEY_SEC[type]+' second!';
+  room.lastActivity=Date.now();
+}
+function tourneyStartMatch(room){
+  const t=normalizeTourney(room);
+  if(room.phase!=='tourney-bracket') return;
+  const m=tourneyMatch(t);
+  if(!m || !m.aId || !m.bId) return;
+  t.lastResult=null;
+  tourneyNewChallenge(room);
+}
+function tourneyValidAnswer(c, value){
+  if(value==null) return false;
+  if(c.type==='dialogue') return Number(value)===c.correctIndex;
+  if(c.type==='wrong'){
+    const ans=String(value).trim();
+    return !!ans && !wrongIsCorrect(ans, c.correctList);
+  }
+  if(c.type==='higher')
+    return (value==='higher' && c.next.rank>c.current.rank)
+      || (value==='lower' && c.next.rank<c.current.rank);
+  if(c.type==='peru'){
+    const ans=String(value).trim();
+    return ans.length>=2 && ans[0].toUpperCase()===c.letter;
+  }
+  if(c.type==='prove') return tourneyProveCount(value)>0;
+  return false;
+}
+function tourneyProveCount(value){
+  const items=String(value||'').split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+  const uniq=[];
+  for(const it of items)
+    if(!uniq.some(u=>peruFuzzyDuplicate(u,it))) uniq.push(it);
+  return uniq.length;
+}
+function tourneyResolve(room){
+  const t=normalizeTourney(room);
+  const m=tourneyMatch(t), c=t.challenge;
+  if(!m || !c) return;
+  const ids=[m.aId,m.bId];
+  let winnerId=null, detail='';
+  if(c.type==='para'){
+    winnerId=ids.find(id=>c.answers[id])||null;
+    detail=winnerId?'Host judge cheythu! 🎭':'Samayam kazhinju, aarum jayichilla!';
+  } else if(c.type==='prove'){
+    const counts=ids.map(id=>c.answers[id]?tourneyProveCount(c.answers[id].value):0);
+    if(counts[0]!==counts[1]) winnerId=counts[0]>counts[1]?ids[0]:ids[1];
+    detail='List count: '+counts[0]+' vs '+counts[1];
+  } else {
+    const valid=ids.map(id=>!!(c.answers[id] && tourneyValidAnswer(c, c.answers[id].value)));
+    if(valid[0] && valid[1]){
+      // Peru same word = tie, replay. Otherwise faster valid wins.
+      if(c.type==='peru' && peruFuzzyDuplicate(
+          String(c.answers[ids[0]].value), String(c.answers[ids[1]].value))){
+        winnerId=null; detail='Ore word randu perum! 😂';
+      } else {
+        winnerId=c.answers[ids[0]].at<=c.answers[ids[1]].at?ids[0]:ids[1];
+        detail='Vegam correct answer! ⚡';
+      }
+    } else if(valid[0]||valid[1]){
+      winnerId=valid[0]?ids[0]:ids[1];
+      detail='Correct / valid answer oraalkku mathram!';
+    } else detail='Randu perum thappi! 😱';
+  }
+  if(c.type==='dialogue') detail+=' Movie: '+c.options[c.correctIndex];
+  if(c.type==='wrong') detail+=' Sheri utharam: '+((c.correctList||[])[0]||'');
+  if(c.type==='higher') detail+=' Card: '+higherCardLabel(c.current)
+    +' → '+higherCardLabel(c.next);
+  if(c.type==='para') detail+=' Word: '+c.word;
+  const win=room.players.find(p=>p.id===winnerId);
+  if(winnerId){
+    if(winnerId===m.aId) m.scoreA++; else m.scoreB++;
+    t.scores[winnerId]=(t.scores[winnerId]||0)+2;
+  }
+  t.lastResult={type:c.type, winnerId, winnerName:win?win.name:null,
+    label:winnerId?('🏆 '+win.name+' point eduthu! '+m.scoreA+'-'+m.scoreB)
+      :'🤝 Tie! Veendum oru challenge!',
+    detail,
+    answers:ids.map(id=>({playerId:id,
+      value:c.answers[id]?String(c.answers[id].value).slice(0,200):null}))};
+  t.challenge=null;
+  room.phase='tourney-point'; room.deadline=null;
+  room.commentary=t.lastResult.label+' '+detail;
+  room.lastActivity=Date.now();
+}
+function tourneyAnswer(room, player, value){
+  const t=normalizeTourney(room);
+  if(room.phase!=='tourney-match') return;
+  const m=tourneyMatch(t), c=t.challenge;
+  if(!m || !c || c.type==='para') return;
+  if(player.id!==m.aId && player.id!==m.bId) return;
+  if(c.answers[player.id]) return; // first answer locks
+  c.answers[player.id]={value, at:Date.now()};
+  room.lastActivity=Date.now();
+  if(c.answers[m.aId] && c.answers[m.bId]) tourneyResolve(room);
+}
+function tourneyJudge(room, winnerId){
+  const t=normalizeTourney(room);
+  if(room.phase!=='tourney-match') return;
+  const m=tourneyMatch(t), c=t.challenge;
+  if(!m || !c || c.type!=='para') return;
+  if(winnerId!==m.aId && winnerId!==m.bId) return;
+  c.answers[winnerId]={value:'host-judged', at:Date.now()};
+  tourneyResolve(room);
+}
+function tourneyFinishMatch(room){
+  const t=normalizeTourney(room);
+  const m=tourneyMatch(t);
+  if(!m) return;
+  const winnerId=m.scoreA>m.scoreB?m.aId:m.bId;
+  const loserId=winnerId===m.aId?m.bId:m.aId;
+  m.winnerId=winnerId;
+  t.scores[winnerId]=(t.scores[winnerId]||0)+10;
+  if(!t.eliminated.some(e=>e.playerId===loserId))
+    t.eliminated.push({playerId:loserId, round:t.roundIndex});
+  const win=room.players.find(p=>p.id===winnerId);
+  const lose=room.players.find(p=>p.id===loserId);
+  // Advance winner into the next round slot.
+  const nextRound=t.rounds[t.roundIndex+1];
+  if(nextRound){
+    // Winners fill free slots in order (bye players already seated).
+    outer: for(const nm of nextRound){
+      if(!nm.aId){ nm.aId=winnerId; break outer; }
+      if(!nm.bId){ nm.bId=winnerId; break outer; }
+    }
+  }
+  room.commentary='🏆 '+(win?win.name:'')+' match jayichu '+m.scoreA+'-'+m.scoreB
+    +'! '+(lose?lose.name:'')+' out 😵';
+  room.lastActivity=Date.now();
+  // Move to next unplayed match, skipping walkover/empty slots.
+  for(;;){
+    t.matchIndex++;
+    if(t.matchIndex>=(t.rounds[t.roundIndex]||[]).length){
+      t.roundIndex++; t.matchIndex=0;
+      if(t.roundIndex>=t.rounds.length){ tourneyFinish(room, winnerId); return; }
+    }
+    const nm=tourneyMatch(t);
+    if(nm && nm.aId && nm.bId && !nm.winnerId) break;
+    if(nm && (nm.aId||nm.bId) && !nm.winnerId){
+      // Only one player seated (opponent left): walkover advance.
+      const wid=nm.aId||nm.bId;
+      nm.winnerId=wid;
+      const nr=t.rounds[t.roundIndex+1];
+      if(nr) for(const x of nr){ if(!x.aId){x.aId=wid;break;} if(!x.bId){x.bId=wid;break;} }
+      else { tourneyFinish(room, wid); return; }
+    }
+  }
+  room.phase='tourney-bracket'; room.deadline=null;
+  room.commentary+=' · Adutha match: '+tourneyRoundName(t.roundIndex,t.rounds.length)+'!';
+}
+function tourneyNext(room){
+  const t=normalizeTourney(room);
+  if(room.phase!=='tourney-point') return;
+  const m=tourneyMatch(t);
+  if(!m) return;
+  if(m.scoreA>=2 || m.scoreB>=2){ tourneyFinishMatch(room); return; }
+  tourneyNewChallenge(room);
+}
+function tourneyFinish(room, championId){
+  const t=normalizeTourney(room);
+  t.championId=championId||null;
+  if(championId) t.scores[championId]=(t.scores[championId]||0)+20;
+  // Punishment: earliest eliminated, then lowest score among them.
+  const firstRound=Math.min(...t.eliminated.map(e=>e.round), 0);
+  const firstOut=t.eliminated.filter(e=>e.round===firstRound)
+    .map(e=>e.playerId).filter(id=>room.players.some(p=>p.id===id));
+  const low=firstOut.length?Math.min(...firstOut.map(id=>t.scores[id]||0)):null;
+  t.punishmentIds=firstOut.filter(id=>(t.scores[id]||0)===low);
+  if(!t.punishmentIds.length && room.players.length){
+    const allLow=Math.min(...room.players.map(p=>t.scores[p.id]||0));
+    t.punishmentIds=room.players.filter(p=>(t.scores[p.id]||0)===allLow
+      && p.id!==championId).map(p=>p.id);
+  }
+  const champ=room.players.find(p=>p.id===championId);
+  room.phase='tourney-finished'; room.deadline=null;
+  room.commentary=champ?('🏆 '+champ.name+' TOURNAMENT CHAMPION! 🎉')
+    :'🏆 Tournament kazhinju!';
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function tourneyDeadline(room, now){
+  if(room.phase!=='tourney-match' || !room.deadline || now<room.deadline) return false;
+  tourneyResolve(room);
+  return true;
+}
+function tourneyRemovePlayer(room, playerId){
+  const t=normalizeTourney(room);
+  if(!['tourney-bracket','tourney-match','tourney-point'].includes(room.phase)) return;
+  if(!t.eliminated.some(e=>e.playerId===playerId))
+    t.eliminated.push({playerId, round:t.roundIndex||0});
+  const m=tourneyMatch(t);
+  if(m && (m.aId===playerId || m.bId===playerId) && !m.winnerId){
+    // Current match: opponent wins by walkover.
+    const opp=m.aId===playerId?m.bId:m.aId;
+    if(opp){
+      if(opp===m.aId) m.scoreA=2; else m.scoreB=2;
+      t.challenge=null;
+      tourneyFinishMatch(room);
+      return;
+    }
+  }
+  // Future slots: clear the leaver so the opponent walkovers later.
+  for(let r=t.roundIndex||0;r<t.rounds.length;r++)
+    for(const mm of t.rounds[r]){
+      if(mm.winnerId) continue;
+      if(r===(t.roundIndex||0) && mm===m) continue;
+      if(mm.aId===playerId) mm.aId=null;
+      if(mm.bId===playerId) mm.bId=null;
+    }
+  if(room.players.length<1) tourneyFinish(room, null);
+}
+function publicTourney(room, viewer){
+  const t=normalizeTourney(room);
+  const meId=viewer.playerId||null;
+  const m=tourneyMatch(t);
+  const c=t.challenge;
+  const inMatch=!!(m && meId && (meId===m.aId || meId===m.bId));
+  const finished=room.phase==='tourney-finished';
+  // Standings: champion first, then later elimination round, then score.
+  const elimRound=id=>{ const e=t.eliminated.find(x=>x.playerId===id);
+    return e?e.round:99; };
+  const standings=room.players.map(pl=>({playerId:pl.id, name:pl.name,
+      avatar:pl.avatar||null, score:t.scores[pl.id]||0,
+      out:t.eliminated.some(e=>e.playerId===pl.id),
+      champion:pl.id===t.championId}))
+    .sort((x,y)=>(y.champion-x.champion)
+      || (elimRound(y.playerId)-elimRound(x.playerId))
+      || (y.score-x.score));
+  let challenge=null;
+  if(c && room.phase==='tourney-match'){
+    challenge={type:c.type, label:TOURNEY_LABELS[c.type],
+      prompt:c.prompt||null, options:c.options||null,
+      category:c.category||null, categoryIcon:c.categoryIcon||null,
+      letter:c.letter||null, mode:c.mode||null,
+      card:c.current?{rank:c.current.rank, suit:c.current.suit,
+        label:higherCardLabel(c.current)}:null,
+      // Secret Para word ONLY on the two match players' phones.
+      myWord:(c.type==='para' && inMatch)?c.word:null,
+      answeredIds:Object.keys(c.answers||{}),
+      myAnswered:!!(meId && c.answers && c.answers[meId])};
+  }
+  return {
+    label:'Tournament',
+    rounds:t.rounds.map((round,ri)=>({
+      name:tourneyRoundName(ri,t.rounds.length),
+      matches:round.map(mm=>({aId:mm.aId, bId:mm.bId, winnerId:mm.winnerId,
+        scoreA:mm.scoreA, scoreB:mm.scoreB, bye:!!mm.bye})),
+    })),
+    roundIndex:t.roundIndex==null?null:t.roundIndex,
+    matchIndex:t.matchIndex==null?null:t.matchIndex,
+    currentMatch:m?{aId:m.aId, bId:m.bId, scoreA:m.scoreA, scoreB:m.scoreB}:null,
+    challenge,
+    lastResult:t.lastResult||null,
+    eliminated:t.eliminated.map(e=>e.playerId),
+    championId:finished?(t.championId||null):null,
+    scores:rankedScoreList(room.players.map(pl=>({playerId:pl.id,
+      name:pl.name, avatar:pl.avatar||null, score:t.scores[pl.id]||0}))),
+    standings,
+    winners:finished && t.championId
+      ?standings.filter(s=>s.playerId===t.championId):null,
+  };
+}
+
 // ---- Malayali Whispers: draw -> describe -> draw chain ----
 // Every player owns a secret prompt chain. All chains run in parallel
 // in synchronised steps: step 0 everyone draws their own prompt, step 1
@@ -3224,7 +3621,7 @@ function removePlayer(room, playerId) {
   const wasActor = room.actorId === playerId;
   room.players.splice(idx, 1);
   if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId); wrongRemovePlayer(room, playerId); proveRemovePlayer(room, playerId); paraRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId); wrongRemovePlayer(room, playerId); proveRemovePlayer(room, playerId); paraRemovePlayer(room, playerId); tourneyRemovePlayer(room, playerId);
   if (room.phase === 'lobby') {
     normalizeRoom(room);
     rebalanceCounts(room);
@@ -3407,6 +3804,7 @@ setInterval(() => {
       if (wrongDeadline(room, now)) continue;
       if (proveDeadline(room, now)) continue;
       if (paraDeadline(room, now)) continue;
+      if (tourneyDeadline(room, now)) continue;
     if (room.phase === 'ready') {
       // Think time over: acting does NOT auto-start (NEBIN). Actor taps
       // the Start button on their phone; timer starts only then.
@@ -3431,7 +3829,7 @@ function publicState(room, viewer) {
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
-    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), wrong: publicWrong(room, viewer), prove: publicProve(room, viewer), para: publicPara(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), wrong: publicWrong(room, viewer), prove: publicProve(room, viewer), para: publicPara(room, viewer), tourney: publicTourney(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
@@ -3598,6 +3996,7 @@ const api = {
         if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
         if (room.gameType === 'prove') { const err=startProve(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
         if (room.gameType === 'para') { const err=startPara(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'tournament') { const err=startTourney(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
@@ -3614,7 +4013,7 @@ const api = {
       setupTurn(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
-    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase)) {
+    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase)) {
       normalizeRoom(room);
       const tc = teamCountOf(room);
       room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -3628,15 +4027,15 @@ const api = {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
       room.punishmentReady = true;
-    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       selectPunishment(room, body);
-    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       spinPunishment(room, body);
-    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       backPunishment(room);
-    } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       consentPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       nextPunishment(room);
     } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
@@ -3664,6 +4063,12 @@ const api = {
         proveToggle(room, null, body.index, true);
       } else if (a === 'proveResults' && room.phase === 'prove-review') {
         proveResults(room);
+      } else if (a === 'tourneyStartMatch') {
+        tourneyStartMatch(room);
+      } else if (a === 'tourneyNext') {
+        tourneyNext(room);
+      } else if (a === 'tourneyJudge') {
+        tourneyJudge(room, body.winnerId);
       } else if (a === 'paraCorrect') {
         paraMark(room, null, 'correct', true);
       } else if (a === 'paraPass') {
@@ -3701,7 +4106,9 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'proveBid') {
+    if (a === 'tourneyAnswer') {
+      tourneyAnswer(room, player, body.value);
+    } else if (a === 'proveBid') {
         proveBid(room, player, body.count);
       } else if (a === 'proveChallenge') {
         proveChallenge(room, player);
@@ -3757,7 +4164,7 @@ const api = {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       // Current losing player can tap Adutha aal on their own phone;
       // host can also advance from TV via /api/host. Nobody else can.
       const pun = ensurePunishment(room);
