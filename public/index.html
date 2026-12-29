@@ -3656,6 +3656,33 @@ input:focus{border-color:var(--gold)}
 .timerbar{background:#ece7dd}
 #dialogueSplash{background:rgba(255,255,255,.78)}
 #dialogueSplash .line{color:var(--maroon)}
+
+/* ===== Lobby shelf / How to Play (NEBIN: game choose cheythaal ella
+   games-um veendum kanikkanda, aa space-il How to Play; vere game-inu
+   Games shelf button, same room/players, TV code veendum venda) ===== */
+.lobbyhead{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.lobbyhead h3{margin:0!important;flex:1;min-width:0}
+.shelfbtn{flex:none;margin:0!important;padding:9px 14px!important;font-size:14.5px!important;min-height:42px}
+.howto{background:#fffdf4;border:2px solid #ead9ae;border-radius:16px;padding:10px 14px;margin:0 0 10px;text-align:left}
+.howto-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.howto-head b{font-size:16px;color:var(--maroon)}
+.howto-min{background:var(--maroon);color:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:800}
+.howto ol{margin:0;padding-left:22px}
+.howto li{font-size:14.5px;line-height:1.35;font-weight:600;color:#43352a;margin:2px 0}
+.howto-score{margin-top:7px;font-size:14px;font-weight:800;color:#7c4a03;background:#fff3cf;border-radius:10px;padding:6px 10px}
+.shelfcard .gamecards{margin:8px 0}
+.shelfnote{font-weight:700;color:var(--muted);margin:4px 0 8px}
+.waiting .howto{margin-top:12px}
+@media(min-width:900px) and (orientation:landscape){
+  .howto{padding:8px 12px;margin-bottom:8px}
+  .howto li{font-size:clamp(13px,1.9vh,15.5px)}
+  .howto-score{font-size:clamp(12.5px,1.8vh,14.5px);padding:5px 9px}
+  .shelfbtn{min-height:40px}
+}
+@media(max-width:899px){
+  .lobbyhead{flex-wrap:wrap}
+  .howto li{font-size:14px}
+}
 </style>
 
 </head>
@@ -3836,6 +3863,42 @@ const GAME_META={
  duel:['🐍 Keeriyum Paambum','4+ kalikkar · 1v1 duel · bet cheyyu, chips edukku 🪙'],
 };
 const MINI_GAME_TYPES=['dialogue'];
+/* How to Play per game (Manglish): lobby-il selected game-inte space-il
+   kanikkum, ella games-um veendum alla. min + steps + scoring. */
+const GAME_HOWTO={
+ keri:{min:'4+ kalikkar · 2-4 team',steps:['Actor-inte phone-il rahasya padam varum, 20 sec think cheyyu.','Start amarthi abhinayikku — samsaarikkaan paadilla!','Team samayathinullil padam peru parayatte.'],'score':'Correct +10 · Clue -3 · Pass -2 · Adutha team chance +5 · Super round double!'},
+ imposter:{min:'4+ kalikkar',steps:['Ellarkkum ore secret word, Kallan-inu similar word.','Oro aalum clue parayu — 3 clue round, 30 sec veetham.','Pinne vote cheyyu: aara Kallan?'],'score':'Oru correct vote undenkilum Kallan pidikkappedum · Correct voters +5 · Kallan escape aayaal +10'},
+ dialogue:{min:'3+ kalikkar',steps:['Famous Malayalam dialogue TV-yil varum.','Phone-il ethu movie aanennu 4 option-il choose cheyyu.','Vegam answer cheyyu!'],'score':'10 point pool correct aalkkar speed anusarichu share cheyyum ⚡'},
+ whispers:{min:'4+ kalikkar',steps:['Phone-il secret prompt varum, athu varaykku.','Drawing vere aalkku — avan enthaannu describe cheyyum.','Chain kazhinju last guess original-odu match aakumo?'],'score':'Match kooduthal aayaal point kooduthal — oru word match undenkilum point pass 🎯'},
+ peru:{min:'3+ kalikkar',steps:['Oro round-um oru letter varum.','Aa letter-il thudangunna Peru · Sthalam · Sadhanam · Animal/Bird · Paattu phone-il ezhuthu.','Host oro word-um accept/reject cheyyum.'],'score':'Unique answer 10 point · Same answer vere aalkkum undenkil point split 😂'},
+ wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
+ higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Ace aanu ettavum valuthu!'],'score':'Correct +2 · Thappiyaalo same card vannaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
+ wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
+ prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Prove Cheyyu!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
+ para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
+ tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
+ duel:{min:'4+ kalikkar',steps:['Oro round-um 2 duelists random challenge-il muttum.','Bakki ellavarum phone-il bet cheyyu: 5 / 10 / ALL-IN chips.','Start 100 chips — ettavum chips ullavan champion!'],'score':'Duel win +15 · Correct bet wager kittum · Thappiya bet chips pokum + funny penalty 😈'},
+};
+function howtoHtml(gameType){
+  const g=GAME_HOWTO[gameType]||GAME_HOWTO.keri;
+  return `<div class="howto"><div class="howto-head"><b>📖 Engane kalikkam?</b><span class="howto-min">${g.min}</span></div>`
+    +`<ol>${g.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`
+    +`<div class="howto-score">🏆 ${g.score}</div></div>`;
+}
+let lobbyView='game'; // 'game' = selected game howto+settings, 'shelf' = ella games-um
+function lobbyHeadHtml(st){
+  const gt=st.gameType||'keri';
+  return `<div class="lobbyhead"><button type="button" class="btn soft shelfbtn" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>`
+    +`<h3>${(GAME_META[gt]||GAME_META.keri)[0]}</h3></div>${howtoHtml(gt)}`;
+}
+function shelfHtml(st){
+  const gt=st.gameType||'keri';
+  return `<div class="card shelfcard"><div class="lobbyhead"><h3>Ethu game kalikkam?</h3></div>`
+    +`<p class="shelfnote">Same room, same kalikkar — TV code veendum adikkanda 👍 Game choose cheythaal athinte How to Play-um settings-um varum.</p>`
+    +gameCardsHtml(gt,'data-game')
+    +`<div class="lobbyactions"><button type="button" class="btn soft" id="backToGameBtn">← ${(GAME_META[gt]||GAME_META.keri)[0]} lobbyilekku</button></div></div>`;
+}
+
 function gameCardsHtml(selected, attr){
   const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para','tournament','duel'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
@@ -4269,7 +4332,7 @@ function leave(notifyServer=true){
   const sess = me;
   if(notifyServer && sess && sess.code){
     // Best effort: tell the server so the player is removed from the room
-    // (host leave keeps the room). Never block or delay the UI on this.
+    // (host Kadakk Purathu room close cheyyum). Never block or delay the UI on this.
     try{
       fetch('/api/leave',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
         body:JSON.stringify({code:sess.code,playerId:sess.playerId,hostToken:sess.hostToken})}).catch(()=>{});
@@ -4278,7 +4341,7 @@ function leave(notifyServer=true){
   sessionGen++; // stop polling: in-flight poll/action cannot pull us back in
   pollQueued=false;
   releaseWakeLock(); // session over: let the screen sleep again
-  me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0; lastTdRevealKey='';
+  me=null; state=null; lobbyView='game'; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0; lastTdRevealKey='';
   try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
@@ -4449,7 +4512,7 @@ function renderHome(err, unlockCode=false){
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     // lofi keeps playing: lobby render lowers it to BGM volume
-    try{ const r = await api('/api/create',{gameType:homeGame}); me={role:'host',code:r.code,hostToken:r.hostToken}; save(); syncWakeLock(); poll(); }
+    try{ const r = await api('/api/create',{gameType:homeGame}); me={role:'host',code:r.code,hostToken:r.hostToken}; lobbyView='game'; save(); syncWakeLock(); poll(); }
     catch(e){ renderHome(e.message); }
   };
   const keepDraft=()=>{ const nm=$('#joinName');
@@ -4823,51 +4886,41 @@ function render(){
     if(isHost){
       const langs=[['malayalam','Malayalam'],['tamil','Tamil'],['hindi','Hindi'],['english','English'],['mixed','Mixed']];
       const imp = state.imposter || {};
-      right = `<div class="card">
-        <h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType||'keri','data-game')}
+      right = lobbyView==='shelf' ? shelfHtml(state) : `<div class="card">
+        ${lobbyHeadHtml(state)}
         ${MINI_GAME_TYPES.includes(state.gameType) ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[3,5,10].map(n=>`<button class="chip ${(state.mini&&state.mini.rounds)===n?'on':''}" data-minirounds="${n}">${n} round</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">${GAME_META[state.gameType][1]} · Correct answer-inu 10 point pool — vegam answer cheythaal kooduthal share! ⚡ Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':GAME_META[state.gameType][0]+' thudangu 🎮'}</button></div>
         ` : state.gameType==='peru' ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[3,5,10].map(n=>`<button class="chip ${(state.peru&&state.peru.rounds)===n?'on':''}" data-perurounds="${n}">${n} round</button>`).join('')}</div>
         <h3>Oru round-inu samayam?</h3><div class="seg">
         ${[45,60,90].map(n=>`<button class="chip ${(state.peru&&state.peru.timerSec)===n?'on':''}" data-perutimer="${n}">${n} sec</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">🔤 Oro round-um oru letter varum. Aa letter-il thudangunna <b>Peru · Kerala sthalam · Veetile sadhanam · Animal/Bird · 🎵 Paattu</b> phone-il ezhuthu. Unique answer 10 point, same answer vere aalkkum undenkil 5 point 😂 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Peru Sthalam Sadhanam thudangu 🔤'}</button></div>
         ` : state.gameType==='prove' ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.prove&&state.prove.rounds)===n?'on':''}" data-proverounds="${n}">${n} round</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">💪 Category varum — <b>ethra ennam parayam</b> ennu bid cheyyu! Kooduthal bid cheyyam, allenkil <b>Prove Cheyyu!</b> ennu challenge cheyyam. Bidder 30 second-il phone-il list cheyyanam, host/mattullavar accept/reject cheyyum. Success aayaal +bid point, fail aayaal challenger +5, bidder -3 😱 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Prove Cheyyu thudangu 💪'}</button></div>
         ` : state.gameType==='para' ? `
         <h3>Oro team-inum ethra turn?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.para&&state.para.turnsPerTeam)===n?'on':''}" data-paraturns="${n}">${n} turn</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">🎭 2 team! Actor-inte phone-il secret word + mode varum: <b>🗣️ Para</b> (word parayaathe explain), <b>🎭 Kaanikku</b> (abhinayam), <b>🎨 Varaykku</b> (phone-il varaykku, TV-yil kaanam), <b>🎵 Moolu</b> (paattu moolu). 60 second, team guess cheyyu — correct +10, pass -2! Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Para, Kaanikku, Varaykku, Moolu thudangu 🎭'}</button></div>
         ` : state.gameType==='tournament' ? `
-        <p class="muted" style="font-weight:700">🏆 <b>Knockout bracket!</b> Seeding shuffle, aalkkar power-of-2 alla enkil bye kittum 🎟️ Oro match-um <b>1v1 best of 3</b> quick challenges: Dialogue, Thettaya Utharam, Card guess, Peru letter, Prove list, Para/Kaanikku 🎭 Vegam correct answer point edukkkum, thottavan out, jayichavan next round — Semi, Final, Champion! 🏆 First-out-inu punishment 😈</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Tournament thudangu 🏆'}</button></div>
         ` : state.gameType==='duel' ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.duel&&state.duel.roundsSetting)===n?'on':''}" data-duelrounds="${n}">${n} round</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">⚔️ Oro round-um <b>2 duelists</b> random challenge-il muttum: reflex tap, dialogue, thettaya utharam, card, bluff, peru, prove, para 🎭 Bakki ellavarum phone-il <b>bet cheyyu</b> — 5 / 10 / ALL-IN chips 🪙 (start 100). Jayichavan +15, correct bet-inu wager kittum, thappiya bet-inu chips pokum + funny penalty 😈 Ettavum chips ullavan champion!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Keeriyum Paambum thudangu 🐍'}</button></div>
         ` : state.gameType==='wrong' ? `
-        <p class="muted" style="font-weight:700">🤪 Easy question varum — <b>thettaya utharam mathram</b> parayanam, vegam! Sheri utharam paranjaalo, blank aayaalo, samayam kazhinjaalo, munpathe utharam repeat cheythaalo 1 life pokum ❤️❤️❤️ Thettaya funny utharam +2 point! Oro round-um timer vegam aavum (10 sec → 4 sec) ⏰ Last alive jayikkum 🏆 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Thettaya Utharam Mathram thudangu 🤪'}</button></div>
         ` : state.gameType==='higher' ? `
-        <p class="muted" style="font-weight:700">🃏 Card kaanikkum. Ninte turn-il adutha card <b>kooduthal aano kuravaano</b> guess cheyyu. Correct aayaal +2 point, thappiyaalo same card vannaalo 1 life pokum ❤️❤️❤️ Ace aanu ettavum valuthu! 3 life theernnaal out, last alive jayikkum 🏆 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
         ` : state.gameType==='wink' ? `
-        <p class="muted" style="font-weight:700">👁️ Oru detective (ellarkkum ariyam), oru secret kollakaaran. Kollakaaran real life-il kannu chimmi kollum — wink kittiya aal 3 enni dramatic aayi chathu phone-il <b>"Njan chathu 😵"</b> amarthanam. Detective kollakaaranne guess cheyyanam, thappiyaal kollam thudarum! Ellavarum chathaalo guess theernnaalo kollakaaran jayikkum 😱 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<5?'disabled':''}>${state.players.length<5?'Thudangaan 5 kalikkar venam':'Kannu Chimmi Kollam thudangu 👁️'}</button></div>
         ` : state.gameType==='whispers' ? `
         <h3>Varaykkan ethra samayam?</h3><div class="seg">
         ${[45,60,90].map(n=>`<button class="chip ${(state.whispers&&state.whispers.drawSec)===n?'on':''}" data-whdraw="${n}">${n} sec varaykkan</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">🤫 Ellarkkum secret prompt phone-il varum. Varaykku → drawing vere aalkku pokum, avan describe cheyyum → description vere aalkku, avan varakkum. Last guess original-odu close aayaal point — oru word/meaning match undenkilum point pass! 🎯 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Malayali Whispers thudangu 🤫'}</button></div>
         ` : state.gameType==='imposter' ? `
         <h3>Category etha?</h3><div class="seg">
@@ -4876,7 +4929,6 @@ function render(){
         ${[3,5].map(n=>`<button class="chip ${imp.rounds===n?'on':''}" data-improunds="${n}">${n} word</button>`).join('')}</div>
         <h3>Ethra imposter?</h3><div class="seg">
         ${[1,2].map(n=>`<button class="chip ${imp.imposterCount===n?'on':''}" data-impcount="${n}">${n===2?'2 imposter — Double Kallan (6+ per, 8+ best)':n+' imposter'}</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700">Ellavarkkum ore word, imposter-inu similar word. Oro word-inum 3 clue round, oro aalkkum 30 sec clue, pinne direct vote — oru correct vote undenkilum imposter pidikkappedum! Kallan-inu secret powers-um und 🕵️</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${(state.players.length<4||(imp.imposterCount===2&&state.players.length<6))?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':(imp.imposterCount===2&&state.players.length<6)?'Double imposter-inu 6 kalikkar venam':'Kallan Kappalil Thanne thudangu 🕵️'}</button></div>
         ` : `
         <h3 class="langlbl">Ethu language movie aanu vendath bhai?</h3><div class="seg">
@@ -4898,6 +4950,7 @@ function render(){
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
         ${state.gameType!=='keri'?`<p>${GAME_META[state.gameType][0]} kalikkam!</p>`:`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
+        ${howtoHtml(state.gameType||'keri')}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
@@ -6895,7 +6948,7 @@ function bind(){
     hostAction('shuffle'); });
   on('#startBtn',()=>{ if(state.gameType==='keri') playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
-  on('#restartBtn',()=>hostAction('restart'));
+  on('#restartBtn',()=>{ lobbyView='game'; hostAction('restart'); });
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
   const wn=$('#winnerNextBtn'); if(wn && lastWinnerFocusCode!==state.code+state.turnIndex){ lastWinnerFocusCode=state.code+state.turnIndex; requestAnimationFrame(()=>wn.focus({preventScroll:true})); }
   on('#punishBtn',()=>hostAction('punishmentSpin'));
@@ -6905,7 +6958,9 @@ function bind(){
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
-  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>hostAction('settings',{gameType:b.dataset.game}));
+  on('#gamesShelfBtn',()=>{ lobbyView='shelf'; render(); });
+  on('#backToGameBtn',()=>{ lobbyView='game'; render(); });
+  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; hostAction('settings',{gameType:b.dataset.game}); });
   document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
   document.querySelectorAll('[data-minianswer]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('miniAnswer',{choice:+b.dataset.minianswer}); });
   on('#miniNextBtn',()=>{ if(me && me.role==='host') hostAction('miniNext'); else act('miniNext'); });
