@@ -1918,6 +1918,7 @@ function publicWink(room, viewer){
 // Wrong OR equal = lose 1 of 3 lives. Ace high (beats King).
 // Lose all 3 lives = out. Last alive wins +10. Turn rotation is
 // equal-chance (everyone in order, starter rotates across restarts).
+const HIGHER_TURN_SEC=15;
 const HIGHER_RANKS=[2,3,4,5,6,7,8,9,10,11,12,13,14];
 const HIGHER_SUITS=['♠️','♥️','♦️','♣️'];
 function higherCardLabel(card){
@@ -1959,6 +1960,9 @@ function higherNextTurn(room, fromId){
   }
   return alive[0].id;
 }
+function higherSetDeadline(room){
+  room.deadline=Date.now()+HIGHER_TURN_SEC*1000;
+}
 function higherFinish(room, winnerId){
   const h=normalizeHigher(room);
   if(room.phase==='higher-finished') return;
@@ -1982,9 +1986,9 @@ function startHigher(room){
   h.deck=higherDeck();
   h.current=higherDraw(room);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
-  room.phase='higher-play'; room.deadline=null;
+  room.phase='higher-play'; higherSetDeadline(room);
   const turn=room.players.find(p=>p.id===h.turnId);
-  room.commentary='🃏 Kooduthal Aano Kuravaano? Card '+higherCardLabel(h.current)+' — '+(turn?turn.name:'')+', adutha card kooduthal aano kuravaano?';
+  room.commentary='🃏 Kooduthal Aano Kuravaano? Card '+higherCardLabel(h.current)+' — '+(turn?turn.name:'')+', adutha card kooduthal aano kuravaano? '+HIGHER_TURN_SEC+' second mathram!';
   room.lastActivity=Date.now();
   return null;
 }
@@ -2014,8 +2018,34 @@ function higherGuess(room, player, choice){
   const alive=higherAlive(room);
   if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
   h.turnId=higherNextTurn(room, player.id);
+  higherSetDeadline(room);
   const turn=room.players.find(p=>p.id===h.turnId);
-  if(turn) room.commentary+=' · Ippo '+turn.name+'-inte turn!';
+  if(turn) room.commentary+=' · Ippo '+turn.name+'-inte turn, '+HIGHER_TURN_SEC+' second!';
+}
+function higherTimeout(room){
+  const h=normalizeHigher(room);
+  if(room.phase!=='higher-play') return;
+  const player=room.players.find(p=>p.id===h.turnId);
+  if(!player){ room.deadline=null; return; }
+  h.lastResult={playerId:player.id, name:player.name, choice:null,
+    prevLabel:higherCardLabel(h.current), nextLabel:higherCardLabel(h.current),
+    correct:false, equal:false, timeout:true};
+  h.lives[player.id]=Math.max(0,(h.lives[player.id]==null?3:h.lives[player.id])-1);
+  if(h.lives[player.id]<=0 && !h.outIds.includes(player.id)) h.outIds.push(player.id);
+  room.lastActivity=Date.now();
+  room.commentary='⏰ Samayam kazhinju! '+player.name
+    +(h.lives[player.id]<=0?' out aayi! 😵':'-inu '+h.lives[player.id]+' life baakki ❤️');
+  const alive=higherAlive(room);
+  if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
+  h.turnId=higherNextTurn(room, player.id);
+  higherSetDeadline(room);
+  const turn=room.players.find(p=>p.id===h.turnId);
+  if(turn) room.commentary+=' · Ippo '+turn.name+'-inte turn, '+HIGHER_TURN_SEC+' second!';
+}
+function higherDeadline(room, now){
+  if(room.phase!=='higher-play' || !room.deadline || now<room.deadline) return false;
+  higherTimeout(room);
+  return true;
 }
 function higherRemovePlayer(room, playerId){
   const h=normalizeHigher(room);
@@ -2025,7 +2055,7 @@ function higherRemovePlayer(room, playerId){
   h.lives[playerId]=0;
   const alive=higherAlive(room);
   if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
-  if(h.turnId===playerId) h.turnId=higherNextTurn(room, playerId);
+  if(h.turnId===playerId){ h.turnId=higherNextTurn(room, playerId); higherSetDeadline(room); }
 }
 function publicHigher(room, viewer){
   const h=normalizeHigher(room);
@@ -2035,6 +2065,7 @@ function publicHigher(room, viewer){
     label:'Kooduthal Aano Kuravaano?',
     current:h.current?{rank:h.current.rank,suit:h.current.suit,label:higherCardLabel(h.current)}:null,
     turnId:h.turnId||null,
+    timerSec:HIGHER_TURN_SEC,
     lives:Object.fromEntries(room.players.map(pl=>[pl.id, h.lives[pl.id]==null?3:h.lives[pl.id]])),
     outIds:[...h.outIds],
     deckLeft:h.deck.length,
@@ -4417,6 +4448,7 @@ export class GameDO {
       if (miniDeadline(room, now)) continue;
       if (whDeadline(room, now)) continue;
       if (peruDeadline(room, now)) continue;
+      if (higherDeadline(room, now)) continue;
       if (wrongDeadline(room, now)) continue;
       if (proveDeadline(room, now)) continue;
       if (paraDeadline(room, now)) continue;

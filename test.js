@@ -3105,6 +3105,9 @@ async function api(path, body) {
        'higher: current card shown, ace high (rank 2-14): ' + st.higher.current.label);
     ok(ps.every(pl => st.higher.lives[pl.id] === 3), 'higher: everyone starts 3 lives');
     ok(ps.some(pl => pl.id === st.higher.turnId), 'higher: a player has the turn');
+    ok(st.higher.timerSec === 15 && st.deadline && st.deadline - st.serverNow > 13000
+       && st.deadline - st.serverNow <= 15000,
+       'higher: 15 sec turn timer deadline set');
     // Non-turn guess ignored (deck unchanged).
     const other = ps.find(pl => pl.id !== st.higher.turnId);
     const deckBefore = st.higher.deckLeft;
@@ -3134,7 +3137,8 @@ async function api(path, body) {
        'higher: punishment queue for lowest scorers');
     const home = await (await fetch(BASE + '/')).text();
     ok(home.includes('Kooduthal Aano Kuravaano') && home.includes('Kannu Chimmi Kollam')
-       && home.includes('data-higherguess') && home.includes('higher-play'),
+       && home.includes('data-higherguess') && home.includes('higher-play')
+       && home.includes("'higher-play'") && home.includes('15 second-il guess'),
        'higher client: 8th card + guess UI present (wink card kept)');
   }
 
