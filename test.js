@@ -1665,7 +1665,7 @@ async function api(path, body) {
      'commentary names current clue person: ' + impSt.commentary);
   ok(home.includes('impcluestage') && home.includes("avatarHtml(cur,'av-xl')")
      && home.includes('clue parayu!') && home.includes('Ninte chance! Clue parayu!')
-     && home.includes("'imp-clue','imp-guess'") && !home.includes('timer illa'),
+     && home.includes("'imp-clue','imp-draw','imp-guess'") && !home.includes('timer illa'),
      'client big centre avatar + name + 30s countdown for clue turn');
   ok(impSt.phase === 'imp-clue' && impSt.imposter.round === 1 && impSt.imposter.clueRound === 1 && impSt.imposter.clueRounds === 3,
      'imposter game started, word 1 clue round 1/3');
@@ -3791,6 +3791,58 @@ async function api(path, body) {
     ok(icon.status === 200
        && (icon.headers.get('content-type') || '').includes('image/webp'),
        'duel icon: /game-icons/duel.webp serves webp');
+  }
+
+
+  // Kallan drawing variant: same word all, imposter similar, draw, vote.
+  {
+    const c = await api('/api/create', { gameType: 'imposter' });
+    const code = c.json.code, host = c.json.hostToken, pls = [];
+    for (const nm of ['DrawA','DrawB','DrawC','DrawD']) {
+      const j = await api('/api/join', { code, name: nm });
+      pls.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'settings',
+      gameType: 'imposter', impVariant: 'draw', impRounds: 3 })).json;
+    ok(st.imposter.variant === 'draw', 'imposter variant setting draw synced');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'imp-draw' && st.imposter.drawSec === 45 && st.imposter.drawRound === 1
+       && st.deadline > st.serverNow + 40000, 'drawing variant starts imp-draw round 1/3, 45 sec');
+    ok(st.imposter.myWord === null && (st.imposter.drawings || []).length === 4,
+       'draw phase: TV no word, live drawings grid for all');
+    const views = [];
+    for (const pl of pls) views.push({ pl, st: (await api('/api/state', { code, playerId: pl.id })).json });
+    const impV = views.find(v => v.st.imposter.isImposter);
+    const normV = views.filter(v => !v.st.imposter.isImposter);
+    ok(!!impV && normV.length === 3 && normV.every(v => v.st.imposter.myWord === normV[0].st.imposter.myWord)
+       && impV.st.imposter.myWord !== normV[0].st.imposter.myWord,
+       'drawing variant: same word all except imposter similar');
+    const stroke = [{ c: 1, w: 6, pts: [[100,100],[200,200],[300,150]] }];
+    for (const pl of pls.slice(0, 3))
+      await api('/api/act', { code, playerId: pl.id, action: 'impDraw', strokes: stroke });
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.phase === 'imp-draw' && st.imposter.drawnIds.length === 3,
+       'drawing variant waits for everyone');
+    await api('/api/act', { code, playerId: pls[3].id, action: 'impDraw', strokes: stroke });
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.phase === 'imp-draw' && st.imposter.drawRound === 2,
+       'everyone gets chance: drawing round 2 starts');
+    // live draft visible to others/TV in real time
+    await api('/api/act', { code, playerId: pls[0].id, action: 'impDrawDraft', strokes: stroke });
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.imposter.drawings.find(d => d.playerId === pls[0].id).strokes.length === 1,
+       'live drawing strokes visible on TV before submit');
+    for (let r = 0; r < 2; r++)
+      for (const pl of pls)
+        await api('/api/act', { code, playerId: pl.id, action: 'impDraw', strokes: stroke });
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.phase === 'imp-vote' && st.imposter.drawings.length === 4
+       && st.imposter.drawings.every(d => d.rounds.length === 3),
+       'end of 3 drawing rounds: vote, all round drawings shown');
+    const html = await (await fetch(BASE + '/')).text();
+    ok(html.includes('data-impvariant') && html.includes('Padam varakkuka')
+       && html.includes('impdrawgrid') && html.includes('impDrawBtn'),
+       'client variant chips + drawing grid present');
   }
 
   // Home-screen support: PNG icons + manifest + short app title + PTR guard.

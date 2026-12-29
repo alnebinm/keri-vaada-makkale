@@ -646,7 +646,8 @@ function scoreAdjust(room, body) {
 
 
 // ---- Kallan Kappalil Thanne (second inbuilt game, same room/players) ----
-const IMP_CLUE_SEC = 30; // 30 sec per person per clue round, auto-advance
+const IMP_CLUE_SEC = 30;
+const IMP_DRAW_SEC = 45; // drawing variant: ellavarum ore samayam varaykkum // 30 sec per person per clue round, auto-advance
 const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','funny','mixed'];
 const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',funny:'Funny 😂',mixed:'Mixed'};
 // Funny reveal comments (rotate by round, outcome-based).
@@ -896,6 +897,12 @@ function normalizeImposter(room){
   if(!IMP_CATEGORIES.includes(im.category)) im.category='mixed';
   if(![3,5].includes(im.rounds)) im.rounds=3;
   if(![1,2].includes(im.imposterCount)) im.imposterCount=1;
+  if(!['clue','draw'].includes(im.variant)) im.variant='clue';
+  if(!im.drawings || typeof im.drawings!=='object') im.drawings={};
+  if(!im.drawDrafts || typeof im.drawDrafts!=='object') im.drawDrafts={};
+  if(!Array.isArray(im.drawHistory)) im.drawHistory=[];
+  if(![1,2,3].includes(im.drawRound)) im.drawRound=1;
+  im.drawRounds=3;
   if(!im.scores || typeof im.scores!=='object') im.scores={};
   if(!Array.isArray(im.usedWords)) im.usedWords=[];
   if(!Array.isArray(im.order)) im.order=[];
@@ -951,9 +958,17 @@ function setupImpRound(room){
   im.imposterQueue=impPick.state; im.imposterIds=impPick.picked;
   im.order=impClueOrder(room);
   im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
-  room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
-  const first=room.players.find(p=>p.id===im.order[0]);
-  room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
+  im.drawings={}; im.drawDrafts={}; im.drawHistory=[]; im.drawRound=1;
+  if(im.variant==='draw'){
+    // Drawing variant: same word ellarkkum, Kallan-inu similar word.
+    // Ellavarum phone-il varaykkum, pinne drawings TV-yil, vote.
+    room.phase='imp-draw'; room.deadline=Date.now()+IMP_DRAW_SEC*1000;
+    room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Drawing round 1/3 — padam varakku makkale! 🎨 ('+IMP_DRAW_SEC+' sec)';
+  } else {
+    room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
+    const first=room.players.find(p=>p.id===im.order[0]);
+    room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
+  }
   room.lastActivity=Date.now();
 }
 function startImposter(room){
@@ -991,6 +1006,36 @@ function impAdvanceClue(room){
     room.commentary=(next?next.name+' clue parayu!':'Adutha clue parayu!')+' (30 sec)';
   }
   room.lastActivity=Date.now();
+}
+function impDrawSubmit(room, player, rawStrokes){
+  const im=normalizeImposter(room);
+  if(room.phase!=='imp-draw') return;
+  im.drawings[player.id]=whSanitizeStrokes(rawStrokes);
+  delete im.drawDrafts[player.id];
+  room.lastActivity=Date.now();
+  if(room.players.length && room.players.every(p=>im.drawings[p.id])) impDrawToVoting(room);
+}
+function impDrawDraft(room, player, rawStrokes){
+  const im=normalizeImposter(room);
+  if(room.phase!=='imp-draw' || im.drawings[player.id]) return;
+  im.drawDrafts[player.id]=whSanitizeStrokes(rawStrokes);
+}
+function impDrawToVoting(room){
+  const im=normalizeImposter(room);
+  // Deadline/host skip: draft undenkil athu, illenkil blank drawing.
+  for(const p of room.players) if(!im.drawings[p.id]) im.drawings[p.id]=im.drawDrafts[p.id]||[];
+  im.drawDrafts={};
+  im.drawHistory.push({ round:im.drawRound, drawings:{...im.drawings} });
+  if(im.drawRound<im.drawRounds){
+    // Ellarkkum veendum chance: same word, puthiya canvas, adutha round.
+    im.drawRound++; im.drawings={};
+    room.phase='imp-draw'; room.deadline=Date.now()+IMP_DRAW_SEC*1000;
+    room.commentary='Drawing round '+im.drawRound+'/3! Ore word thanne — veendum varakku makkale! 🎨 ('+IMP_DRAW_SEC+' sec)';
+    room.lastActivity=Date.now();
+    return;
+  }
+  impToVoting(room);
+  room.commentary='3 drawing round kazhinju! Drawings nokku makkale! 🎨 Aara Kallan? Vote cheyyu!';
 }
 function impToVoting(room){
   normalizeImposter(room);
@@ -1073,6 +1118,7 @@ function impDeadline(room, now){
   if(!room.deadline || now<room.deadline) return false;
   // 30s clue time over: auto-advance to the next person / clue round / vote.
   if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
+  if(room.phase==='imp-draw'){ impDrawToVoting(room); return true; }
   if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
     im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
     if(im.reveal) im.reveal.funnyComment=impFunnyComment(im,'guessWrong');
@@ -1083,16 +1129,17 @@ function impRemovePlayer(room, playerId){
   const im=normalizeImposter(room);
   fairQueueRemove(im.imposterQueue, playerId);
   im.clueBase=im.clueBase.filter(id=>id!==playerId);
-  delete im.votes[playerId]; delete im.powers[playerId];
+  delete im.votes[playerId]; delete im.powers[playerId]; delete im.drawings[playerId]; delete im.drawDrafts[playerId];
   for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
+  if(room.phase==='imp-draw' && room.players.length && room.players.every(p=>im.drawings[p.id])) impDrawToVoting(room);
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
 // Kallan special powers: imposter-only, once per word each, server-enforced.
 // Skip = skip own clue turn stealthily; Hint = real category + word length.
 function impPower(room, player, power){
   const im=normalizeImposter(room);
-  if(!['imp-clue','imp-vote'].includes(room.phase)) return;
+  if(!['imp-clue','imp-draw','imp-vote'].includes(room.phase)) return;
   if(!im.imposterIds.includes(player.id)) return;
   const pw=im.powers[player.id]||(im.powers[player.id]={skipUsed:false,hintUsed:false,hint:null});
   if(power==='hint' && !pw.hintUsed){
@@ -3952,13 +3999,13 @@ function publicWhispers(room, viewer){
 function publicImposter(room, viewer){
   const im=normalizeImposter(room);
   const meId=viewer.playerId||null;
-  const inRound=['imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal'].includes(room.phase);
+  const inRound=['imp-clue','imp-draw','imp-discuss','imp-vote','imp-guess','imp-reveal'].includes(room.phase);
   const isImp=!!(meId && im.imposterIds.includes(meId));
   const revealed=['imp-guess','imp-reveal','imp-finished'].includes(room.phase);
   const scoreList=rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,score:im.scores[p.id]||0})));
   return {
     category:im.category, categoryLabel:IMP_CATEGORY_LABELS[im.category],
-    rounds:im.rounds, round:im.round||0, clueRound:im.clueRound||1, clueRounds:im.clueRounds||3, imposterCount:im.imposterCount,
+    rounds:im.rounds, round:im.round||0, clueRound:im.clueRound||1, clueRounds:im.clueRounds||3, imposterCount:im.imposterCount, variant:im.variant, drawSec:IMP_DRAW_SEC, drawRound:im.drawRound||1, drawRounds:im.drawRounds||3,
     order:im.order.filter(id=>room.players.some(p=>p.id===id)),
     clueIndex:im.clueIndex, clueSec:IMP_CLUE_SEC, currentClueId:room.phase==='imp-clue'?impCurrentClueId(room):null,
     // Private word ONLY on own phone. TV/host and other players never get it.
@@ -3972,6 +4019,19 @@ function publicImposter(room, viewer){
     // Real-time voting status: WHO has voted (never their target) so TV +
     // phones can show Vote cheythu / Waiting live. Targets stay hidden
     // until reveal (only own myVote above is exposed, to oneself).
+    drawnIds:room.players.filter(p=>im.drawings[p.id]).map(p=>p.id),
+    myDrawingSubmitted:!!(meId && im.drawings[meId]),
+    myDraftStrokes:(room.phase==='imp-draw' && meId && !im.drawings[meId]) ? (im.drawDrafts[meId]||null) : null,
+    // Real-time: varakkumbol thanne drawings TV-yilum mattullavarude
+    // phone-ilum live (draft strokes). Vote-il 3 round drawings-um.
+    drawings: room.phase==='imp-draw'
+      ? room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,
+          strokes:im.drawings[p.id]||im.drawDrafts[p.id]||[],
+          submitted:!!im.drawings[p.id]}))
+      : ['imp-vote','imp-guess','imp-reveal','imp-finished'].includes(room.phase)
+      ? room.players.map(p=>({playerId:p.id,name:p.name,avatar:p.avatar||null,
+          strokes:(im.drawHistory[im.drawHistory.length-1]?.drawings||{})[p.id]||im.drawings[p.id]||[],
+          rounds:im.drawHistory.map(h=>({round:h.round,strokes:h.drawings[p.id]||[]}))})) : [],
     votedIds:room.players.filter(p=>im.votes[p.id]).map(p=>p.id),
     waitingIds:room.players.filter(p=>!im.votes[p.id]).map(p=>p.id),
     votedCount:room.players.filter(p=>im.votes[p.id]).length,
@@ -4391,7 +4451,7 @@ function snapshotRemovedPlayer(room, player, opts = {}) {
       || room.imposter.clueBase?.includes(id)))
     ex.imp = { vote: room.imposter.votes?.[id] || null,
       powers: room.imposter.powers?.[id] || null,
-      clue: !!room.imposter.clueBase?.includes(id) };
+      clue: !!room.imposter.clueBase?.includes(id), drawing: room.imposter.drawings?.[id] || null };
   if (room.mini?.votes?.[id] != null)
     ex.mini = { vote: room.mini.votes[id], at: room.mini.voteTimes?.[id] || null };
   if (room.peru && (room.peru.answers?.[id] || room.peru.submitted?.[id]))
@@ -4448,7 +4508,8 @@ function restoreSnapshotPlayer(room, pid, snap) {
   if (ex.imp) { const im = normalizeImposter(room);
     if (ex.imp.vote) im.votes[id] = ex.imp.vote;
     if (ex.imp.powers) im.powers[id] = ex.imp.powers;
-    if (ex.imp.clue && !im.clueBase.includes(id)) im.clueBase.push(id); }
+    if (ex.imp.clue && !im.clueBase.includes(id)) im.clueBase.push(id);
+    if (ex.imp.drawing) im.drawings[id] = ex.imp.drawing; }
   if (ex.mini) { const m = normalizeMini(room);
     m.votes[id] = ex.mini.vote; if (ex.mini.at) m.voteTimes[id] = ex.mini.at; }
   if (ex.peru) { const p = normalizePeru(room);
@@ -4550,7 +4611,7 @@ const api = {
       if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
       if ([5,10,15,20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; } { const pv=normalizeProve(room); if ([5,10].includes(body.proveRounds)) pv.rounds=body.proveRounds; } { const pa=normalizePara(room); if ([5,10].includes(body.paraTurns)) pa.turnsPerTeam=body.paraTurns; } { const du=normalizeDuel(room); if ([5,10].includes(body.duelRounds)) du.roundsSetting=body.duelRounds; }
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; if (['clue','draw'].includes(body.impVariant)) im.variant=body.impVariant; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; } { const pv=normalizeProve(room); if ([5,10].includes(body.proveRounds)) pv.rounds=body.proveRounds; } { const pa=normalizePara(room); if ([5,10].includes(body.paraTurns)) pa.turnsPerTeam=body.paraTurns; } { const du=normalizeDuel(room); if ([5,10].includes(body.duelRounds)) du.roundsSetting=body.duelRounds; }
       room.totalTurns = abhinayaTotalTurns(room);
       if ([2,3,4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
         room.teamCount = body.teamCount;
@@ -4657,15 +4718,17 @@ const api = {
         paraMark(room, null, 'pass', true);
       } else if (a === 'paraSkip') {
         paraMark(room, null, 'skip', true);
+      } else if (a === 'impDiscuss' && room.phase === 'imp-draw') {
+        impDrawToVoting(room);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
-      } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
+      } else if (a === 'impVoting' && ['imp-discuss','imp-clue','imp-draw'].includes(room.phase)) {
         impToVoting(room);
       } else if (a === 'impReveal' && room.phase === 'imp-vote') {
         impReveal(room);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
+      } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-draw','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
         room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.powers={}; im.reveal=null;
       } else if (a === 'awardMark') {
       // Host can mark an award anytime: lobby, game, or winner screen.
@@ -4738,6 +4801,10 @@ const api = {
         miniNextRound(room);
       } else if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
         impAdvanceClue(room);
+      } else if (a === 'impDraw') {
+        impDrawSubmit(room, player, body.strokes);
+      } else if (a === 'impDrawDraft') {
+        impDrawDraft(room, player, body.strokes);
       } else if (a === 'impPower') {
         impPower(room, player, body.power);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {
