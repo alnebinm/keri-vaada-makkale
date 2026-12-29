@@ -412,8 +412,8 @@ function drawPunishmentTask(room, mode, genre, kind, avoid) {
   return task;
 }
 function loserPlayers(room) {
-  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished') {
-    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : (room.imposter || {});
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished' || room.phase === 'wink-finished' || room.phase === 'higher-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : room.phase === 'wink-finished' ? (room.wink || {}) : room.phase === 'higher-finished' ? (room.higher || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
@@ -905,7 +905,7 @@ function pickFilm(room, pool, isUsedToday, poolKey){
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -1124,7 +1124,7 @@ function impPower(room, player, power){
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
 const MINI_GAMES = ['dialogue','oruvakkil'];
 const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru'];
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
@@ -1677,7 +1677,7 @@ function publicPeru(room, viewer){
   const p=normalizePeru(room);
   const meId=viewer.playerId||null;
   const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
-  const inGame=['peru-play','peru-review','peru-reveal','peru-finished'].includes(room.phase);
+  const inGame=['peru-play','peru-review','peru-reveal','peru-finished','wink-finished','higher-finished'].includes(room.phase);
   return {
     label:'Peru Sthalam Sadhanam', categories:PERU_CATEGORIES,
     rounds:p.rounds, round:p.round||0, timerSec:p.timerSec,
@@ -1691,8 +1691,269 @@ function publicPeru(room, viewer){
     mySubmitted:!!(meId && p.submitted[meId]),
     scores:scoreList,
     review:room.phase==='peru-review' && viewer.host?p.review:null,
-    reveal:['peru-reveal','peru-finished'].includes(room.phase)?p.reveal:null,
+    reveal:['peru-reveal','peru-finished','wink-finished','higher-finished'].includes(room.phase)?p.reveal:null,
     winners:room.phase==='peru-finished' && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Kannu Chimmi Kollam (Wink Murder) ----
+// One detective (known to all), one secret murderer among the rest.
+// In real life the murderer winks at a victim; victim counts 3, dies
+// dramatically, taps "Njan chathu" on their phone. Detective guesses
+// the murderer (limited guesses); wrong guess = killing continues.
+// Murderer wins when all innocents are dead or guesses run out.
+// Detective + murderer rotate fairly across restarts (fewest counts).
+function normalizeWink(room){
+  if(!room.wink || typeof room.wink!=='object') room.wink={};
+  const w=room.wink;
+  if(!w.scores || typeof w.scores!=='object') w.scores={};
+  if(!Array.isArray(w.deadIds)) w.deadIds=[];
+  if(!Array.isArray(w.guessLog)) w.guessLog=[];
+  if(!w.detectiveQueue || typeof w.detectiveQueue!=='object') w.detectiveQueue={queue:[],acted:[]};
+  if(!w.murdererQueue || typeof w.murdererQueue!=='object') w.murdererQueue={queue:[],acted:[]};
+  if(w.guessesLeft==null) w.guessesLeft=0;
+  if(w.guessesTotal==null) w.guessesTotal=0;
+  return w;
+}
+function winkAliveInnocents(room){
+  const w=normalizeWink(room);
+  return room.players.filter(p=>p.id!==w.detectiveId && p.id!==w.murdererId && !w.deadIds.includes(p.id));
+}
+function winkFinish(room, side){
+  const w=normalizeWink(room);
+  if(room.phase==='wink-finished') return;
+  w.winnerSide=side;
+  room.players.forEach(p=>{ if(w.scores[p.id]==null) w.scores[p.id]=0; });
+  if(side==='detective'){
+    w.scores[w.detectiveId]=(w.scores[w.detectiveId]||0)+10;
+    winkAliveInnocents(room).forEach(p=>w.scores[p.id]=(w.scores[p.id]||0)+3);
+    const det=room.players.find(p=>p.id===w.detectiveId);
+    room.commentary='🕵️ Detective '+(det?det.name:'')+' kollakaaranne pidichu! 🎉';
+  } else {
+    w.scores[w.murdererId]=(w.scores[w.murdererId]||0)+10;
+    const mur=room.players.find(p=>p.id===w.murdererId);
+    room.commentary='👁️ Kollakaaran '+(mur?mur.name:'')+' jayichu! Aarkkum pidikkan pattiyilla 😱';
+  }
+  room.phase='wink-finished'; room.deadline=null;
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function startWink(room){
+  const w=normalizeWink(room);
+  if(room.players.length<5) return 'Minimum 5 kalikkar venam Kannu Chimmi Kollam-inu!';
+  const ids=room.players.map(p=>p.id);
+  const detPick=fairPick(w.detectiveQueue, ids, 1);
+  w.detectiveQueue=detPick.state; w.detectiveId=detPick.picked[0];
+  const murPick=fairPick(w.murdererQueue, ids.filter(id=>id!==w.detectiveId), 1);
+  w.murdererQueue=murPick.state; w.murdererId=murPick.picked[0];
+  w.deadIds=[]; w.guessLog=[]; w.winnerSide=null; w.scores={};
+  room.players.forEach(p=>w.scores[p.id]=0);
+  w.guessesTotal=Math.max(2, Math.floor(room.players.length/3));
+  w.guessesLeft=w.guessesTotal;
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  room.phase='wink-play'; room.deadline=null;
+  const det=room.players.find(p=>p.id===w.detectiveId);
+  room.commentary='👁️ Kannu Chimmi Kollam! Detective '+(det?det.name:'')+' 🕵️ Kollakaaran aaraannu aarkkum ariyilla... kannu chimmi kollu!';
+  room.lastActivity=Date.now();
+  return null;
+}
+function winkDie(room, player){
+  const w=normalizeWink(room);
+  if(room.phase!=='wink-play') return;
+  if(player.id===w.detectiveId || player.id===w.murdererId) return;
+  if(w.deadIds.includes(player.id)) return;
+  w.deadIds.push(player.id);
+  room.commentary='😵 '+player.name+' chathu! Kollakaaran kannu chimmi... Detective, aaraannu guess cheyyu!';
+  room.lastActivity=Date.now();
+  if(!winkAliveInnocents(room).length) winkFinish(room,'murderer');
+}
+function winkGuess(room, player, targetId){
+  const w=normalizeWink(room);
+  if(room.phase!=='wink-play' || player.id!==w.detectiveId) return;
+  const target=room.players.find(p=>p.id===targetId);
+  if(!target || target.id===w.detectiveId || w.deadIds.includes(target.id)) return;
+  if(w.guessLog.some(g=>g.targetId===target.id)) return;
+  const correct=target.id===w.murdererId;
+  w.guessLog.push({targetId:target.id, name:target.name, correct});
+  room.lastActivity=Date.now();
+  if(correct){ winkFinish(room,'detective'); return; }
+  w.guessesLeft=Math.max(0,(w.guessesLeft||0)-1);
+  room.commentary='❌ '+target.name+' alla kollakaaran! '+(w.guessesLeft>0
+    ? 'Baakki '+w.guessesLeft+' guess. Kollam thudarum... 👁️'
+    : 'Guess theernnu!');
+  if(w.guessesLeft<=0) winkFinish(room,'murderer');
+}
+function winkRemovePlayer(room, playerId){
+  const w=normalizeWink(room);
+  fairQueueRemove(w.detectiveQueue, playerId);
+  fairQueueRemove(w.murdererQueue, playerId);
+  w.deadIds=w.deadIds.filter(id=>id!==playerId);
+  if(room.phase!=='wink-play') return;
+  if(playerId===w.murdererId) winkFinish(room,'detective');
+  else if(playerId===w.detectiveId) winkFinish(room,'murderer');
+  else if(!winkAliveInnocents(room).length) winkFinish(room,'murderer');
+}
+function publicWink(room, viewer){
+  const w=normalizeWink(room);
+  const meId=viewer.playerId||null;
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:w.scores[pl.id]||0})));
+  const finished=room.phase==='wink-finished';
+  let myRole=null;
+  if(meId && room.phase==='wink-play' || meId && finished){
+    if(meId===w.detectiveId) myRole='detective';
+    else if(meId===w.murdererId) myRole='murderer';
+    else if(w.deadIds.includes(meId)) myRole='dead';
+    else myRole='innocent';
+  }
+  return {
+    label:'Kannu Chimmi Kollam',
+    detectiveId:w.detectiveId||null,
+    // Murderer secret: own phone only during play; revealed at finish.
+    murdererId:finished?(w.murdererId||null):null,
+    myRole,
+    deadIds:[...w.deadIds],
+    aliveCount:room.players.filter(p=>!w.deadIds.includes(p.id)).length,
+    guessesLeft:w.guessesLeft||0, guessesTotal:w.guessesTotal||0,
+    guessLog:w.guessLog.map(g=>({targetId:g.targetId,name:g.name,correct:!!g.correct})),
+    winnerSide:finished?w.winnerSide:null,
+    scores:scoreList,
+    winners:finished && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Kooduthal Aano Kuravaano? (Higher or Lower) ----
+// Current card on TV+phones. Current player guesses Higher/Lower for
+// the next card. Correct +2, turn passes to next alive player.
+// Wrong OR equal = lose 1 of 3 lives. Ace high (beats King).
+// Lose all 3 lives = out. Last alive wins +10. Turn rotation is
+// equal-chance (everyone in order, starter rotates across restarts).
+const HIGHER_RANKS=[2,3,4,5,6,7,8,9,10,11,12,13,14];
+const HIGHER_SUITS=['♠️','♥️','♦️','♣️'];
+function higherCardLabel(card){
+  const names={11:'J',12:'Q',13:'K',14:'A'};
+  return (names[card.rank]||String(card.rank))+card.suit;
+}
+function higherDeck(){
+  const deck=[];
+  for(const suit of HIGHER_SUITS) for(const rank of HIGHER_RANKS) deck.push({rank,suit});
+  return impShuffle(deck);
+}
+function normalizeHigher(room){
+  if(!room.higher || typeof room.higher!=='object') room.higher={};
+  const h=room.higher;
+  if(!h.scores || typeof h.scores!=='object') h.scores={};
+  if(!h.lives || typeof h.lives!=='object') h.lives={};
+  if(!Array.isArray(h.outIds)) h.outIds=[];
+  if(!Array.isArray(h.deck)) h.deck=[];
+  if(!h.startQueue || typeof h.startQueue!=='object') h.startQueue={queue:[],acted:[]};
+  return h;
+}
+function higherAlive(room){
+  const h=normalizeHigher(room);
+  return room.players.filter(p=>!h.outIds.includes(p.id) && (h.lives[p.id]==null || h.lives[p.id]>0));
+}
+function higherDraw(room){
+  const h=normalizeHigher(room);
+  if(!h.deck.length) h.deck=higherDeck();
+  return h.deck.pop();
+}
+function higherNextTurn(room, fromId){
+  const alive=higherAlive(room);
+  if(!alive.length){ return null; }
+  const ids=room.players.map(p=>p.id);
+  const start=ids.indexOf(fromId);
+  for(let i=1;i<=ids.length;i++){
+    const cand=room.players[(start+i)%ids.length];
+    if(alive.some(p=>p.id===cand.id)) return cand.id;
+  }
+  return alive[0].id;
+}
+function higherFinish(room, winnerId){
+  const h=normalizeHigher(room);
+  if(room.phase==='higher-finished') return;
+  h.winnerId=winnerId||null;
+  room.players.forEach(p=>{ if(h.scores[p.id]==null) h.scores[p.id]=0; });
+  if(winnerId) h.scores[winnerId]=(h.scores[winnerId]||0)+10;
+  const win=room.players.find(p=>p.id===winnerId);
+  room.commentary=win?('🃏 '+win.name+' jayichu! Last alive champion! 🏆'):'🃏 Game kazhinju!';
+  room.phase='higher-finished'; room.deadline=null;
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function startHigher(room){
+  const h=normalizeHigher(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Kooduthal Aano Kuravaano-inu!';
+  const pickRes=fairPick(h.startQueue, room.players.map(p=>p.id), 1);
+  h.startQueue=pickRes.state; h.turnId=pickRes.picked[0];
+  h.scores={}; h.lives={}; h.outIds=[]; h.winnerId=null; h.lastResult=null;
+  room.players.forEach(p=>{ h.scores[p.id]=0; h.lives[p.id]=3; });
+  h.deck=higherDeck();
+  h.current=higherDraw(room);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  room.phase='higher-play'; room.deadline=null;
+  const turn=room.players.find(p=>p.id===h.turnId);
+  room.commentary='🃏 Kooduthal Aano Kuravaano? Card '+higherCardLabel(h.current)+' — '+(turn?turn.name:'')+', adutha card kooduthal aano kuravaano?';
+  room.lastActivity=Date.now();
+  return null;
+}
+function higherGuess(room, player, choice){
+  const h=normalizeHigher(room);
+  if(room.phase!=='higher-play' || player.id!==h.turnId) return;
+  if(!['higher','lower'].includes(choice)) return;
+  const prev=h.current;
+  const next=higherDraw(room);
+  const correct=(choice==='higher' && next.rank>prev.rank)
+    || (choice==='lower' && next.rank<prev.rank);
+  h.lastResult={playerId:player.id, name:player.name, choice,
+    prevLabel:higherCardLabel(prev), nextLabel:higherCardLabel(next), correct,
+    equal:next.rank===prev.rank};
+  h.current=next;
+  room.lastActivity=Date.now();
+  if(correct){
+    h.scores[player.id]=(h.scores[player.id]||0)+2;
+    room.commentary='✅ '+player.name+' correct! '+higherCardLabel(prev)+' → '+higherCardLabel(next)+' (+2 point)';
+  } else {
+    h.lives[player.id]=Math.max(0,(h.lives[player.id]==null?3:h.lives[player.id])-1);
+    if(h.lives[player.id]<=0 && !h.outIds.includes(player.id)) h.outIds.push(player.id);
+    room.commentary=(next.rank===prev.rank?'😱 Same card! ':'❌ Thappi! ')
+      +higherCardLabel(prev)+' → '+higherCardLabel(next)+' — '+player.name
+      +(h.lives[player.id]<=0?' out aayi! 😵':'-inu '+h.lives[player.id]+' life baakki ❤️');
+  }
+  const alive=higherAlive(room);
+  if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
+  h.turnId=higherNextTurn(room, player.id);
+  const turn=room.players.find(p=>p.id===h.turnId);
+  if(turn) room.commentary+=' · Ippo '+turn.name+'-inte turn!';
+}
+function higherRemovePlayer(room, playerId){
+  const h=normalizeHigher(room);
+  fairQueueRemove(h.startQueue, playerId);
+  if(room.phase!=='higher-play') return;
+  if(!h.outIds.includes(playerId)) h.outIds.push(playerId);
+  h.lives[playerId]=0;
+  const alive=higherAlive(room);
+  if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
+  if(h.turnId===playerId) h.turnId=higherNextTurn(room, playerId);
+}
+function publicHigher(room, viewer){
+  const h=normalizeHigher(room);
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:h.scores[pl.id]||0})));
+  const finished=room.phase==='higher-finished';
+  return {
+    label:'Kooduthal Aano Kuravaano?',
+    current:h.current?{rank:h.current.rank,suit:h.current.suit,label:higherCardLabel(h.current)}:null,
+    turnId:h.turnId||null,
+    lives:Object.fromEntries(room.players.map(pl=>[pl.id, h.lives[pl.id]==null?3:h.lives[pl.id]])),
+    outIds:[...h.outIds],
+    deckLeft:h.deck.length,
+    lastResult:h.lastResult||null,
+    winnerId:finished?(h.winnerId||null):null,
+    scores:scoreList,
+    winners:finished && scoreList.length
       ?scoreList.filter(s=>s.score===scoreList[0].score):null,
   };
 }
@@ -2492,7 +2753,7 @@ export class GameDO {
     const wasActor = room.actorId === playerId;
     room.players.splice(idx, 1);
   if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId);
     if (room.phase === 'lobby') {
       this.normalizeRoom(room);
       this.rebalanceCounts(room);
@@ -2699,7 +2960,7 @@ export class GameDO {
     const actor = room.players.find(p => p.id === room.actorId);
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
-      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
       teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
       punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: this.isConnected(p) })),
@@ -2853,6 +3114,8 @@ export class GameDO {
         if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'peru') { const err=startPeru(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'wink') { const err=startWink(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
@@ -2869,7 +3132,7 @@ export class GameDO {
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
-      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase)) {
+      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase)) {
         this.normalizeRoom(room);
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -2883,15 +3146,15 @@ export class GameDO {
         room.punishmentOpen = true;
       } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
         room.punishmentReady = true;
-      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         selectPunishment(room, body);
-      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         spinPunishment(room, body);
-      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         backPunishment(room);
-      } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         consentPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
       } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
@@ -2945,7 +3208,13 @@ export class GameDO {
       const mult = this.isSuperRound(room) ? 2 : 1;
       const a = body.action;
 
-      if (a === 'peruSubmit') {
+      if (a === 'higherGuess') {
+        higherGuess(room, player, body.choice);
+      } else if (a === 'winkDie') {
+        winkDie(room, player);
+      } else if (a === 'winkGuess') {
+        winkGuess(room, player, body.targetId);
+      } else if (a === 'peruSubmit') {
         peruSubmit(room, player, body.answers);
       } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
         peruNextRound(room);
@@ -2975,7 +3244,7 @@ export class GameDO {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         // Current losing player can tap Adutha aal on their own phone;
         // host can also advance from TV via /api/host. Nobody else can.
         const pun = ensurePunishment(room);

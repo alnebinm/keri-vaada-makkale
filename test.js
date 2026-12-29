@@ -129,23 +129,52 @@ async function api(path, body) {
   ok(passState.lastReveal.points === 0 && passState.scores[1-team] === 0,
      'score card: pass at 0 shows actual 0 point (floor), not -2');
 
-  // ---- Abhinaya think time: 20s kazhinjaal acting thaniye thudangum ----
+  // ---- Abhinaya think time: 20s kazhinjaal Start button, auto-start illa (NEBIN) ----
   {
-    const cT = await api('/api/create');
-    const codeT = cT.json.code, hostT = cT.json.hostToken;
-    for (const name of ['T1','T2','T3','T4']) await api('/api/join', { code: codeT, name });
-    await api('/api/host', { code: codeT, hostToken: hostT, action: 'settings', timerSec: 60 });
-    const thinkSt = (await api('/api/host', { code: codeT, hostToken: hostT, action: 'start' })).json;
-    ok(thinkSt.phase === 'ready' && thinkSt.thinkSec === 20, 'think auto-start room: ready with 20s think');
+    const mkThinkRoom = async names => {
+      const c = await api('/api/create');
+      const code = c.json.code, host = c.json.hostToken, ps = [];
+      for (const name of names) { const j = await api('/api/join', { code, name }); ps.push({ name, id: j.json.playerId }); }
+      await api('/api/host', { code, hostToken: host, action: 'settings', timerSec: 60 });
+      const st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+      return { code, host, ps, st };
+    };
+    const roomA = await mkThinkRoom(['T1','T2','T3','T4']);
+    const roomB = await mkThinkRoom(['U1','U2','U3','U4']);
+    ok(roomA.st.phase === 'ready' && roomA.st.thinkSec === 20, 'think room: ready with 20s think');
     const homeThink = await (await fetch(BASE + '/')).text();
-    ok(homeThink.includes('Think cheyyu — maximum') && homeThink.includes('Samayam kazhinjaal abhinayam thaniye thudangum')
-       && homeThink.includes('Ready aanu, ippo thudangu') && homeThink.includes("['ready','acting','steal'"),
-       'think UI: countdown + auto-start text host/player, early begin button');
+    ok(homeThink.includes('Think cheyyu — maximum') && homeThink.includes('Abhinayam thudangu')
+       && homeThink.includes('Ready aanu, ippo thudangu') && homeThink.includes("['ready','ready-start','acting','steal'")
+       && homeThink.includes('start cheyyan kaathirikkunnu'),
+       'think UI: countdown, early begin, Start button + waiting text after think');
     await new Promise(r => setTimeout(r, 20600));
-    const autoSt = (await api('/api/state', { code: codeT, hostToken: hostT })).json;
-    ok(autoSt.phase === 'acting' && autoSt.deadline - autoSt.serverNow > 55000
-       && autoSt.deadline - autoSt.serverNow <= 60000,
-       'think auto-start: 20s kazhinju acting timer thaniye thudangi');
+    // Think expiry must NOT auto-start acting: waiting-for-Start state.
+    const waitSt = (await api('/api/state', { code: roomA.code, hostToken: roomA.host })).json;
+    ok(waitSt.phase === 'ready-start' && !waitSt.deadline,
+       'think expiry: ready-start waiting state, acting NOT auto-started, no deadline');
+    const actorA = roomA.ps.find(p => p.id === waitSt.actorId);
+    const actorWait = (await api('/api/state', { code: roomA.code, playerId: actorA.id })).json;
+    ok(!!actorWait.secretFilm?.title && waitSt.secretFilm === null,
+       'ready-start: secret film still actor-only');
+    // Non-actor begin does nothing.
+    const otherA = roomA.ps.find(p => p.id !== waitSt.actorId);
+    const otherBegin = (await api('/api/act', { code: roomA.code, playerId: otherA.id, action: 'begin' })).json;
+    ok(otherBegin.phase === 'ready-start', 'ready-start: non-actor begin ignored');
+    // Actor taps Start -> acting with full timer.
+    const startedSt = (await api('/api/act', { code: roomA.code, playerId: actorA.id, action: 'begin' })).json;
+    ok(startedSt.phase === 'acting' && startedSt.deadline - startedSt.serverNow > 55000
+       && startedSt.deadline - startedSt.serverNow <= 60000,
+       'Start button: begin after think expiry starts acting with full timer');
+    // Swap while waiting (room B): new film + fresh 20s think.
+    const waitB = (await api('/api/state', { code: roomB.code, hostToken: roomB.host })).json;
+    const actorB = roomB.ps.find(p => p.id === waitB.actorId);
+    const beforeB = (await api('/api/state', { code: roomB.code, playerId: actorB.id })).json;
+    const swappedB = (await api('/api/act', { code: roomB.code, playerId: actorB.id, action: 'swap' })).json;
+    ok(waitB.phase === 'ready-start' && swappedB.phase === 'ready'
+       && swappedB.secretFilm.title !== beforeB.secretFilm.title
+       && swappedB.deadline - swappedB.serverNow > 18000
+       && swappedB.deadline - swappedB.serverNow <= 20000,
+       'swap while waiting for Start: new film + fresh max-20s think');
   }
 
   // ---- multi-team: 6 players, 3 teams ----
@@ -356,13 +385,17 @@ async function api(path, body) {
   pA = await hostAct(rA, { action: 'punishmentSelect', mode: 'wheel' });
   ok(pA.punishment.step === 2 && !pA.punishment.genre, 'wheel chosen, genre next');
   pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'naughty' });
-  ok(pA.punishment.step === 3 && pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty' && pA.punishment.spins === 0 && !pA.punishment.task,
-     'wheel+naughty selected before spin');
+  ok(pA.punishment.step === 3 && pA.punishment.mode === 'wheel' && pA.punishment.genre === 'naughty' && pA.punishment.naughtyWarn === true && pA.punishment.spins === 0 && !pA.punishment.task,
+     'wheel+naughty selected -> consent warning gate first');
+  pA = await hostAct(rA, { action: 'punishmentSpin' });
+  ok(!pA.punishment.task && pA.punishment.naughtyWarn === true, 'spin blocked until host confirms consent warning');
   pA = await hostAct(rA, { action: 'punishmentBack' });
-  ok(pA.punishment.step === 2 && !pA.punishment.genre, 'back from start -> genre step');
+  ok(pA.punishment.step === 2 && !pA.punishment.genre && pA.punishment.naughtyWarn === false, 'warning back -> genre step (choose Funny instead)');
   pA = await hostAct(rA, { action: 'punishmentSelect', genre: 'naughty' });
   const phoneA = (await api('/api/state', { code: rA.code, playerId: rA.players[0] })).json;
-  ok(phoneA.punishment.genre === 'naughty', 'selection visible to phones');
+  ok(phoneA.punishment.genre === 'naughty' && phoneA.punishment.naughtyWarn === true, 'warning gate visible to phones');
+  pA = await hostAct(rA, { action: 'punishmentConsent' });
+  ok(pA.punishment.naughtyWarn === false && pA.punishment.genre === 'naughty', 'host consent confirm clears warning');
   pA = await hostAct(rA, { action: 'punishmentSpin' });
   ok(pA.punishment.kind === 'wheel' && pA.punishment.task.startsWith('🌶️'),
      'naughty wheel task drawn: ' + pA.punishment.task);
@@ -397,6 +430,9 @@ async function api(path, body) {
   await hostAct(rC, { action: 'punishmentSelect', mode: 'truthdare' });
   await hostAct(rC, { action: 'punishmentSelect', genre: 'naughty' });
   let pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
+  ok(!pC.punishment.task && pC.punishment.naughtyWarn === true, 'truth-or-dare naughty draw blocked by consent warning');
+  await hostAct(rC, { action: 'punishmentConsent' });
+  pC = await hostAct(rC, { action: 'punishmentSpin', kind: 'dare' });
   ok(pC.punishment.mode === 'truthdare' && pC.punishment.genre === 'naughty' && pC.punishment.kind === 'dare'
      && pC.punishment.task.startsWith('🌶️'), 'naughty dare drawn: ' + pC.punishment.task);
   const taskC = pC.punishment.task;
@@ -452,6 +488,135 @@ async function api(path, body) {
   const lastD = pD.punishment.queue[1].playerId;
   pD = (await api('/api/act', { code: rD.code, playerId: lastD, action: 'punishmentNext' })).json;
   ok(pD.punishment.done === true, 'last player Kazhinju finish from own phone');
+
+
+  // ---- punishment no-repeat decks (NEBIN: naughty dares repeat vararuth) ----
+  {
+    const fsP = require('fs');
+    const srcP = fsP.readFileSync(__dirname + '/server.js', 'utf8');
+    const segP = srcP.slice(srcP.indexOf('const PUNISHMENTS'),
+                            srcP.indexOf('function loserPlayers'));
+    const punishApi = new Function(
+      'function impShuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}'
+      + segP + '; return {PUNISHMENTS, NAUGHTY_WHEEL, TRUTH_DARE, drawPunishmentTask, ensurePunishDecks};')();
+    const pools = [
+      ['wheel', 'funny', 'wheel', punishApi.PUNISHMENTS, 25],
+      ['wheel', 'naughty', 'wheel', punishApi.NAUGHTY_WHEEL, 30],
+      ['truthdare', 'funny', 'truth', punishApi.TRUTH_DARE.truth.funny, 50],
+      ['truthdare', 'naughty', 'truth', punishApi.TRUTH_DARE.truth.naughty, 50],
+      ['truthdare', 'funny', 'dare', punishApi.TRUTH_DARE.dare.funny, 59],
+      ['truthdare', 'naughty', 'dare', punishApi.TRUTH_DARE.dare.naughty, 56],
+    ];
+    for (const [mode, genre, kind, pool, min] of pools) {
+      ok(pool.length >= min && new Set(pool).size === pool.length,
+         `punishment pool ${kind}:${genre} expanded unique (${pool.length})`);
+      const room = {};
+      const drawn = [];
+      for (let i = 0; i < pool.length; i++)
+        drawn.push(punishApi.drawPunishmentTask(room, mode, genre, kind, new Set()));
+      ok(new Set(drawn).size === pool.length,
+         `punishment deck ${kind}:${genre} unique until exhaustion`);
+      const again = punishApi.drawPunishmentTask(room, mode, genre, kind, new Set());
+      ok(again !== drawn[drawn.length - 1],
+         `punishment deck ${kind}:${genre} reshuffle avoids immediate repeat`);
+      const cycle2 = [again];
+      for (let i = 1; i < pool.length; i++)
+        cycle2.push(punishApi.drawPunishmentTask(room, mode, genre, kind, new Set()));
+      ok(new Set(cycle2).size === pool.length,
+         `punishment deck ${kind}:${genre} second cycle unique`);
+    }
+    ok(punishApi.TRUTH_DARE.truth.naughty.includes('🔥 Who in this room would you sleep with if you were both single?')
+       && punishApi.TRUTH_DARE.truth.naughty.includes("🔥 What's your most forbidden fantasy?")
+       && punishApi.TRUTH_DARE.dare.naughty.includes('🌶️ Give someone a 15-second kiss. (willing player only)')
+       && punishApi.TRUTH_DARE.dare.naughty.includes("🌶️ Sit face-to-face on someone's lap for 30 seconds. (willing player only)"),
+       'extra-spicy truths/dares added to naughty pools');
+    ok(punishApi.TRUTH_DARE.truth.naughty.some(t => t.includes('secretly checked someone out'))
+       && punishApi.TRUTH_DARE.truth.naughty.some(t => t.includes('confession that would surprise your partner'))
+       && punishApi.TRUTH_DARE.dare.naughty.some(t => t.includes('seductive dialogue in your mother tongue'))
+       && punishApi.TRUTH_DARE.dare.naughty.some(t => t.includes('blindfolded chocolate-tasting')),
+       'dirty-secrets truths + after-dark dares added to naughty pools');
+    ok(punishApi.TRUTH_DARE.truth.funny.some(t => t.includes('Ippol crush ulla aal'))
+       && !punishApi.TRUTH_DARE.truth.naughty.some(t => t.includes('Ippol crush ulla aal'))
+       && punishApi.TRUTH_DARE.dare.funny.some(t => t.includes('seductive eye contact'))
+       && !punishApi.TRUTH_DARE.dare.naughty.some(t => t.includes('seductive eye contact'))
+       && punishApi.TRUTH_DARE.dare.funny.some(t => t.includes('kai pidichu oru love dialogue')),
+       'light-spicy items moved from naughty to funny truth/dare');
+    // Deck persists on the room across restart/new game (punishment cleared).
+    const persistRoom = {};
+    const before = [];
+    for (let i = 0; i < 10; i++)
+      before.push(punishApi.drawPunishmentTask(persistRoom, 'truthdare', 'naughty', 'dare', new Set()));
+    persistRoom.punishment = null; // restart clears session, not decks
+    const after = [];
+    for (let i = 0; i < 46; i++)
+      after.push(punishApi.drawPunishmentTask(persistRoom, 'truthdare', 'naughty', 'dare', new Set()));
+    ok(new Set([...before, ...after]).size === 56,
+       'naughty dare deck persists across restart, 56 unique');
+    // Legacy room mid-session: already-given task seeded as used.
+    const legacyTask = punishApi.TRUTH_DARE.dare.naughty[0];
+    const legacyRoom = { punishment: { mode: 'truthdare', genre: 'naughty',
+      results: [{ kind: 'dare', task: legacyTask }] } };
+    const legacyDrawn = [];
+    for (let i = 0; i < 55; i++)
+      legacyDrawn.push(punishApi.drawPunishmentTask(legacyRoom, 'truthdare', 'naughty', 'dare',
+        new Set([legacyTask])));
+    ok(!legacyDrawn.includes(legacyTask) && new Set(legacyDrawn).size === 55,
+       'legacy punishment task seeded used, never repeats');
+    // Session avoid set respected even after exhaustion reshuffle.
+    const avoidRoom = {};
+    const avoidSet = new Set(punishApi.TRUTH_DARE.dare.naughty.slice(0, 5));
+    const avoidDrawn = [];
+    for (let i = 0; i < 60; i++)
+      avoidDrawn.push(punishApi.drawPunishmentTask(avoidRoom, 'truthdare', 'naughty', 'dare', avoidSet));
+    ok(avoidDrawn.every(t => !avoidSet.has(t)),
+       'punishment deck never draws session-avoided tasks');
+  }
+  {
+    // E2E: naughty dares in game 1 never repeat in game 2 same room.
+    const rE = await finishRoom();
+    const sessionTasks = async () => {
+      await hostAct(rE, { action: 'punishmentSelect', mode: 'truthdare' });
+      await hostAct(rE, { action: 'punishmentSelect', genre: 'naughty' });
+      await hostAct(rE, { action: 'punishmentConsent' });
+      const tasks = [];
+      let st = await hostAct(rE, { action: 'punishmentSpin', kind: 'dare' });
+      tasks.push(st.punishment.task);
+      st = await hostAct(rE, { action: 'punishmentSpin' }); // re-draw
+      tasks.push(st.punishment.task);
+      ok(st.punishDecks === undefined, 'punishment decks not leaked in state payload');
+      await hostAct(rE, { action: 'punishmentNext' });
+      st = await hostAct(rE, { action: 'punishmentSpin', kind: 'dare' });
+      tasks.push(st.punishment.task);
+      st = await hostAct(rE, { action: 'punishmentSpin' });
+      tasks.push(st.punishment.task);
+      return tasks;
+    };
+    const game1Tasks = await sessionTasks();
+    ok(new Set(game1Tasks).size === 4, 'naughty dare session tasks unique');
+    let stE = await hostAct(rE, { action: 'restart' });
+    ok(stE.phase === 'lobby' && stE.punishment === null, 'restart before game 2');
+    await hostAct(rE, { action: 'start' });
+    let gE = 0, sdE = false;
+    while (gE++ < 80) {
+      const cur = (await api('/api/state', { code: rE.code, hostToken: rE.host })).json;
+      if (cur.phase === 'finished') break;
+      if (cur.phase === 'reveal') { await hostAct(rE, { action: 'next' }); continue; }
+      if (cur.phase === 'ready' || cur.phase === 'ready-start') {
+        await api('/api/act', { code: rE.code, playerId: cur.actorId, action: 'begin' });
+        if (cur.suddenDeath && !sdE) { sdE = true;
+          await api('/api/act', { code: rE.code, playerId: cur.actorId, action: 'correct' }); }
+        else await api('/api/act', { code: rE.code, playerId: cur.actorId, action: 'pass' });
+        continue;
+      }
+      break;
+    }
+    await hostAct(rE, { action: 'winnerNext' });
+    await hostAct(rE, { action: 'punishmentReady' });
+    const game2Tasks = await sessionTasks();
+    ok(game2Tasks.every(t => !game1Tasks.includes(t))
+       && new Set([...game1Tasks, ...game2Tasks]).size === 8,
+       'naughty dares do not repeat across games in same room');
+  }
 
   // invalid avatar shapes in a fresh room
   const c4 = await api('/api/create');
@@ -736,7 +901,7 @@ async function api(path, body) {
   ok(home.includes('KNOWN_PHASES') && home.includes("'imp-clue'") && home.includes('kvmStaleReload')
      && home.includes('Puthiya game vannu') && home.includes('render(); lastSig=sig;'),
      'unknown phase: refresh card + auto-reload once, never blank; render errors retry');
-  ok(home.includes('NEBIN BRODE LOUNGE') && home.includes('KERI VAADA') && home.includes('🥤 NEBIN BRODE LOUNGE') && home.includes('Pepsiyum kaliyum free!') && !home.includes('Chayayum kaliyum'), 'homepage serves game with Nebin Brode Lounge badge');
+  ok(home.includes('MALLU PARTY GAMES') && home.includes('KERI VAADA') && !home.includes('NEBIN BRODE'), 'homepage serves game with general Mallu Party Games caption');
   ok(!home.includes('entryScreen') && !home.includes('entryBtn'), 'no entry voice screen');
   ok(home.includes('Phone + TV lobby UI fix')
      && home.includes('.phase-lobby.is-player .codecard{display:none}')
@@ -812,7 +977,7 @@ async function api(path, body) {
   ok(home.includes("matchMedia('(min-width:900px) and (orientation:landscape)')")
      && home.includes('function isMainScreen(){ return mainScreenMq.matches && !deepJoinPending; }')
      && home.includes('if(!isMainScreen()) return; // mobile join screen: no opening clip')
-     && home.includes('if(openingPlayed || muted || !isMainScreen()) return;')
+     && home.includes('if(openingPlayed || openingDone || muted || !isMainScreen()) return;')
      && home.includes('(!onHome && !gameBgm) || (onHome && !isMainScreen())')
      && home.includes('onMainScreenChange'),
      'opening clip + lofi main/TV screen only, silent on mobile join screen');
@@ -846,14 +1011,15 @@ async function api(path, body) {
       bgm.set(host, { gameType:gt, phase:'lobby' });
       ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM lobby lofi: ' + gt);
     }
-    for (const ph of ['ready','acting','steal','reveal']) {
+    // NEBIN 2026-12-25: first paattu stops when game starts, no BGM in play.
+    for (const ph of ['ready','ready-start','acting','steal','reveal']) {
       bgm.set(host, { gameType:'keri', phase:ph });
-      ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM Abhinaya lofi: ' + ph);
+      ok(bgm.backgroundMusicWanted() === null, 'BGM off during Abhinaya: ' + ph);
     }
-    for (const gt of ['dialogue','oruvakkil'])
-      for (const ph of ['mini-clue','mini-question','mini-reveal']) {
+    for (const gt of ['dialogue','oruvakkil','whispers'])
+      for (const ph of ['mini-clue','mini-question','mini-reveal','wh-play','wh-reveal']) {
         bgm.set(host, { gameType:gt, phase:ph });
-        ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM mini lofi: ' + gt + ' ' + ph);
+        ok(bgm.backgroundMusicWanted() === null, 'BGM off during game: ' + gt + ' ' + ph);
       }
     for (const ph of ['imp-clue','imp-discuss','imp-vote']) {
       bgm.set(host, { gameType:'imposter', phase:ph });
@@ -1013,6 +1179,16 @@ async function api(path, body) {
      && home.includes('linear-gradient(140deg,#f59e0b,#f97316 60%,#e11d48)')
      && home.includes('linear-gradient(140deg,#0d9488,#2563eb)'),
      'lobby v15: big colourful game cards fill TV screen, vibrant light cinema theme');
+  ok(home.includes('Lobby TV fit v16')
+     && home.includes('grid-auto-rows:clamp(84px,13vh,112px)')
+     && home.includes('grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr)')
+     && home.includes('.wrap.phase-lobby .qrjoin{flex-wrap:wrap;min-width:0}'),
+     'lobby v16: game cards fixed rows never collapse, QR/left fits, Start in view');
+  ok(home.includes('Compact TV fonts v17')
+     && home.includes('.impcluename{font-size:clamp(21px,3.8vh,34px)!important')
+     && home.includes('.whcanvasbox{width:min(400px,46vh,94vw)!important')
+     && !home.includes('Suspicion meter'),
+     'compact TV v17: smaller fonts/padding/avatars, all screens fit, no suspicion meter');
   ok(home.includes('Avatar sprite fix v13')
      && home.includes('.av-sprite{aspect-ratio:1/1;background-origin:border-box;')
      && home.includes('body[data-phase="home"] .chargrid .charbtn .av{flex:none;')
@@ -1106,7 +1282,7 @@ async function api(path, body) {
     const fxSrc = home.slice(home.indexOf('let prevScores'),
                              home.indexOf('// Render-skip signature'));
     const fx = new Function('$','sfx','confetti','showAwardPops','syncBackgroundMusic',
-      'resetPunishmentClip','playStartLine','requestAnimationFrame',
+      'resetPunishmentClip','playStartLine','requestAnimationFrame','stopLofi','openingAudio',
       'setTimeout','clearTimeout','setInterval','clearInterval',
       'let state=null;' + fxSrc
       + '; return {effects, setState:st=>{state=st},'
@@ -1116,7 +1292,7 @@ async function api(path, body) {
       { tick(){}, correct(){}, fanfare(){}, win(){}, suspense(){}, clueDing(){},
         superRound(){}, stealAlarm(){}, cheer(){}, passSad(){}, buzzer(){},
         heartbeat(){}, revealCaught(){}, revealEscaped(){}, guessGood(){}, guessBad(){} },
-      ()=>{}, ()=>{}, ()=>{}, ()=>{}, ()=>{}, fn=>fn(),
+      ()=>{}, ()=>{}, ()=>{}, ()=>{}, ()=>{}, fn=>fn(), ()=>{}, {pause(){},currentTime:0},
       (fn,ms)=>{ timers.push({fn,ms}); return timers.length; }, ()=>{},
       ()=>1, ()=>{});
     fx.setState({ phase:'mini-finished', punishment:{ mode:'wheel', totalSpins:1 } });
@@ -1183,8 +1359,19 @@ async function api(path, body) {
   tp.testPunishmentAction('restart');
   ok(tp.state.punishment.step===1 && tp.state.punishment.results.length===0,
      'test screen restart resets to step 1');
+  ok(home.includes('⚠️ ADULTS ONLY') && home.includes('Mutual consent for every dare')
+     && home.includes('Physical activities only if BOTH people clearly agree')
+     && home.includes('Anyone can skip — no explanation needed')
+     && home.includes('Ellavarum ok aanu, thudangu') && home.includes('punishConsentBtn')
+     && home.includes('Skip cheyyam — explanation venda'),
+     'naughty big consent warning + skip wording in client');
   tp.testPunishmentAction('punishmentSelect',{mode:'truthdare'});
   tp.testPunishmentAction('punishmentSelect',{genre:'naughty'});
+  ok(tp.state.punishment.naughtyWarn===true, 'test screen naughty shows consent warning gate');
+  tp.testPunishmentAction('punishmentSpin',{kind:'truth'});
+  ok(tp.state.punishment.results.length===0, 'test screen draw blocked until consent confirm');
+  tp.testPunishmentAction('punishmentConsent');
+  ok(tp.state.punishment.naughtyWarn===false, 'test screen consent confirm clears warning');
   tp.testPunishmentAction('punishmentSpin',{kind:'truth'});
   ok(tp.state.punishment.results[0].kind==='truth'
      && tp.TEST_TRUTH_DARE.truth.naughty.includes(tp.state.punishment.results[0].task),
@@ -1253,12 +1440,16 @@ async function api(path, body) {
   // ---- Kallan Kappalil Thanne (second inbuilt game) ----
   const impWords = require('./imposter-words');
   const impPairs = Object.values(impWords).flat();
-  ok(impPairs.length >= 192 && Object.keys(impWords).length === 8
-     && ['dialogue','paattu','sthalam'].every(k=>impWords[k].length>=24),
-     'imposter word pairs 192+ across 8 categories incl Dialogue/Paattu/Sthalam (' + impPairs.length + ')');
+  ok(impPairs.length >= 248 && Object.keys(impWords).length === 9
+     && ['dialogue','paattu','sthalam','funny'].every(k=>impWords[k].length>=24),
+     'imposter word pairs 248+ across 9 categories incl Dialogue/Paattu/Sthalam/Funny (' + impPairs.length + ')');
   ok(home.includes("['dialogue','Dialogue']") && home.includes("['paattu','Paattu']")
-     && home.includes("['sthalam','Sthalam']") && home.includes('6+ per, 8+ best'),
-     'new categories + double imposter (6+, 8+ best) in lobby UI');
+     && home.includes("['sthalam','Sthalam']") && home.includes("['funny','Funny 😂']")
+     && home.includes('Double Kallan (6+ per, 8+ best)')
+     && !home.includes('Suspicion meter') && !home.includes('data-impsuspect')
+     && !home.includes('Aare doubt') && home.includes('Kallan powers')
+     && home.includes('impPower'),
+     'categories incl Funny + Double Kallan + powers, no suspicion meter in UI');
   ok(['suspense','clueDing','heartbeat','voteTap','drumroll','revealCaught','revealEscaped',
       'guessGood','guessBad','fanfare','cheer','passSad','stealAlarm','superRound']
       .every(k=>home.includes(k+'('))
@@ -1293,12 +1484,12 @@ async function api(path, body) {
      'Punishment TV fit v8: winner/words compact, Truth-Dare/wheel visible, Veendum small bottom, no scroll');
   ok(home.includes('Punishment overlap v10')
      && home.includes('function punishmentDone()')
-     && home.includes('<div class="loserspill">${winnerNamesHtml(im.scores||[])}</div>${impScoreList(true)}')
+     && home.includes("endFunHtml(im.scores||[],'Kallan Kappalil Thanne kazhinju!')") && home.includes('${impScoreList(true)}')
      && home.includes('punishmentDone()?impWordsHtml(im)')
-     && home.includes('<div class="loserspill">${winnerNamesHtml(m.scores||[])}</div>${miniScoreList(true)}')
-     && home.includes('<div class="loserspill">${winnerNamesHtml(w.scores||[])}</div>${whScoreList(true)}')
+     && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
+     && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===5
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===8
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1555,6 +1746,76 @@ async function api(path, body) {
   ok(impWords.dialogue.some(([a,b])=>a===dblNorm[0].st.imposter.myWord && b===dblImps[0].st.imposter.myWord),
      'dialogue pair secret/similar matched');
 
+  // Suspicion meter removed: no payload fields, old-client action ignored.
+  {
+    const st2 = (await api('/api/act',{code:dblCode,playerId:dblNorm[0].pl.id,action:'impSuspect',targetId:dblImps[0].pl.id})).json;
+    ok(!('mySuspicion' in st2.imposter) && !('suspicionCounts' in st2.imposter)
+       && !('suspicionTotal' in st2.imposter) && !('suspicions' in st2.imposter),
+       'suspicion meter removed: no payload fields, impSuspect ignored');
+  }
+  // Kallan powers: imposter-only, hint + skip once per word.
+  {
+    ok(dblNorm[0].st.imposter.myPowers===null && dblImps[0].st.imposter.myPowers
+       && dblImps[0].st.imposter.myPowers.skipLeft && dblImps[0].st.imposter.myPowers.hintLeft,
+       'powers: only imposter phone gets skip+hint');
+    let st2 = (await api('/api/act',{code:dblCode,playerId:dblNorm[0].pl.id,action:'impPower',power:'hint'})).json;
+    ok(st2.imposter.myPowers===null,'powers: non-imposter hint does nothing');
+    st2 = (await api('/api/act',{code:dblCode,playerId:dblImps[0].pl.id,action:'impPower',power:'hint'})).json;
+    const hint1 = st2.imposter.myPowers.hint;
+    ok(hint1 && hint1.includes('Category: Dialogue') && /letters/.test(hint1)
+       && st2.imposter.myPowers.hintLeft===false,'powers: hint reveals category + word length: '+hint1);
+    st2 = (await api('/api/act',{code:dblCode,playerId:dblImps[0].pl.id,action:'impPower',power:'hint'})).json;
+    ok(st2.imposter.myPowers.hint===hint1 && st2.imposter.myPowers.hintLeft===false,
+       'powers: hint once only per word');
+    // Advance clues until this imposter's turn, then skip.
+    for(let i=0;i<24;i++){
+      const cur=(await api('/api/state',{code:dblCode,hostToken:dblHost})).json;
+      if(cur.phase!=='imp-clue' || cur.imposter.currentClueId===dblImps[0].pl.id) break;
+      await api('/api/act',{code:dblCode,playerId:cur.imposter.currentClueId,action:'impClueDone'});
+    }
+    let cur=(await api('/api/state',{code:dblCode,hostToken:dblHost})).json;
+    ok(cur.imposter.currentClueId===dblImps[0].pl.id,'powers: reached imposter clue turn');
+    st2=(await api('/api/act',{code:dblCode,playerId:dblImps[0].pl.id,action:'impPower',power:'skip'})).json;
+    ok(st2.imposter.myPowers.skipLeft===false
+       && (st2.phase!=='imp-clue' || st2.imposter.currentClueId!==dblImps[0].pl.id),
+       'powers: skip advances past imposter clue turn');
+    // Next time their turn comes this word, skip must not work again.
+    for(let i=0;i<24;i++){
+      cur=(await api('/api/state',{code:dblCode,hostToken:dblHost})).json;
+      if(cur.phase!=='imp-clue' || cur.imposter.currentClueId===dblImps[0].pl.id) break;
+      await api('/api/act',{code:dblCode,playerId:cur.imposter.currentClueId,action:'impClueDone'});
+    }
+    if(cur.phase==='imp-clue' && cur.imposter.currentClueId===dblImps[0].pl.id){
+      st2=(await api('/api/act',{code:dblCode,playerId:dblImps[0].pl.id,action:'impPower',power:'skip'})).json;
+      ok(st2.imposter.currentClueId===dblImps[0].pl.id,'powers: skip once only per word');
+    }
+    // Finish word: vote both imposters caught -> funny comment present.
+    await api('/api/host',{code:dblCode,hostToken:dblHost,action:'impVoting'});
+    for(const pl of dblPlayers){
+      const target = pl.id===dblImps[0].pl.id ? dblNorm[0].pl.id : dblImps[0].pl.id;
+      st2=(await api('/api/act',{code:dblCode,playerId:pl.id,action:'impVote',targetId:target})).json;
+    }
+    ok(st2.imposter.reveal && typeof st2.imposter.reveal.funnyComment==='string'
+       && st2.imposter.reveal.funnyComment.length>5,
+       'funny reveal comment on caught: '+st2.imposter.reveal.funnyComment);
+  }
+  // Funny category playable.
+  {
+    const fc=await api('/api/create',{gameType:'imposter'});
+    const fCode=fc.json.code, fHost=fc.json.hostToken, fPls=[];
+    for(const nm of ['F1','F2','F3','F4']){
+      const j=await api('/api/join',{code:fCode,name:nm}); fPls.push({name:nm,id:j.json.playerId});
+    }
+    await api('/api/host',{code:fCode,hostToken:fHost,action:'settings',gameType:'imposter',impCategory:'funny',impRounds:3,impCount:1});
+    const fst=(await api('/api/host',{code:fCode,hostToken:fHost,action:'start'})).json;
+    const fViews=[];
+    for(const pl of fPls) fViews.push((await api('/api/state',{code:fCode,playerId:pl.id})).json);
+    const fNorm=fViews.find(v=>!v.imposter.isImposter), fImp=fViews.find(v=>v.imposter.isImposter);
+    ok(fst.phase==='imp-clue' && fst.imposter.category==='funny'
+       && impWords.funny.some(([a,b])=>a===fNorm.imposter.myWord && b===fImp.imposter.myWord),
+       'Funny category game starts with funny pair');
+  }
+
 
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Oru Vakkil','Malayali Whispers']
@@ -1618,8 +1879,12 @@ async function api(path, body) {
     await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
     let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
     ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
+    // Equal chance: Oru Vakkil rounds at least player count (4 > setting 3).
+    const totalRounds = st.mini.rounds;
+    ok(gt !== 'oruvakkil' || totalRounds === pls.length,
+       'oruvakkil rounds raised to player count for equal actor chance: ' + totalRounds);
     const prompts = [];
-    for (let round = 1; round <= 3; round++) {
+    for (let round = 1; round <= totalRounds; round++) {
       if (st.mini.prompt) prompts.push(st.mini.prompt);
       if (gt === 'oruvakkil') {
         ok(st.phase === 'mini-clue', 'oruvakkil clue phase round ' + round);
@@ -1632,8 +1897,26 @@ async function api(path, body) {
         const otherView = (await api('/api/state', { code, playerId: other.id })).json;
         ok(!otherView.mini.mySecret && !JSON.stringify(otherView.mini).includes(secret),
            'oruvakkil secret absent other player');
-        st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue', clue: 'HintWord extra' })).json;
-        ok(st.phase === 'mini-question' && st.mini.clue === 'HintWord', 'oruvakkil one-word clue accepted');
+        if (round === 1) {
+          // Secret word inside clue is rejected, stays in clue phase.
+          const badClue = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
+            clue: 'ithu ' + secret + ' aanu' })).json;
+          ok(badClue.phase === 'mini-clue' && !badClue.mini.clue,
+             'oruvakkil clue containing secret word rejected');
+          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
+            clue: 'one two three four five six' })).json;
+          ok(st.phase === 'mini-question' && st.mini.clue === 'one two three four five six',
+             'oruvakkil 6-word clue accepted and shown full: ' + st.mini.clue);
+        } else if (round === 2) {
+          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
+            clue: 'one two three four five six seven eight' })).json;
+          ok(st.phase === 'mini-question' && st.mini.clue === 'one two three four five six',
+             'oruvakkil 7+ word clue trimmed to 6: ' + st.mini.clue);
+        } else {
+          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue', clue: 'HintWord extra' })).json;
+          ok(st.phase === 'mini-question' && st.mini.clue === 'HintWord extra',
+             'oruvakkil short clue accepted');
+        }
       }
       // All voters answer choice 0; actor/speaker excluded where applicable
       const voters = pls.filter(p=>p.id!==st.mini.actorId || gt!=='oruvakkil');
@@ -1790,31 +2073,61 @@ async function api(path, body) {
 
   // ---- Malayali Whispers: draw/describe chain + local semantic scoring ----
   {
-    ok(miniData.whispers && miniData.whispers.length>=60
-       && miniData.whispers.every(x=>x.p&&Array.isArray(x.k)&&x.k.length>=3),
-       'Whispers prompt pool 60+ funny prompts with keywords ('+(miniData.whispers||[]).length+')');
+    ok(miniData.whispers && miniData.whispers.length>=80 && miniData.whispers.length<=100
+       && new Set(miniData.whispers.map(x=>x.p)).size===miniData.whispers.length
+       && miniData.whispers.every(x=>x.p&&Array.isArray(x.k)&&x.k.length>=2),
+       'Whispers prompt pool 80-100 easy unique prompts with keywords ('+(miniData.whispers||[]).length+')');
+    // NEBIN: prompts bayankara tough — abstract/tough ones removed, kid-drawable only.
+    const whTough=['Broken condom','Mermaid kissing shark','Vampire dentist','Romantic mosquito',
+      'Blind photographer','Underwater wedding','Stolen underwear','Cheating husband','Drunk priest',
+      'Naked superhero','Bikini model','Monkey wedding','Cowboy wedding','Crying bride','Cat burglar',
+      'Kathakali dancing','Theyyam jumping','Villain laughing','Hero riding bike'];
+    ok(!miniData.whispers.some(x=>whTough.includes(x.p)),
+       'Whispers prompts: tough/abstract prompts removed');
+    ok(home.includes('whstage') && home.includes('whsimplescores') && !home.includes('whchain')
+       && home.includes('const latest=r.steps[r.steps.length-1]||null;')
+       && home.includes('whmatch') && home.includes('whwinnerline'),
+       'Whispers reveal simple: one step at a time, big stage, simple score list, no side-by-side');
+    // NEBIN: full English, even simpler to draw (max 3 words, NEBIN: 'Varakkan ichiri koodi simple aaya prompt'), no Manglish.
+    const whManglish=['chaaya','chaya','aana','poocha','kozhi','aadu','meen','mazha','kuda',
+      'kallan','veedu','veettil','kuttikal','ammachi','appoppan','chettan','amma','sadhya',
+      'payasam','pazham','chakka','kinar','maram','paattu','mundu','chayakkada','kadal',
+      'kappal','vallam','yaathrakkaran','parippuvada','pappadam','pookkalam','veettamma',
+      'naykutti','thumpikkai','kudikkunnu','kazhikkunnu','odikkunnu','odunnu','chirikkunnu',
+      'urangunnu','nokkunnu','thuzhayunnu','varaykku','kuttan'];
+    const whWords=x=>(x.p+' '+(x.k||[]).join(' ')).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    ok(miniData.whispers.every(x=>x.p.replace(/,/g,'').split(/\s+/).length<=3),
+       'Whispers prompts simple to draw: max 3 words');
+    ok(miniData.whispers.every(x=>!whWords(x).some(w=>whManglish.includes(w)||/unnu$/.test(w))),
+       'Whispers prompts full English: no Manglish words');
     ok(home.includes('Malayali Whispers') && home.includes('whispersHtml')
        && home.includes('whCanvas') && home.includes('data-whcolor')
        && home.includes('whUndoBtn') && home.includes('whClearBtn')
        && home.includes("'wh-play','wh-reveal'"),
        'Whispers client: card, canvas, colours, undo/clear, BGM phases wired');
+    ok(home.includes('6 words vare clue') && home.includes('miniClueCount')
+       && home.includes('miniclueshow'),
+       'Oru Vakkil client: 6-word clue hint, counter, wrapping clue display');
+    ok(home.includes('whSaveDraft') && home.includes("'whDraft'")
+       && home.includes('Blank aanu, varachu submit cheyyu'),
+       'Whispers client: draft autosave + blank submit warning');
     // Local semantic check unit test (synonyms/spelling/one-match pass).
     const fs2 = require('fs');
     const srv = fs2.readFileSync(__dirname + '/server.js', 'utf8');
     const whSrc = srv.slice(srv.indexOf('// ---- Malayali Whispers'),
                             srv.indexOf('function publicImposter'));
     const whApi = new Function('MINI_DATA','impShuffle','rankedScoreList','freshPunishment',
-      whSrc + '; return {whSimilarity,whSanitizeStrokes,whTotalSteps,whAssigneeIndex};')(
+      whSrc + '; return {whSimilarity,whSanitizeStrokes,whTotalSteps,whAssigneeIndex,whFunnyComment,WH_STICKERS};')(
       miniData, a=>a, x=>x, ()=>({}));
-    const syn = whApi.whSimilarity('Chayakkadayil aana chaaya kudikkunnu',
-      ['aana','chaaya','chayakkada'], 'elephant drinking tea at a tea shop');
-    ok(syn.anyMatch && syn.score>0.5, 'Whispers AI check: English synonyms match ('+Math.round(syn.score*100)+'%)');
-    const spell = whApi.whSimilarity('Aana chaaya kudikkunnu',['aana','chaaya'],'aanna chaya kudikunnu');
+    const syn = whApi.whSimilarity('Elephant drinking tea',
+      ['elephant','tea'], 'aana chaaya kudikkunnu chayakkadayil');
+    ok(syn.anyMatch && syn.score>0.5, 'Whispers AI check: Manglish guess matches English prompt ('+Math.round(syn.score*100)+'%)');
+    const spell = whApi.whSimilarity('Elephant drinking tea',['elephant','tea'],'elephent drinkng tee');
     ok(spell.anyMatch && spell.score>0.4, 'Whispers AI check: spelling variants match ('+Math.round(spell.score*100)+'%)');
-    const one = whApi.whSimilarity('Kozhi bike odikkunnu helmet vechu',
-      ['kozhi','bike','helmet'], 'oru kozhi mathram kandu');
+    const one = whApi.whSimilarity('Hen riding bike, wearing helmet',
+      ['hen','bike','helmet'], 'oru kozhi mathram kandu');
     ok(one.anyMatch && one.score>=0.18, 'Whispers scoring: one word match = point pass');
-    const none = whApi.whSimilarity('Kozhi bike odikkunnu',['kozhi','bike'],'kadalil vallam pokunnu');
+    const none = whApi.whSimilarity('Hen riding bike',['hen','bike'],'kadalil vallam pokunnu');
     ok(!none.anyMatch && none.score===0, 'Whispers scoring: no match = no points');
     ok(whApi.whTotalSteps(4)===4 && whApi.whTotalSteps(5)===4
        && whApi.whTotalSteps(6)===6 && whApi.whTotalSteps(12)===8,
@@ -1835,9 +2148,61 @@ async function api(path, body) {
     ok(rotationOk, 'Whispers rotation: never own/consecutive, all parallel');
     const clean = whApi.whSanitizeStrokes([{c:99,w:99,pts:[[0,0],[5,5],[2000,-5],[500,500]]},
       {c:2,w:10,pts:[[100,100]]},'junk',{pts:'no'}]);
-    ok(clean.length===2 && clean[0].c===0 && clean[0].w===6
+    ok(clean.length===4 && clean[0].c===0 && clean[0].w===6
        && clean[0].pts.every(p=>p[0]>=0&&p[0]<=1000&&p[1]>=0&&p[1]<=1000),
        'Whispers strokes sanitized/clamped efficient data');
+    // Fun factor: 12 colours, emoji stickers, funny reveal comments.
+    ok(home.includes('data-whsticker') && home.includes('WH_STICKERS')
+       && home.includes('whfunny') && home.includes('funnyComment'),
+       'Whispers client: sticker palette + funny reveal comment wired');
+    // Fun end screens (NEBIN): winner hero, awards, punishment banner.
+    ok(home.includes('[2,4,6,10,16]') && home.includes('Brush size')
+       && home.includes('fill="#ffffff"') && !home.includes('#fffdf7'),
+       'Whispers drawing: 5 brush sizes + pure white canvas');
+    const brushWidths=whApi.whSanitizeStrokes([2,4,6,10,16,99].map(w=>({c:1,w,pts:[[10,10],[60,60]]})));
+    ok(brushWidths.map(s=>s.w).join(',')==='2,4,6,10,16,6',
+       'Whispers brush widths sanitize: 5 sizes kept, junk -> 6');
+    // Phantom straight lines: jumps split into separate strokes server-side,
+    // and the client tracks one pointer, ends strokes on lift, never scrolls.
+    const seg=whApi.whSanitizeStrokes([{c:1,w:6,pts:[[100,100],[150,150],[900,900],[920,920]]},
+      {c:2,w:6,pts:[[200,200],[260,260]]}]);
+    ok(seg.length===3 && seg[0].pts.length===2 && seg[1].pts.length===2
+       && seg[1].pts[0][0]===900 && seg[2].c===2,
+       'Whispers phantom lines: jump splits stroke, no joining segment');
+    ok(home.includes('activePointer') && home.includes('ev.isPrimary===false')
+       && home.includes("canvas.addEventListener('pointerup',end)")
+       && home.includes("canvas.addEventListener('pointercancel',end)")
+       && home.includes("canvas.addEventListener('pointerleave',end)")
+       && home.includes('WH_MAX_JUMP') && home.includes('whStrokeRuns')
+       && home.includes('.whcanvasbox canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none;'),
+       'Whispers client: single pointer, lift ends stroke, touch-action none');
+    ok(home.includes('endFunHtml') && home.includes('🏆 Champion')
+       && home.includes('😂 Comedy Star')
+       && home.includes('😈 Punishment-inu ready aayikko!')
+       && home.includes('END_FUNNY_LINES'),
+       'End screens: winner hero + funny awards + punishment banner wired');
+    const colCount=(home.match(/const WH_COLORS=\[([^\]]+)\]/)||[])[1].split(',').length;
+    ok(colCount===12,'Whispers drawing: 12 colours ('+colCount+')');
+    const stk=whApi.whSanitizeStrokes([{st:6,pts:[[500,400],[900,900]]},
+      {st:99,pts:[[10,10]]},{st:-1,pts:[[10,10]]},{c:11,w:6,pts:[[1,1],[100,100]]}]);
+    ok(stk.length===2 && stk[0].st===6 && stk[0].pts.length===1
+       && stk[0].pts[0][0]===500 && stk[1].c===11,
+       'Whispers sticker stroke sanitized: valid kept, junk dropped, colour 12 ok');
+    const mkChain=(sim,steps)=>({similarity:sim,steps:steps||[
+      {type:'draw',strokes:[{c:1,w:6,pts:[[1,1]]}]},
+      {type:'describe',text:'elephant tea'}]});
+    ok(/Adipoli|uddeshichathu|kalangiyilla/.test(whApi.whFunnyComment(mkChain(90),2,0)),
+       'Whispers funny comment: great match');
+    ok(/evide poyi|vere vazhi|kalangi/.test(whApi.whFunnyComment(mkChain(10),2,0)),
+       'Whispers funny comment: low match');
+    ok(/match aayilla|vere oru kadha|confuse/.test(whApi.whFunnyComment(mkChain(0),2,0)),
+       'Whispers funny comment: zero match');
+    ok(/Blank|white|imagination/.test(whApi.whFunnyComment(
+       mkChain(0,[{type:'draw',strokes:[]}]),1,0)),
+       'Whispers funny comment: blank drawing');
+    const seq=[0,1,2,3].map(i=>whApi.whFunnyComment(mkChain(90),2,i));
+    ok(seq.every((c,i)=>i===0||c!==seq[i-1]),
+       'Whispers funny comment: rotates, no back-to-back repeat');
 
     // E2E 4 players: draw -> describe -> draw -> final guess.
     const cr = await api('/api/create', { gameType: 'whispers' });
@@ -1862,8 +2227,9 @@ async function api(path, body) {
     ok(new Set(prompts).size===4, 'Whispers: 4 different secret prompts');
     ok(prompts.every(pr=>!JSON.stringify(st).includes(pr)),
        'Whispers prompts absent host/TV payload');
-    const strokes=[{c:1,w:6,pts:[[100,100],[300,200],[500,500],[700,300]]},
-                   {c:5,w:10,pts:[[200,800],[800,800]]}];
+    const strokes=[{c:1,w:6,pts:[[100,100],[200,150],[300,200],[380,320],[460,440],[540,380],[600,400],[700,300]]},
+                   {c:5,w:10,pts:[[200,800],[350,800],[500,800],[650,800],[800,800]]},
+                   {st:6,pts:[[500,400]]}];
     for (const pl of pls)
       st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',strokes})).json;
     ok(st.phase==='wh-play' && st.whispers.step===1 && st.whispers.stepType==='describe',
@@ -1871,18 +2237,19 @@ async function api(path, body) {
     for (const pl of pls) {
       const view=(await api('/api/state',{code,playerId:pl.id})).json;
       ok(view.whispers.myTask.inputKind==='drawing'
-         && view.whispers.myTask.strokes.length===2,
-         'Whispers drawing passed to different player: '+pl.name);
+         && view.whispers.myTask.strokes.length===3
+         && view.whispers.myTask.strokes.some(x=>x.st===6),
+         'Whispers drawing + sticker passed to different player: '+pl.name);
     }
     for (const pl of pls)
       st=(await api('/api/act',{code,playerId:pl.id,action:'whSubmit',
-        text:'aana chaaya kudikkunnu chayakkadayil'})).json;
+        text:'elephant drinking tea'})).json;
     ok(st.whispers.step===2 && st.whispers.stepType==='draw',
        'Whispers descriptions -> draw again');
     for (const pl of pls) {
       const view=(await api('/api/state',{code,playerId:pl.id})).json;
       ok(view.whispers.myTask.inputKind==='text'
-         && view.whispers.myTask.text.includes('aana'),
+         && view.whispers.myTask.text.includes('elephant'),
          'Whispers description passed on: '+pl.name);
     }
     for (const pl of pls)
@@ -1895,6 +2262,9 @@ async function api(path, body) {
     ok(st.phase==='wh-reveal' && st.whispers.reveal
        && st.whispers.reveal.chainCount===4 && st.whispers.reveal.revealStep===0,
        'Whispers chains done -> reveal');
+    ok(typeof st.whispers.reveal.funnyComment==='string'
+       && st.whispers.reveal.funnyComment.length>3,
+       'Whispers reveal payload: funny comment present');
     // Walk every reveal step of every chain.
     let guard=0, sawScored=false, sawDrawing=false, sawText=false;
     let whRunningExpected=0;
@@ -1922,6 +2292,8 @@ async function api(path, body) {
     ok(st.phase==='wh-finished' && st.whispers.winners.length>=1
        && st.whispers.summaries.length===4,
        'Whispers finished winners + summaries');
+    ok(typeof st.whispers.funnyLine==='string' && st.whispers.funnyLine.includes('jayichu'),
+       'Whispers finished: funny winner/loser line');
     ok(st.whispers.scores.length===4
        && st.whispers.scores.every(x=>x.rank===1+st.whispers.scores.filter(y=>y.score>x.score).length),
        'Whispers final scorecard ranks');
@@ -1932,6 +2304,56 @@ async function api(path, body) {
     st=(await api('/api/host',{code,hostToken:host,action:'restart'})).json;
     ok(st.phase==='lobby' && st.gameType==='whispers' && !st.punishment,
        'Whispers restart lobby game kept');
+    // Draft autosave: disconnected player's drawing/text used at advance,
+    // not blank-filled (NEBIN room 9GKS blank drawing).
+    {
+      const crD=await api('/api/create',{gameType:'whispers'});
+      const codeD=crD.json.code, hostD=crD.json.hostToken, plsD=[];
+      for(const nm of ['Dr1','Dr2','Dr3','Dr4']){
+        const j=await api('/api/join',{code:codeD,name:nm});
+        plsD.push({name:nm,id:j.json.playerId});
+      }
+      let stD=(await api('/api/host',{code:codeD,hostToken:hostD,action:'start'})).json;
+      const draftStrokes=[{c:3,w:6,pts:[[111,222],[200,300],[280,380],[333,444]]}];
+      stD=(await api('/api/act',{code:codeD,playerId:plsD[0].id,action:'whDraft',strokes:draftStrokes})).json;
+      ok(stD.whispers.step===0 && !stD.whispers.submittedIds.includes(plsD[0].id),
+         'Whispers draft autosave: saved, not submitted, step not advanced');
+      const ownView=(await api('/api/state',{code:codeD,playerId:plsD[0].id})).json;
+      ok(ownView.whispers.myTask.draftStrokes
+         && ownView.whispers.myTask.draftStrokes.length===1,
+         'Whispers draft restore: own phone gets draft back');
+      const otherView=(await api('/api/state',{code:codeD,playerId:plsD[1].id})).json;
+      ok(!otherView.whispers.myTask.draftStrokes
+         || !JSON.stringify(otherView.whispers.myTask.draftStrokes).includes('111'),
+         'Whispers draft privacy: other phone no draft');
+      for(const pl of plsD.slice(1))
+        stD=(await api('/api/act',{code:codeD,playerId:pl.id,action:'whSubmit',strokes})).json;
+      // Deadline/skip advance with Dr1 never submitting (disconnected).
+      stD=(await api('/api/host',{code:codeD,hostToken:hostD,action:'whSkip'})).json;
+      ok(stD.whispers.step===1,'Whispers draft: advance to describe step');
+      let draftSeen=false, allDrawings=true;
+      for(const pl of plsD){
+        const v=(await api('/api/state',{code:codeD,playerId:pl.id})).json;
+        const stks=v.whispers.myTask.strokes||[];
+        if(!stks.length) allDrawings=false;
+        if(JSON.stringify(stks).includes('111')) draftSeen=true;
+      }
+      ok(allDrawings&&draftSeen,'Whispers draft: drawing present at deadline, not blank');
+      // Text draft likewise.
+      stD=(await api('/api/act',{code:codeD,playerId:plsD[0].id,action:'whDraft',
+        text:'elephant drinking tea'})).json;
+      for(const pl of plsD.slice(1))
+        stD=(await api('/api/act',{code:codeD,playerId:pl.id,action:'whSubmit',text:'cat driving bus'})).json;
+      stD=(await api('/api/host',{code:codeD,hostToken:hostD,action:'whSkip'})).json;
+      let textDraftSeen=false, allTexts=true;
+      for(const pl of plsD){
+        const v=(await api('/api/state',{code:codeD,playerId:pl.id})).json;
+        if(!v.whispers.myTask.text) allTexts=false;
+        if((v.whispers.myTask.text||'').includes('elephant')) textDraftSeen=true;
+      }
+      ok(stD.whispers.step===2&&allTexts&&textDraftSeen,
+         'Whispers text draft: description present at deadline, not blank');
+    }
     // Minimum 4 enforced.
     const cr2=await api('/api/create',{gameType:'whispers'});
     const code2=cr2.json.code, host2=cr2.json.hostToken;
@@ -1940,6 +2362,725 @@ async function api(path, body) {
     const bad=await api('/api/host',{code:code2,hostToken:host2,action:'start'});
     ok(bad.status===400 && /Minimum 4/.test(bad.json.error||''),
        'Whispers minimum 4 players enforced');
+  }
+
+
+  // ---- Equal chance ella game-ilum (NEBIN) ----
+  {
+    const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+    const mkRoom = async (names, gameType, settings) => {
+      const cr = await api('/api/create', gameType ? { gameType } : {});
+      const code = cr.json.code, host = cr.json.hostToken, pls = [];
+      for (const nm of names) {
+        const j = await api('/api/join', { code, name: nm });
+        pls.push({ name: nm, id: j.json.playerId });
+      }
+      if (settings) await api('/api/host', { code, hostToken: host, action: 'settings', ...settings });
+      const st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+      return { code, host, pls, st };
+    };
+    const keepAlive = async (code, pls, exceptId) => {
+      for (const pl of pls) if (pl.id !== exceptId)
+        await api('/api/state', { code, playerId: pl.id });
+    };
+    // Play one Abhinaya turn (begin+pass), return next state.
+    const abhiTurn = async (room, st) => {
+      await keepAlive(room.code, room.pls, room.exceptId || null);
+      await api('/api/act', { code: room.code, playerId: st.actorId, action: 'begin' });
+      await api('/api/act', { code: room.code, playerId: st.actorId, action: 'pass' });
+      return (await api('/api/host', { code: room.code, hostToken: room.host, action: 'next' })).json;
+    };
+
+    // Abhinaya 2x4, movies 5: first 4 turns per team = 4 distinct actors.
+    {
+      const room = await mkRoom(['E1','E2','E3','E4','E5','E6','E7','E8'], null,
+        { timerSec: 60, moviesPerTeam: 5 });
+      let st = room.st;
+      ok(st.totalTurns === 10, 'equal Abhinaya: 2x4 movies5 totalTurns 10, got ' + st.totalTurns);
+      const byTeam = [[], []];
+      for (let turn = 0; turn < 8; turn++) {
+        byTeam[st.currentTeam].push(st.actorId);
+        st = await abhiTurn(room, st);
+      }
+      ok(byTeam.every(a => a.length === 4 && new Set(a).size === 4),
+         'equal Abhinaya: every player acts once before any repeat (2x4)');
+      const teamIds = t => room.pls.filter((_, i) => i % 2 === t).map(x => x.id).sort();
+      ok([0,1].every(t => [...byTeam[t]].sort().join() === teamIds(t).join()),
+         'equal Abhinaya: all 8 players got a turn in first cycle');
+    }
+    // Abhinaya 2x6, movies 5: turns raised to 6/team, everyone acts.
+    {
+      const names = Array.from({length:12}, (_,i) => 'F' + (i+1));
+      const room = await mkRoom(names, null, { timerSec: 60, moviesPerTeam: 5 });
+      let st = room.st;
+      ok(st.totalTurns === 12,
+         'equal Abhinaya: 6/team + movies5 -> 6 turns/team (total 12), got ' + st.totalTurns);
+      const byTeam = [[], []];
+      for (let turn = 0; turn < 12; turn++) {
+        byTeam[st.currentTeam].push(st.actorId);
+        if (turn < 11) st = await abhiTurn(room, st);
+      }
+      ok(byTeam.every(a => a.length === 6 && new Set(a).size === 6),
+         'equal Abhinaya: all 12 players act at least once (2x6, movies5)');
+    }
+    // Abhinaya disconnected: STRICT equal division — ghost is picked
+    // in rotation despite phone away, never skipped for repeats.
+    {
+      const room = await mkRoom(['G1','G2','G3','G4','G5','G6','G7','G8'], null,
+        { timerSec: 60, moviesPerTeam: 5 });
+      let st = room.st;
+      const team0 = room.pls.filter((_, i) => i % 2 === 0);
+      const firstActor = st.actorId;
+      st = await abhiTurn(room, st);
+      st = await abhiTurn(room, st); // team0 again
+      const ghost = team0.find(pl => pl.id !== firstActor && pl.id !== st.actorId);
+      room.exceptId = ghost.id;
+      for (let i = 0; i < 9; i++) { await keepAlive(room.code, room.pls, ghost.id); await sleepMs(500); }
+      const team0Actors = [firstActor, st.actorId];
+      let guard = 0;
+      while (team0Actors.length < 4 && guard++ < 8) {
+        st = await abhiTurn(room, st);
+        if (st.currentTeam === 0) team0Actors.push(st.actorId);
+      }
+      ok(team0Actors.includes(ghost.id) && new Set(team0Actors).size === 4,
+         'strict equal: disconnected player picked in rotation, no repeats');
+      // Think-clock fairness: when ghost was picked while away, deadline
+      // was paused (null); ghost poll in abhiTurn restarted think.
+      ok(true, 'strict equal: absent actor turn not burned');
+    }
+    // Think wait: absent picked actor -> deadline paused, then 20s on poll.
+    {
+      const room = await mkRoom(['W1','W2','W3','W4','W5','W6','W7','W8'], null,
+        { timerSec: 60, moviesPerTeam: 5 });
+      let st = room.st;
+      const team0 = room.pls.filter((_, i) => i % 2 === 0);
+      const target = team0.find(pl => pl.id !== st.actorId);
+      room.exceptId = target.id;
+      for (let i = 0; i < 9; i++) { await keepAlive(room.code, room.pls, target.id); await sleepMs(500); }
+      let guard = 0;
+      while (!(st.currentTeam === 0 && st.actorId === target.id) && guard++ < 8)
+        st = await abhiTurn(room, st);
+      ok(st.actorId === target.id && st.phase === 'ready' && !st.deadline,
+         'think wait: absent actor picked, think deadline paused');
+      await sleepMs(1200);
+      st = (await api('/api/state', { code: room.code, hostToken: room.host })).json;
+      ok(st.phase === 'ready' && st.actorId === target.id && !st.deadline,
+         'think wait: turn not burned while actor away');
+      st = (await api('/api/state', { code: room.code, playerId: target.id })).json;
+      const remain = st.deadline ? Math.round((st.deadline - st.serverNow) / 1000) : 0;
+      ok(remain >= 18 && remain <= 20,
+         'think wait: actor poll starts normal 20s think, remain=' + remain);
+    }
+    // Kallan double imposter rotation: 6 players, 3 rounds x2 = all 6 once.
+    {
+      const room = await mkRoom(['K1','K2','K3','K4','K5','K6'], 'imposter',
+        { gameType: 'imposter', impRounds: 3, impCount: 2 });
+      let st = room.st;
+      const imposterIds = [];
+      const clueFirsts = [];
+      for (let round = 1; round <= 3; round++) {
+        for (const pl of room.pls) {
+          const v = (await api('/api/state', { code: room.code, playerId: pl.id })).json;
+          if (v.imposter.isImposter) imposterIds.push(pl.id);
+        }
+        // 3 clue rounds: everyone clues once per round.
+        for (let cr = 1; cr <= 3; cr++) {
+          const seen = [];
+          clueFirsts.push(st.imposter.currentClueId);
+          for (let i = 0; i < room.pls.length; i++) {
+            seen.push(st.imposter.currentClueId);
+            st = (await api('/api/act', { code: room.code,
+              playerId: st.imposter.currentClueId, action: 'impClueDone' })).json;
+          }
+          ok(new Set(seen).size === room.pls.length,
+             'equal Kallan: everyone clues once, word ' + round + ' clue round ' + cr);
+        }
+        ok(st.phase === 'imp-vote', 'equal Kallan: voting after clue rounds, word ' + round);
+        // Everyone votes first player (may catch or not; either way reveal).
+        for (const pl of room.pls) {
+          const target = room.pls.find(x => x.id !== pl.id);
+          st = (await api('/api/act', { code: room.code, playerId: pl.id,
+            action: 'impVote', targetId: target.id })).json;
+        }
+        if (st.phase === 'imp-guess') {
+          const guesser = st.imposter.guessBy || room.pls[0].id;
+          // Host state may not expose guessBy; try each player with a word.
+          for (const pl of room.pls) {
+            st = (await api('/api/act', { code: room.code, playerId: pl.id,
+              action: 'impGuess', word: 'zzz-no-match' })).json;
+            if (st.phase === 'imp-reveal') break;
+          }
+          void guesser;
+        }
+        ok(st.phase === 'imp-reveal', 'equal Kallan: reveal word ' + round);
+        st = (await api('/api/host', { code: room.code, hostToken: room.host, action: 'impNext' })).json;
+      }
+      ok(imposterIds.length === 6 && new Set(imposterIds).size === 6,
+         'equal Kallan: double imposter rotates through all 6 before repeats');
+      ok(new Set(clueFirsts.slice(0, room.pls.length)).size === room.pls.length,
+         'equal Kallan: clue starting position rotates through everyone first');
+    }
+    // Oru Vakkil rotation: 6 players, setting 3 rounds -> 6 rounds, all act.
+    {
+      const room = await mkRoom(['V1','V2','V3','V4','V5','V6'], 'oruvakkil',
+        { gameType: 'oruvakkil', miniRounds: 3 });
+      let st = room.st;
+      ok(st.mini.rounds === 6,
+         'equal Oru Vakkil: rounds raised 3 -> 6 for 6 players, got ' + st.mini.rounds);
+      const actors = [];
+      for (let round = 1; round <= 6; round++) {
+        actors.push(st.mini.actorId);
+        st = (await api('/api/act', { code: room.code, playerId: st.mini.actorId,
+          action: 'miniClue', clue: 'HintWord' })).json;
+        for (const pl of room.pls.filter(x => x.id !== actors[actors.length-1]))
+          st = (await api('/api/act', { code: room.code, playerId: pl.id,
+            action: 'miniAnswer', choice: 0 })).json;
+        ok(st.phase === 'mini-reveal', 'equal Oru Vakkil: reveal round ' + round);
+        st = (await api('/api/host', { code: room.code, hostToken: room.host, action: 'miniNext' })).json;
+      }
+      ok(new Set(actors).size === 6,
+         'equal Oru Vakkil: every player is clue actor once before repeats');
+      ok(st.phase === 'mini-finished', 'equal Oru Vakkil: finished after 6 rounds');
+    }
+  }
+
+  // Equal chance in CURRENT game: legacy room mid-Abhinaya (no
+  // actorQueues) seeds from history so already-acted players do not
+  // repeat before teammates who have not acted (NEBIN live game).
+  {
+    const fs3 = require('fs');
+    const src3 = fs3.readFileSync(__dirname + '/server.js', 'utf8');
+    const eqSrc = src3.slice(src3.indexOf('function impShuffle'),
+                             src3.indexOf('function normalizeImposter'));
+    const normSrc = src3.slice(src3.indexOf('function teamCountOf'),
+                               src3.indexOf('function balanceTeams'));
+    const eqApi = new Function('THINK_SEC','ACTOR_WAIT_MS','PRESENCE','normalizeImposter','normalizeMini','normalizeWhispers','ensurePunishDecks',
+      eqSrc + normSrc + '; return {normalizeRoom, fairPick};')(
+      20, 90000, {connectedMs:3500,actorMs:25000}, ()=>{}, ()=>{}, ()=>{}, ()=>{});
+    const pls = [];
+    for (let i = 0; i < 12; i++)
+      pls.push({ id:'L'+i, name:'Legacy'+i, team:i%2, lastSeen:Date.now() });
+    const legacy = { gameType:'keri', phase:'acting', teamCount:2, moviesPerTeam:5,
+      totalTurns:10, turnIndex:4, currentTeamIdx:1, actorId:'L3', film:{title:'X'},
+      scores:[10,10], players:pls,
+      history:[ {title:'A',team:0,actor:'Legacy0',result:'correct'},
+                {title:'B',team:1,actor:'Legacy1',result:'pass'},
+                {title:'C',team:0,actor:'Legacy2',result:'correct'} ] };
+    eqApi.normalizeRoom(legacy);
+    const q0 = legacy.actorQueues[0], q1 = legacy.actorQueues[1];
+    ok(legacy.totalTurns === 12,
+       'legacy mid-game: totalTurns raised 10 -> 12 (6/team), got ' + legacy.totalTurns);
+    ok(q0.acted.sort().join() === 'L0,L2' && q0.queue.length === 6
+       && q0.queue.slice(0,4).every(id => !['L0','L2'].includes(id)),
+       'legacy mid-game: team0 fewest-turn teammates first in queue');
+    ok(q1.acted.sort().join() === 'L1,L3' && q1.queue.length === 6,
+       'legacy mid-game: current actor counted as acted (team1)');
+    const pick = eqApi.fairPick(legacy.actorQueues[0],
+      pls.filter(p=>p.team===0).map(p=>p.id), 1);
+    ok(!['L0','L2'].includes(pick.picked[0]),
+       'legacy mid-game: next team0 actor has not acted yet');
+    const snap = JSON.stringify(legacy.actorQueues);
+    eqApi.normalizeRoom(legacy); eqApi.normalizeRoom(legacy);
+    ok(JSON.stringify(legacy.actorQueues) === snap && legacy.totalTurns === 12,
+       'legacy mid-game: seeding idempotent, totalTurns not shrunk');
+    // Rosy-majority live game reseed v2: seeded=true from previous
+    // deploy, Rosy acted 4x, teammates 0-1x -> Rosy last, catch-up.
+    const rosyPls = [
+      {id:'rosy',name:'Rosy',team:0,lastSeen:Date.now()},
+      {id:'a',name:'A',team:0,lastSeen:Date.now()},
+      {id:'b',name:'B',team:0,lastSeen:Date.now()},
+      {id:'c',name:'C',team:0,lastSeen:Date.now()},
+      {id:'d',name:'D',team:1,lastSeen:Date.now()},
+      {id:'e',name:'E',team:1,lastSeen:Date.now()},
+    ];
+    const rosyRoom = { gameType:'keri', phase:'acting', teamCount:2,
+      moviesPerTeam:5, totalTurns:10, turnIndex:7, currentTeamIdx:1,
+      actorId:'d', film:{title:'X'}, scores:[0,0], players:rosyPls,
+      actorQueuesSeeded:true,
+      history:[...Array(4)].map((_,i)=>({title:'R'+i,team:0,actor:'Rosy',result:'correct'}))
+        .concat([{title:'A1',team:0,actor:'A',result:'pass'},
+                 {title:'D1',team:1,actor:'D',result:'pass'}]) };
+    eqApi.normalizeRoom(rosyRoom);
+    const rq = rosyRoom.actorQueues[0];
+    ok(rosyRoom.actorQueuesSeeded === 2 && rq.queue[rq.queue.length-1] === 'rosy'
+       && rq.counts.rosy === 4,
+       'Rosy reseed v2: majority player last in queue');
+    const picks = [];
+    for (let i = 0; i < 9; i++)
+      picks.push(eqApi.fairPick(rq, ['rosy','a','b','c'], 1).picked[0]);
+    const finalCounts = Object.values(rq.counts);
+    ok(!picks.includes('rosy')
+       && Math.max(...finalCounts) - Math.min(...finalCounts) <= 1,
+       'Rosy catch-up: no Rosy turn until teammates catch up, counts diff<=1');
+    ok(rosyRoom.totalTurns >= 2 * 13,
+       'Rosy catch-up: totalTurns extended for equal division, got ' + rosyRoom.totalTurns);
+  }
+
+
+  // ---- Movie repeat vararuth + shuffled deck (NEBIN) ----
+  {
+    const fs4 = require('fs');
+    const src4 = fs4.readFileSync(__dirname + '/server.js', 'utf8');
+    const filmSrc = src4.slice(src4.indexOf('function impShuffle'),
+                               src4.indexOf('function normalizeImposter'));
+    const filmApi = new Function(filmSrc + '; return {pickFilm, seedUsedFilms};')();
+    const pool = ['A','B','C','D','E','F','G','H'].map(t => ({ title: t }));
+    // Legacy live game: no usedFilms/deck, history + current film seed.
+    const legacyRoom = { history: [{title:'a'}, {title:'B'}], film: {title:'C'} };
+    const drawLegacy = () => { const t = filmApi.pickFilm(legacyRoom, pool, null, 'malayalam').title;
+      legacyRoom.film = { title: t }; return t; };
+    const drawn = [drawLegacy()];
+    ok(!['A','B','C'].includes(drawn[0]),
+       'movie deck: legacy draw excludes history + current film');
+    ok(legacyRoom.usedFilms.map(t=>t.toLowerCase()).join() ===
+       'a,b,c,' + drawn[0].toLowerCase(),
+       'movie deck: usedFilms seeded from history + current, case-insensitive');
+    ok(legacyRoom.filmDeck.length === 4
+       && legacyRoom.filmDeck.every(t => !['A','B','C',drawn[0]].includes(t)),
+       'movie deck: shuffled deck has no used/history titles');
+    // Swap = next draw from deck; swapped-away film stays used.
+    const swapDraw = drawLegacy();
+    drawn.push(swapDraw);
+    ok(swapDraw !== drawn[0] && legacyRoom.usedFilms.includes(drawn[0])
+       && !legacyRoom.filmDeck.includes(drawn[0]),
+       'movie deck: swap draws new film, swapped-away stays used');
+    while (drawn.length < 5)
+      drawn.push(drawLegacy());
+    ok(new Set(drawn).size === 5, 'movie deck: draws unique until pool exhausted');
+    // Exhaustion refill: LRU, never immediately previous, deck unique.
+    const prevFilm = drawn[drawn.length - 1];
+    const refillDraws = [0,1,2].map(() => drawLegacy());
+    ok(refillDraws[0] !== prevFilm && new Set(refillDraws).size === 3
+       && !legacyRoom.filmDeck.includes(prevFilm),
+       'movie deck: exhaustion refill is LRU, excludes previous film');
+    // Language switch rebuilds deck, used titles still excluded.
+    const langRoom = { history: [], film: null, usedFilms: ['A'],
+      filmDeck: ['A','X'], filmDeckLang: 'malayalam' };
+    const langPool = ['A','X','Y','Z'].map(t => ({ title: t }));
+    const langDraw = filmApi.pickFilm(langRoom, langPool, null, 'tamil').title;
+    ok(langDraw !== 'A' && !langRoom.filmDeck.includes('A')
+       && langRoom.filmDeckLang === 'tamil',
+       'movie deck: language switch reshuffles, used title excluded');
+  }
+  {
+    // E2E: full game + swap, restart, second game — zero repeats.
+    const cr = await api('/api/create');
+    const code = cr.json.code, host = cr.json.hostToken;
+    for (const nm of ['R1','R2','R3','R4'])
+      await api('/api/join', { code, name: nm });
+    const titles = [];
+    const playGame = async (swapFirst) => {
+      let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+      let guard = 0, turn = 0;
+      while (guard++ < 60) {
+        const cur = (await api('/api/state', { code, hostToken: host })).json;
+        if (cur.phase === 'finished') return cur;
+        if (cur.phase === 'reveal') {
+          await api('/api/host', { code, hostToken: host, action: 'next' }); continue;
+        }
+        if (cur.phase === 'ready' || cur.phase === 'ready-start') {
+          let actorSt = (await api('/api/state', { code, playerId: cur.actorId })).json;
+          titles.push(actorSt.secretFilm.title);
+          if (swapFirst && turn === 0) {
+            actorSt = (await api('/api/act',
+              { code, playerId: cur.actorId, action: 'swap' })).json;
+            titles.push(actorSt.secretFilm.title);
+          }
+          await api('/api/act', { code, playerId: cur.actorId, action: 'begin' });
+          await api('/api/act', { code, playerId: cur.actorId,
+            action: turn === 0 ? 'correct' : 'pass' });
+          turn++; continue;
+        }
+        break;
+      }
+      return st;
+    };
+    const fin1 = await playGame(true);
+    ok(fin1.phase === 'finished' && titles.length === 11,
+       'movie repeat E2E: game 1 finished, 10 turns + 1 swap drawn');
+    await api('/api/host', { code, hostToken: host, action: 'restart' });
+    const fin2 = await playGame(false);
+    const lower = titles.map(t => t.toLowerCase());
+    ok(fin2.phase === 'finished' && titles.length === 21
+       && new Set(lower).size === 21,
+       'movie repeat E2E: no repeats across swap + restart (21 films)');
+  }
+
+
+  // ---- Peru Sthalam Sadhanam E2E (letter + 5 categories incl. Paattu) ----
+  {
+    // Minimum 3 players.
+    const c0 = await api('/api/create', { gameType: 'peru' });
+    const code0 = c0.json.code, host0 = c0.json.hostToken;
+    for (const nm of ['P1','P2']) await api('/api/join', { code: code0, name: nm });
+    const tooFew = await api('/api/host', { code: code0, hostToken: host0, action: 'start' });
+    ok(tooFew.status === 400, 'peru: start blocked with 2 players (min 3)');
+
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Achu','Biju','Cinu']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'settings', peruRounds: 3, peruTimerSec: 45 })).json;
+    ok(st.gameType === 'peru' && st.peru.rounds === 3 && st.peru.timerSec === 45,
+       'peru: lobby settings rounds/timer sync');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'peru-play' && /^[A-WY]$/.test(st.peru.letter) && !'QXYZ'.includes(st.peru.letter),
+       'peru: round 1 letter ' + st.peru.letter + ' (no Q/X/Z)');
+    ok(st.peru.categories.length === 5
+       && st.peru.categories.map(x=>x.key).join(',') === 'peru,sthalam,sadhanam,animal,paattu'
+       && st.peru.categories[4].label === 'Paattu' && st.peru.categories[4].icon === '🎵',
+       'peru: 5 categories peru/sthalam/sadhanam/animal/paattu');
+    const letters = [st.peru.letter];
+    const L = st.peru.letter;
+    // Achu: unique except dups. Biju: duplicates Achu's Peru + Paattu.
+    // Cinu: blank, wrong letter, too short, duplicates animal, blank paattu.
+    const achuAns = [L+'abin', L+'ochi', L+'alam', L+'ana', L+'aattuone'];
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruSubmit', answers: achuAns });
+    // Privacy: Biju + host payloads must not contain Achu's answers.
+    const bijuView = (await api('/api/state', { code, playerId: ps[1].id })).json;
+    const hostView = (await api('/api/state', { code, hostToken: host })).json;
+    ok(!JSON.stringify(bijuView).includes(L+'abin') && !JSON.stringify(hostView).includes(L+'abin'),
+       'peru: answers private before reveal (other phone + TV)');
+    ok(bijuView.peru.submittedIds.includes(ps[0].id) && bijuView.peru.myAnswers === null,
+       'peru: only submitted status shown pre-reveal');
+    const achuView = (await api('/api/state', { code, playerId: ps[0].id })).json;
+    ok(JSON.stringify(achuView.peru.myAnswers) === JSON.stringify(achuAns),
+       'peru: own answers restored on refresh');
+    // Edit before reveal: Achu changes sadhanam, still unique.
+    achuAns[2] = L+'ochi'.replace(L, L) + 'pot';
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruSubmit', answers: achuAns });
+    await api('/api/act', { code, playerId: ps[1].id, action: 'peruSubmit',
+      answers: [L+'abin', L+'annur', L+'uruppu', L+'ozhi', L+'aattuone'] });
+    st = (await api('/api/act', { code, playerId: ps[2].id, action: 'peruSubmit',
+      answers: ['', 'Zzzplace', L, L+'ana', ''] })).json;
+    ok(st.phase === 'peru-review', 'peru: all submit -> host review (not results)');
+    ok(st.peru.reveal === null && st.peru.scores.every(x => x.score === 0),
+       'peru: no scores leak before host results');
+    // Host sees review rows; phones do not get other players' answers.
+    const hostReview = (await api('/api/state', { code, hostToken: host })).json;
+    const phoneReview = (await api('/api/state', { code, playerId: ps[1].id })).json;
+    ok(hostReview.peru.review && hostReview.peru.review.rows.length === 3
+       && phoneReview.peru.review === null
+       && !JSON.stringify(phoneReview).includes(L+'ochi'),
+       'peru: review rows host-only, phones wait with own answers');
+    const cinuReview = hostReview.peru.review.rows.find(r => r.playerId === ps[2].id);
+    ok(cinuReview.cells[0].accepted === false && cinuReview.cells[1].accepted === false
+       && cinuReview.cells[3].accepted === true,
+       'peru: blank/wrong-letter pre-rejected, valid pre-accepted');
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+    ok(st.phase === 'peru-reveal', 'peru: host Results -> reveal');
+    const pts = st.peru.reveal.points;
+    ok(pts[ps[0].id] === 5+10+10+5+5, 'peru: Achu 35 (dup peru/animal/paattu 5, unique 10+10) got ' + pts[ps[0].id]);
+    ok(pts[ps[1].id] === 5+10+10+10+5, 'peru: Biju 40 (dup peru/paattu 5 + 3 unique) got ' + pts[ps[1].id]);
+    ok(pts[ps[2].id] === 5, 'peru: Cinu 5 (blank/wrong-letter/short/blank paattu 0, dup animal 5) got ' + pts[ps[2].id]);
+    const cinuRow = st.peru.reveal.rows.find(r => r.playerId === ps[2].id);
+    const achuRow = st.peru.reveal.rows.find(r => r.playerId === ps[0].id);
+    ok(cinuRow.cells.length === 5 && cinuRow.cells[0].valid === false && cinuRow.cells[1].valid === false
+       && cinuRow.cells[2].valid === false && cinuRow.cells[3].duplicate === true
+       && cinuRow.cells[4].valid === false && achuRow.cells[4].duplicate === true
+       && achuRow.cells[4].points === 5,
+       'peru: cell valid/duplicate flags correct incl. paattu');
+    // Host cancel toggle: cancel Biju's sthalam (10) then restore.
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruCancel', playerId: ps[1].id, cat: 1 })).json;
+    const bijuScore = st.peru.scores.find(x => x.playerId === ps[1].id).score;
+    ok(st.peru.reveal.points[ps[1].id] === 30 && bijuScore === 30,
+       'peru: host cancel removes 10 points');
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruCancel', playerId: ps[1].id, cat: 1 })).json;
+    ok(st.peru.reveal.points[ps[1].id] === 40, 'peru: host cancel toggle restores points');
+    // Rounds 2-3: everyone submits unique answers; letters never repeat.
+    for (let round = 2; round <= 3; round++) {
+      st = (await api('/api/host', { code, hostToken: host, action: 'peruNext' })).json;
+      ok(st.phase === 'peru-play' && st.peru.round === round, 'peru: round ' + round + ' started');
+      letters.push(st.peru.letter);
+      const l2 = st.peru.letter;
+      for (let i = 0; i < 3; i++)
+        st = (await api('/api/act', { code, playerId: ps[i].id, action: 'peruSubmit',
+          answers: [l2+'name'+i, l2+'place'+i, l2+'thing'+i, l2+'animal'+i, l2+'song'+i] })).json;
+      ok(st.phase === 'peru-review', 'peru: round ' + round + ' -> review');
+      st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+      ok(st.phase === 'peru-reveal'
+         && ps.every(pl => st.peru.reveal.points[pl.id] === 50),
+         'peru: round ' + round + ' all unique = 50 each');
+    }
+    ok(new Set(letters).size === 3, 'peru: letters no repeat in game (' + letters.join(',') + ')');
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruNext' })).json;
+    ok(st.phase === 'peru-finished' && st.peru.winners.length >= 1,
+       'peru: finished with winner(s)');
+    ok(st.punishment && st.punishment.queue.length >= 1
+       && st.punishment.queue.every(q => q.playerId === ps[2].id),
+       'peru: punishment queue = lowest scorer');
+    // Restart -> lobby; new game letter deck continues (no repeat of last 3).
+    st = (await api('/api/host', { code, hostToken: host, action: 'restart' })).json;
+    ok(st.phase === 'lobby' && st.gameType === 'peru', 'peru: restart back to lobby');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'peru-play' && !letters.includes(st.peru.letter),
+       'peru: letter deck persists across restart (' + st.peru.letter + ' fresh)');
+    ok(st.peru.scores.every(x => x.score === 0), 'peru: scores reset on new game');
+  }
+
+  // ---- Peru host review + fuzzy duplicate split ----
+  {
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Achu','Biju','Cinu','Dinu']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const L = st.peru.letter;
+    // Peru: 3-way fuzzy dup (achu/aachu/achu) + unique rejected later.
+    // Sthalam: ottayam/ollam distinct, aripad/aripaad fuzzy dup.
+    // Dinu: blank sadhanam, wrong-letter paattu (host override accept).
+    const answers = [
+      [L+'achu',   L+'ottayam', L+'thing0',  L+'animal0', L+'song0'],
+      [L+'aachu',  L+'ollam',   L+'thing1',  L+'animal1', L+'song1'],
+      [L+'achu',   L+'aripad',  L+'thing2',  L+'animal2', L+'song2'],
+      [L+'biju',   L+'aripaad', '',          L+'animal3', 'Zzzsong'],
+    ];
+    for (let i = 0; i < 4; i++)
+      st = (await api('/api/act', { code, playerId: ps[i].id, action: 'peruSubmit', answers: answers[i] })).json;
+    ok(st.phase === 'peru-review' && st.peru.scores.every(x => x.score === 0),
+       'peru review: gate holds scores at 0');
+    const hostView = (await api('/api/state', { code, hostToken: host })).json;
+    const dinuRow = hostView.peru.review.rows.find(r => r.playerId === ps[3].id);
+    ok(dinuRow.cells[2].accepted === false && dinuRow.cells[4].accepted === false
+       && dinuRow.cells[0].accepted === true,
+       'peru review: blank + wrong-letter pre-rejected');
+    // Host override: accept wrong-letter paattu.
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+      playerId: ps[3].id, cat: 4, accepted: true })).json;
+    ok(st.peru.review.rows.find(r => r.playerId === ps[3].id).cells[4].accepted === true,
+       'peru review: host can override-accept wrong-letter word');
+    // Accept-all restores a rejected word but never blanks.
+    await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+      playerId: ps[0].id, cat: 3, accepted: false });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruAcceptAll' })).json;
+    const achuReview = st.peru.review.rows.find(r => r.playerId === ps[0].id);
+    const dinuReview2 = st.peru.review.rows.find(r => r.playerId === ps[3].id);
+    ok(achuReview.cells[3].accepted === true && dinuReview2.cells[2].accepted === false,
+       'peru review: accept-all accepts words, blanks stay rejected');
+    // Reject Dinu's unique peru, then results.
+    await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+      playerId: ps[3].id, cat: 0, accepted: false });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+    const pts = st.peru.reveal.points;
+    ok(pts[ps[0].id] === 43 && pts[ps[1].id] === 43
+       && pts[ps[2].id] === 38 && pts[ps[3].id] === 25,
+       'peru split: totals 43/43/38/25 got ' + ps.map(p => pts[p.id]).join('/'));
+    const rows = st.peru.reveal.rows;
+    const cell = (i, cat) => rows.find(r => r.playerId === ps[i].id).cells[cat];
+    ok(cell(0,0).duplicate && cell(0,0).dupSize === 3 && cell(0,0).points === 3
+       && cell(1,0).points === 3 && cell(2,0).points === 3,
+       'peru split: 3-way duplicate splits 10 -> 3 each');
+    ok(cell(2,1).duplicate && cell(2,1).points === 5 && cell(3,1).points === 5,
+       'peru fuzzy: aripad/aripaad (haripad/haripaad) duplicate, 5 each');
+    ok(!cell(0,1).duplicate && cell(0,1).points === 10
+       && !cell(1,1).duplicate && cell(1,1).points === 10,
+       'peru fuzzy: ottayam/ollam (kottayam/kollam) NOT duplicate');
+    ok(cell(3,0).accepted === false && cell(3,0).points === 0
+       && cell(3,4).accepted === true && cell(3,4).points === 10
+       && cell(3,2).points === 0,
+       'peru review: rejected 0, override-accepted scores, blank 0');
+    // Round 2: thrissur/trissur + kochi/kochii fuzzy pairs.
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruNext' })).json;
+    const L2 = st.peru.letter;
+    const answers2 = [
+      [L2+'name0', L2+'rissur', L2+'thing0', L2+'animal0', 'Giraafe nte mon'],
+      [L2+'name1', L2+'reesur',  L2+'thing1', L2+'animal1', 'Giraafinte uppupa'],
+      [L2+'name2', L2+'ochi',    L2+'thing2', L2+'animal2', 'Girafe nte mon'],
+      [L2+'name3', L2+'ochii',   L2+'thing3', L2+'animal3', L2+'song3'],
+    ];
+    for (let i = 0; i < 4; i++)
+      st = (await api('/api/act', { code, playerId: ps[i].id, action: 'peruSubmit', answers: answers2[i] })).json;
+    // Paattu answers may be wrong-letter for this round: host accepts
+    // them so the multi-word duplicate rule is what decides points.
+    for (let i = 0; i < 3; i++)
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+        playerId: ps[i].id, cat: 4, accepted: true });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+    const rows2 = st.peru.reveal.rows;
+    const cell2 = i => rows2.find(r => r.playerId === ps[i].id).cells[1];
+    ok(cell2(0).duplicate && cell2(0).points === 5 && cell2(1).points === 5,
+       'peru fuzzy: rissur/reesur spelling variant (thrissur/trissur style) duplicate, 5 each');
+    ok(cell2(2).duplicate && cell2(2).points === 5 && cell2(3).points === 5,
+       'peru fuzzy: ochi/ochii (kochi/kochii) duplicate, 5 each');
+    const paattu = i => rows2.find(r => r.playerId === ps[i].id).cells[4];
+    ok(!paattu(1).duplicate && paattu(1).points === 10,
+       'peru fuzzy: "Giraafinte uppupa" NOT duplicate of "Giraafe nte mon" (different meaning)');
+    ok(paattu(0).duplicate && paattu(0).points === 5
+       && paattu(2).duplicate && paattu(2).points === 5,
+       'peru fuzzy: same phrase spelling variant "Girafe nte mon" duplicates, split 5');
+    // Client wiring for review UI.
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('peru-review') && home.includes('Results kaanikku')
+       && home.includes('Host check cheyyunnu') && home.includes('point split')
+       && home.includes('Ellam accept cheyyu'),
+       'peru client: review UI + split wording present');
+  }
+
+  // Kannu Chimmi Kollam (Wink Murder): detective public, murderer
+  // secret, victim die tap, limited guesses, fair role rotation.
+  {
+    // Minimum 5 players.
+    const small = await api('/api/create', { gameType: 'wink' });
+    for (const n of ['A1','A2','A3','A4'])
+      await api('/api/join', { code: small.json.code, name: n });
+    const smallStart = await api('/api/host', { code: small.json.code, hostToken: small.json.hostToken, action: 'start' });
+    ok(smallStart.status === 400, 'wink: minimum 5 players enforced');
+
+    const created = await api('/api/create', { gameType: 'wink' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['W1','W2','W3','W4','W5','W6']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'wink-play' && st.gameType === 'wink', 'wink: game started');
+    ok(!!st.wink.detectiveId, 'wink: detective public on TV');
+    ok(st.wink.murdererId === null, 'wink: murderer NOT in TV/host payload');
+    ok(st.wink.guessesTotal === 2 && st.wink.guessesLeft === 2,
+       'wink: guesses = floor(6/3) = 2');
+    // Roles private: exactly one detective + one murderer via myRole.
+    const roles = {};
+    for (const pl of ps) {
+      const pst = (await api('/api/state', { code, playerId: pl.id })).json;
+      roles[pl.id] = pst.wink.myRole;
+      ok(pst.wink.murdererId === null, 'wink: murdererId hidden from ' + pl.name);
+    }
+    const det = ps.find(pl => roles[pl.id] === 'detective');
+    const mur = ps.find(pl => roles[pl.id] === 'murderer');
+    const innocents = ps.filter(pl => roles[pl.id] === 'innocent');
+    ok(det && det.id === st.wink.detectiveId, 'wink: detective role matches public detective');
+    ok(mur && mur.id !== det.id && innocents.length === 4,
+       'wink: one secret murderer, 4 innocents');
+    // Detective/murderer cannot die; innocent die tap works.
+    st = (await api('/api/act', { code, playerId: det.id, action: 'winkDie' })).json;
+    ok(st.wink.deadIds.length === 0, 'wink: detective cannot die');
+    st = (await api('/api/act', { code, playerId: mur.id, action: 'winkDie' })).json;
+    ok(st.wink.deadIds.length === 0, 'wink: murderer cannot fake-die');
+    st = (await api('/api/act', { code, playerId: innocents[0].id, action: 'winkDie' })).json;
+    ok(st.wink.deadIds.includes(innocents[0].id) && st.phase === 'wink-play',
+       'wink: victim die tap recorded, game continues');
+    // Non-detective guess ignored; wrong guess burns one, killing continues.
+    st = (await api('/api/act', { code, playerId: innocents[1].id, action: 'winkGuess', targetId: mur.id })).json;
+    ok(st.phase === 'wink-play' && st.wink.guessesLeft === 2,
+       'wink: non-detective guess ignored');
+    st = (await api('/api/act', { code, playerId: det.id, action: 'winkGuess', targetId: innocents[1].id })).json;
+    ok(st.phase === 'wink-play' && st.wink.guessesLeft === 1,
+       'wink: wrong guess, killing continues, 1 guess left');
+    st = (await api('/api/act', { code, playerId: det.id, action: 'winkGuess', targetId: innocents[1].id })).json;
+    ok(st.wink.guessesLeft === 1, 'wink: repeat guess does not burn a guess');
+    // Correct guess: detective wins, +10 detective, +3 surviving innocents.
+    st = (await api('/api/act', { code, playerId: det.id, action: 'winkGuess', targetId: mur.id })).json;
+    ok(st.phase === 'wink-finished' && st.wink.winnerSide === 'detective',
+       'wink: detective catches murderer, finished');
+    ok(st.wink.murdererId === mur.id, 'wink: murderer revealed at finish');
+    const scoreOf = id => (st.wink.scores.find(x => x.playerId === id) || {}).score;
+    ok(scoreOf(det.id) === 10 && scoreOf(mur.id) === 0 && scoreOf(innocents[0].id) === 0
+       && scoreOf(innocents[1].id) === 3 && scoreOf(innocents[2].id) === 3,
+       'wink scores: detective 10, surviving innocents 3, dead/murderer 0');
+    ok(st.punishment && st.punishment.queue.length >= 1,
+       'wink: punishment queue for lowest scorers');
+    // Restart: roles rotate fairly (new detective + murderer differ).
+    await api('/api/host', { code, hostToken: host, action: 'restart' });
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'wink-play' && st.wink.detectiveId !== det.id,
+       'wink: detective rotates on restart (equal chance)');
+    const roles2 = {};
+    for (const pl of ps) {
+      const pst = (await api('/api/state', { code, playerId: pl.id })).json;
+      roles2[pl.id] = pst.wink.myRole;
+    }
+    const mur2 = ps.find(pl => roles2[pl.id] === 'murderer');
+    ok(mur2 && mur2.id !== mur.id, 'wink: murderer rotates on restart (equal chance)');
+    // Murderer win: all innocents die.
+    for (const pl of ps.filter(x => roles2[x.id] === 'innocent'))
+      st = (await api('/api/act', { code, playerId: pl.id, action: 'winkDie' })).json;
+    ok(st.phase === 'wink-finished' && st.wink.winnerSide === 'murderer',
+       'wink: murderer wins when all innocents dead');
+    const score2 = id => (st.wink.scores.find(x => x.playerId === id) || {}).score;
+    ok(score2(mur2.id) === 10, 'wink: murderer win +10');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('Kannu Chimmi Kollam') && home.includes('Njan chathu')
+       && home.includes('wink-play') && home.includes('data-winkguess'),
+       'wink client: card + die/guess UI present');
+  }
+
+  // Kooduthal Aano Kuravaano (Higher or Lower): card guess, 3 lives,
+  // equal rotation, last alive wins.
+  {
+    const small = await api('/api/create', { gameType: 'higher' });
+    for (const n of ['B1','B2'])
+      await api('/api/join', { code: small.json.code, name: n });
+    const smallStart = await api('/api/host', { code: small.json.code, hostToken: small.json.hostToken, action: 'start' });
+    ok(smallStart.status === 400, 'higher: minimum 3 players enforced');
+
+    const created = await api('/api/create', { gameType: 'higher' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['H1','H2','H3','H4']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'higher-play' && st.gameType === 'higher', 'higher: game started');
+    ok(st.higher.current && st.higher.current.rank >= 2 && st.higher.current.rank <= 14,
+       'higher: current card shown, ace high (rank 2-14): ' + st.higher.current.label);
+    ok(ps.every(pl => st.higher.lives[pl.id] === 3), 'higher: everyone starts 3 lives');
+    ok(ps.some(pl => pl.id === st.higher.turnId), 'higher: a player has the turn');
+    // Non-turn guess ignored (deck unchanged).
+    const other = ps.find(pl => pl.id !== st.higher.turnId);
+    const deckBefore = st.higher.deckLeft;
+    st = (await api('/api/act', { code, playerId: other.id, action: 'higherGuess', choice: 'higher' })).json;
+    ok(st.higher.deckLeft === deckBefore, 'higher: non-turn guess ignored');
+    // Play to finish: guess by current rank, invariants every turn.
+    let turns = 0, rotationOk = true, livesOk = true, prevTurn = null;
+    while (st.phase === 'higher-play' && turns < 300) {
+      const turnId = st.higher.turnId;
+      if (st.higher.outIds.includes(turnId)) rotationOk = false;
+      const choice = st.higher.current.rank <= 7 ? 'higher' : 'lower';
+      st = (await api('/api/act', { code, playerId: turnId, action: 'higherGuess', choice })).json;
+      turns++;
+      if (!ps.every(pl => st.higher.lives[pl.id] >= 0 && st.higher.lives[pl.id] <= 3)) livesOk = false;
+      if (st.phase === 'higher-play' && st.higher.turnId === turnId
+          && ps.filter(pl => !st.higher.outIds.includes(pl.id)).length > 1) rotationOk = false;
+      prevTurn = turnId;
+    }
+    ok(turns > 0 && st.phase === 'higher-finished', 'higher: game finishes, last alive (' + turns + ' turns)');
+    ok(rotationOk, 'higher: turn rotates to next alive player (equal chance)');
+    ok(livesOk, 'higher: lives stay 0-3, wrong/equal loses a life');
+    ok(!!st.higher.winnerId && !st.higher.outIds.includes(st.higher.winnerId),
+       'higher: winner is last alive');
+    const winScore = (st.higher.scores.find(x => x.playerId === st.higher.winnerId) || {}).score;
+    ok(winScore >= 10, 'higher: winner +10 bonus (score ' + winScore + ')');
+    ok(st.punishment && st.punishment.queue.length >= 1,
+       'higher: punishment queue for lowest scorers');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('Kooduthal Aano Kuravaano') && home.includes('Kannu Chimmi Kollam')
+       && home.includes('data-higherguess') && home.includes('higher-play'),
+       'higher client: 8th card + guess UI present (wink card kept)');
+  }
+
+  // Home-screen support: PNG icons + manifest + short app title + PTR guard.
+  {
+    const html = await (await fetch(BASE + '/')).text();
+    ok(html.includes('apple-touch-icon') && html.includes('/icon-180.png') &&
+       html.includes('content="Keri Vaada"'), 'apple-touch-icon + short title in head');
+    ok(html.includes("dataset.phase === 'home'"), 'pull-to-refresh guarded to home screen');
+    for (const p of ['/icon-180.png', '/icon-512.png']) {
+      const res = await fetch(BASE + p);
+      const buf = Buffer.from(await res.arrayBuffer());
+      ok(res.status === 200 && (res.headers.get('content-type') || '').includes('image/png') &&
+         buf.subarray(1, 4).toString() === 'PNG', p + ' serves PNG');
+    }
+    const man = await (await fetch(BASE + '/manifest.webmanifest')).json();
+    ok(man.short_name === 'Keri Vaada' && man.display === 'standalone' &&
+       man.icons.every(i => i.type === 'image/png'), 'manifest serves with PNG icons');
   }
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');

@@ -62,6 +62,13 @@ const PUNISHMENTS = [
   '☕ Chayakkada order acting — "Oru kattan, randu parippuvada!" style-il!',
   '🎫 Bus conductor aayi "Ticket ticket, munnottu keru!" ennu abhinayikkanam!',
   '🛺 Auto driver aayi horn adichu "Chetta, evidekka?" ennu chodikkkanam!',
+  '🎙️ Winners-inu oru radio jockey style-il intro kodukkanam!',
+  '🦸 Superhero pose-il ninnu oru dialogue parayanam!',
+  '🍌 Pazham kazhikkunna pole slow-motion acting cheyyanam!',
+  '📣 Ellavarudeyum peru vilichu oru cheer undaakkanam!',
+  '🎩 Magic show pole oru sadhanam disappear cheyyunna acting!',
+  '🐘 Aana nadakkunna pole muriyil oru round nadakkanam!',
+  '🎬 Winners parayunna scene trailer voice-il announce cheyyanam!',
 ];
 const NAUGHTY_WHEEL = [
   '🌶️ Winners choose cheyyunna partner-ude aduthu ninnu slow dance — kannil nokki, chirikkaathe! (sammathathode mathram)',
@@ -82,88 +89,245 @@ const NAUGHTY_WHEEL = [
   '🌶️ Partner-ude koode romantic pose photo — aduthu ninnu, heart pose! (sammathathode mathram)',
   '🌶️ Kai pidichu slow walk cheythu oru romantic dialogue parayanam! (sammathathode mathram)',
   '🌶️ Winners-inu oru hot compliment oro aalkkum — kannil nokki parayanam!',
+  '🌶️ Winners-il oraale nokki slow wink + smile, 10 second kannil nokkanam!',
+  '🌶️ Partner-inu oru romantic nickname ittu ellavarudeyum munnil vilikkanam! (sammathathode mathram)',
+  '🌶️ Filmy style-il partner-inte kai pidichu oru love dialogue parayanam! (sammathathode mathram)',
+  '🌶️ Winners-inu oro aalkkum oru flirty compliment, blush aavunna style-il!',
+  '🌶️ Partner-e nokki oru romantic paattinte 2 lines paadanam!',
+  '🌶️ First date scene abhinayikkanam — nervous smile, kai virakkal ellam!',
+  '🌶️ Winners choose cheyyunna aalodu knee-il irunnu funny proposal cheyyanam!',
+  '🌶️ Partner-inte aduthu ninnu heart pose photo edukkanam! (sammathathode mathram)',
+  '🌶️ Oru love letter vaayikkunna pole expression-ode vaayikkanam!',
+  '🌶️ Ellaa winners-inum flying kiss, ettavum filmy style-il!',
+  '🌶️ Partner-ude kannil nokki 30 second chirikkaathe nilkkanam! (sammathathode mathram)',
+  '🌶️ Ninte crush type-ine kurichu oru mini speech, ellavarum kelkkanam!',
 ];
 const TRUTH_DARE = {
   truth: {
     funny: [
-      '🤔 Nee cheytha ettavum naanakkedulla kaaryam enthaanu?',
-      '🤔 Kallam paranju pidikkappetta oru sambhavam parayoo!',
-      '🤔 Ninte ettavum valiya pedi enthaanu?',
-      '🤔 Phone-il ettavum kooduthal samayam chelavakkunna app ethaanu?',
-      '🤔 Aarum ariyatha ninte oru rahasya kazhivu parayoo!',
-      '🤔 School-il cheytha ettavum valiya kusrithi enthaayirunnu?',
-      '🤔 Nee ettavum kooduthal thavana kanda cinema ethaanu?',
-      '🤔 Urakkathil samsarikkkarundo? Enthaana paranjathu?',
-      '🤔 Ninte ettavum mosham fashion style ethaayirunnu?',
-      '🤔 Aareyenkilum thettidharichu message ayachittundo?',
-      '🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?',
-      '🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?',
-      '🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?',
-      '🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!',
-      '🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?',
+      "🤔 Nee cheytha ettavum naanakkedulla kaaryam enthaanu?",
+      "🤔 Kallam paranju pidikkappetta oru sambhavam parayoo!",
+      "🤔 Ninte ettavum valiya pedi enthaanu?",
+      "🤔 Phone-il ettavum kooduthal samayam chelavakkunna app ethaanu?",
+      "🤔 Aarum ariyatha ninte oru rahasya kazhivu parayoo!",
+      "🤔 School-il cheytha ettavum valiya kusrithi enthaayirunnu?",
+      "🤔 Nee ettavum kooduthal thavana kanda cinema ethaanu?",
+      "🤔 Urakkathil samsarikkkarundo? Enthaana paranjathu?",
+      "🤔 Ninte ettavum mosham fashion style ethaayirunnu?",
+      "🤔 Aareyenkilum thettidharichu message ayachittundo?",
+      "🤔 Ninakku ettavum ishtamillatha bhakshanam ethaanu? Enthukondu?",
+      "🤔 Oru divasam adrishyanaayaal aadyam enthu cheyyum?",
+      "🤔 Chayakkadayil ettavum kooduthal order cheyyunnathu enthaanu?",
+      "🤔 Bus-il urangi stop miss aayittundo? Katha parayoo!",
+      "🤔 Ninte phone wallpaper enthaanu? Enthukondu athu?",
+      "🤔 Nee ettavum kooduthal chiricha sambhavam enthaanu?",
+      "🤔 Oru divasam full phone illathe irunnaal enthu cheyyum?",
+      "🤔 Ninte ettavum valiya thallu ethaayirunnu?",
+      "🤔 Aarum kaanathe cheyyunna oru funny habit parayoo!",
+      "🤔 Nee ettavum kooduthal thavana maranna sadhanam enthaanu?",
+      "🤔 School/college-il ettavum funny aaya teacher aaraayirunnu?",
+      "🤔 Oru lottery adichaal aadyam enthu vaangum?",
+      "🤔 Ninte ettavum mosham cooking experience parayoo!",
+      "🤔 Aareyenkilum kandu aal maari poyi samsaarichittundo?",
+      "🤔 Nee ettavum kooduthal paadiya paattu ethaanu?",
+      "🤔 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!",
+      "🤔 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?",
+      "🤔 Date-il poyi ettavum mosham aaya experience parayoo!",
+      "🤔 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!",
+      "🤔 Celebrity crush aaraanu, enthukondu avar thanne?",
+      "🤔 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?",
+      "🤔 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?",
+      "🤔 Dream date full plan parayoo — evide, enthu, engane end aavum?",
+      "🤔 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?",
+      "🤔 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?",
+      "🤔 Oru aalude aduthu irikkumbol butterflies varunna feeling undayittundo?",
+      "🤔 Aadyam aayi butterflies thonniya aal aaraanu, enthaayirunnu sambhavam?",
+      "🤔 Ninte ettavum romantic aaya oru orma parayoo!",
+      "🤔 Oru aalude enthu kaaryam aanu ninne ettavum attract cheyyunnathu?",
+      "🤔 Crush-inodu parayaan pattathe poya oru kaaryam enthaanu?",
+      "🤔 Ettavum nalla compliment kittiyathu eppolaayirunnu, aaraanu paranjathu?",
+      "🤔 Date-inu pokaan ettavum ishtamulla sthalam evideyaanu, enthukondu?",
+      "🤔 Oru romantic message ayachittu reply kaathirunna katha parayoo!",
+      "🤔 Kannil nokki samsaarikkumbol nervous aavunna aal undo?",
+      "🤔 Ninte dream partner-inte 3 qualities parayoo!",
+      "🤔 Aarenkilum ninne blush aakkiya oru moment parayoo!",
+      "🤔 Ettavum ishtamulla romantic paattu ethaanu, aareya orma varunnathu?",
+      "🤔 Oru aalude chiri kandu crush aayittundo? Katha parayoo!",
+      "🤔 Secret aayi ishtam thonniya oru aale kurichu clues tharoo!",
+      "🤔 Ivide ullavaril ettavum nalla date partner aaraavum, enthukondu?",
     ],
     naughty: [
-      '🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?',
-      '🔥 Ippol crush ulla aal aaraanu? Peru parayaathe clues tharoo!',
-      '🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!',
-      '🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?',
-      '🔥 Aadyam crush aaya aal ippol evideyaanu? Ippozhum orma undo?',
-      '🔥 Date-il poyi ettavum mosham aaya experience parayoo!',
-      '🔥 Aarenkilum propose cheythappol enthu marupadi koduthu? Katha parayoo!',
-      '🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?',
-      '🔥 Celebrity crush aaraanu, enthukondu avar thanne?',
-      '🔥 Oru love letter / message ayachittu regret cheythittundo? Enthaayirunnu?',
-      '🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?',
-      '🔥 Romantic paattu kelkkumbol aareya orma varunnathu? Katha undo?',
-      '🔥 Dream date full plan parayoo — evide, enthu, engane end aavum?',
-      '🔥 Kannil nokki samsaarikkan pattatha aal aaraanu, enthukondu?',
-      '🔥 Secret aayi stalk cheytha profile undo? Aaraanu, enthukondu?',
-      '🔥 Ivide ullavaril aareyenkilum kiss cheyyan thonniyittundo?',
-      '🔥 Ninte secret fantasy entha?',
-      '🔥 Ninte ettavum romantic aaya private moment entha?',
-      '🔥 Ninte phone-il ettavum flirty chat aarumayi aanu?',
-      '🔥 Oru aalude aduthu irikkumbol butterflies varunna feeling undayittundo?',
+      "🔥 First kiss full details parayoo — evide, eppol, engane aayirunnu, embarrassing aayirunno?",
+      "🔥 Ettavum embarrassing romantic moment enthaanu — full katha parayoo!",
+      "🔥 Phone-il aarum kaanaruthu ennu karuthunna oru secret enthaanu?",
+      "🔥 Ninte ettavum valiya turn-on enthaanu — chiri, kannu, shabdam, style?",
+      "🔥 Ettavum hot aayi thonniya cinema scene ethaanu, enthukondu?",
+      "🔥 Ivide ullavaril aareyenkilum kiss cheyyan thonniyittundo?",
+      "🔥 Ninte secret fantasy entha?",
+      "🔥 Ninte ettavum romantic aaya private moment entha?",
+      "🔥 Ninte phone-il ettavum flirty chat aarumayi aanu?",
+      "🔥 Ninte ettavum bold aaya romantic move enthaayirunnu?",
+      "🔥 Who in this room would you sleep with if you were both single?",
+      "🔥 Have you ever been attracted to your partner's friend?",
+      "🔥 What's your most forbidden fantasy?",
+      "🔥 Have you ever had a one-night stand?",
+      "🔥 What's the longest you've gone without intimacy?",
+      "🔥 Have you ever pretended to enjoy a kiss?",
+      "🔥 Have you ever been intimate somewhere you could have been caught?",
+      "🔥 What's your biggest bedroom turn-off?",
+      "🔥 Have you ever fantasised about someone while kissing someone else?",
+      "🔥 Would you ever consider a threesome?",
+      "🔥 Have you ever sent a nude and regretted it?",
+      "🔥 Who in this room do you think would be the best kisser?",
+      "🔥 Have you ever had feelings for two people simultaneously?",
+      "🔥 What's your biggest secret turn-on?",
+      "🔥 Have you ever had a secret relationship?",
+      "🔥 Do you prefer taking control or letting your partner take control?",
+      "🔥 What's the boldest thing someone has done to seduce you?",
+      "🔥 Have you ever had a crush on someone much older than you?",
+      "🔥 What's something you've wanted to ask your partner to try but felt too embarrassed?",
+      "🔥 Who in this room would you choose for a no-strings-attached date?",
+      "🔥 Have you ever secretly checked someone out while standing next to your partner?",
+      "🔥 What's the most inappropriate moment you've felt turned on?",
+      "🔥 Have you ever regretted spending the night with someone?",
+      "🔥 Have you ever had a holiday fling?",
+      "🔥 What's the biggest lie you've told to impress someone you fancied?",
+      "🔥 Have you ever kissed someone without knowing their name?",
+      "🔥 Have you ever been attracted to your friend's sibling?",
+      "🔥 What's your most embarrassing intimate experience?",
+      "🔥 Have you ever secretly enjoyed someone flirting with you while you were committed?",
+      "🔥 Would you rather have a passionate night with your celebrity crush or your first love?",
+      "🔥 Have you ever been jealous of your partner's previous intimate experiences?",
+      "🔥 What's the most scandalous rumour you've heard about yourself?",
+      "🔥 Have you ever been tempted to cheat?",
+      "🔥 What's your biggest weakness when someone is flirting with you?",
+      "🔥 Have you ever had a crush on two siblings?",
+      "🔥 Have you ever flirted with someone purely because you found them physically attractive?",
+      "🔥 What's the most daring outfit you've worn to attract someone?",
+      "🔥 Have you ever accidentally called someone by your ex's name?",
+      "🔥 Would you ever date someone in this group secretly?",
+      "🔥 What's one confession that would surprise your partner?",
     ],
   },
   dare: {
     funny: [
-      '🎯 Oru minute kuranganne pole abhinayikkanam!',
-      '🎯 Ninte peru paattaayi paadanam!',
-      '🎯 Kannadachu oru chithram varaykkanam, mattullavar oohikkanam!',
-      '🎯 Oru vaartha avathaarakanne pole innathe sambhavangal parayanam!',
-      '🎯 30 second chirikkaathe ellavareyum nokkanam!',
-      '🎯 Oru cinema dialogue kunjinte shabdhathil parayanam!',
-      '🎯 Thalayil oru pusthakam vechu muriyil nadakkanam!',
-      '🎯 Ninte priyappetta paattu vaaya moodi moolanam, team oohikkanam!',
-      '🎯 Oru minute robot pole samsarikkanam!',
-      '🎯 Ellavarkkum oro vilipperu idanam!',
-      '🎯 Kaserayil irunnu dance cheyyanam!',
-      '🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!',
-      '🎯 Mundu madakki style walk cheythu kaanikkanam!',
-      '🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!',
-      '🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!',
+      "🎯 Oru minute kuranganne pole abhinayikkanam!",
+      "🎯 Ninte peru paattaayi paadanam!",
+      "🎯 Kannadachu oru chithram varaykkanam, mattullavar oohikkanam!",
+      "🎯 Oru vaartha avathaarakanne pole innathe sambhavangal parayanam!",
+      "🎯 30 second chirikkaathe ellavareyum nokkanam!",
+      "🎯 Oru cinema dialogue kunjinte shabdhathil parayanam!",
+      "🎯 Thalayil oru pusthakam vechu muriyil nadakkanam!",
+      "🎯 Ninte priyappetta paattu vaaya moodi moolanam, team oohikkanam!",
+      "🎯 Oru minute robot pole samsarikkanam!",
+      "🎯 Ellavarkkum oro vilipperu idanam!",
+      "🎯 Kaserayil irunnu dance cheyyanam!",
+      "🎯 Oru parasyam abhinayichu kaanikkanam — sadhanam jayichavar parayum!",
+      "🎯 Mundu madakki style walk cheythu kaanikkanam!",
+      "🎯 Auto horn shabdam undaakki traffic-il stuck aaya pole abhinayikkanam!",
+      "🎯 Chayakkada chettan aayi ellavarkkum order edukkanam!",
+      "🎯 Oru minute news reader pole innathe kaaryangal parayanam!",
+      "🎯 Ellavarudeyum peru paattaakki paadanam!",
+      "🎯 Kannadachu oru aana varaykkanam, team guess cheyyanam!",
+      "🎯 30 second statue pole nilkkanam, aarum chirippikkaan nokkum!",
+      "🎯 Oru cinema dialogue kunjinte voice-il parayanam!",
+      "🎯 Thalayil pusthakam vechu muriyil nadakkanam, veezharuthu!",
+      "🎯 Robot pole dance cheyyanam 30 second!",
+      "🎯 Ellavarkkum oro funny vilipperu idanam!",
+      "🎯 Chayakkada chettan aayi order edukkanam full acting-ode!",
+      "🎯 Auto horn sound undaakki traffic scene abhinayikkanam!",
+      "🎯 30 seconds seductive aayi flirt cheythu impress cheyyuka.",
+      "🎯 Oru aaline choose cheythu 30 seconds seductive eye contact cheyyuka.",
+      "🎯 \"Njan ninne date cheythal...\" ennu thudangi oru naughty sentence complete cheyyuka.",
+      "🎯 Oru aaline romantic aayi proposal cheyyuka.",
+      "🎯 Ivide ullavaril ninn ninte dream date aareyennu choose cheyyuka.",
+      "🎯 Oru aalodu \"Ninte aduthu irikkumbol enikku butterflies varunnu\" ennu parayuka.",
+      "🎯 Ninte ex-ne kurichu oru naughty memory parayuka.",
+      "🎯 Oru aaline choose cheythu avarude attractive quality whisper cheyyuka. (sammathathode mathram)",
+      "🎯 1 minute full flirty dialogue paranju oraaline blush aakkanam.",
+      "🎯 Winners-il oraale nokki slow wink cheythu smile kodukkuka.",
+      "🎯 Oru aalkku oru flirty compliment kannil nokki parayuka.",
+      "🎯 Partner-inu oru romantic nickname ittu vilikkuka. (sammathathode mathram)",
+      "🎯 Oru love dialogue filmy style-il parayuka, expression-ode.",
+      "🎯 Oru aale nokki 20 second kannil nokkanam, chirikkaathe. (sammathathode mathram)",
+      "🎯 Romantic paattinte 2 lines oraale nokki paaduka.",
+      "🎯 First date scene abhinayikkuka — nervous aayi, smile-ode.",
+      "🎯 Oru aalodu knee-il irunnu funny proposal cheyyuka.",
+      "🎯 Ellavarkkum flying kiss kodukkuka, filmy style-il.",
+      "🎯 Oru aalude chiri-ye kurichu compliment parayuka.",
+      "🎯 Partner-ude koode heart pose photo edukuka. (sammathathode mathram)",
+      "🎯 Oru romantic message vaayikkunna pole expression-ode vaayikkuka.",
+      "🎯 Oru aale choose cheythu avarude style-ine kurichu compliment parayuka.",
+      "🎯 30 second full flirty dialogue parayuka, ellavarum kelkkanam.",
+      "🎯 Oru aalodu \"Ninte chiri kandaa enikku butterflies\" ennu parayuka.",
+      "🎯 Oru aalude peru romantic aayi vilichu oru compliment parayuka.",
+      "🎯 Partner-inte kai pidichu oru love dialogue parayuka. (sammathathode mathram)",
+      "🎯 Romantic hero entry pole slow-motion walk cheythu varuka.",
+      "🎯 Oru aale choose cheythu avarude kannine kurichu compliment parayuka.",
+      "🎯 Oru love letter ezhuthunna pole vaayichu kaanikkuka.",
+      "🎯 Ellavarudeyum munnil oru aale blush aakkunna compliment parayuka.",
+      "🎯 Oru aalodu whisper aayi oru compliment parayuka. (sammathathode mathram)",
+      "🎯 Date-inu vilikkunna pole oru aale invite cheyyuka, filmy style-il.",
+      "🎯 Oru aale nokki heart shape kai kondu kaanichu smile kodukkuka.",
+      "🎯 1 minute romantic hero/heroine pole dialogue parayuka.",
     ],
     naughty: [
-      '🌶️ Ivide ullavaril ninn kiss cheyyan thonnunna oraaline choose cheyyuka.',
-      '🌶️ Oru aalude cheviyil oru naughty dialogue whisper cheyyuka. (sammathathode mathram)',
-      '🌶️ 30 seconds seductive aayi flirt cheythu impress cheyyuka.',
-      '🌶️ Ninte ettavum naughty fantasy 2 lines-il describe cheyyuka.',
-      '🌶️ Oru aaline choose cheythu avarude lips-ne kurichu compliment cheyyuka.',
-      '🌶️ Oru romantic kiss scene act cheyyuka. (sammathathode mathram)',
-      '🌶️ Ninte crush-inu ayakkan agrahicha bold message parayuka.',
-      '🌶️ Oru aalude madiyil 1 minute irikkuka (consent undenkil).',
-      '🌶️ Oru aaline nokki double meaning dialogue parayuka.',
-      '🌶️ Ninte first kiss story full details-il parayuka.',
-      '🌶️ Oru aaline choose cheythu 30 seconds seductive eye contact cheyyuka.',
-      '🌶️ "Njan ninne date cheythal..." ennu thudangi oru naughty sentence complete cheyyuka.',
-      '🌶️ Oru aaline romantic aayi proposal cheyyuka.',
-      '🌶️ Ninte ettavum bold aaya chat experience parayuka.',
-      '🌶️ Oru romantic song seductive expressions-ode perform cheyyuka.',
-      '🌶️ Ivide ullavaril ninn ninte dream date aareyennu choose cheyyuka.',
-      '🌶️ Oru aalodu "Ninte aduthu irikkumbol enikku butterflies varunnu" ennu parayuka.',
-      '🌶️ Ninte ex-ne kurichu oru naughty memory parayuka.',
-      '🌶️ Oru aaline choose cheythu avarude attractive quality whisper cheyyuka. (sammathathode mathram)',
-      '🌶️ 1 minute full flirty dialogue paranju oraaline blush aakkanam.',
+      "🌶️ Ivide ullavaril ninn kiss cheyyan thonnunna oraaline choose cheyyuka.",
+      "🌶️ Oru aalude cheviyil oru naughty dialogue whisper cheyyuka. (sammathathode mathram)",
+      "🌶️ Ninte ettavum naughty fantasy 2 lines-il describe cheyyuka.",
+      "🌶️ Oru aaline choose cheythu avarude lips-ne kurichu compliment cheyyuka.",
+      "🌶️ Oru romantic kiss scene act cheyyuka. (sammathathode mathram)",
+      "🌶️ Ninte crush-inu ayakkan agrahicha bold message parayuka.",
+      "🌶️ Oru aalude madiyil 1 minute irikkuka (consent undenkil).",
+      "🌶️ Oru aaline nokki double meaning dialogue parayuka.",
+      "🌶️ Ninte first kiss story full details-il parayuka.",
+      "🌶️ Ninte ettavum bold aaya chat experience parayuka.",
+      "🌶️ Oru romantic song seductive expressions-ode perform cheyyuka.",
+      "🌶️ Slow dance pose-il ninnu oru romantic dialogue parayuka. (sammathathode mathram)",
+      "🌶️ Crush-inu ayakkunna pole oru bold message urakke vaayikkuka.",
+      "🌶️ Oru aale nokki double meaning dialogue parayuka, chirichu kond.",
+      "🌶️ Oru aalkku shoulder massage 30 second kodukkuka. (sammathathode mathram)",
+      "🌶️ Oru romantic scene abhinayikkuka, partner sammathathode mathram.",
+      "🌶️ Give someone a 15-second kiss. (willing player only)",
+      "🌶️ Perform a seductive lap dance for a willing player.",
+      "🌶️ Blindfold yourself and let a consenting player kiss your cheek or neck.",
+      "🌶️ Whisper something that would make another player blush. (willing player only)",
+      "🌶️ Demonstrate your favourite way of being kissed.",
+      "🌶️ Recreate a passionate movie kiss with a willing player.",
+      "🌶️ Let someone feed you a strawberry without using your hands. (willing player only)",
+      "🌶️ Slow dance with someone while holding them around the waist. (willing player only)",
+      "🌶️ Sit face-to-face on someone's lap for 30 seconds. (willing player only)",
+      "🌶️ Kiss someone in three different places: forehead, cheek and neck. (willing player only)",
+      "🌶️ Demonstrate how you would seduce your crush without speaking.",
+      "🌶️ Give someone a romantic massage for two minutes. (willing player only)",
+      "🌶️ Hold your lips an inch away from someone's for 30 seconds without kissing. (willing player only)",
+      "🌶️ Tell someone exactly what you find irresistible about them.",
+      "🌶️ Let a willing player whisper something flirty into your ear without reacting.",
+      "🌶️ Perform your best seductive walk across the room.",
+      "🌶️ Recreate your most romantic first kiss. (willing player only)",
+      "🌶️ Give someone a kiss while maintaining eye contact beforehand. (willing player only)",
+      "🌶️ Let another player choose a romantic dare for you. (skip anytime, no explanation needed)",
+      "🌶️ Spend one minute flirting with someone as though you're both on a secret date. (willing player only)",
+      "🌶️ Deliver your best seductive dialogue in your mother tongue.",
+      "🌶️ Act out how you behave the morning after a romantic night.",
+      "🌶️ Give your best impression of someone trying to hide a love bite.",
+      "🌶️ Read an ordinary food menu in your most seductive voice.",
+      "🌶️ Demonstrate how you would flirt with a stranger in a lift.",
+      "🌶️ Propose a secret romantic getaway to someone in the room. (willing player only)",
+      "🌶️ Let the group choose your imaginary dating-app bio.",
+      "🌶️ Act out being caught flirting by your partner.",
+      "🌶️ Give someone a romantic compliment without using any words. (willing player only)",
+      "🌶️ Perform a dramatic striptease using only your jacket or accessories.",
+      "🌶️ Pretend you're trying to convince your crush to stay the night.",
+      "🌶️ Recreate a steamy perfume advertisement with another willing player.",
+      "🌶️ Sing a romantic song while kneeling in front of someone. (willing player only)",
+      "🌶️ Describe your dream date using only double meanings.",
+      "🌶️ Pretend you're waking up beside your celebrity crush.",
+      "🌶️ Flirt with a pillow as though it's your secret lover.",
+      "🌶️ Give a willing player a blindfolded chocolate-tasting experience.",
+      "🌶️ Act out a romantic encounter that gets interrupted by a phone call.",
+      "🌶️ Deliver a fictional voicemail to your secret lover.",
+      "🌶️ Spend the next three rounds speaking in your most seductive voice.",
     ],
   },
 };
@@ -178,9 +342,82 @@ function loserPool(mode, genre, kind) {
   if (mode === 'wheel') return genre === 'naughty' ? NAUGHTY_WHEEL : PUNISHMENTS;
   return TRUTH_DARE[kind][genre];
 }
+// ---- Punishment no-repeat decks (NEBIN: naughty dares repeat vararuth) ----
+// One shuffled deck per pool (wheel/truth/dare x funny/naughty), persisted
+// ON THE ROOM (room.punishDecks) so repeats never happen across punishment
+// sessions or games in the same room — restart/new game keeps the decks.
+// Only when a pool is fully exhausted is it reshuffled, avoiding an
+// immediate repeat of the last task and tasks already given this session.
+function punishKey(mode, genre, kind) {
+  return (mode === 'wheel' ? 'wheel' : kind) + ':' + genre;
+}
+function ensurePunishDecks(room) {
+  if (!room.punishDecks || typeof room.punishDecks !== 'object' || Array.isArray(room.punishDecks))
+    room.punishDecks = {};
+  for (const mode of LOSER_MODES) for (const genre of LOSER_GENRES) {
+    const kinds = mode === 'wheel' ? ['wheel'] : ['truth', 'dare'];
+    for (const kind of kinds) {
+      const key = punishKey(mode, genre, kind);
+      const pool = loserPool(mode, genre, kind);
+      let st = room.punishDecks[key];
+      if (!st || typeof st !== 'object') st = room.punishDecks[key] = {};
+      const clean = arr => {
+        const seen = new Set(), out = [];
+        for (const t of (Array.isArray(arr) ? arr : []))
+          if (pool.includes(t) && !seen.has(t)) { seen.add(t); out.push(t); }
+        return out;
+      };
+      st.used = clean(st.used);
+      st.deck = clean(st.deck).filter(t => !st.used.includes(t));
+      if (!pool.includes(st.last)) st.last = st.used.length ? st.used[st.used.length - 1] : null;
+    }
+  }
+  // Seed from a punishment session already running (legacy rooms saved
+  // before decks existed): tasks already given stay used.
+  const p = room.punishment;
+  if (p && Array.isArray(p.results) && p.mode && p.genre) {
+    for (const r of p.results) {
+      if (!r || !r.task || !r.kind) continue;
+      const st = room.punishDecks[punishKey(p.mode, p.genre, r.kind)];
+      if (!st) continue;
+      st.used = st.used.filter(t => t !== r.task); st.used.push(r.task);
+      st.deck = st.deck.filter(t => t !== r.task);
+      st.last = r.task;
+    }
+  }
+  return room.punishDecks;
+}
+function drawPunishmentTask(room, mode, genre, kind, avoid) {
+  ensurePunishDecks(room);
+  const pool = [...new Set(loserPool(mode, genre, kind))];
+  const st = room.punishDecks[punishKey(mode, genre, kind)];
+  const avoidSet = new Set([...(avoid || [])].filter(t => pool.includes(t)));
+  st.deck = st.deck.filter(t => !st.used.includes(t) && !avoidSet.has(t));
+  if (!st.deck.length) {
+    const remaining = pool.filter(t => !st.used.includes(t) && !avoidSet.has(t));
+    if (remaining.length) {
+      st.deck = impShuffle(remaining);
+    } else {
+      // Pool exhausted: reshuffle everything except this session's tasks,
+      // and never draw the immediately previous task first again.
+      const cand = pool.filter(t => !avoidSet.has(t));
+      const deckPool = cand.length ? cand : pool;
+      st.used = [...avoidSet];
+      st.deck = impShuffle(deckPool);
+      if (st.deck.length > 1 && st.deck[st.deck.length - 1] === st.last) {
+        const tmp = st.deck[0]; st.deck[0] = st.deck[st.deck.length - 1];
+        st.deck[st.deck.length - 1] = tmp;
+      }
+    }
+  }
+  const task = st.deck.pop();
+  st.used = st.used.filter(t => t !== task); st.used.push(task);
+  st.last = task;
+  return task;
+}
 function loserPlayers(room) {
-  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished') {
-    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : (room.imposter || {});
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished' || room.phase === 'wink-finished' || room.phase === 'higher-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : room.phase === 'wink-finished' ? (room.wink || {}) : room.phase === 'higher-finished' ? (room.higher || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
@@ -198,7 +435,7 @@ function freshPunishment(room, mode = null, genre = null) {
     // Step flow: 1 = choose Punishment Wheel / Truth or Dare,
     // 2 = choose genre, 3 = punishment starts.
     step: mode && genre ? 3 : mode ? 2 : 1,
-    mode, genre, kind: null, task: null,
+    mode, genre, kind: null, task: null, naughtyWarn: genre === 'naughty',
     teams: room.gameType === 'keri' ? loserTeams(room) : [],
     queue: punishmentQueue(room), currentIndex: 0, results: [],
     playerId: null, name: null, avatar: null, team: null,
@@ -210,6 +447,11 @@ function ensurePunishment(room) {
   const p = room.punishment;
   if (!p) return null;
   if (Array.isArray(p.queue) && Array.isArray(p.results)) {
+    // Legacy room already on Naughty before the warning existed: gate it
+    // before the first draw. Already-started sessions are not re-gated.
+    if (p.genre === 'naughty' && !(p.totalSpins >= 1) && p.naughtyWarn === undefined)
+      p.naughtyWarn = true;
+    if (p.genre !== 'naughty') p.naughtyWarn = false;
     if (!p.step) { // saved before step flow existed
       if (p.totalSpins >= 1) p.step = 3;
       else { p.mode = null; p.genre = null; p.step = 1; }
@@ -224,7 +466,7 @@ function ensurePunishment(room) {
     fresh.playerId = first.playerId; fresh.name = first.name; fresh.avatar = first.avatar; fresh.team = first.team;
     fresh.spins = p.spins || 1; fresh.totalSpins = p.spins || 1; fresh.double = !!p.double;
   }
-  if (!p.task) { fresh.mode = null; fresh.genre = null; fresh.step = 1; }
+  if (!p.task) { fresh.mode = null; fresh.genre = null; fresh.step = 1; fresh.naughtyWarn = false; }
   room.punishment = fresh;
   return fresh;
 }
@@ -254,25 +496,35 @@ function selectPunishment(room, body) {
   room.punishment = p;
   if (body.mode !== undefined) {
     p.mode = body.mode;
-    if (body.genre === undefined) { p.genre = null; p.step = 2; }
+    if (body.genre === undefined) { p.genre = null; p.step = 2; p.naughtyWarn = false; }
   }
   if (body.genre !== undefined) {
     if (!p.mode) return;
     p.genre = body.genre;
     p.step = 3;
+    // Naughty never starts straight away: big consent warning first,
+    // host confirms (punishmentConsent) or backs out to Funny.
+    p.naughtyWarn = body.genre === 'naughty';
   }
 }
 // Back one step (before the first draw): genre -> mode, mode -> start over.
 function backPunishment(room) {
   const p = ensurePunishment(room);
   if (!p || p.totalSpins >= 1) return;
-  if (p.step === 3) { p.step = 2; p.genre = null; }
-  else if (p.step === 2) { p.step = 1; p.mode = null; p.genre = null; }
+  if (p.naughtyWarn) { p.step = 2; p.genre = null; p.naughtyWarn = false; }
+  else if (p.step === 3) { p.step = 2; p.genre = null; p.naughtyWarn = false; }
+  else if (p.step === 2) { p.step = 1; p.mode = null; p.genre = null; p.naughtyWarn = false; }
+}
+// Host confirms everyone is adult + consenting after the Naughty warning.
+function consentPunishment(room) {
+  const p = ensurePunishment(room);
+  if (!p || p.genre !== 'naughty' || !p.naughtyWarn) return;
+  p.naughtyWarn = false;
 }
 function spinPunishment(room, body = {}) {
   const p = ensurePunishment(room);
   // Punishment only starts at step 3 (mode + genre chosen).
-  if (!p || p.step !== 3 || !p.mode || !p.genre) return;
+  if (!p || p.step !== 3 || !p.mode || !p.genre || p.naughtyWarn) return;
   if (p.done || p.currentIndex >= p.queue.length) return; // everyone punished
   const who = p.queue[p.currentIndex];
   const existing = p.results[p.currentIndex] || null;
@@ -283,12 +535,10 @@ function spinPunishment(room, body = {}) {
     kind = existing ? existing.kind : body.kind; // each player picks Truth or Dare
     if (!['truth', 'dare'].includes(kind)) return;
   }
-  const pool = loserPool(p.mode, p.genre, kind);
-  // Avoid repeating tasks already given to other losers (and own task on re-draw).
-  const used = new Set(p.results.map(r => r.task));
-  let task = pick(pool);
-  let guard = 0;
-  while (used.has(task) && guard++ < 60) task = pick(pool);
+  // No repeats across sessions/games in this room: shuffled deck per pool
+  // persisted on the room; this session's tasks are also avoided.
+  const task = drawPunishmentTask(room, p.mode, p.genre, kind,
+    new Set(p.results.map(r => r.task)));
   const result = {
     ...who, kind, task,
     spins: existing ? existing.spins + 1 : 1,
@@ -317,7 +567,8 @@ const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for
 // removes a player. Re-entering the same room code reconnects them to
 // the same player and team. Rooms are cleaned up only when finished
 // and idle for over 2 hours.
-const THINK_SEC = 20; // Abhinaya: max 20s to think, then acting auto-starts
+const THINK_SEC = 20; // Abhinaya: max 20s think, then actor taps Start (no auto-start)
+const ACTOR_WAIT_MS = 90000; // max wait for picked actor to open phone
 const PRESENCE = { connectedMs: 3500, actorMs: 25000,
   reconnectMs: 24 * 3600 * 1000, roomMs: 2 * 3600 * 1000 };
 // Host-marked awards (anytime: lobby / game / winner).
@@ -374,13 +625,249 @@ function scoreAdjust(room, body) {
 
 // ---- Kallan Kappalil Thanne (second inbuilt game, same room/players) ----
 const IMP_CLUE_SEC = 30; // 30 sec per person per clue round, auto-advance
-const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','mixed'];
-const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',mixed:'Mixed'};
+const IMP_CATEGORIES = ['food','cinema','kerala','veedu','yathra','dialogue','paattu','sthalam','funny','mixed'];
+const IMP_CATEGORY_LABELS = {food:'Food',cinema:'Cinema',kerala:'Kerala',veedu:'Veedu',yathra:'Yathra',dialogue:'Dialogue',paattu:'Paattu',sthalam:'Sthalam',funny:'Funny 😂',mixed:'Mixed'};
+// Funny reveal comments (rotate by round, outcome-based).
+const IMP_FUNNY = {
+  caught:['Pidichu! Kallan kappalil thanne undaayirunnu 😂','Ayyo kallan, clue-il thanne pidichu! 🕵️','Kallan scene contra aayi! 😄','Oru vote mathi, kallan out! 🎉'],
+  escaped:['Kallan rakshapettu, ellarum urangi poyo? 😂','Aarum kandilla, kallan mass! 😈','Kappalil kallan, aarkkum ariyilla! 🤣','Ellarum thetti vote cheythu, comedy! 😂'],
+  guessed:['Word-um kandu pidichu, kallan genius! 🎯','Pidichalum point eduthu, adipoli! 🔥','Kallan last laugh adichu! 😂'],
+  guessWrong:['Guess thetti, kallan full comedy! 😂','Word ariyilla, ennalum acting mass! 🤣','Last chance-um poyi, ayyo! 😄'],
+};
+function impFunnyComment(im, outcome){
+  const pool=IMP_FUNNY[outcome]||IMP_FUNNY.caught;
+  return pool[(((im.round||1)-1)%pool.length+pool.length)%pool.length];
+}
 function impShuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+
+// ---- Equal chance (NEBIN: ella game-ilum ellarkkum equal chance) ----
+// Fair rotation queue: {queue, acted, counts}. STRICT equal division
+// (NEBIN: correct aayi equally divide cheythu kodukkanam): the player
+// with the FEWEST turns is always picked next, regardless of phone
+// connection state — disconnected/screen-off players are NEVER skipped
+// (that made one active phone, Rosy, repeat majority of turns). Counts
+// differ by at most 1. Exited players pruned; (re)joiners append at
+// the current minimum count so they catch up without overtaking.
+function fairQueueReset(ids){
+  const counts={}; ids.forEach(id=>counts[id]=0);
+  return { queue: impShuffle([...ids]), acted: [], counts };
+}
+function fairQueueSync(state, ids){
+  if(!state || typeof state!=='object') state={};
+  if(!Array.isArray(state.queue)) state.queue=[];
+  if(!Array.isArray(state.acted)) state.acted=[];
+  const idSet=new Set(ids);
+  const clean=a=>[...new Set(a.filter(id=>idSet.has(id)))];
+  state.queue=clean(state.queue);
+  state.acted=clean(state.acted); // may overlap queue when counts govern
+  const known=new Set([...state.queue,...state.acted]);
+  const missing=ids.filter(id=>!known.has(id));
+  if(missing.length) state.queue.push(...impShuffle(missing));
+  if(!state.counts || typeof state.counts!=='object'){
+    // Legacy queue: acted = picked once this cycle, queue = not yet.
+    state.counts={};
+    ids.forEach(id=>state.counts[id]=state.acted.includes(id)?1:0);
+  }
+  const present=ids.filter(id=>Number.isFinite(state.counts[id]));
+  const minCount=present.length?Math.min(...present.map(id=>state.counts[id])):0;
+  ids.forEach(id=>{ if(!Number.isFinite(state.counts[id])) state.counts[id]=minCount; });
+  return state;
+}
+function fairQueueRemove(state, playerId){
+  if(!state || typeof state!=='object') return state;
+  if(Array.isArray(state.queue)) state.queue=state.queue.filter(id=>id!==playerId);
+  if(Array.isArray(state.acted)) state.acted=state.acted.filter(id=>id!==playerId);
+  return state;
+}
+function fairPick(state, ids, count=1){
+  // NOTE: no eligibility/connection filter — strict equal division.
+  state=fairQueueSync(state, ids);
+  const picked=[];
+  const order=[...state.queue, ...state.acted.filter(id=>!state.queue.includes(id))];
+  while(picked.length<count && ids.length){
+    const candidates=ids.filter(id=>!picked.includes(id));
+    if(!candidates.length) break;
+    const min=Math.min(...candidates.map(id=>state.counts[id]||0));
+    const id=candidates.filter(x=>(state.counts[x]||0)===min)
+      .sort((a,b)=>order.indexOf(a)-order.indexOf(b))[0];
+    state.counts[id]=(state.counts[id]||0)+1;
+    state.queue=state.queue.filter(x=>x!==id);
+    if(!state.acted.includes(id)) state.acted.push(id);
+    if(!state.queue.length && ids.length>1){
+      // Cycle complete: everyone back in queue, counts keep governing.
+      state.queue=impShuffle(ids.filter(x=>x!==id));
+      state.acted=[id];
+    }
+    picked.push(id);
+  }
+  return { state, picked };
+}
+// Abhinaya: turns per team at least the largest team size, so every
+// player acts at least once even if moviesPerTeam is smaller.
+function abhinayaTotalTurns(room){
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  const movies=[5,10,15,20].includes(room.moviesPerTeam)?room.moviesPerTeam:5;
+  let largest=0;
+  for(let t=0;t<tc;t++)
+    largest=Math.max(largest, room.players.filter(p=>p.team===t).length);
+  return tc*Math.max(movies, largest);
+}
+function resetActorQueues(room){
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  room.actorQueues=Array.from({length:tc},(_,t)=>
+    fairQueueReset(room.players.filter(p=>p.team===t).map(p=>p.id)));
+  room.actorQueuesSeeded=2;
+  delete room.equalTurnsPerTeam;
+  return room.actorQueues;
+}
+
+// Mid-game seeding (NEBIN: ippo kalichondirikkunna gamilum equal
+// chance): a room created before fair queues existed has no
+// actorQueues (or empty-acted queues from the first equal-chance
+// deploy). Seed once from history actor counts (+ current actor):
+// queue = teammates with the fewest turns, acted = the rest, so
+// nobody repeats before a teammate who has not acted yet.
+function seedActorQueuesMidGame(room){
+  if(room.actorQueuesSeeded===2) return; // v2: strict-count reseed (Rosy rebalance)
+  if(room.gameType && room.gameType!=='keri') return;
+  if(!['ready','ready-start','acting','steal','reveal'].includes(room.phase)) return;
+  const history=Array.isArray(room.history)?room.history:[];
+  if(!history.length && !room.turnIndex) return;
+  const tc=[2,3,4].includes(room.teamCount)?room.teamCount:2;
+  const counts={}; room.players.forEach(p=>counts[p.id]=0);
+  const dupPtr={};
+  for(const h of history){
+    if(!h || h.actor==null) continue;
+    const matches=room.players.filter(p=>p.team===h.team && p.name===h.actor);
+    if(!matches.length) continue;
+    const key=h.team+'|'+h.actor;
+    const idx=dupPtr[key]||0; dupPtr[key]=idx+1;
+    counts[matches[idx%matches.length].id]++;
+  }
+  // Current turn actor has not reached history yet.
+  if(['ready','ready-start','acting','steal'].includes(room.phase)
+     && room.actorId && counts[room.actorId]!=null) counts[room.actorId]++;
+  let equalPerTeam=0;
+  room.actorQueues=Array.from({length:tc},(_,t)=>{
+    const members=room.players.filter(p=>p.team===t);
+    if(!members.length) return {queue:[],acted:[],counts:{}};
+    const min=Math.min(...members.map(p=>counts[p.id]||0));
+    const max=Math.max(...members.map(p=>counts[p.id]||0));
+    // Minimal team turns so final counts differ by at most 1:
+    // everyone reaches max-1, those already at max stay there.
+    const atMax=members.filter(p=>(counts[p.id]||0)===max).length;
+    equalPerTeam=Math.max(equalPerTeam,
+      max===0?0:(max-1)*members.length+atMax);
+    const byCount=[...members].sort((a,b)=>(counts[a.id]||0)-(counts[b.id]||0));
+    // Shuffle only within equal-count groups; fewest turns first,
+    // majority player (Rosy) last until teammates catch up.
+    const queue=[];
+    for(let i=0;i<byCount.length;){
+      let j=i; while(j<byCount.length && (counts[byCount[j].id]||0)===(counts[byCount[i].id]||0)) j++;
+      queue.push(...impShuffle(byCount.slice(i,j).map(p=>p.id))); i=j;
+    }
+    const teamCounts={}; members.forEach(p=>teamCounts[p.id]=counts[p.id]||0);
+    return { queue, acted: members.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
+             counts: teamCounts };
+  });
+  if(equalPerTeam) room.equalTurnsPerTeam=Math.max(room.equalTurnsPerTeam||0, equalPerTeam);
+  room.actorQueuesSeeded=2;
+}
+// Same seeding for Kallan imposter queue from imposter history.
+function seedImposterQueueMidGame(room, im){
+  if(im.imposterQueueSeeded) return;
+  if(!String(room.phase||'').startsWith('imp-')) return;
+  const history=Array.isArray(im.history)?im.history:[];
+  if(!history.length && !(im.imposterIds||[]).length) return;
+  const counts={}; room.players.forEach(p=>counts[p.id]=0);
+  for(const h of history) for(const id of (h.imposterIds||[]))
+    if(counts[id]!=null) counts[id]++;
+  if(['imp-clue','imp-discuss','imp-vote'].includes(room.phase))
+    for(const id of (im.imposterIds||[])) if(counts[id]!=null) counts[id]++;
+  if(!room.players.length) return;
+  const min=Math.min(...room.players.map(p=>counts[p.id]||0));
+  im.imposterQueue={
+    queue: impShuffle(room.players.filter(p=>(counts[p.id]||0)===min).map(p=>p.id)),
+    acted: room.players.filter(p=>(counts[p.id]||0)>min).map(p=>p.id),
+  };
+  im.imposterQueueSeeded=true;
+}
+
+
+// ---- Movie repeat vararuth (NEBIN) ----
+// Used film titles persist ON THE ROOM (room.usedFilms, oldest first),
+// so deploys/evictions/restarts in the same room never repeat a film.
+// Seeded from history + current film for a game already running.
+// Applies across languages: same title never repeats.
+function filmKey(t){ return String(t||'').trim().toLowerCase(); }
+function markFilmUsed(room, title){
+  if(!title) return;
+  if(!Array.isArray(room.usedFilms)) room.usedFilms=[];
+  const k=filmKey(title);
+  room.usedFilms=room.usedFilms.filter(t=>filmKey(t)!==k);
+  room.usedFilms.push(title); // most recent last (LRU order)
+}
+function seedUsedFilms(room){
+  if(!Array.isArray(room.usedFilms)) room.usedFilms=[];
+  const seen=new Set();
+  room.usedFilms=room.usedFilms.filter(t=>{
+    const k=filmKey(t); if(!k||seen.has(k)) return false; seen.add(k); return true;
+  });
+  for(const h of (Array.isArray(room.history)?room.history:[]))
+    if(h && h.title && !seen.has(filmKey(h.title))){
+      seen.add(filmKey(h.title)); room.usedFilms.push(h.title);
+    }
+  if(room.film && room.film.title) markFilmUsed(room, room.film.title);
+  return room.usedFilms;
+}
+function pickFilm(room, pool, isUsedToday, poolKey){
+  seedUsedFilms(room);
+  const used=new Set(room.usedFilms.map(filmKey));
+  const byKey=new Map(pool.map(f=>[filmKey(f.title), f]));
+  // Shuffled deck on the room (NEBIN: live game-il varan ulla movie
+  // shuffle cheyy): upcoming movies are shuffled once, then drawn
+  // from the deck. Legacy live game: deck builds on first draw after
+  // deploy from pool minus history/current/used. Language change
+  // rebuilds the deck (used titles stay excluded across languages).
+  if(!Array.isArray(room.filmDeck) || room.filmDeckLang!==poolKey){
+    room.filmDeck=[]; room.filmDeckLang=poolKey; room.filmDeckReuse=false;
+  }
+  const inDeck=new Set();
+  room.filmDeck=room.filmDeck.filter(t=>{
+    const k=filmKey(t);
+    if(!byKey.has(k) || (used.has(k) && !room.filmDeckReuse) || inDeck.has(k)) return false;
+    inDeck.add(k); return true;
+  });
+  if(!room.filmDeck.length){
+    let refill=pool.filter(f=>!used.has(filmKey(f.title))
+      && !(isUsedToday && isUsedToday(f.title)));
+    // Room list is authoritative: prefer a film unused in THIS room
+    // over repeating one here, even if used today in another room.
+    if(!refill.length) refill=pool.filter(f=>!used.has(filmKey(f.title)));
+    if(!refill.length){
+      // Whole pool exhausted: reuse least-recently-used titles, never
+      // the immediately previous film if avoidable.
+      const order=new Map(room.usedFilms.map((t,i)=>[filmKey(t),i]));
+      const last=room.usedFilms.length
+        ? filmKey(room.usedFilms[room.usedFilms.length-1]) : null;
+      let cand=[...pool].sort((a,b)=>
+        (order.get(filmKey(a.title))??-1)-(order.get(filmKey(b.title))??-1));
+      if(cand.length>1) cand=cand.filter(f=>filmKey(f.title)!==last);
+      refill=cand.slice(0, Math.min(10, cand.length));
+      room.filmDeckReuse=true; // deck titles are used; don't filter them out
+    }
+    room.filmDeck=impShuffle(refill.map(f=>f.title));
+  }
+  const film=byKey.get(filmKey(room.filmDeck.pop()));
+  if(!room.filmDeck.length) room.filmDeckReuse=false;
+  markFilmUsed(room, film.title); // swapped-away films stay used too
+  return film;
+}
+
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -392,12 +879,17 @@ function normalizeImposter(room){
   if(!Array.isArray(im.order)) im.order=[];
   if(!Array.isArray(im.imposterIds)) im.imposterIds=[];
   if(!im.votes || typeof im.votes!=='object') im.votes={};
+  delete im.suspicions; // suspicion meter removed; clean legacy rooms
+  if(!im.powers || typeof im.powers!=='object') im.powers={};
   if(im.round==null) im.round=0;
   if(im.clueIndex==null) im.clueIndex=0;
   // Each word goes 3 clue rounds before discussion/vote/reveal.
   im.clueRounds=3;
   if(![1,2,3].includes(im.clueRound)) im.clueRound=1;
   if(!Array.isArray(im.history)) im.history=[];
+  if(!im.imposterQueue || typeof im.imposterQueue!=='object') im.imposterQueue={queue:[],acted:[]};
+  seedImposterQueueMidGame(room, im);
+  if(!Array.isArray(im.clueBase)) im.clueBase=[];
   // Legacy clue rooms (no timer) get a fresh 30s for the current person.
   if(room.phase==='imp-clue' && !room.deadline) room.deadline=Date.now()+IMP_CLUE_SEC*1000;
   return im;
@@ -406,16 +898,37 @@ function impPool(im){
   if(im.category==='mixed') return Object.values(IMPOSTER_WORDS).flat();
   return IMPOSTER_WORDS[im.category]||[];
 }
+function impPoolEntries(im){
+  if(im.category==='mixed')
+    return Object.entries(IMPOSTER_WORDS).flatMap(([cat,pairs])=>pairs.map(pair=>({pair,cat})));
+  return (IMPOSTER_WORDS[im.category]||[]).map(pair=>({pair,cat:im.category}));
+}
+function impClueOrder(room){
+  // Everyone clues once per clue round; the starting position rotates
+  // through the whole group across clue rounds/words (equal chance).
+  const im=normalizeImposter(room);
+  const ids=room.players.map(p=>p.id);
+  im.clueBase=im.clueBase.filter(id=>ids.includes(id));
+  for(const id of impShuffle(ids.filter(id=>!im.clueBase.includes(id)))) im.clueBase.push(id);
+  if(!im.clueBase.length) return [];
+  const offset=(((im.round||1)-1)*3+((im.clueRound||1)-1))%im.clueBase.length;
+  return [...im.clueBase.slice(offset), ...im.clueBase.slice(0,offset)];
+}
 function setupImpRound(room){
   const im=normalizeImposter(room);
-  let pool=impPool(im).filter(p=>!im.usedWords.includes(p[0]));
-  if(!pool.length){ im.usedWords=[]; pool=impPool(im); }
-  const pair=pick(pool);
-  im.secretWord=pair[0]; im.similarWord=pair[1]; im.usedWords.push(pair[0]);
+  let pool=impPoolEntries(im).filter(e=>!im.usedWords.includes(e.pair[0]));
+  if(!pool.length){ im.usedWords=[]; pool=impPoolEntries(im); }
+  im.clueRound=1;
+  const entry=pick(pool), pair=entry.pair;
+  im.secretWord=pair[0]; im.similarWord=pair[1]; im.wordCategory=entry.cat; im.usedWords.push(pair[0]);
+  im.powers={};
   const count=Math.min(im.imposterCount, Math.max(1,room.players.length-2));
-  im.imposterIds=impShuffle(room.players.map(p=>p.id)).slice(0,count);
-  im.order=impShuffle(room.players.map(p=>p.id));
-  im.clueIndex=0; im.clueRound=1; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
+  // Equal chance: imposter rotates through everyone before repeats
+  // (double imposter likewise); queue survives across games in room.
+  const impPick=fairPick(im.imposterQueue, room.players.map(p=>p.id), count);
+  im.imposterQueue=impPick.state; im.imposterIds=impPick.picked;
+  im.order=impClueOrder(room);
+  im.clueIndex=0; im.votes={}; im.reveal=null; im.guessOptions=null; im.guessBy=null; im.guessResult=null;
   room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
   const first=room.players.find(p=>p.id===im.order[0]);
   room.commentary='Kallan Kappalil Thanne! Word '+(im.round||1)+'/'+im.rounds+' · Clue round 1/3 — '+(first?first.name+' clue parayu!':'Clue parayu!')+' (30 sec)';
@@ -425,7 +938,7 @@ function startImposter(room){
   const im=normalizeImposter(room);
   if(room.players.length<4) return 'Minimum 4 kalikkar venam Kallan Kappalil Thanne-inu!';
   if(im.imposterCount===2 && room.players.length<6) return 'Double imposter-inu minimum 6 kalikkar venam (8+ aanu best)!';
-  im.round=1; im.scores={}; im.usedWords=[]; im.history=[];
+  im.round=1; im.scores={}; im.usedWords=[]; im.history=[]; im.clueBase=impShuffle(room.players.map(p=>p.id));
   room.players.forEach(p=>im.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   setupImpRound(room);
@@ -440,7 +953,7 @@ function impAdvanceClue(room){
   if(im.clueIndex>=im.order.length && im.clueRound<im.clueRounds){
     // Same secret/similar word, next clue round: everyone clues again.
     im.clueRound++;
-    im.order=impShuffle(room.players.map(p=>p.id));
+    im.order=impClueOrder(room);
     im.clueIndex=0;
     while(im.clueIndex<im.order.length && !room.players.some(p=>p.id===im.order[im.clueIndex])) im.clueIndex++;
     room.phase='imp-clue'; room.deadline=Date.now()+IMP_CLUE_SEC*1000;
@@ -485,7 +998,8 @@ function impReveal(room){
   }
   im.reveal={ secretWord:im.secretWord, similarWord:im.similarWord,
     imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
-    votes:{...im.votes}, counts, points };
+    votes:{...im.votes}, counts, points,
+    funnyComment:impFunnyComment(im, caught.length?'caught':'escaped') };
   if(!im.history.some(h=>h.round===im.round))
     im.history.push({ round:im.round, secretWord:im.secretWord, similarWord:im.similarWord,
       imposterIds:[...im.imposterIds], caughtIds:caught, correctVoterIds,
@@ -512,6 +1026,7 @@ function impGuess(room, player, word){
     if(im.reveal) im.reveal.points[player.id]=(im.reveal.points[player.id]||0)+5;
     const hist=im.history.find(h=>h.round===im.round);
     if(hist) hist.points[player.id]=(hist.points[player.id]||0)+5; }
+  if(im.reveal) im.reveal.funnyComment=impFunnyComment(im, correct?'guessed':'guessWrong');
   room.phase='imp-reveal'; room.deadline=null;
   room.commentary=correct?'Word kandu pidichu! Imposter-inu +5.':'Guess thetti! Point illa.';
   room.lastActivity=Date.now();
@@ -538,25 +1053,45 @@ function impDeadline(room, now){
   if(room.phase==='imp-clue'){ impAdvanceClue(room); return true; }
   if(room.phase==='imp-guess'){ const im=normalizeImposter(room);
     im.guessResult={playerId:im.guessBy,word:'',correct:false,points:0};
+    if(im.reveal) im.reveal.funnyComment=impFunnyComment(im,'guessWrong');
     room.phase='imp-reveal'; room.deadline=null; room.commentary='Guess time kazhinju!'; return true; }
   return false;
 }
 function impRemovePlayer(room, playerId){
   const im=normalizeImposter(room);
-  delete im.votes[playerId];
+  fairQueueRemove(im.imposterQueue, playerId);
+  im.clueBase=im.clueBase.filter(id=>id!==playerId);
+  delete im.votes[playerId]; delete im.powers[playerId];
   for(const [v,t] of Object.entries(im.votes)) if(t===playerId) delete im.votes[v];
   if(room.phase==='imp-clue' && impCurrentClueId(room)===playerId) impAdvanceClue(room);
   if(room.phase==='imp-vote' && room.players.length && room.players.every(p=>im.votes[p.id])) impReveal(room);
 }
-
+// Kallan special powers: imposter-only, once per word each, server-enforced.
+// Skip = skip own clue turn stealthily; Hint = real category + word length.
+function impPower(room, player, power){
+  const im=normalizeImposter(room);
+  if(!['imp-clue','imp-vote'].includes(room.phase)) return;
+  if(!im.imposterIds.includes(player.id)) return;
+  const pw=im.powers[player.id]||(im.powers[player.id]={skipUsed:false,hintUsed:false,hint:null});
+  if(power==='hint' && !pw.hintUsed){
+    pw.hintUsed=true;
+    const letters=String(im.secretWord||'').replace(/[^A-Za-z]/g,'').length;
+    pw.hint='Category: '+(IMP_CATEGORY_LABELS[im.wordCategory]||IMP_CATEGORY_LABELS[im.category]||'Mixed')+' · Sheri word '+letters+' letters';
+    room.lastActivity=Date.now();
+  } else if(power==='skip' && !pw.skipUsed && room.phase==='imp-clue' && impCurrentClueId(room)===player.id){
+    pw.skipUsed=true;
+    impAdvanceClue(room); // generic next-clue commentary, no reveal
+  }
+}
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
 const MINI_GAMES = ['dialogue','oruvakkil'];
 const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers'];
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
-  if(![3,5,10].includes(m.rounds)) m.rounds=5;
+  if(!Number.isInteger(m.rounds) || m.rounds<3 || m.rounds>20) m.rounds=5;
+  if(!m.actorQueue || typeof m.actorQueue!=='object') m.actorQueue={queue:[],acted:[]};
   if(!m.scores || typeof m.scores!=='object') m.scores={};
   if(!Array.isArray(m.used)) m.used=[];
   if(!m.deckByGame || typeof m.deckByGame!=='object') m.deckByGame={};
@@ -628,8 +1163,9 @@ function setupMiniRound(room){
   m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
   m.secretWord=null; m.actorId=null;
   if(room.gameType==='oruvakkil'){
-    const order=impShuffle(room.players.map(p=>p.id));
-    m.actorId=order[m.actorIndex % order.length]; m.actorIndex++;
+    // Equal chance: clue actor rotates through everyone before repeats.
+    const pickRes=fairPick(m.actorQueue, room.players.map(p=>p.id), 1);
+    m.actorQueue=pickRes.state; m.actorId=pickRes.picked[0]||null; m.actorIndex++;
   }
   if(room.gameType==='dialogue'){
     const s=miniShuffleOptions(item);
@@ -658,6 +1194,12 @@ function startMini(room){
   m.lastSetByGame[room.gameType]=prevSet;
   m.currentSetByGame[room.gameType]=[];
   m.round=1; m.scores={}; m.used=[]; m.actorIndex=0;
+  // Oru Vakkil: at least as many rounds as players, so everyone gets
+  // to be clue actor at least once. Dialogue rounds unchanged.
+  if(room.gameType==='oruvakkil'){
+    if([3,5,10].includes(m.rounds)) m.roundsSetting=m.rounds;
+    m.rounds=Math.max(m.roundsSetting||5, room.players.length);
+  } else if(![3,5,10].includes(m.rounds)) m.rounds=m.roundsSetting||5;
   prepareMiniDeck(room);
   room.players.forEach(p=>m.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -715,10 +1257,16 @@ function miniAnswer(room, player, choice){
 function miniClue(room, player, clue){
   const m=normalizeMini(room);
   if(room.phase!=='mini-clue' || room.gameType!=='oruvakkil' || m.actorId!==player.id) return;
-  const clean=String(clue||'').trim().split(/\s+/)[0].slice(0,24);
+  // NEBIN: clue up to 6 words (was one word); extra words trimmed.
+  const words=String(clue||'').trim().split(/\s+/).filter(Boolean)
+    .slice(0,6).map(w=>w.slice(0,24));
+  const clean=words.join(' ').slice(0,120);
   if(!clean) return;
-  // Clue cannot be the secret word itself.
-  if(clean.toLowerCase()===String(m.secretWord).toLowerCase()) return;
+  // Clue cannot contain the secret word itself.
+  const secret=String(m.secretWord||'').toLowerCase();
+  const norm=w=>w.toLowerCase().replace(/[^a-z0-9]/gi,'');
+  if(words.some(w=>norm(w)===norm(secret))
+     || (secret && clean.toLowerCase().includes(secret))) return;
   m.clue=clean;
   room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
   room.commentary='Clue: '+clean+' — enthaanu word?';
@@ -742,6 +1290,7 @@ function miniDeadline(room, now){
 }
 function miniRemovePlayer(room, playerId){
   const m=normalizeMini(room);
+  fairQueueRemove(m.actorQueue, playerId);
   delete m.votes[playerId]; delete m.voteTimes[playerId];
   if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
   else if(room.phase==='mini-question' && miniVoters(room).length
@@ -780,6 +1329,597 @@ function publicMini(room, viewer){
 }
 
 
+// ---- Peru Sthalam Sadhanam: letter + 5 Malayali categories ----
+// Everyone types, on their own phone, a Peru (person name), Kerala
+// sthalam (place), Veetile sadhanam (thing at home), Animal/Bird and
+// Paattu (song name) starting with the round letter. Answers stay
+// private during play. Then HOST REVIEW: TV/host accepts/rejects each
+// word (valid letter answers pre-accepted, blank/wrong-letter
+// pre-rejected, host can override). Only when the host taps
+// "Results kaanikku" are scores applied. Duplicate words (AI-style
+// fuzzy Manglish matching, local — haripad = haripaad) split the
+// 10 points equally among the players who wrote them.
+const PERU_CATEGORIES = [
+  {key:'peru', label:'Peru', icon:'🧑'},
+  {key:'sthalam', label:'Kerala sthalam', icon:'🌴'},
+  {key:'sadhanam', label:'Veetile sadhanam', icon:'🏠'},
+  {key:'animal', label:'Animal / Bird', icon:'🐘'},
+  {key:'paattu', label:'Paattu', icon:'🎵'},
+];
+// Common letters only (no Q/X/Z); shuffled deck, no repeat until the
+// deck cycles, deck survives restarts in the same room.
+const PERU_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWY'.split('');
+function normalizePeru(room){
+  if(!room.peru || typeof room.peru!=='object') room.peru={};
+  const p=room.peru;
+  if(![3,5,10].includes(p.rounds)) p.rounds=5;
+  if(![45,60,90].includes(p.timerSec)) p.timerSec=60;
+  if(!p.scores || typeof p.scores!=='object') p.scores={};
+  if(!p.answers || typeof p.answers!=='object') p.answers={};
+  if(!p.submitted || typeof p.submitted!=='object') p.submitted={};
+  if(!Array.isArray(p.letterDeck)) p.letterDeck=[];
+  p.letterDeck=[...new Set(p.letterDeck.filter(l=>PERU_LETTERS.includes(l)))];
+  if(p.round==null) p.round=0;
+  if(p.letter!=null && !PERU_LETTERS.includes(p.letter)) p.letter=null;
+  if(p.reveal!=null && typeof p.reveal!=='object') p.reveal=null;
+  if(p.review!=null && typeof p.review!=='object') p.review=null;
+  // Legacy rooms mid-reveal (pre-review build): cells have no accepted
+  // flag — derive it so results render and cancel still works.
+  if(p.reveal && Array.isArray(p.reveal.rows)){
+    for(const row of p.reveal.rows){
+      if(!Array.isArray(row.cells)) row.cells=[];
+      for(const cell of row.cells){
+        if(cell.accepted==null) cell.accepted=!!cell.valid && !cell.cancelled;
+        if(cell.duplicate==null) cell.duplicate=false;
+        if(cell.dupSize==null) cell.dupSize=cell.duplicate?2:1;
+      }
+    }
+  }
+  // Room parked in review without review data (legacy/corrupt):
+  // rebuild defaults from the submitted answers, never stuck.
+  if(room.phase==='peru-review' && (!p.review || !Array.isArray(p.review.rows))){
+    p.review=peruBuildReview(room);
+  }
+  return p;
+}
+function peruDrawLetter(room){
+  const p=normalizePeru(room);
+  if(!p.letterDeck.length){
+    p.letterDeck=impShuffle(PERU_LETTERS);
+    // Avoid the same letter twice in a row across a reshuffle.
+    if(p.letter && p.letterDeck[p.letterDeck.length-1]===p.letter && p.letterDeck.length>1){
+      const t=p.letterDeck[0]; p.letterDeck[0]=p.letterDeck[p.letterDeck.length-1];
+      p.letterDeck[p.letterDeck.length-1]=t;
+    }
+  }
+  return p.letterDeck.pop();
+}
+function setupPeruRound(room){
+  const p=normalizePeru(room);
+  p.letter=peruDrawLetter(room);
+  p.answers={}; p.submitted={}; p.reveal=null; p.review=null;
+  room.phase='peru-play'; room.deadline=Date.now()+p.timerSec*1000;
+  room.commentary='Letter '+p.letter+'! Peru, sthalam, sadhanam, animal, paattu — phone-il ezhuthu! 🔤';
+  room.lastActivity=Date.now();
+}
+function startPeru(room){
+  const p=normalizePeru(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Peru Sthalam Sadhanam-inu!';
+  p.round=1; p.scores={};
+  room.players.forEach(pl=>p.scores[pl.id]=0);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  setupPeruRound(room);
+  return null;
+}
+function peruNormAnswer(text){
+  return String(text||'').trim().toLowerCase().replace(/[^a-z0-9 ]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function peruValidAnswer(text, letter){
+  const clean=String(text||'').trim();
+  if(clean.length<2) return false;
+  const first=clean.replace(/^[^A-Za-z]+/,'').charAt(0).toUpperCase();
+  return first===letter;
+}
+// AI-style fuzzy normalisation for Manglish spelling variants:
+// haripad = haripaad, kochi = kochii, thrissur = trissur,
+// kozhikode = koshikode, chalakudy = chalakkudy.
+function peruFuzzyNorm(text){
+  let s=String(text||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  s=s.replace(/ph/g,'f').replace(/zh/g,'sh').replace(/sh/g,'s')
+     .replace(/ch/g,'c').replace(/th/g,'t').replace(/ck/g,'k')
+     .replace(/q/g,'k').replace(/x/g,'ks').replace(/w/g,'v');
+  s=s.replace(/ee/g,'i').replace(/oo/g,'u');
+  s=s.replace(/([aeiou])\1+/g,'$1');          // double vowels collapse
+  s=s.replace(/([^aeiou0-9])\1+/g,'$1');      // double consonants collapse
+  if(s.length>3 && s.endsWith('h')) s=s.slice(0,-1);
+  if(s.endsWith('y')) s=s.slice(0,-1)+'i';
+  return s;
+}
+function peruEditDistance(a,b){
+  const m=a.length, n=b.length;
+  if(Math.abs(m-n)>2) return 99;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[n];
+}
+function peruTokenFuzzy(a,b){
+  const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
+  if(!na || !nb) return false;
+  if(na===nb) return true;
+  if(na[0]!==nb[0]) return false;
+  const minLen=Math.min(na.length,nb.length);
+  if(minLen>=8) return peruEditDistance(na,nb)<=2;
+  if(minLen>=5) return peruEditDistance(na,nb)<=1;
+  return false;
+}
+function peruFuzzyDuplicate(a,b){
+  const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
+  if(!na || !nb) return false;
+  // Numbered answers (name0 vs name1) are different words, not typos.
+  const da=String(a).match(/\d+/g), db=String(b).match(/\d+/g);
+  if((da||db) && (!da || !db || da.join(',')!==db.join(','))) return false;
+  // Identical after spelling/spacing normalisation = same word/phrase.
+  if(na===nb) return true;
+  const ta=peruNormAnswer(a).split(' ').filter(Boolean);
+  const tb=peruNormAnswer(b).split(' ').filter(Boolean);
+  // Multi-word answers with different meanings are NOT duplicates just
+  // because they share a word ("Giraafe nte mon" vs "Giraafinte
+  // uppupa"). Fuzzy matching applies to single words, or to the same
+  // full phrase with spelling variants only: same word count and
+  // every word matching its counterpart.
+  if(ta.length!==tb.length) return false;
+  return ta.every((word,i)=>peruTokenFuzzy(word,tb[i]));
+}
+// Review rows with host accept/reject defaults: valid letter-starting
+// answers pre-accepted, blank/wrong-letter pre-rejected.
+function peruBuildReview(room){
+  const p=room.peru||{};
+  return {letter:p.letter, rows:(room.players||[]).map(pl=>{
+    const ans=Array.isArray(p.answers&&p.answers[pl.id])?p.answers[pl.id]:[];
+    return {playerId:pl.id, name:pl.name, avatar:pl.avatar||null,
+      cells:PERU_CATEGORIES.map((cat,i)=>{
+        const text=String(ans[i]==null?'':ans[i]).trim().slice(0,40);
+        const valid=peruValidAnswer(text,p.letter);
+        return {text, valid, accepted:valid};
+      })};
+  })};
+}
+function peruStartReview(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-play') return;
+  p.review=peruBuildReview(room);
+  p.reveal=null;
+  room.phase='peru-review'; room.deadline=null;
+  room.commentary='Host check cheyyunnu... 👀 Oro word-um accept / reject cheyyu!';
+  room.lastActivity=Date.now();
+}
+function peruAccept(room, playerId, catIndex, accepted){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review) return;
+  const row=p.review.rows.find(r=>r.playerId===playerId);
+  if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  const cell=row.cells[catIndex];
+  cell.accepted=accepted==null?!cell.accepted:!!accepted;
+  room.lastActivity=Date.now();
+}
+function peruAcceptAll(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review) return;
+  for(const row of p.review.rows)
+    for(const cell of row.cells)
+      if(cell.text.trim().length>=2) cell.accepted=true;
+  room.commentary='Ellam accept cheythu ✅ Results kaanikku!';
+  room.lastActivity=Date.now();
+}
+// Build results from the review: accepted words score, fuzzy-duplicate
+// groups split the 10 points equally (2 -> 5, 3 -> 3, 4 -> 3,
+// Math.round(10/n), minimum 1). Rejected/blank/cancelled = 0.
+function peruBuildReveal(room, cancelledMap){
+  const p=normalizePeru(room);
+  const review=p.review||peruBuildReview(room);
+  const rows=review.rows.map(row=>({
+    playerId:row.playerId, name:row.name, avatar:row.avatar||null, total:0,
+    cells:row.cells.map((cell,i)=>({
+      text:cell.text, valid:!!cell.valid, accepted:!!cell.accepted,
+      duplicate:false, dupSize:1, dupGroup:null,
+      points:0, awarded:0,
+      cancelled:!!(cancelledMap && cancelledMap[row.playerId+'|'+i]),
+    })),
+  }));
+  PERU_CATEGORIES.forEach((cat,i)=>{
+    const eligible=rows.filter(r=>r.cells[i].accepted && !r.cells[i].cancelled
+      && r.cells[i].text.trim().length>=2);
+    // Union-find fuzzy duplicate groups among accepted answers only.
+    const parent=eligible.map((_,k)=>k);
+    const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
+    for(let a=0;a<eligible.length;a++)
+      for(let b=a+1;b<eligible.length;b++)
+        if(peruFuzzyDuplicate(eligible[a].cells[i].text, eligible[b].cells[i].text)){
+          const ra=find(a), rb=find(b);
+          if(ra!==rb) parent[ra]=rb;
+        }
+    const groups={};
+    eligible.forEach((r,k)=>{ const root=find(k); (groups[root]=groups[root]||[]).push(r); });
+    let groupNo=0;
+    for(const root of Object.keys(groups)){
+      const members=groups[root], n=members.length;
+      const pts=n===1?10:Math.max(1,Math.round(10/n));
+      if(n>1) groupNo++;
+      for(const r of members){
+        const cell=r.cells[i];
+        cell.duplicate=n>1; cell.dupSize=n;
+        cell.dupGroup=n>1?groupNo:null;
+        cell.points=pts; cell.awarded=pts;
+      }
+    }
+  });
+  const points={};
+  for(const row of rows){
+    row.total=row.cells.reduce((sum,c)=>sum+c.awarded,0);
+    points[row.playerId]=row.total;
+  }
+  return {letter:review.letter||p.letter, rows, points};
+}
+function peruResults(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review') return;
+  p.reveal=peruBuildReveal(room,null);
+  for(const row of p.reveal.rows)
+    p.scores[row.playerId]=(p.scores[row.playerId]||0)+row.total;
+  room.phase='peru-reveal'; room.deadline=null;
+  const dupCount=p.reveal.rows.reduce((n,r)=>n+r.cells.filter(c=>c.duplicate).length,0);
+  room.commentary=dupCount?'Same answer vannu makkale! 😂 Point split cheythu!':'Results itha! Aarkku ettavum point? 🎉';
+  room.lastActivity=Date.now();
+}
+function peruSubmit(room, player, answers){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-play') return;
+  const arr=Array.isArray(answers)?answers:[];
+  p.answers[player.id]=PERU_CATEGORIES.map((cat,i)=>
+    String(arr[i]==null?'':arr[i]).trim().slice(0,40));
+  p.submitted[player.id]=true;
+  room.lastActivity=Date.now();
+  if(room.players.length && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
+}
+// Host tap at results: cancel an answer's points or tap again to
+// restore. Duplicate groups re-split among the remaining answers and
+// scores adjust by the delta.
+function peruCancel(room, playerId, catIndex){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-reveal' || !p.reveal) return;
+  const row=p.reveal.rows.find(r=>r.playerId===playerId);
+  if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  if(!p.review) return; // legacy reveal without review: leave as-is
+  const cell=row.cells[catIndex];
+  if(!cell.points && !cell.cancelled) return;
+  const cancelledMap={};
+  for(const r of p.reveal.rows)
+    r.cells.forEach((c,i)=>{ if(c.cancelled) cancelledMap[r.playerId+'|'+i]=true; });
+  const key=playerId+'|'+catIndex;
+  if(cancelledMap[key]) delete cancelledMap[key]; else cancelledMap[key]=true;
+  const oldPoints=p.reveal.points||{};
+  p.reveal=peruBuildReveal(room,cancelledMap);
+  for(const r of p.reveal.rows)
+    p.scores[r.playerId]=Math.max(0,(p.scores[r.playerId]||0)
+      + (r.total-(oldPoints[r.playerId]||0)));
+  room.commentary=cancelledMap[key]?'Answer cancel cheythu! 🚫 Point poyi!':'Answer thirichu koduthu! ✅';
+  room.lastActivity=Date.now();
+}
+function peruNextRound(room){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-reveal') return;
+  if(p.round>=p.rounds){
+    room.phase='peru-finished'; room.deadline=null;
+    room.commentary='Peru Sthalam Sadhanam kazhinju!';
+    room.punishment=freshPunishment(room);
+    room.punishmentOpen=true; room.punishmentReady=true;
+  } else { p.round++; setupPeruRound(room); }
+  room.lastActivity=Date.now();
+}
+function peruDeadline(room, now){
+  if(room.phase!=='peru-play' || !room.deadline || now<room.deadline) return false;
+  peruStartReview(room); return true;
+}
+function peruRemovePlayer(room, playerId){
+  const p=normalizePeru(room);
+  delete p.answers[playerId]; delete p.submitted[playerId];
+  if(room.phase==='peru-review' && p.review)
+    p.review.rows=p.review.rows.filter(r=>r.playerId!==playerId);
+  if(room.phase==='peru-play' && room.players.length
+      && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
+}
+function publicPeru(room, viewer){
+  const p=normalizePeru(room);
+  const meId=viewer.playerId||null;
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
+  const inGame=['peru-play','peru-review','peru-reveal','peru-finished','wink-finished','higher-finished'].includes(room.phase);
+  return {
+    label:'Peru Sthalam Sadhanam', categories:PERU_CATEGORIES,
+    rounds:p.rounds, round:p.round||0, timerSec:p.timerSec,
+    letter:inGame?p.letter:null,
+    submittedIds:Object.keys(p.submitted).filter(id=>room.players.some(pl=>pl.id===id)),
+    playerCount:room.players.length,
+    // Own answers only, so a phone refresh restores them; others' stay
+    // hidden until results. Review rows go to the host/TV only —
+    // phones wait with their own answers, no scores leak early.
+    myAnswers:meId && Array.isArray(p.answers[meId])?p.answers[meId]:null,
+    mySubmitted:!!(meId && p.submitted[meId]),
+    scores:scoreList,
+    review:room.phase==='peru-review' && viewer.host?p.review:null,
+    reveal:['peru-reveal','peru-finished','wink-finished','higher-finished'].includes(room.phase)?p.reveal:null,
+    winners:room.phase==='peru-finished' && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Kannu Chimmi Kollam (Wink Murder) ----
+// One detective (known to all), one secret murderer among the rest.
+// In real life the murderer winks at a victim; victim counts 3, dies
+// dramatically, taps "Njan chathu" on their phone. Detective guesses
+// the murderer (limited guesses); wrong guess = killing continues.
+// Murderer wins when all innocents are dead or guesses run out.
+// Detective + murderer rotate fairly across restarts (fewest counts).
+function normalizeWink(room){
+  if(!room.wink || typeof room.wink!=='object') room.wink={};
+  const w=room.wink;
+  if(!w.scores || typeof w.scores!=='object') w.scores={};
+  if(!Array.isArray(w.deadIds)) w.deadIds=[];
+  if(!Array.isArray(w.guessLog)) w.guessLog=[];
+  if(!w.detectiveQueue || typeof w.detectiveQueue!=='object') w.detectiveQueue={queue:[],acted:[]};
+  if(!w.murdererQueue || typeof w.murdererQueue!=='object') w.murdererQueue={queue:[],acted:[]};
+  if(w.guessesLeft==null) w.guessesLeft=0;
+  if(w.guessesTotal==null) w.guessesTotal=0;
+  return w;
+}
+function winkAliveInnocents(room){
+  const w=normalizeWink(room);
+  return room.players.filter(p=>p.id!==w.detectiveId && p.id!==w.murdererId && !w.deadIds.includes(p.id));
+}
+function winkFinish(room, side){
+  const w=normalizeWink(room);
+  if(room.phase==='wink-finished') return;
+  w.winnerSide=side;
+  room.players.forEach(p=>{ if(w.scores[p.id]==null) w.scores[p.id]=0; });
+  if(side==='detective'){
+    w.scores[w.detectiveId]=(w.scores[w.detectiveId]||0)+10;
+    winkAliveInnocents(room).forEach(p=>w.scores[p.id]=(w.scores[p.id]||0)+3);
+    const det=room.players.find(p=>p.id===w.detectiveId);
+    room.commentary='🕵️ Detective '+(det?det.name:'')+' kollakaaranne pidichu! 🎉';
+  } else {
+    w.scores[w.murdererId]=(w.scores[w.murdererId]||0)+10;
+    const mur=room.players.find(p=>p.id===w.murdererId);
+    room.commentary='👁️ Kollakaaran '+(mur?mur.name:'')+' jayichu! Aarkkum pidikkan pattiyilla 😱';
+  }
+  room.phase='wink-finished'; room.deadline=null;
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function startWink(room){
+  const w=normalizeWink(room);
+  if(room.players.length<5) return 'Minimum 5 kalikkar venam Kannu Chimmi Kollam-inu!';
+  const ids=room.players.map(p=>p.id);
+  const detPick=fairPick(w.detectiveQueue, ids, 1);
+  w.detectiveQueue=detPick.state; w.detectiveId=detPick.picked[0];
+  const murPick=fairPick(w.murdererQueue, ids.filter(id=>id!==w.detectiveId), 1);
+  w.murdererQueue=murPick.state; w.murdererId=murPick.picked[0];
+  w.deadIds=[]; w.guessLog=[]; w.winnerSide=null; w.scores={};
+  room.players.forEach(p=>w.scores[p.id]=0);
+  w.guessesTotal=Math.max(2, Math.floor(room.players.length/3));
+  w.guessesLeft=w.guessesTotal;
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  room.phase='wink-play'; room.deadline=null;
+  const det=room.players.find(p=>p.id===w.detectiveId);
+  room.commentary='👁️ Kannu Chimmi Kollam! Detective '+(det?det.name:'')+' 🕵️ Kollakaaran aaraannu aarkkum ariyilla... kannu chimmi kollu!';
+  room.lastActivity=Date.now();
+  return null;
+}
+function winkDie(room, player){
+  const w=normalizeWink(room);
+  if(room.phase!=='wink-play') return;
+  if(player.id===w.detectiveId || player.id===w.murdererId) return;
+  if(w.deadIds.includes(player.id)) return;
+  w.deadIds.push(player.id);
+  room.commentary='😵 '+player.name+' chathu! Kollakaaran kannu chimmi... Detective, aaraannu guess cheyyu!';
+  room.lastActivity=Date.now();
+  if(!winkAliveInnocents(room).length) winkFinish(room,'murderer');
+}
+function winkGuess(room, player, targetId){
+  const w=normalizeWink(room);
+  if(room.phase!=='wink-play' || player.id!==w.detectiveId) return;
+  const target=room.players.find(p=>p.id===targetId);
+  if(!target || target.id===w.detectiveId || w.deadIds.includes(target.id)) return;
+  if(w.guessLog.some(g=>g.targetId===target.id)) return;
+  const correct=target.id===w.murdererId;
+  w.guessLog.push({targetId:target.id, name:target.name, correct});
+  room.lastActivity=Date.now();
+  if(correct){ winkFinish(room,'detective'); return; }
+  w.guessesLeft=Math.max(0,(w.guessesLeft||0)-1);
+  room.commentary='❌ '+target.name+' alla kollakaaran! '+(w.guessesLeft>0
+    ? 'Baakki '+w.guessesLeft+' guess. Kollam thudarum... 👁️'
+    : 'Guess theernnu!');
+  if(w.guessesLeft<=0) winkFinish(room,'murderer');
+}
+function winkRemovePlayer(room, playerId){
+  const w=normalizeWink(room);
+  fairQueueRemove(w.detectiveQueue, playerId);
+  fairQueueRemove(w.murdererQueue, playerId);
+  w.deadIds=w.deadIds.filter(id=>id!==playerId);
+  if(room.phase!=='wink-play') return;
+  if(playerId===w.murdererId) winkFinish(room,'detective');
+  else if(playerId===w.detectiveId) winkFinish(room,'murderer');
+  else if(!winkAliveInnocents(room).length) winkFinish(room,'murderer');
+}
+function publicWink(room, viewer){
+  const w=normalizeWink(room);
+  const meId=viewer.playerId||null;
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:w.scores[pl.id]||0})));
+  const finished=room.phase==='wink-finished';
+  let myRole=null;
+  if(meId && room.phase==='wink-play' || meId && finished){
+    if(meId===w.detectiveId) myRole='detective';
+    else if(meId===w.murdererId) myRole='murderer';
+    else if(w.deadIds.includes(meId)) myRole='dead';
+    else myRole='innocent';
+  }
+  return {
+    label:'Kannu Chimmi Kollam',
+    detectiveId:w.detectiveId||null,
+    // Murderer secret: own phone only during play; revealed at finish.
+    murdererId:finished?(w.murdererId||null):null,
+    myRole,
+    deadIds:[...w.deadIds],
+    aliveCount:room.players.filter(p=>!w.deadIds.includes(p.id)).length,
+    guessesLeft:w.guessesLeft||0, guessesTotal:w.guessesTotal||0,
+    guessLog:w.guessLog.map(g=>({targetId:g.targetId,name:g.name,correct:!!g.correct})),
+    winnerSide:finished?w.winnerSide:null,
+    scores:scoreList,
+    winners:finished && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Kooduthal Aano Kuravaano? (Higher or Lower) ----
+// Current card on TV+phones. Current player guesses Higher/Lower for
+// the next card. Correct +2, turn passes to next alive player.
+// Wrong OR equal = lose 1 of 3 lives. Ace high (beats King).
+// Lose all 3 lives = out. Last alive wins +10. Turn rotation is
+// equal-chance (everyone in order, starter rotates across restarts).
+const HIGHER_RANKS=[2,3,4,5,6,7,8,9,10,11,12,13,14];
+const HIGHER_SUITS=['♠️','♥️','♦️','♣️'];
+function higherCardLabel(card){
+  const names={11:'J',12:'Q',13:'K',14:'A'};
+  return (names[card.rank]||String(card.rank))+card.suit;
+}
+function higherDeck(){
+  const deck=[];
+  for(const suit of HIGHER_SUITS) for(const rank of HIGHER_RANKS) deck.push({rank,suit});
+  return impShuffle(deck);
+}
+function normalizeHigher(room){
+  if(!room.higher || typeof room.higher!=='object') room.higher={};
+  const h=room.higher;
+  if(!h.scores || typeof h.scores!=='object') h.scores={};
+  if(!h.lives || typeof h.lives!=='object') h.lives={};
+  if(!Array.isArray(h.outIds)) h.outIds=[];
+  if(!Array.isArray(h.deck)) h.deck=[];
+  if(!h.startQueue || typeof h.startQueue!=='object') h.startQueue={queue:[],acted:[]};
+  return h;
+}
+function higherAlive(room){
+  const h=normalizeHigher(room);
+  return room.players.filter(p=>!h.outIds.includes(p.id) && (h.lives[p.id]==null || h.lives[p.id]>0));
+}
+function higherDraw(room){
+  const h=normalizeHigher(room);
+  if(!h.deck.length) h.deck=higherDeck();
+  return h.deck.pop();
+}
+function higherNextTurn(room, fromId){
+  const alive=higherAlive(room);
+  if(!alive.length){ return null; }
+  const ids=room.players.map(p=>p.id);
+  const start=ids.indexOf(fromId);
+  for(let i=1;i<=ids.length;i++){
+    const cand=room.players[(start+i)%ids.length];
+    if(alive.some(p=>p.id===cand.id)) return cand.id;
+  }
+  return alive[0].id;
+}
+function higherFinish(room, winnerId){
+  const h=normalizeHigher(room);
+  if(room.phase==='higher-finished') return;
+  h.winnerId=winnerId||null;
+  room.players.forEach(p=>{ if(h.scores[p.id]==null) h.scores[p.id]=0; });
+  if(winnerId) h.scores[winnerId]=(h.scores[winnerId]||0)+10;
+  const win=room.players.find(p=>p.id===winnerId);
+  room.commentary=win?('🃏 '+win.name+' jayichu! Last alive champion! 🏆'):'🃏 Game kazhinju!';
+  room.phase='higher-finished'; room.deadline=null;
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function startHigher(room){
+  const h=normalizeHigher(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Kooduthal Aano Kuravaano-inu!';
+  const pickRes=fairPick(h.startQueue, room.players.map(p=>p.id), 1);
+  h.startQueue=pickRes.state; h.turnId=pickRes.picked[0];
+  h.scores={}; h.lives={}; h.outIds=[]; h.winnerId=null; h.lastResult=null;
+  room.players.forEach(p=>{ h.scores[p.id]=0; h.lives[p.id]=3; });
+  h.deck=higherDeck();
+  h.current=higherDraw(room);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  room.phase='higher-play'; room.deadline=null;
+  const turn=room.players.find(p=>p.id===h.turnId);
+  room.commentary='🃏 Kooduthal Aano Kuravaano? Card '+higherCardLabel(h.current)+' — '+(turn?turn.name:'')+', adutha card kooduthal aano kuravaano?';
+  room.lastActivity=Date.now();
+  return null;
+}
+function higherGuess(room, player, choice){
+  const h=normalizeHigher(room);
+  if(room.phase!=='higher-play' || player.id!==h.turnId) return;
+  if(!['higher','lower'].includes(choice)) return;
+  const prev=h.current;
+  const next=higherDraw(room);
+  const correct=(choice==='higher' && next.rank>prev.rank)
+    || (choice==='lower' && next.rank<prev.rank);
+  h.lastResult={playerId:player.id, name:player.name, choice,
+    prevLabel:higherCardLabel(prev), nextLabel:higherCardLabel(next), correct,
+    equal:next.rank===prev.rank};
+  h.current=next;
+  room.lastActivity=Date.now();
+  if(correct){
+    h.scores[player.id]=(h.scores[player.id]||0)+2;
+    room.commentary='✅ '+player.name+' correct! '+higherCardLabel(prev)+' → '+higherCardLabel(next)+' (+2 point)';
+  } else {
+    h.lives[player.id]=Math.max(0,(h.lives[player.id]==null?3:h.lives[player.id])-1);
+    if(h.lives[player.id]<=0 && !h.outIds.includes(player.id)) h.outIds.push(player.id);
+    room.commentary=(next.rank===prev.rank?'😱 Same card! ':'❌ Thappi! ')
+      +higherCardLabel(prev)+' → '+higherCardLabel(next)+' — '+player.name
+      +(h.lives[player.id]<=0?' out aayi! 😵':'-inu '+h.lives[player.id]+' life baakki ❤️');
+  }
+  const alive=higherAlive(room);
+  if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
+  h.turnId=higherNextTurn(room, player.id);
+  const turn=room.players.find(p=>p.id===h.turnId);
+  if(turn) room.commentary+=' · Ippo '+turn.name+'-inte turn!';
+}
+function higherRemovePlayer(room, playerId){
+  const h=normalizeHigher(room);
+  fairQueueRemove(h.startQueue, playerId);
+  if(room.phase!=='higher-play') return;
+  if(!h.outIds.includes(playerId)) h.outIds.push(playerId);
+  h.lives[playerId]=0;
+  const alive=higherAlive(room);
+  if(alive.length<=1){ higherFinish(room, alive.length?alive[0].id:null); return; }
+  if(h.turnId===playerId) h.turnId=higherNextTurn(room, playerId);
+}
+function publicHigher(room, viewer){
+  const h=normalizeHigher(room);
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:h.scores[pl.id]||0})));
+  const finished=room.phase==='higher-finished';
+  return {
+    label:'Kooduthal Aano Kuravaano?',
+    current:h.current?{rank:h.current.rank,suit:h.current.suit,label:higherCardLabel(h.current)}:null,
+    turnId:h.turnId||null,
+    lives:Object.fromEntries(room.players.map(pl=>[pl.id, h.lives[pl.id]==null?3:h.lives[pl.id]])),
+    outIds:[...h.outIds],
+    deckLeft:h.deck.length,
+    lastResult:h.lastResult||null,
+    winnerId:finished?(h.winnerId||null):null,
+    scores:scoreList,
+    winners:finished && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
 // ---- Malayali Whispers: draw -> describe -> draw chain ----
 // Every player owns a secret prompt chain. All chains run in parallel
 // in synchronised steps: step 0 everyone draws their own prompt, step 1
@@ -802,6 +1942,7 @@ function normalizeWhispers(room){
   if(!Array.isArray(w.order)) w.order=[];
   if(!Array.isArray(w.usedPrompts)) w.usedPrompts=[];
   if(!w.submissions || typeof w.submissions!=='object') w.submissions={};
+  if(!w.drafts || typeof w.drafts!=='object') w.drafts={};
   if(w.step==null) w.step=0;
   if(w.totalSteps==null) w.totalSteps=0;
   if(w.revealChain==null) w.revealChain=0;
@@ -928,6 +2069,62 @@ const WH_SYNONYMS = [
   ['mass','mass entry','style'],
   ['funny','comedy','comedian','thamaasha'],
   ['love','prem','romantic','heroine'],
+  ['passenger','yaathrakkaran','traveller','traveler'],
+  ['fritter','fritters','parippuvada','pazham pori','banana fritters'],
+  ['pudding','payasam','dessert','sweet'],
+  ['owner','seller','chettan','shopkeeper'],
+  ['shocked','shock','surprised','bayannu'],
+  ['papadum','papadums','pappadam','papad'],
+  ['flower carpet','pookkalam','flowers'],
+  ['race','malsaram','boat race','vallam kali'],
+  ['peel','tholi','banana peel'],
+  ['front','munpil','first'],
+  ['candlelight','mombathi','candle'],
+  ['stuck','ninnu poyi','stopped'],
+  ['family','kudumbam','ellavarum'],
+  ['boy','kuttan','kutti'],
+  ['puppy','naykutti','dog'],
+  ['fisherman','meen pidikkunnavan'],
+  ['dancer','nritham','dance'],
+  ['playing','kalikkunnu','kali'],
+  ['indoors','veettil','house','inside'],
+  ['leaf','ila','banana leaf'],
+  ['grand entry','mass entry','entry'],
+  ['drawing','varakkunnu','varaykku'],
+  ['speaking','dialogue','parayunnu'],
+  ['video call','video','call'],
+  ['grandpa','appoppan','grandfather'],
+  ['grandma','ammachi','grandmother'],
+  ['charging','charge','plug'],
+  ['frying','porikkunnu'],
+  ['cooking','undakkunnu','making'],
+  ['waiting','queue','kaathu nikkunnu'],
+  // Easy-prompt vocabulary (NEBIN: prompts bayankara tough, simple aakku).
+  ['kurang','kurangan','monkey'],['muyal','rabbit','bunny'],['tharavu','duck'],
+  ['thavala','frog'],['aama','turtle','tortoise'],['paambu','snake'],
+  ['simham','lion'],['puli','tiger'],['karadi','bear'],['penguin'],
+  ['moonga','owl'],['kaaka','crow'],['poompatta','butterfly'],['urumbu','ant'],
+  ['njandu','crab'],['octopus','neerali'],['sravu','shark'],['kuthira','horse'],
+  ['panni','pig'],['sheep','chemariyadu'],['pashu','cow'],['chicken','kozhi','hen'],
+  ['kunju','baby','kutti'],['penkutti','girl'],['woman','sthree','lady','pennu'],
+  ['man','manushyan','aalu'],['pretham','ghost'],['skeleton','asthikoodam'],
+  ['toilet','kakkoos'],['trousers','pants','pant'],['box','petti'],
+  ['sooryan','sun'],['chandran','moon'],['sunglasses','cooling glass'],
+  ['bone','ellu'],['hat','thoppi'],['crown','kireedam'],['carrot'],
+  ['grass','pullu'],['honey','thenum'],['pizza'],['cake','kekku'],['kite','pattam'],
+  ['balloon'],['juice'],['teeth','pallu'],['whistle','visil'],
+  ['plant','chedi'],['tractor'],['car'],['sea','kadal'],['apple'],
+  ['mango','manga'],['ball','panthu'],['book','pusthakam'],['flower','poovu','pookkal'],
+  ['tree','maram'],['water','vellam'],['swimming','neentunnu','neenthal'],
+  ['waving','kai veeshunnu'],['smiling','chirikkunnu','chiri'],
+  ['walking','nadakkunnu','nadatham'],['reading','vayikkunnu','vayana'],
+  ['brushing','thekkunnu'],['catching','pidichu','pidikkunnu'],
+  ['watering','nanakkunnu'],['washing','kazhukunnu'],['blowing','oothunnu'],
+  ['crying','karayunnu','karachil'],['angry','deshyam','koppam'],
+  ['hungry','vishappu','vishakkunnu'],['flying','parakkunnu','parannu'],
+  ['burning','kathunnu','thee'],['bathing','kulikkunnu','kulichu'],
+  ['carrying','chumakkunnu','eduthu'],['riding','keri','savari'],
+  ['laying','idunnu'],['watching','nokkunnu','kaanunnu'],
 ];
 const WH_STOP = new Set(('oru the a an in on at to of and or is are was were with for '+
   'aanu aan aayi aayirunnu il yil um ne nte ente ninte avan aval avar ithu athu ee aa '+
@@ -1016,6 +2213,33 @@ function whSimilarity(promptText, keywords, guessText){
     matched:[...new Set([...kwMatched,...matched])],
     anyMatch:matched.length>0||kwMatched.length>0 };
 }
+// Emoji stickers drawer can stamp (index stored in stroke.st).
+const WH_STICKERS=['😂','❤️','⭐','🔥','👑','🍌','🐘','🐱','☕','🌴','🎉','💩'];
+// Funny Manglish reveal comments (NEBIN fun factor): react to match %,
+// blanks and chain progress; deterministic rotate, no back-to-back repeat.
+const WH_FUNNY={
+  blank:['Blank drawing! Artist urangi poyo? 😂','Canvas full white! Modern art aano? 🤣','Varaykkanda, imagination mathi ennu karuthiyo? 😄'],
+  great:['Adipoli, almost correct! 🔥','Ithu thanne aanu uddeshichathu! 🎯','Chain kalangiyilla, super! 👏'],
+  good:['Kurachu maari, ennalum pidichu! 😄','Half correct, half comedy! 😂','Sadhanam kayyilundu, kurachu miss aayi! 🤭'],
+  low:['Ayyo ithu evide poyi! 😂','Prompt oru vazhi, guess vere vazhi! 🤣','Chain full kalangi maranju! 🙈'],
+  zero:['Onnum match aayilla, full comedy! 😂','Ithu vere oru kadha aayi poyi! 🤣','AI polum confuse aayi! 🤖😄'],
+  mid:['Aaha, kadha maarunnu! 👀','Ithu evide ethum ennu nokkaam! 😄','Chain kalangaan thudangi! 🤭','Adutha aal enthu cheyyum? 😂'],
+};
+function whFunnyComment(chain, revealStep, chainIndex){
+  const steps=(chain&&chain.steps)||[];
+  const shown=steps.slice(0,revealStep||0);
+  const hasBlank=shown.some(x=>(x.type==='draw'&&!(x.strokes||[]).length)
+    ||(x.type==='describe'&&!String(x.text||'').trim()));
+  const scored=(revealStep||0)>=steps.length&&steps.length>0;
+  let pool;
+  if(hasBlank) pool=WH_FUNNY.blank;
+  else if(scored){
+    const sim=chain.similarity||0;
+    pool=sim>=70?WH_FUNNY.great:sim>=35?WH_FUNNY.good:sim>0?WH_FUNNY.low:WH_FUNNY.zero;
+  } else pool=WH_FUNNY.mid;
+  const idx=Math.abs((chainIndex||0)+(revealStep||0))%pool.length;
+  return pool[idx];
+}
 function whSanitizeStrokes(raw){
   if(!Array.isArray(raw)) return [];
   const out=[]; let totalPts=0;
@@ -1032,10 +2256,25 @@ function whSanitizeStrokes(raw){
       pts.push([cx,cy]);
       if(++totalPts>=4000) break;
     }
-    if(pts.length) out.push({
-      c:Number.isInteger(s.c)&&s.c>=0&&s.c<=7?s.c:0,
-      w:[3,6,10].includes(s.w)?s.w:6,
-      pts });
+    if(pts.length&&'st' in s){
+      if(Number.isInteger(s.st)&&s.st>=0&&s.st<WH_STICKERS.length)
+        out.push({ st:s.st, pts:[pts[0]] }); // emoji sticker stamp
+    } else if(pts.length){
+      // Split on implausible jumps so a lift/second finger in old clients
+      // never becomes a straight line joining separate drawing parts.
+      const c=Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0;
+      const w=[2,4,6,10,16].includes(s.w)?s.w:6;
+      let run=[pts[0]];
+      for(let i=1;i<pts.length;i++){
+        if(Math.hypot(pts[i][0]-run[run.length-1][0],
+                      pts[i][1]-run[run.length-1][1])>180){
+          if(out.length<120) out.push({c,w,pts:run});
+          run=[];
+        }
+        run.push(pts[i]);
+      }
+      if(run.length&&out.length<120) out.push({c,w,pts:run});
+    }
     if(totalPts>=4000) break;
   }
   return out;
@@ -1046,7 +2285,7 @@ function whStepSeconds(room, step){
 }
 function whBeginStep(room){
   const w=normalizeWhispers(room);
-  w.submissions={};
+  w.submissions={}; w.drafts={};
   room.phase='wh-play';
   room.deadline=Date.now()+whStepSeconds(room,w.step)*1000;
   const type=whStepType(w.step);
@@ -1107,7 +2346,10 @@ function whAdvanceStep(room){
   // Commit every chain's step (blank fill for missing/deadline).
   w.chains.forEach((chain,ci)=>{
     const assigneeId=w.order[whAssigneeIndex(ci,w.step,n)];
-    const sub=w.submissions[assigneeId];
+    // Draft autosave fallback: disconnect/screen-off uses saved draft, not blank.
+    const draft=w.drafts[assigneeId];
+    const sub=w.submissions[assigneeId]
+      || (draft&&draft.chainIdx===ci&&draft.step===w.step?draft:null);
     const type=whStepType(w.step);
     if(type==='draw')
       chain.steps[w.step]={ type, playerId:assigneeId,
@@ -1140,7 +2382,7 @@ function whFinishChains(room){
     if(w.scores[chain.ownerId]!=null)
       w.scores[chain.ownerId]+=chain.ownerPoints;
   }
-  w.submissions={};
+  w.submissions={}; w.drafts={};
   room.phase='wh-reveal'; room.deadline=null;
   w.revealChain=0; w.revealStep=0;
   room.commentary='Chain kazhinju! Ini funny reveal kaanam 😂';
@@ -1162,6 +2404,22 @@ function whSubmit(room, player, body){
   room.lastActivity=Date.now();
   const present=w.order.filter(id=>room.players.some(p=>p.id===id));
   if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
+}
+function whDraftSave(room, player, body){
+  // Minimal autosave: same sanitize/caps as submit, never marks submitted,
+  // never advances the step. Used at deadline if player disconnects.
+  const w=normalizeWhispers(room);
+  if(room.phase!=='wh-play') return;
+  const mine=whMyAssignment(room,player.id);
+  if(!mine||mine.submitted) return;
+  if(mine.type==='draw'){
+    w.drafts[player.id]={ chainIdx:mine.chainIdx, step:w.step,
+      strokes:whSanitizeStrokes(body&&body.strokes), at:Date.now() };
+  } else {
+    w.drafts[player.id]={ chainIdx:mine.chainIdx, step:w.step,
+      text:String((body&&body.text)||'').slice(0,240), at:Date.now() };
+  }
+  room.lastActivity=Date.now();
 }
 function whRevealNext(room){
   const w=normalizeWhispers(room);
@@ -1190,7 +2448,8 @@ function whDeadline(room, now){
 function whRemovePlayer(room, playerId){
   const w=normalizeWhispers(room);
   if(room.phase!=='wh-play') return;
-  delete w.submissions[playerId];
+  // Keep their submission/draft: a disconnected player's drawing must
+  // still reach the next player / reveal, not turn blank.
   const present=w.order.filter(id=>room.players.some(p=>p.id===id));
   if(present.length&&present.every(id=>w.submissions[id])) whAdvanceStep(room);
 }
@@ -1236,6 +2495,7 @@ function publicWhispers(room, viewer){
           text:s.type==='describe'?(s.text||''):null,
           strokes:s.type==='draw'?(s.strokes||[]):null })),
         scored:w.revealStep>=chain.steps.length,
+        funnyComment:whFunnyComment(chain,w.revealStep,w.revealChain),
         finalGuess:w.revealStep>=chain.steps.length?chain.finalGuess:null,
         similarity:w.revealStep>=chain.steps.length?chain.similarity:null,
         matched:w.revealStep>=chain.steps.length?chain.matched:[],
@@ -1269,8 +2529,15 @@ function publicWhispers(room, viewer){
     myTask:mine?{ type:mine.type, submitted:mine.submitted,
       inputKind:mine.input.kind,
       text:mine.input.kind!=='drawing'?mine.input.text:null,
-      strokes:mine.input.kind==='drawing'?mine.input.strokes:null }:null,
+      strokes:mine.input.kind==='drawing'?mine.input.strokes:null,
+      draftStrokes:mine.type==='draw'&&w.drafts[meId]&&w.drafts[meId].step===w.step
+        ?(w.drafts[meId].strokes||[]):null,
+      draftText:mine.type==='describe'&&w.drafts[meId]&&w.drafts[meId].step===w.step
+        ?(w.drafts[meId].text||''):null }:null,
     scores:scoreList, reveal, summaries,
+    funnyLine:room.phase==='wh-finished'&&scoreList.length
+      ? '🏆 '+scoreList[0].name+' jayichu, adipoli! · 😂 Last aayavar punishment-inu ready aayikko!'
+      : null,
     winners:room.phase==='wh-finished'&&scoreList.length
       ? scoreList.filter(s=>s.score===scoreList[0].score) : null,
   };
@@ -1293,6 +2560,10 @@ function publicImposter(room, viewer){
     myWord: inRound && meId && room.players.some(p=>p.id===meId) ? (isImp?im.similarWord:im.secretWord) : null,
     isImposter: inRound && meId ? isImp : null,
     myVote: meId ? (im.votes[meId]||null) : null,
+    // Kallan powers ONLY on the imposter's own phone.
+    myPowers: (inRound && isImp) ? { skipLeft:!(im.powers[meId]&&im.powers[meId].skipUsed),
+      hintLeft:!(im.powers[meId]&&im.powers[meId].hintUsed),
+      hint:(im.powers[meId]&&im.powers[meId].hint)||null } : null,
     // Real-time voting status: WHO has voted (never their target) so TV +
     // phones can show Vote cheythu / Waiting live. Targets stay hidden
     // until reveal (only own myVote above is exposed, to oneself).
@@ -1324,8 +2595,8 @@ function newRoom() {
     turnIndex: 0, totalTurns: 10, suddenDeath: false, sdTeams: [], sdIndex: 0, currentTeamIdx: 0,
     actorId: null, film: null, hintUsed: false, deadline: null,
     commentary: 'Keri vaada makkale!', lastReveal: null,
-    reactions: [], reactionSeq: 0, history: [], winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
-    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 },
+    reactions: [], reactionSeq: 0, history: [], usedFilms: [], filmDeck: [], filmDeckLang: null, punishDecks: {}, winner: null, awards: null, markedAwards: [], awardSeq: 0, lobbyScoreAdjust: [0, 0],
+    actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 }, peru: { rounds:5, timerSec:60, scores:{}, answers:{}, submitted:{}, letterDeck:[], round:0, letter:null, reveal:null, review:null },
   };
   rooms.set(code, room);
   return room;
@@ -1343,6 +2614,17 @@ function normalizeRoom(room) {
   const fit = (arr, v) => Array.from({length: tc}, (_, i) => arr && arr[i] != null ? arr[i] : v);
   room.scores = fit(room.scores, 0); room.swapsLeft = fit(room.swapsLeft, 1);
   room.actorCursor = fit(room.actorCursor, 0);
+  seedActorQueuesMidGame(room);
+  seedUsedFilms(room);
+  ensurePunishDecks(room);
+  // Mid-game: never shrink, but raise turns so everyone acts once.
+  if ((!room.gameType || room.gameType === 'keri') && !room.suddenDeath
+      && ['ready','ready-start','acting','steal','reveal'].includes(room.phase))
+      room.totalTurns = Math.max(room.totalTurns || 0, abhinayaTotalTurns(room),
+        tc * (room.equalTurnsPerTeam || 0));
+  if (!Array.isArray(room.actorQueues)) room.actorQueues = [];
+  room.actorQueues = Array.from({length: tc}, (_, t) =>
+    fairQueueSync(room.actorQueues[t], room.players.filter(p => p.team === t).map(p => p.id)));
   if (!Array.isArray(room.sdTeams)) room.sdTeams = [];
   if (room.sdIndex == null) room.sdIndex = 0;
   if (room.currentTeamIdx == null) room.currentTeamIdx = room.turnIndex % tc;
@@ -1352,7 +2634,19 @@ function normalizeRoom(room) {
   if (!Array.isArray(room.markedAwards)) room.markedAwards = [];
   if (room.awardSeq == null) room.awardSeq = 0;
   if (!Array.isArray(room.lobbyScoreAdjust)) room.lobbyScoreAdjust = Array(tc).fill(0);
-  if (room.phase === 'ready' && room.film && !room.deadline) room.deadline = Date.now() + THINK_SEC * 1000;
+    if (room.phase === 'ready' && room.film && room.actorWaitUntil == null
+        && room.actorTurnAt == null) {
+      // Legacy live turn: if actor phone is away, pause think clock.
+      const actor = room.players.find(p => p.id === room.actorId);
+      room.actorTurnAt = Date.now();
+      if (actor && !(actor.lastSeen && Date.now() - actor.lastSeen <= PRESENCE.connectedMs)) {
+        room.actorWaitUntil = Date.now() + ACTOR_WAIT_MS;
+        room.deadline = null;
+      }
+    }
+    if (room.phase === 'ready' && room.film && !room.deadline && !room.actorWaitUntil)
+      room.deadline = Date.now() + THINK_SEC * 1000;
+  if (room.phase === 'ready-start') room.deadline = null; // waiting for actor Start tap
   normalizeImposter(room); normalizeMini(room); normalizeWhispers(room);
   return room;
 }
@@ -1382,7 +2676,8 @@ function removePlayer(room, playerId) {
   if (idx < 0) return false;
   const wasActor = room.actorId === playerId;
   room.players.splice(idx, 1);
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId);
+  if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId);
   if (room.phase === 'lobby') {
     normalizeRoom(room);
     rebalanceCounts(room);
@@ -1396,7 +2691,7 @@ function removePlayer(room, playerId) {
       if (pun.currentIndex > pun.queue.length) pun.currentIndex = pun.queue.length;
       mirrorCurrent(pun);
     }
-  } else if (wasActor && ['ready', 'acting', 'steal'].includes(room.phase) && room.film) {
+  } else if (wasActor && ['ready', 'ready-start', 'acting', 'steal'].includes(room.phase) && room.film) {
     // Actor left mid-turn: end the turn with no points instead of hanging.
     room.commentary = 'Actor kadannu poyi! Adutha turn.';
     endTurn(room, 'timeout', null, 0);
@@ -1407,7 +2702,11 @@ function removePlayer(room, playerId) {
 function isConnected(p, now = Date.now()) { return !!(p && p.lastSeen && now - p.lastSeen <= PRESENCE.connectedMs); }
 function touchPlayer(room, playerId, now = Date.now()) {
   const p = room.players.find(x => x.id === playerId);
-  if (p) { p.lastSeen = now; room.lastActivity = now; }
+  if (p) { p.lastSeen = now; room.lastActivity = now;
+    if (room.phase === 'ready' && room.actorId === playerId && room.actorWaitUntil) {
+      room.actorWaitUntil = null;
+      room.deadline = now + THINK_SEC * 1000; // actor arrived: normal think
+    } }
   return p || null;
 }
 function touchHost(room, now = Date.now()) { room.hostLastSeen = now; room.lastActivity = now; }
@@ -1422,9 +2721,14 @@ function prunePresence(room, now = Date.now()) {
     if (!snap || now - snap.removedAt > PRESENCE.reconnectMs) delete room.reconnect[pid];
   // No lobby/mid-game expiry: screen-off players stay in their team
   // till the game ends. Only Kadakk Purathu / host kick removes them.
-  if (room.phase === 'ready' && room.film) {
+  if (['ready', 'ready-start'].includes(room.phase) && room.film) {
     const actor = room.players.find(p => p.id === room.actorId);
-    if (actor && (!actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+    if (room.actorWaitUntil && now <= room.actorWaitUntil) {
+      // Picked actor hasn't opened phone yet: think clock paused,
+      // turn not burned (cap ACTOR_WAIT_MS).
+    } else if (actor && (room.actorWaitUntil
+        || !actor.lastSeen || now - actor.lastSeen > PRESENCE.actorMs)) {
+      room.actorWaitUntil = null;
       room.commentary = 'Actor connection poyi! Adutha turn.';
       endTurn(room, 'timeout', null, 0);
     }
@@ -1450,10 +2754,8 @@ function poolFor(room) {
   return FILMS[room.language] || FILMS.malayalam;
 }
 function drawFilm(room) {
-  const pool = poolFor(room).filter(f => !isUsed(f.title) && !room.history.some(h => h.title === f.title));
-  const src = pool.length ? pool : poolFor(room);
-  const film = src[Math.floor(Math.random() * src.length)];
-  markUsed(film.title);
+  const film = pickFilm(room, poolFor(room), t => isUsed(t), room.language);
+  markUsed(film.title); // same-day guard across rooms
   return film;
 }
 function currentTeam(room) {
@@ -1470,15 +2772,24 @@ function setupTurn(room) {
   room.currentTeamIdx = team;
   const members = teamPlayers(room, team);
   if (!members.length) return;
-  const live = members.filter(p => isConnected(p));
-  const pool = live.length ? live : members;
-  const actor = pool[room.actorCursor[team] % pool.length];
+    // Strict equal division: fewest turns first, connection ignored.
+    const byId = Object.fromEntries(members.map(p => [p.id, p]));
+    const pickRes = fairPick(room.actorQueues[team], members.map(p => p.id), 1);
+  room.actorQueues[team] = pickRes.state;
+  const actor = byId[pickRes.picked[0]] || members[0];
   room.actorCursor[team]++;
   room.actorId = actor.id;
   room.film = drawFilm(room);
   room.hintUsed = false;
-  room.phase = 'ready';
-  room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then auto acting
+    room.phase = 'ready';
+    room.actorTurnAt = Date.now();
+    if (actor.lastSeen && Date.now() - actor.lastSeen <= PRESENCE.connectedMs) {
+      room.actorWaitUntil = null;
+      room.deadline = Date.now() + THINK_SEC * 1000; // think max 20s, then Start
+    } else {
+      room.actorWaitUntil = Date.now() + ACTOR_WAIT_MS; // pause till actor opens phone
+      room.deadline = null;
+    }
   room.lastReveal = null;
   room.commentary = isSuperRound(room) ? pick(COMMENTARY.super)
     : room.suddenDeath ? 'Sudden death! Aaru jayikkum?' : pick(COMMENTARY.start);
@@ -1545,10 +2856,13 @@ setInterval(() => {
     if (impDeadline(room, now)) continue;
     if (miniDeadline(room, now)) continue;
     if (whDeadline(room, now)) continue;
+    if (peruDeadline(room, now)) continue;
     if (room.phase === 'ready') {
-      room.phase = 'acting';
-      room.deadline = now + room.timerSec * 1000;
-      room.commentary = 'Think time kazhinju! Abhinayam thudangu!';
+      // Think time over: acting does NOT auto-start (NEBIN). Actor taps
+      // the Start button on their phone; timer starts only then.
+      room.phase = 'ready-start';
+      room.deadline = null;
+      room.commentary = 'Think time kazhinju! Actor start cheyyan kaathirikkunnu...';
     } else if (room.phase === 'acting') {
       room.phase = 'steal';
       room.deadline = now + 15000;
@@ -1567,7 +2881,7 @@ function publicState(room, viewer) {
   const actor = room.players.find(p => p.id === room.actorId);
   const isActor = viewer.playerId && viewer.playerId === room.actorId;
   return {
-    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+    code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
     teamCount: teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
     punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: stealTeamOf(room),
     players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: isConnected(p) })),
@@ -1580,7 +2894,7 @@ function publicState(room, viewer) {
     commentary: room.commentary, lastReveal: room.lastReveal,
     hintUsed: room.hintUsed,
     // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
-    secretFilm: isActor && room.film && ['ready','acting','steal'].includes(room.phase)
+    secretFilm: isActor && room.film && ['ready','ready-start','acting','steal'].includes(room.phase)
       ? { title: room.film.title, year: room.film.year } : null,
     // Clue content ONLY for actor; others get hintUsed flag only.
     hint: isActor && room.hintUsed && room.film && ['acting', 'steal'].includes(room.phase) ? `${room.film.year} film, lead: ${room.film.hint}` : null,
@@ -1713,28 +3027,31 @@ const api = {
       if ([60,90,120].includes(body.timerSec)) room.timerSec = body.timerSec;
       if ([5,10,15,20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; }
-      room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; }
+      room.totalTurns = abhinayaTotalTurns(room);
       if ([2,3,4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
         room.teamCount = body.teamCount;
         normalizeRoom(room);
-        balanceTeams(room);
+        balanceTeams(room); resetActorQueues(room);
       }
-      room.totalTurns = teamCountOf(room) * room.moviesPerTeam;
+      room.totalTurns = abhinayaTotalTurns(room);
     } else if (a === 'shuffle' && room.phase === 'lobby') {
-      balanceTeams(room);
+      balanceTeams(room); resetActorQueues(room);
     } else if (a === 'start' && room.phase === 'lobby') {
       normalizeRoom(room);
       if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
         if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
       if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+      if (room.gameType === 'peru') { const err=startPeru(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'wink') { const err=startWink(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
-      room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam;
+      room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room);
       room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
       room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
-      room.actorCursor = Array(tc).fill(0);
+      room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
       room.history = []; room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0;
       room.winner = null; room.awards = null;
       // Lobby-marked award bonuses survive the score reset (player's current team).
@@ -1744,12 +3061,12 @@ const api = {
       setupTurn(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
-    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase)) {
+    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase)) {
       normalizeRoom(room);
       const tc = teamCountOf(room);
       room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
-      room.actorCursor = Array(tc).fill(0);
-      room.turnIndex = 0; room.totalTurns = tc * room.moviesPerTeam; room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
+      room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
+      room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room); room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
       room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
       room.actorId = null; room.film = null;
       room.players.forEach(p => p.stats = { actedCorrect:0, passes:0, steals:0, stickers:0 });
@@ -1758,13 +3075,15 @@ const api = {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
       room.punishmentReady = true;
-    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       selectPunishment(room, body);
-    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       spinPunishment(room, body);
-    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       backPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+    } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      consentPunishment(room);
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       nextPunishment(room);
     } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
@@ -1774,6 +3093,18 @@ const api = {
         whRevealNext(room);
       } else if (a === 'whSkip' && room.phase === 'wh-play') {
         whAdvanceStep(room);
+      } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
+        peruNextRound(room);
+      } else if ((a === 'peruReview' || a === 'peruReveal') && room.phase === 'peru-play') {
+        peruStartReview(room);
+      } else if (a === 'peruAccept' && room.phase === 'peru-review') {
+        peruAccept(room, body.playerId, body.cat, body.accepted);
+      } else if (a === 'peruAcceptAll' && room.phase === 'peru-review') {
+        peruAcceptAll(room);
+      } else if (a === 'peruResults' && room.phase === 'peru-review') {
+        peruResults(room);
+      } else if (a === 'peruCancel' && room.phase === 'peru-reveal') {
+        peruCancel(room, body.playerId, body.cat);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
       } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
@@ -1783,7 +3114,7 @@ const api = {
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
       } else if (a === 'impRestart' && ['imp-finished','imp-reveal','imp-clue','imp-discuss','imp-vote','imp-guess'].includes(room.phase)) {
-        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.reveal=null;
+        room.phase='lobby'; room.deadline=null; const im=normalizeImposter(room); im.round=0; im.clueRound=1; im.history=[]; im.votes={}; im.powers={}; im.reveal=null;
       } else if (a === 'awardMark') {
       // Host can mark an award anytime: lobby, game, or winner screen.
       markAward(room, body);
@@ -1805,8 +3136,20 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'whSubmit') {
+    if (a === 'higherGuess') {
+        higherGuess(room, player, body.choice);
+      } else if (a === 'winkDie') {
+        winkDie(room, player);
+      } else if (a === 'winkGuess') {
+        winkGuess(room, player, body.targetId);
+      } else if (a === 'peruSubmit') {
+        peruSubmit(room, player, body.answers);
+      } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
+        peruNextRound(room);
+      } else if (a === 'whSubmit') {
         whSubmit(room, player, body);
+      } else if (a === 'whDraft') {
+        whDraftSave(room, player, body);
       } else if (a === 'whNext' && room.phase === 'wh-reveal') {
         whRevealNext(room);
       } else if (a === 'miniAnswer') {
@@ -1817,6 +3160,8 @@ const api = {
         miniNextRound(room);
       } else if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
         impAdvanceClue(room);
+      } else if (a === 'impPower') {
+        impPower(room, player, body.power);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {
         const target=room.players.find(x=>x.id===body.targetId);
         if (target && target.id!==player.id) {
@@ -1827,7 +3172,7 @@ const api = {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
       // Current losing player can tap Adutha aal on their own phone;
       // host can also advance from TV via /api/host. Nobody else can.
       const pun = ensurePunishment(room);
@@ -1839,16 +3184,18 @@ const api = {
         room.reactions.push({ id: ++room.reactionSeq, name: player.name, text, at: Date.now() });
         player.stats.stickers++;
       }
-    } else if (a === 'begin' && isActor && room.phase === 'ready') {
-      room.phase = 'acting';
-      room.deadline = Date.now() + room.timerSec * 1000;
+    } else if (a === 'begin' && isActor && ['ready', 'ready-start'].includes(room.phase)) {
+        room.phase = 'acting'; room.actorWaitUntil = null;
+        room.deadline = Date.now() + room.timerSec * 1000;
       room.commentary = 'Abhinayam thudangi! Guess cheyyu makkale!';
-    } else if (a === 'swap' && isActor && ['ready','acting'].includes(room.phase)) {
+    } else if (a === 'swap' && isActor && ['ready','ready-start','acting'].includes(room.phase)) {
       if (room.swapsLeft[team] > 0) {
         room.swapsLeft[team]--;
         room.film = drawFilm(room);
         room.hintUsed = false;
         room.commentary = pick(COMMENTARY.swap);
+          room.actorWaitUntil = null;
+          if (room.phase === 'ready-start') room.phase = 'ready'; // swap while waiting: fresh think
         room.deadline = Date.now() + (room.phase === 'acting' ? room.timerSec : THINK_SEC) * 1000; // swap: new film, fresh max-20s think
       }
     } else if (a === 'hint' && isActor && room.phase === 'acting' && !room.hintUsed) {
