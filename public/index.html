@@ -3265,6 +3265,23 @@ body[data-phase^="higher-"] .bgart{display:none!important}
 .higherbtn{min-height:72px;border-radius:20px;border:3px solid #e7e0d4;background:#fff;
   color:#2b2118;font:inherit;font-weight:900;font-size:clamp(19px,3.4vh,27px);cursor:pointer;padding:12px}
 .higherbtn:hover{border-color:#e91e63}
+/* Card priority order (NEBIN: card game ariyathavar und, letters-inte
+   priority How to Play-il kanichu kodukkanam) */
+.rankstrip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;
+  margin:8px auto 2px;width:min(760px,100%)}
+.rankstrip .rk{background:#fff;border:2px solid #e7e0d4;border-radius:8px;min-width:30px;
+  padding:3px 0;text-align:center;font-weight:900;font-size:15px;color:#2b2118;line-height:1.15}
+.rankstrip .rk.ace{background:var(--maroon);border-color:var(--maroon);color:#ffd76a}
+.rankstrip .rk.now{border-color:#e91e63;box-shadow:0 0 0 2px #fbcfe8;color:#be185d}
+.rankstrip .rk.ace.now{color:#ffd76a;box-shadow:0 0 0 2px #f9a8d4}
+.rankstrip .lt{color:#a8a29e;font-weight:900;font-size:13px}
+.ranknote{text-align:center;font-weight:800;font-size:13.5px;color:#7c4a03;margin:3px 0 0}
+.howto .rankstrip{margin:8px 0 2px;justify-content:flex-start}
+.howto .ranknote{text-align:left}
+@media(max-width:899px){
+  .rankstrip .rk{min-width:23px;font-size:13px;border-radius:6px}
+  .rankstrip .lt{font-size:11px}
+}
 @media(min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-higher-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .wrap[class*="phase-higher-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
@@ -3921,17 +3938,29 @@ const GAME_HOWTO={
  whispers:{min:'4+ kalikkar',steps:['Phone-il secret prompt varum, athu varaykku.','Drawing vere aalkku — avan enthaannu describe cheyyum.','Chain kazhinju last guess original-odu match aakumo?'],'score':'Match kooduthal aayaal point kooduthal — oru word match undenkilum point pass 🎯'},
  peru:{min:'3+ kalikkar',steps:['Oro round-um oru letter varum.','Aa letter-il thudangunna Peru · Sthalam · Sadhanam · Animal/Bird · Paattu phone-il ezhuthu.','Host oro word-um accept/reject cheyyum.'],'score':'Unique answer 10 point · Same answer vere aalkkum undenkil point split 😂'},
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
- higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Ace aanu ettavum valuthu!'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo same card/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
+ higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
  wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
  prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Prove Cheyyu!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
  duel:{min:'4+ kalikkar',steps:['Oro round-um 2 duelists random challenge-il muttum.','Bakki ellavarum phone-il bet cheyyu: 5 / 10 / ALL-IN chips.','Start 100 chips — ettavum chips ullavan champion!'],'score':'Duel win +15 · Correct bet wager kittum · Thappiya bet chips pokum + funny penalty 😈'},
 };
+/* Card priority strip: 2<3<...<10<J<Q<K<A, Ace ettavum valuthu.
+   nowRank undenkil current card highlight cheyyum. */
+function rankStripHtml(nowRank){
+  const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const cells=ranks.map((r,i)=>{
+    const val=i+2;
+    return `<span class="rk${r==='A'?' ace':''}${val===nowRank?' now':''}">${r}</span>`;
+  }).join('<span class="lt">&lt;</span>');
+  return `<div class="rankstrip" aria-label="Card order: 2 cheruthu, Ace ettavum valuthu">${cells}</div>`
+    +`<p class="ranknote">⬅️ cheruthu &nbsp;·&nbsp; valuthu ➡️ &nbsp;·&nbsp; Ace (A) ettavum valuthu 👑 &nbsp;·&nbsp; Equal (same card) vannalum life pokum 😱</p>`;
+}
 function howtoHtml(gameType){
   const g=GAME_HOWTO[gameType]||GAME_HOWTO.keri;
   return `<div class="howto"><div class="howto-head"><b>📖 Engane kalikkam?</b><span class="howto-min">${g.min}</span></div>`
     +`<ol>${g.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`
+    +(gameType==='higher'?rankStripHtml(null):'')
     +`<div class="howto-score">🏆 ${g.score}</div></div>`;
 }
 let lobbyView='game'; // 'game' = selected game howto+settings, 'shelf' = ella games-um
@@ -5516,6 +5545,7 @@ function higherHtml(isHost){
     ${state.phase==='higher-play'?`<div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>`:''}`;
   if(state.phase==='higher-play'){
     s+=`<div class="highercard ${red?'red':''}">${esc(card.label||'?')}</div>
+      ${rankStripHtml(card.rank||null)}
       <div class="winkplayers">${state.players.map(pl=>{
         const lives=(h.lives||{})[pl.id]==null?3:h.lives[pl.id];
         return `<span class="winkplayer ${out.has(pl.id)?'dead':''} ${pl.id===h.turnId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${out.has(pl.id)?'😵 out':'❤️'.repeat(lives)||'💔'}</span>`;
