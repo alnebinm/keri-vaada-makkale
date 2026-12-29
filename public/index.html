@@ -3921,7 +3921,7 @@ const GAME_HOWTO={
  whispers:{min:'4+ kalikkar',steps:['Phone-il secret prompt varum, athu varaykku.','Drawing vere aalkku — avan enthaannu describe cheyyum.','Chain kazhinju last guess original-odu match aakumo?'],'score':'Match kooduthal aayaal point kooduthal — oru word match undenkilum point pass 🎯'},
  peru:{min:'3+ kalikkar',steps:['Oro round-um oru letter varum.','Aa letter-il thudangunna Peru · Sthalam · Sadhanam · Animal/Bird · Paattu phone-il ezhuthu.','Host oro word-um accept/reject cheyyum.'],'score':'Unique answer 10 point · Same answer vere aalkkum undenkil point split 😂'},
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
- higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Ace aanu ettavum valuthu!'],'score':'Correct +2 · Thappiyaalo same card vannaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
+ higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Ace aanu ettavum valuthu!'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo same card/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
  wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
  prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Prove Cheyyu!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
@@ -5509,8 +5509,11 @@ function higherHtml(isHost){
   const turn=state.players.find(pl=>pl.id===h.turnId);
   const card=h.current||{};
   const red=(card.suit||'').includes('♥')||(card.suit||'').includes('♦');
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  const pct=remain===null?0:Math.max(0,Math.min(100,remain/((h.timerSec)||15)*100));
   let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🃏 Kooduthal Aano Kuravaano?${state.phase==='higher-play'&&turn?' · '+esc(turn.name)+'-inte turn':''} · Deck ${h.deckLeft||0} card</div>`;
+    <div class="turnline">🃏 Kooduthal Aano Kuravaano?${state.phase==='higher-play'&&turn?' · '+esc(turn.name)+'-inte turn':''}${remain!==null&&state.phase==='higher-play'?' · ⏰ <span id="timerNum">'+remain+'</span> sec':''} · Deck ${h.deckLeft||0} card</div>
+    ${state.phase==='higher-play'?`<div class="timerbar"><div class="timerfill" id="timerFill" style="width:${pct}%"></div></div>`:''}`;
   if(state.phase==='higher-play'){
     s+=`<div class="highercard ${red?'red':''}">${esc(card.label||'?')}</div>
       <div class="winkplayers">${state.players.map(pl=>{
@@ -5518,7 +5521,7 @@ function higherHtml(isHost){
         return `<span class="winkplayer ${out.has(pl.id)?'dead':''} ${pl.id===h.turnId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${out.has(pl.id)?'😵 out':'❤️'.repeat(lives)||'💔'}</span>`;
       }).join('')}</div>`;
     if(h.lastResult)
-      s+=`<p class="muted" style="font-weight:800">${esc(h.lastResult.name)}: ${esc(h.lastResult.prevLabel)} → ${esc(h.lastResult.nextLabel)} ${h.lastResult.correct?'✅ +2':h.lastResult.equal?'😱 same card, life poyi!':'❌ life poyi!'}</p>`;
+      s+=`<p class="muted" style="font-weight:800">${esc(h.lastResult.name)}: ${esc(h.lastResult.prevLabel)} → ${esc(h.lastResult.nextLabel)} ${h.lastResult.timeout?'⏰ samayam kazhinju, life poyi!':h.lastResult.correct?'✅ +2':h.lastResult.equal?'😱 same card, life poyi!':'❌ life poyi!'}</p>`;
     if(!isHost && state.you && state.you.id===h.turnId){
       s+=`<p class="bigline">Adutha card kooduthal aano kuravaano? 🤔</p>
         <div class="higherbtns">
@@ -7502,10 +7505,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-question','wh-play','peru-play','wrong-play','prove-list','para-play'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-question','wh-play','peru-play','higher-play','wrong-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='wrong-play'?((state.wrong&&state.wrong.timerSec)||10):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='wrong-play'?((state.wrong&&state.wrong.timerSec)||10):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
