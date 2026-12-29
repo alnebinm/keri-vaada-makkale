@@ -17,6 +17,14 @@ import WINNER_MP3 from './public/keri-vaada-winner.mp3';
 import LOFI_MP3 from './public/keri-vaada-lofi.mp3';
 import KERALA_BG from './public/kerala-bg.webp';
 import AVATARS_NEW from './public/avatars-new.webp';
+import GAME_ICON_KERI from './public/game-icons/keri.webp';
+import GAME_ICON_IMPOSTER from './public/game-icons/imposter.webp';
+import GAME_ICON_DIALOGUE from './public/game-icons/dialogue.webp';
+import GAME_ICON_ORUVAKKIL from './public/game-icons/oruvakkil.webp';
+import GAME_ICON_WHISPERS from './public/game-icons/whispers.webp';
+import GAME_ICON_PERU from './public/game-icons/peru.webp';
+import GAME_ICON_WINK from './public/game-icons/wink.webp';
+import GAME_ICON_HIGHER from './public/game-icons/higher.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -3321,6 +3329,14 @@ const STATIC = {
   '/keri-vaada-lofi.mp3': [LOFI_MP3, 'audio/mpeg'],
   '/avatars-new.webp': [AVATARS_NEW, 'image/webp'],
   '/kerala-bg.webp': [KERALA_BG, 'image/webp'],
+  '/game-icons/keri.webp': [GAME_ICON_KERI, 'image/webp'],
+  '/game-icons/imposter.webp': [GAME_ICON_IMPOSTER, 'image/webp'],
+  '/game-icons/dialogue.webp': [GAME_ICON_DIALOGUE, 'image/webp'],
+  '/game-icons/oruvakkil.webp': [GAME_ICON_ORUVAKKIL, 'image/webp'],
+  '/game-icons/whispers.webp': [GAME_ICON_WHISPERS, 'image/webp'],
+  '/game-icons/peru.webp': [GAME_ICON_PERU, 'image/webp'],
+  '/game-icons/wink.webp': [GAME_ICON_WINK, 'image/webp'],
+  '/game-icons/higher.webp': [GAME_ICON_HIGHER, 'image/webp'],
 };
 
 export default {

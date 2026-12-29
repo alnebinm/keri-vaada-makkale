@@ -1056,10 +1056,9 @@ async function api(path, body) {
   const lofiBuf = Buffer.from(await lofiMp3.arrayBuffer());
   ok(lofiMp3.status === 200 && (lofiMp3.headers.get('content-type')||'').includes('audio/mpeg')
      && lofiBuf.length > 100000, 'lofi mp3 served audio/mpeg (' + lofiBuf.length + ' bytes)');
-  ok(home.includes('<span class="gc-mltitle" lang="ml">അഭിനയ സാമ്രാട്ട്</span>')
-     && home.includes('.gamecard.keri .gc-mltitle')
-     && !/[\u0D00-\u0D7F]/.test(home.replaceAll('അഭിനയ സാമ്രാട്ട്','')),
-     'Malayalam title only on Abhinaya Samrat card blank art, Manglish everywhere else');
+  ok(home.includes('/game-icons/${val}.webp') && home.includes('Malayalam cinema cartoon')
+     && !/[\u0D00-\u0D7F]/.test(home),
+     'Malayalam cinema cartoon icons on game cards, Manglish everywhere');
   ok(!/claude/i.test(home), 'no forbidden branding on page');
   ok(home.includes('livedot') && !home.includes('offline') && !home.includes('connection illa')
      && !home.includes('livedot off') && home.includes('<span class="livedot"></span>'),
@@ -1501,8 +1500,8 @@ async function api(path, body) {
      && home.includes('Clue paranjhu') && home.includes('data-impvote') && home.includes('data-impguess'),
      'Abhinaya Samrat + Kallan Kappalil Thanne cards (main title kept) + clue/vote/guess UI present');
   ok(home.includes('gameCardsHtml') && home.includes('class="gamecards"')
-     && home.includes('gamecard ${cls}') && home.includes('gc-check')
-     && home.includes("url('/kerala-bg.webp') center 32%/cover")
+     && home.includes('gamecard ${val}') && home.includes('gc-check')
+     && home.includes('/game-icons/${val}.webp')
      && home.includes('4+ kalikkar · 2-4 team') && home.includes('clue paranjhu pidikku'),
      'game cards picker: illustrated cards, players needed, selected ring/check');
   ok(/\.seg\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(92px,1fr\)\)/.test(home)
