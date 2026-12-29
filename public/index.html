@@ -3544,6 +3544,22 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   .wrap.phase-lobby .lobbyactions .btn{min-height:52px!important;
     font-size:clamp(16px,2.6vh,21px)!important;padding:10px 12px!important}
 }
+/* ===== Name-card alignment (NEBIN screenshot: titles/subs uneven) =====
+   Every game card reserves the same title + sub height, so names and
+   descriptions start at the same line in every row, TV + phone. */
+.wrap.phase-home .gamecards{align-items:stretch}
+.wrap.phase-home .gamecard{height:100%}
+.wrap.phase-home .gamecard .gc-body{flex:1;display:flex;flex-direction:column}
+.wrap.phase-home .gamecard .gc-title{min-height:2.35em;display:flex;align-items:flex-start}
+.wrap.phase-home .gamecard .gc-sub{min-height:3.9em}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:15.5px;line-height:1.12}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:11.5px;line-height:1.3}
+}
+@media(max-width:899px){
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:15px;line-height:1.12}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:11.5px;line-height:1.3}
+}
 </style>
 
 </head>
