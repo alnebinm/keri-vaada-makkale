@@ -4048,6 +4048,9 @@ function publicImposter(room, viewer){
 }
 
 const rooms = new Map(); // code -> room
+const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+let visits = 0; const visitSeen = {}; // unique-ish: per browser per day
+let bugs = []; let ownerPin = null, ownerFails = 0, ownerLockUntil = 0;
 
 function newRoom() {
   let code; do { code = code4(); } while (rooms.has(code));
@@ -4520,6 +4523,56 @@ function restoreSnapshotPlayer(room, pid, snap) {
 }
 
 const api = {
+  'POST /api/visit': (req, res, body) => {
+    const vid = String((body && body.visitorId) || '');
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(vid)) {
+      const day = todayKey(), key = vid + ':' + day;
+      for (const k of Object.keys(visitSeen))
+        if (!k.endsWith(':' + day)) delete visitSeen[k];
+      if (!visitSeen[key]) { visitSeen[key] = 1; visits++; }
+    }
+    send(res, 200, { visits });
+  },
+  'POST /api/bug': (req, res, body) => {
+    const text = String((body && body.text) || '').trim().slice(0, 500);
+    if (text.length < 3) return send(res, 400, { error: 'Bug enthaannu ezhuthu bhai!' });
+    bugs.unshift({ id: rand(6), at: Date.now(), text,
+      name: String(body.name || '').trim().slice(0, 30),
+      code: String(body.code || '').toUpperCase().slice(0, 4),
+      gameType: String(body.gameType || '').slice(0, 20) });
+    bugs = bugs.slice(0, 200);
+    send(res, 200, { ok: true });
+  },
+  'POST /api/owner': (req, res, body) => {
+    const pin = String((body && body.pin) || '');
+    if (Date.now() < ownerLockUntil)
+      return send(res, 429, { error: 'Kurachu kazhinju try cheyyu bhai.' });
+    const hashPin = (salt, p) => { let h = 5381; const str = salt + ':' + p;
+      for (let i = 0; i < 5000; i++)
+        for (let j = 0; j < str.length; j++) h = ((h * 33) ^ str.charCodeAt(j)) >>> 0;
+      return h.toString(16); };
+    if (!ownerPin) {
+      if (pin.length < 4) return send(res, 400, { error: '4+ character PIN idu bhai.' });
+      const salt = rand(8); ownerPin = { salt, hash: hashPin(salt, pin) };
+    } else if (hashPin(ownerPin.salt, pin) !== ownerPin.hash) {
+      if (++ownerFails >= 5) { ownerLockUntil = Date.now() + 60000; ownerFails = 0; }
+      return send(res, 401, { error: 'PIN thettaanu bhai.' });
+    }
+    ownerFails = 0;
+    if (body.action === 'deleteBug') bugs = bugs.filter(b => b.id !== body.id);
+    if (body.action === 'clearBugs') bugs = [];
+    const now = Date.now();
+    const roomList = [...rooms.values()].map(r => ({
+      code: r.code, gameType: r.gameType || 'keri', phase: r.phase,
+      players: r.players.map(p => p.name),
+      connected: r.players.filter(p => isConnected(p, now)).length,
+      hostConnected: !!(r.hostLastSeen && now - r.hostLastSeen <= PRESENCE.connectedMs),
+      created: r.created, lastActivity: roomLastActivity(r),
+    })).sort((a, b) => b.lastActivity - a.lastActivity);
+    send(res, 200, { visits, rooms: roomList,
+      liveGames: roomList.filter(r => r.phase !== 'lobby').length,
+      totalPlayers: roomList.reduce((n, r) => n + r.players.length, 0), bugs });
+  },
   'POST /api/create': (req, res, body) => {
     const room = newRoom();
     if (body && ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;

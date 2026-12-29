@@ -3900,6 +3900,43 @@ async function api(path, body) {
        man.icons.every(i => i.type === 'image/png'), 'manifest serves with PNG icons');
   }
 
+  // Visit counter: unique-ish per browser per day, bottom of home.
+  {
+    const v1 = await api('/api/visit', { visitorId: 'testvisitor1' });
+    const v2 = await api('/api/visit', { visitorId: 'testvisitor1' });
+    const v3 = await api('/api/visit', { visitorId: 'testvisitor2' });
+    ok(typeof v1.json.visits === 'number' && v2.json.visits === v1.json.visits
+       && v3.json.visits === v1.json.visits + 1,
+       'visit counter: same browser same day counts once, new browser +1');
+    const html = await (await fetch(BASE + '/')).text();
+    ok(html.includes('visitCounter') && html.includes('👀') && html.includes('visits')
+       && html.includes("api('/api/visit'") && html.includes('kvmVisitorId'),
+       'client visit counter bottom home present');
+  }
+
+  // Bug box + owner dashboard (first-set PIN).
+  {
+    const bad = await api('/api/bug', { text: 'x' });
+    ok(bad.status === 400, 'bug box: too-short bug rejected');
+    const bug = await api('/api/bug', { text: 'Test bug: screen blank', name: 'Tester', code: 'ABCD', gameType: 'keri' });
+    ok(bug.json.ok === true, 'bug box: complaint stored');
+    const own = await api('/api/owner', { pin: 'testpin123' });
+    ok(typeof own.json.visits === 'number' && Array.isArray(own.json.rooms)
+       && typeof own.json.liveGames === 'number' && typeof own.json.totalPlayers === 'number'
+       && own.json.bugs.some(b => b.text.includes('Test bug')),
+       'owner dashboard: visits/live games/players/bugs listed');
+    const wrong = await api('/api/owner', { pin: 'wrongpin' });
+    ok(wrong.status === 401, 'owner dashboard: wrong PIN blocked');
+    const bugId = own.json.bugs.find(b => b.text.includes('Test bug')).id;
+    const del = await api('/api/owner', { pin: 'testpin123', action: 'deleteBug', id: bugId });
+    ok(!del.json.bugs.some(b => b.id === bugId), 'owner dashboard: bug delete works');
+    const html = await (await fetch(BASE + '/')).text();
+    ok(html.includes('bugBoxHtml') && html.includes("api('/api/bug'")
+       && html.includes('renderOwner') && html.includes('OWNER')
+       && html.includes("has('owner')"),
+       'client bug box + owner dashboard present');
+  }
+
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

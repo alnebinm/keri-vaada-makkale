@@ -4207,12 +4207,21 @@ export class GameDO {
     this.rooms = {};          // code -> room
     this.usedDay = todayKey();
     this.usedToday = [];      // lower-case titles used today
+    this.visits = 0;          // unique-ish visits (per browser per day)
+    this.visitSeen = {};      // visitorId:day -> 1
+    this.bugs = [];           // bug complaints {id,at,text,name,code,gameType}
+    this.ownerPin = null;     // {salt,hash} first-set owner PIN
+    this.ownerFails = 0; this.ownerLockUntil = 0;
     state.blockConcurrencyWhile(async () => {
       const saved = await state.storage.get('game');
       if (saved) {
         this.rooms = saved.rooms || {};
         this.usedDay = saved.usedDay || todayKey();
         this.usedToday = saved.usedToday || [];
+        this.visits = saved.visits || 0;
+        this.visitSeen = saved.visitSeen || {};
+        this.bugs = saved.bugs || [];
+        this.ownerPin = saved.ownerPin || null;
       }
     });
   }
@@ -4220,6 +4229,8 @@ export class GameDO {
   async save() {
     await this.state.storage.put('game', {
       rooms: this.rooms, usedDay: this.usedDay, usedToday: this.usedToday,
+      visits: this.visits, visitSeen: this.visitSeen,
+      bugs: this.bugs, ownerPin: this.ownerPin,
     });
     // Wake up at the next deadline / presence expiry even if nobody polls.
     let next = null;
@@ -4587,6 +4598,63 @@ export class GameDO {
 
   handle(path, body) {
     if (path === '/health') return json({ ok: true, rooms: Object.keys(this.rooms).length });
+
+    if (path === '/api/visit') {
+      const vid = String(body.visitorId || '');
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(vid)) {
+        const day = todayKey(), key = vid + ':' + day;
+        for (const k of Object.keys(this.visitSeen))
+          if (!k.endsWith(':' + day)) delete this.visitSeen[k]; // prune old days
+        if (!this.visitSeen[key]) { this.visitSeen[key] = 1; this.visits++; }
+      }
+      return json({ visits: this.visits });
+    }
+
+    if (path === '/api/bug') {
+      const text = String(body.text || '').trim().slice(0, 500);
+      if (text.length < 3) return json({ error: 'Bug enthaannu ezhuthu bhai!' }, 400);
+      this.bugs.unshift({ id: rand(6), at: Date.now(), text,
+        name: String(body.name || '').trim().slice(0, 30),
+        code: String(body.code || '').toUpperCase().slice(0, 4),
+        gameType: String(body.gameType || '').slice(0, 20) });
+      this.bugs = this.bugs.slice(0, 200);
+      return json({ ok: true });
+    }
+
+    if (path === '/api/owner') {
+      const pin = String(body.pin || '');
+      if (Date.now() < this.ownerLockUntil)
+        return json({ error: 'Kurachu kazhinju try cheyyu bhai.' }, 429);
+      const hashPin = (salt, p) => { let h = 5381;
+        const s = salt + ':' + p;
+        for (let i = 0; i < 5000; i++)
+          for (let j = 0; j < s.length; j++) h = ((h * 33) ^ s.charCodeAt(j)) >>> 0;
+        return h.toString(16); };
+      if (!this.ownerPin) {
+        if (pin.length < 4) return json({ error: '4+ character PIN idu bhai.' }, 400);
+        const salt = rand(8);
+        this.ownerPin = { salt, hash: hashPin(salt, pin) };
+      } else if (hashPin(this.ownerPin.salt, pin) !== this.ownerPin.hash) {
+        if (++this.ownerFails >= 5) { this.ownerLockUntil = Date.now() + 60000; this.ownerFails = 0; }
+        return json({ error: 'PIN thettaanu bhai.' }, 401);
+      }
+      this.ownerFails = 0;
+      if (body.action === 'deleteBug')
+        this.bugs = this.bugs.filter(b => b.id !== body.id);
+      if (body.action === 'clearBugs') this.bugs = [];
+      const now = Date.now();
+      const rooms = Object.values(this.rooms).map(r => ({
+        code: r.code, gameType: r.gameType || 'keri', phase: r.phase,
+        players: r.players.map(p => p.name),
+        connected: r.players.filter(p => this.isConnected(p, now)).length,
+        hostConnected: !!(r.hostLastSeen && now - r.hostLastSeen <= PRESENCE.connectedMs),
+        created: r.created, lastActivity: this.roomLastActivity(r),
+      })).sort((a, b) => b.lastActivity - a.lastActivity);
+      return json({ visits: this.visits, rooms,
+        liveGames: rooms.filter(r => r.phase !== 'lobby').length,
+        totalPlayers: rooms.reduce((n, r) => n + r.players.length, 0),
+        bugs: this.bugs });
+    }
 
     if (path === '/api/create') {
       let code; do { code = code4(); } while (this.rooms[code]);
