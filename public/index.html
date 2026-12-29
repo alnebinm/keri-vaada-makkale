@@ -3672,6 +3672,7 @@ input:focus{border-color:var(--gold)}
 .howto-score{margin-top:7px;font-size:14px;font-weight:800;color:#7c4a03;background:#fff3cf;border-radius:10px;padding:6px 10px}
 .shelfcard .gamecards{margin:8px 0}
 .shelfnote{font-weight:700;color:var(--muted);margin:4px 0 8px}
+.endactions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.endactions .btn{flex:1;min-width:min(240px,100%)}
 .waiting .howto{margin-top:12px}
 @media(min-width:900px) and (orientation:landscape){
   .howto{padding:8px 12px;margin-bottom:8px}
@@ -5263,7 +5264,7 @@ function render(){
         : !state.punishmentReady
           ? `<div class="wheelwrap"><div class="loserlbl">😈 Punishment segment</div><p class="muted" style="font-weight:800;margin:0">${isHost?'Sound kelkku makkale...':'TV-yil punishment sound kelkkunnu...'}</p><div class="clipnote">🎧 Full clip kazhinjaal options varum</div></div>`
           : punishmentHtml(isHost)}
-      ${isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>':'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>'}
+      ${endActionsHtml(isHost)}
     </div>`;
     if(!isHost) h += stickerCard();
   }
@@ -6485,10 +6486,13 @@ function punishmentDone(){
   return !!p.done || (q.length>0 && (p.currentIndex||0)>=q.length);
 }
 function punishScreenClass(){ return punishmentDone()?'punish-done':'punish-active'; }
+function endActionsHtml(isHost){
+  return isHost?'<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button><button type="button" class="btn soft" id="vereGameBtn">🎮 Vere Game Kalikkam</button></div>'
+    :'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>';
+}
 function punishRestartHtml(isHost){
   if(!punishmentDone()) return '';
-  return isHost?'<div class="restartwrap"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>'
-    :'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>';
+  return endActionsHtml(isHost);
 }
 function punishmentHtml(isHost){
   const p = state.punishment;
@@ -7106,6 +7110,7 @@ function bind(){
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
   on('#gamesShelfBtn',()=>{ lobbyView='shelf'; render(); });
+  on('#vereGameBtn',()=>{ lobbyView='shelf'; hostAction('restart'); });
   on('#backToGameBtn',()=>{ lobbyView='game'; render(); });
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; hostAction('settings',{gameType:b.dataset.game}); });
   document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
