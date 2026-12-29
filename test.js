@@ -903,6 +903,17 @@ async function api(path, body) {
     ok(reI.status === 200 && reI.json.playerId === ip[impIdx].playerId
        && vI.imposter.isImposter === true && vI.imposter.myWord === impWord,
        'rejoin imposter: role + word restored');
+    // Lobby lookup (E4RQ screenshot): started=false, exited=[] ->
+    // normal join pattanam, pending lock-il ottikkaruthu.
+    const cL = await api('/api/create', { gameType: 'imposter' });
+    const lookL = await api('/api/rejoin-lookup', { code: cL.json.code });
+    ok(lookL.status === 200 && lookL.json.started === false
+       && lookL.json.phase === 'lobby' && lookL.json.exited.length === 0,
+       'rejoin lookup lobby: started=false, exited empty');
+    const joinL = await api('/api/join', { code: cL.json.code, name: 'LobbyAal',
+      avatar: { type: 'character', id: 'ramanan' } });
+    ok(joinL.status === 200 && !!joinL.json.playerId,
+       'rejoin lookup lobby: normal join after lookup');
   }
 
   // ---- host award marking: anytime, presets, bonus points ----
@@ -1219,6 +1230,15 @@ async function api(path, body) {
      && !home.includes('r.exited[0].name')
      && !home.includes("me=validStoredSession({role:'player',code:r.code"),
      'rejoin strict: code/peru prefill-auto illa, manual code mathram lookup, pending lock');
+  ok(home.includes("api('/api/rejoin-lookup', {code}, 4000)")
+     && home.includes('rejoinLookupError')
+     && home.includes('lookupError')
+     && home.includes('const lookupPending = codeComplete && !lookupDone && !lookupError')
+     && home.includes('settle(r, false)')
+     && home.includes('settle(null, true)')
+     && home.includes('Code check pattiyilla bhai, peru adichu Join adikku')
+     && home.includes('rejoinLookupSeq'),
+     'join lookup stuck fix: lobby success render, timeout/error unlock characters+Join');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
      && home.includes('data-char') && home.includes('joinbar'),
