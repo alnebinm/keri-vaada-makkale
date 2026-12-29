@@ -63,7 +63,6 @@ module.exports = {
     {q:'"I am PR Akash!"',options:['Njan Prakashan', 'Maheshinte Prathikaaram', 'Kumbalangi Nights', 'Joji'],a:0},
     {q:'"I am the answer, kilometres and kilometres!"',options:['Mazha Peyyunnu Maddalam Kottunnu', 'Nadodikattu', 'Chithram', 'Vandanam'],a:0},
   ],
-  oruvakkil: ['Chaya','Aana','Mundu','Kadal','Mazha','Padam','Kallan','Chakka','Manga','Thenga','Auto','Bus','Chayakkada','Sadhya','Onam','Kathakali','Theyyam','Vallam','Kinar','Pazham','Naranga','Kozhi','Meen','Kappal','Train','Veedu','School','Phone','TV','Paattu'],
   whispers: [
     {p:'Cat sleeping',k:['cat', 'sleeping']},
     {p:'Cat eating fish',k:['cat', 'fish']},

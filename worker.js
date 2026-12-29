@@ -4,6 +4,12 @@
 import FILMS_CJS from './films.js';
 import IMPOSTER_WORDS_CJS from './imposter-words.js';
 import MINI_DATA_CJS from './mini-games.js';
+import WRONG_CJS from './wrong-questions.js';
+import PROVE_CJS from './prove-categories.js';
+import PARA_CJS from './para-words.js';
+const PROVE_CATEGORIES = PROVE_CJS.default || PROVE_CJS;
+const PARA_WORDS = PARA_CJS.default || PARA_CJS;
+const WRONG_QUESTIONS = WRONG_CJS.default || WRONG_CJS;
 const MINI_DATA = MINI_DATA_CJS.default || MINI_DATA_CJS;
 const IMPOSTER_WORDS = IMPOSTER_WORDS_CJS.default || IMPOSTER_WORDS_CJS;
 import INDEX_HTML from './public/index.html';
@@ -20,11 +26,13 @@ import AVATARS_NEW from './public/avatars-new.webp';
 import GAME_ICON_KERI from './public/game-icons/keri.webp';
 import GAME_ICON_IMPOSTER from './public/game-icons/imposter.webp';
 import GAME_ICON_DIALOGUE from './public/game-icons/dialogue.webp';
-import GAME_ICON_ORUVAKKIL from './public/game-icons/oruvakkil.webp';
 import GAME_ICON_WHISPERS from './public/game-icons/whispers.webp';
 import GAME_ICON_PERU from './public/game-icons/peru.webp';
 import GAME_ICON_WINK from './public/game-icons/wink.webp';
 import GAME_ICON_HIGHER from './public/game-icons/higher.webp';
+import GAME_ICON_WRONG from './public/game-icons/wrong.webp';
+import GAME_ICON_PROVE from './public/game-icons/prove.webp';
+import GAME_ICON_PARA from './public/game-icons/para.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -420,12 +428,21 @@ function drawPunishmentTask(room, mode, genre, kind, avoid) {
   return task;
 }
 function loserPlayers(room) {
-  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished' || room.phase === 'wink-finished' || room.phase === 'higher-finished') {
-    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : room.phase === 'wink-finished' ? (room.wink || {}) : room.phase === 'higher-finished' ? (room.higher || {}) : (room.imposter || {});
+  if ((room.gameType === 'imposter' && room.phase === 'imp-finished') || room.phase === 'mini-finished' || room.phase === 'wh-finished' || room.phase === 'peru-finished' || room.phase === 'wink-finished' || room.phase === 'higher-finished' || room.phase === 'wrong-finished' || room.phase === 'prove-finished') {
+    const im = room.phase === 'mini-finished' ? (room.mini || {}) : room.phase === 'wh-finished' ? (room.whispers || {}) : room.phase === 'peru-finished' ? (room.peru || {}) : room.phase === 'wink-finished' ? (room.wink || {}) : room.phase === 'higher-finished' ? (room.higher || {}) : room.phase === 'wrong-finished' ? (room.wrong || {}) : room.phase === 'prove-finished' ? (room.prove || {}) : (room.imposter || {});
     const scores = im.scores || {};
     const low = Math.min(...room.players.map(p => scores[p.id] || 0));
     // Lowest score gets punishment; if everyone tied, everyone queues.
     return room.players.filter(p => (scores[p.id] || 0) === low);
+  }
+  if (room.phase === 'para-finished') {
+    const pa = room.para || {};
+    const ts = pa.teamScores || [0, 0];
+    const lowTeam = ts[0] === ts[1] ? [0, 1] : [ts[0] < ts[1] ? 0 : 1];
+    return room.players.filter(pl => {
+      const t = (pa.teamOf || []).find(x => x.playerId === pl.id);
+      return lowTeam.includes(t ? t.team : pl.team);
+    });
   }
   const teams = loserTeams(room);
   return room.players.filter(p => teams.includes(p.team));
@@ -913,7 +930,7 @@ function pickFilm(room, pool, isUsedToday, poolKey){
 function normalizeImposter(room){
   if(!ALL_GAME_TYPES.includes(room.gameType)){ room.gameType='keri';
     // Deleted/unknown game: back to lobby, never stuck.
-    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')){ room.phase='lobby'; room.deadline=null;
+    if(String(room.phase||'').startsWith('mini-')||String(room.phase||'').startsWith('wh-')||String(room.phase||'').startsWith('peru-')||String(room.phase||'').startsWith('wink-')||String(room.phase||'').startsWith('higher-')||String(room.phase||'').startsWith('wrong-')||String(room.phase||'').startsWith('prove-')||String(room.phase||'').startsWith('para-')){ room.phase='lobby'; room.deadline=null;
       room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false; } }
   if(!room.imposter || typeof room.imposter!=='object') room.imposter={};
   const im=room.imposter;
@@ -1130,9 +1147,9 @@ function impPower(room, player, power){
   }
 }
 // ---- Two inbuilt mini games (same room/players; Emoji Padam deleted) ----
-const MINI_GAMES = ['dialogue','oruvakkil'];
-const MINI_LABELS = {dialogue:'Dialogue Master',oruvakkil:'Oru Vakkil'};
-const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher'];
+const MINI_GAMES = ['dialogue'];
+const MINI_LABELS = {dialogue:'Dialogue Master'};
+const ALL_GAME_TYPES = ['keri','imposter',...MINI_GAMES,'whispers','peru','wink','higher','wrong','prove','para'];
 function normalizeMini(room){
   if(!room.mini || typeof room.mini!=='object') room.mini={};
   const m=room.mini;
@@ -1208,23 +1225,11 @@ function setupMiniRound(room){
   const item=pool[idx];
   m.votes={}; m.voteTimes={}; m.questionStartedAt=null; m.reveal=null; m.clue=null; m.prompt=null; m.options=null; m.answer=null;
   m.secretWord=null; m.actorId=null;
-  if(room.gameType==='oruvakkil'){
-    // Equal chance: clue actor rotates through everyone before repeats.
-    const pickRes=fairPick(m.actorQueue, room.players.map(p=>p.id), 1);
-    m.actorQueue=pickRes.state; m.actorId=pickRes.picked[0]||null; m.actorIndex++;
-  }
   if(room.gameType==='dialogue'){
     const s=miniShuffleOptions(item);
     m.prompt=item.q; m.options=s.options; m.answer=s.answer;
     room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
     room.commentary=MINI_LABELS[room.gameType]+'! Phone-il answer thiranjedukku.';
-  } else if(room.gameType==='oruvakkil'){
-    m.secretWord=item;
-    const others=impShuffle(pool.filter(w=>w!==item)).slice(0,3);
-    const opts=impShuffle([item,...others]);
-    m.options=opts; m.answer=opts.indexOf(item);
-    room.phase='mini-clue'; room.deadline=Date.now()+45000;
-    room.commentary='Oru Vakkil! Actor oru vakkil clue tharum.';
   }
   room.lastActivity=Date.now();
 }
@@ -1240,12 +1245,7 @@ function startMini(room){
   m.lastSetByGame[room.gameType]=prevSet;
   m.currentSetByGame[room.gameType]=[];
   m.round=1; m.scores={}; m.used=[]; m.actorIndex=0;
-  // Oru Vakkil: at least as many rounds as players, so everyone gets
-  // to be clue actor at least once. Dialogue rounds unchanged.
-  if(room.gameType==='oruvakkil'){
-    if([3,5,10].includes(m.rounds)) m.roundsSetting=m.rounds;
-    m.rounds=Math.max(m.roundsSetting||5, room.players.length);
-  } else if(![3,5,10].includes(m.rounds)) m.rounds=m.roundsSetting||5;
+  if(![3,5,10].includes(m.rounds)) m.rounds=m.roundsSetting||5;
   prepareMiniDeck(room);
   room.players.forEach(p=>m.scores[p.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -1254,12 +1254,11 @@ function startMini(room){
 }
 function miniVoters(room){
   const m=normalizeMini(room);
-  if(room.gameType==='oruvakkil') return room.players.filter(p=>p.id!==m.actorId);
   return room.players;
 }
 function miniReveal(room){
   const m=normalizeMini(room);
-  if(!['mini-question','mini-clue'].includes(room.phase)) return;
+  if(room.phase!=='mini-question') return;
   const points={};
   const add=(id,n)=>{ if(room.players.some(p=>p.id===id)){ points[id]=(points[id]||0)+n; m.scores[id]=(m.scores[id]||0)+n; } };
   // Speed scoring: 10-point pool split among correct answers by speed
@@ -1282,9 +1281,8 @@ function miniReveal(room){
       answerMs[pid]=m.questionStartedAt&&m.voteTimes[pid]?Math.max(0,m.voteTimes[pid]-m.questionStartedAt):null;
       if(pts[i]>0) add(pid,pts[i]); else points[pid]=points[pid]||0; });
   }
-  if(room.gameType==='oruvakkil' && correctCount>0) add(m.actorId,5);
   m.reveal={ answer:m.answer, answerText:m.options?m.options[m.answer]:null,
-    secretWord:room.gameType==='oruvakkil'?m.secretWord:null,
+    secretWord:null,
     actorId:m.actorId, clue:m.clue, votes:{...m.votes}, points, correctCount,
     speedRank, answerMs, fastestId:correctIds[0]||null };
   room.phase='mini-reveal'; room.deadline=null;
@@ -1300,24 +1298,6 @@ function miniAnswer(room, player, choice){
   if(miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
   room.lastActivity=Date.now();
 }
-function miniClue(room, player, clue){
-  const m=normalizeMini(room);
-  if(room.phase!=='mini-clue' || room.gameType!=='oruvakkil' || m.actorId!==player.id) return;
-  // NEBIN: clue up to 6 words (was one word); extra words trimmed.
-  const words=String(clue||'').trim().split(/\s+/).filter(Boolean)
-    .slice(0,6).map(w=>w.slice(0,24));
-  const clean=words.join(' ').slice(0,120);
-  if(!clean) return;
-  // Clue cannot contain the secret word itself.
-  const secret=String(m.secretWord||'').toLowerCase();
-  const norm=w=>w.toLowerCase().replace(/[^a-z0-9]/gi,'');
-  if(words.some(w=>norm(w)===norm(secret))
-     || (secret && clean.toLowerCase().includes(secret))) return;
-  m.clue=clean;
-  room.phase='mini-question'; m.questionStartedAt=Date.now(); room.deadline=Date.now()+45000;
-  room.commentary='Clue: '+clean+' — enthaanu word?';
-  room.lastActivity=Date.now();
-}
 function miniNextRound(room){
   const m=normalizeMini(room);
   if(room.phase!=='mini-reveal') return;
@@ -1331,15 +1311,14 @@ function miniNextRound(room){
 }
 function miniDeadline(room, now){
   if(!room.deadline || now<room.deadline) return false;
-  if(['mini-question','mini-clue'].includes(room.phase)){ miniReveal(room); return true; }
+  if(room.phase==='mini-question'){ miniReveal(room); return true; }
   return false;
 }
 function miniRemovePlayer(room, playerId){
   const m=normalizeMini(room);
   fairQueueRemove(m.actorQueue, playerId);
   delete m.votes[playerId]; delete m.voteTimes[playerId];
-  if(room.phase==='mini-clue' && m.actorId===playerId) miniReveal(room);
-  else if(room.phase==='mini-question' && miniVoters(room).length
+  if(room.phase==='mini-question' && miniVoters(room).length
       && miniVoters(room).every(p=>m.votes[p.id]!=null)) miniReveal(room);
 }
 // Authoritative score-card ordering: highest first, competition
@@ -1361,10 +1340,9 @@ function publicMini(room, viewer){
   return {
     label:MINI_LABELS[room.gameType]||null, rounds:m.rounds, round:m.round||0,
     prompt:m.prompt||null,
-    // Oru Vakkil options only after clue; secret word only actor phone.
-    options: room.gameType==='oruvakkil' && room.phase==='mini-clue' ? null : (m.options||null),
+    options: m.options||null,
     clue:m.clue||null, actorId:m.actorId||null,
-    mySecret: isActor && room.gameType==='oruvakkil' && ['mini-clue','mini-question'].includes(room.phase) ? m.secretWord : null,
+    mySecret: null,
     myVote: meId && m.votes[meId]!=null ? m.votes[meId] : null,
     votedIds:Object.keys(m.votes), voterCount:miniVoters(room).length,
     scores:scoreList,
@@ -1963,6 +1941,580 @@ function publicHigher(room, viewer){
     scores:scoreList,
     winners:finished && scoreList.length
       ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Thettaya Utharam Mathram (Wrong Answers Only) ----
+// Easy question, current player must give a WRONG (funny) answer fast.
+// Correct answer (fuzzy Manglish match) / blank / timeout / repeating
+// the previous answer = lose 1 of 3 lives. Wrong answer = +2, survive.
+// Timer gets faster every round: 10s down to 4s. Last alive wins +10.
+// Correct answers live ONLY in wrong-questions.js on the server; the
+// public state carries the question text alone. Host can mark a
+// spoken correct answer ("Correct answer paranjhu!") as an override.
+function wrongTimerSec(round){ return Math.max(4, 10 - ((round || 1) - 1)); }
+function normalizeWrong(room){
+  if(!room.wrong || typeof room.wrong!=='object') room.wrong={};
+  const w=room.wrong;
+  if(!w.scores || typeof w.scores!=='object') w.scores={};
+  if(!w.lives || typeof w.lives!=='object') w.lives={};
+  if(!Array.isArray(w.outIds)) w.outIds=[];
+  if(!Array.isArray(w.deck)) w.deck=[];
+  if(!Array.isArray(w.roundQueue)) w.roundQueue=[];
+  if(!w.startQueue || typeof w.startQueue!=='object') w.startQueue={queue:[],acted:[]};
+  if(!Number.isInteger(w.round) || w.round<1) w.round=1;
+  return w;
+}
+function wrongAlive(room){
+  const w=normalizeWrong(room);
+  return room.players.filter(p=>!w.outIds.includes(p.id) && w.lives[p.id]!=null && w.lives[p.id]>0);
+}
+function wrongDrawQuestion(room){
+  const w=normalizeWrong(room);
+  w.deck=w.deck.filter(i=>Number.isInteger(i) && i>=0 && i<WRONG_QUESTIONS.length);
+  if(!w.deck.length){
+    w.deck=impShuffle(WRONG_QUESTIONS.map((_,i)=>i));
+    // Never the same question twice in a row across a reshuffle.
+    if(w.questionIndex!=null && w.deck[w.deck.length-1]===w.questionIndex && w.deck.length>1){
+      const t=w.deck[0]; w.deck[0]=w.deck[w.deck.length-1]; w.deck[w.deck.length-1]=t;
+    }
+  }
+  w.questionIndex=w.deck.pop();
+  return WRONG_QUESTIONS[w.questionIndex];
+}
+// Rotation order of alive players starting after fromId (inclusive when
+// fromId is alive and includeFrom) — equal chance, everyone once/round.
+function wrongRotation(room, fromId, includeFrom){
+  const alive=wrongAlive(room);
+  if(!alive.length) return [];
+  const ids=room.players.map(p=>p.id);
+  const start=ids.indexOf(fromId);
+  const order=[];
+  for(let i=includeFrom?0:1;i<=ids.length;i++){
+    const cand=room.players[((start<0?0:start)+i)%ids.length];
+    if(alive.some(p=>p.id===cand.id) && !order.includes(cand.id)) order.push(cand.id);
+  }
+  return order;
+}
+function wrongSetupTurn(room){
+  const w=normalizeWrong(room);
+  w.roundQueue=w.roundQueue.filter(id=>wrongAlive(room).some(p=>p.id===id));
+  if(!w.roundQueue.length){
+    w.round++;
+    w.roundQueue=wrongRotation(room, w.lastTurnId, false);
+  }
+  w.turnId=w.roundQueue[0]||null;
+  const q=wrongDrawQuestion(room);
+  w.question=q?q[0]:null;
+  w.timerSec=wrongTimerSec(w.round);
+  room.phase='wrong-play';
+  room.deadline=Date.now()+w.timerSec*1000;
+  const turn=room.players.find(p=>p.id===w.turnId);
+  room.commentary='🤪 '+(turn?turn.name:'')+', thettaya utharam mathram! '+w.timerSec+' second!';
+  room.lastActivity=Date.now();
+}
+function wrongFinish(room, winnerId){
+  const w=normalizeWrong(room);
+  if(room.phase==='wrong-finished') return;
+  w.winnerId=winnerId||null;
+  room.players.forEach(p=>{ if(w.scores[p.id]==null) w.scores[p.id]=0; });
+  if(winnerId) w.scores[winnerId]=(w.scores[winnerId]||0)+10;
+  const win=room.players.find(p=>p.id===winnerId);
+  room.commentary=win?('🤪 '+win.name+' jayichu! Thettaya utharam champion! 🏆'):'🤪 Game kazhinju!';
+  room.phase='wrong-finished'; room.deadline=null;
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function startWrong(room){
+  const w=normalizeWrong(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Thettaya Utharam Mathram-inu!';
+  const pickRes=fairPick(w.startQueue, room.players.map(p=>p.id), 1);
+  w.startQueue=pickRes.state;
+  w.scores={}; w.lives={}; w.outIds=[]; w.winnerId=null;
+  w.lastResult=null; w.prevAnswer=null; w.prevAnswerRaw=null;
+  w.round=1; w.lastTurnId=null;
+  room.players.forEach(p=>{ w.scores[p.id]=0; w.lives[p.id]=3; });
+  w.roundQueue=wrongRotation(room, pickRes.picked[0], true);
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  wrongSetupTurn(room);
+  room.commentary='🤪 Thettaya Utharam Mathram! Sheri utharam paranjaal life pokum! '+room.commentary;
+  return null;
+}
+// Fuzzy correct check: whole-answer fuzzy match, or any answer word
+// fuzzy-matching a correct word ("vellam aanu" still counts correct).
+function wrongIsCorrect(answer, correctList){
+  const tokens=peruNormAnswer(answer).split(' ').filter(Boolean);
+  return (correctList||[]).some(c=>{
+    if(peruFuzzyDuplicate(answer, c)) return true;
+    const ct=peruNormAnswer(c).split(' ').filter(Boolean);
+    if(ct.length===1) return tokens.some(t=>peruTokenFuzzy(t, ct[0]));
+    return false;
+  });
+}
+const WRONG_OUTCOME_LABELS={
+  wrong:'🤪 Thettaya utharam! +2 point',
+  correct:'😱 Sheri utharam paranjhu! Life poyi!',
+  hostcorrect:'🚨 Host paranjhu: sheri utharam! Life poyi!',
+  blank:'😶 Blank utharam! Life poyi!',
+  timeout:'⏰ Samayam kazhinju! Life poyi!',
+  repeat:'🔁 Same utharam repeat! Life poyi!',
+};
+function wrongResolve(room, player, rawAnswer, outcome){
+  const w=normalizeWrong(room);
+  if(room.phase!=='wrong-play' || !player || player.id!==w.turnId) return;
+  const q=WRONG_QUESTIONS[w.questionIndex]||[w.question,[]];
+  const answer=String(rawAnswer==null?'':rawAnswer).trim().slice(0,80);
+  w.lastResult={playerId:player.id, name:player.name, question:q[0],
+    answer:answer||null, outcome, correctAnswer:(q[1]||[])[0]||null,
+    label:WRONG_OUTCOME_LABELS[outcome]||outcome};
+  w.lastTurnId=player.id;
+  w.roundQueue=w.roundQueue.filter(id=>id!==player.id);
+  if(answer){ w.prevAnswer=answer; w.prevAnswerRaw=answer; }
+  room.lastActivity=Date.now();
+  if(outcome==='wrong'){
+    w.scores[player.id]=(w.scores[player.id]||0)+2;
+    room.commentary='🤪 '+player.name+': "'+answer+'" — thettaya utharam, +2 point! 😂';
+  } else {
+    w.lives[player.id]=Math.max(0,(w.lives[player.id]==null?3:w.lives[player.id])-1);
+    if(w.lives[player.id]<=0 && !w.outIds.includes(player.id)) w.outIds.push(player.id);
+    room.commentary=(WRONG_OUTCOME_LABELS[outcome]||outcome)+' '+player.name
+      +(w.lives[player.id]<=0?' out aayi! 😵':'-inu '+w.lives[player.id]+' life baakki ❤️');
+  }
+  const alive=wrongAlive(room);
+  if(alive.length<=1){ wrongFinish(room, alive.length?alive[0].id:null); return; }
+  wrongSetupTurn(room);
+}
+function wrongAnswer(room, player, rawAnswer){
+  const w=normalizeWrong(room);
+  if(room.phase!=='wrong-play' || !player || player.id!==w.turnId) return;
+  const answer=String(rawAnswer==null?'':rawAnswer).trim().slice(0,80);
+  if(!answer){ wrongResolve(room, player, '', 'blank'); return; }
+  if(w.prevAnswer && peruFuzzyDuplicate(answer, w.prevAnswer)){
+    wrongResolve(room, player, answer, 'repeat'); return;
+  }
+  const q=WRONG_QUESTIONS[w.questionIndex];
+  if(q && wrongIsCorrect(answer, q[1])){ wrongResolve(room, player, answer, 'correct'); return; }
+  wrongResolve(room, player, answer, 'wrong');
+}
+function wrongHostCorrect(room){
+  const w=normalizeWrong(room);
+  if(room.phase!=='wrong-play') return;
+  const player=room.players.find(p=>p.id===w.turnId);
+  if(player) wrongResolve(room, player, '', 'hostcorrect');
+}
+function wrongDeadline(room, now){
+  if(room.phase!=='wrong-play' || !room.deadline || now<room.deadline) return false;
+  const w=normalizeWrong(room);
+  const player=room.players.find(p=>p.id===w.turnId);
+  if(player) wrongResolve(room, player, '', 'timeout');
+  else { room.deadline=null; }
+  return true;
+}
+function wrongRemovePlayer(room, playerId){
+  const w=normalizeWrong(room);
+  fairQueueRemove(w.startQueue, playerId);
+  if(room.phase!=='wrong-play') return;
+  if(!w.outIds.includes(playerId)) w.outIds.push(playerId);
+  if(w.lives[playerId]!=null) w.lives[playerId]=0;
+  w.roundQueue=w.roundQueue.filter(id=>id!==playerId);
+  const alive=wrongAlive(room);
+  if(alive.length<=1){ wrongFinish(room, alive.length?alive[0].id:null); return; }
+  if(w.turnId===playerId){ w.lastTurnId=playerId; wrongSetupTurn(room); }
+}
+function publicWrong(room, viewer){
+  const w=normalizeWrong(room);
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:w.scores[pl.id]||0})));
+  const finished=room.phase==='wrong-finished';
+  return {
+    label:'Thettaya Utharam Mathram',
+    question:room.phase==='wrong-play'?(w.question||null):null,
+    turnId:w.turnId||null,
+    round:w.round||1,
+    timerSec:w.timerSec||wrongTimerSec(w.round),
+    lives:Object.fromEntries(room.players.map(pl=>[pl.id, w.lives[pl.id]==null?3:w.lives[pl.id]])),
+    outIds:[...w.outIds],
+    prevAnswer:w.prevAnswerRaw||null,
+    lastResult:w.lastResult||null,
+    winnerId:finished?(w.winnerId||null):null,
+    scores:scoreList,
+    winners:finished && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+
+// ---- Prove Cheyyu!: bid how many you can name, then prove it ----
+// Category prompt (Malayali + GK). Players bid in turn order: raise
+// the bid, or challenge ("Prove cheyyu!") the current bidder. Highest
+// bidder lists that many items on their phone in 30 sec (no repeats,
+// fuzzy). Host/others accept or reject each item in review. Success:
+// bidder +bid points. Fail: challenger +5, bidder -3. Starter rotates
+// fairly every round (equal chance). Rounds setting 5/10.
+function normalizeProve(room){
+  if(!room.prove || typeof room.prove!=='object') room.prove={};
+  const p=room.prove;
+  if(![5,10].includes(p.rounds)) p.rounds=5;
+  if(!p.scores || typeof p.scores!=='object') p.scores={};
+  if(!Array.isArray(p.deck)) p.deck=[];
+  if(!Array.isArray(p.items)) p.items=[];
+  if(!p.startQueue || typeof p.startQueue!=='object') p.startQueue={queue:[],acted:[]};
+  if(!Number.isInteger(p.round) || p.round<0) p.round=0;
+  if(!Number.isInteger(p.bid) || p.bid<0) p.bid=0;
+  return p;
+}
+function proveDrawCategory(room){
+  const p=normalizeProve(room);
+  p.deck=p.deck.filter(i=>Number.isInteger(i) && i>=0 && i<PROVE_CATEGORIES.length);
+  if(!p.deck.length){
+    p.deck=impShuffle(PROVE_CATEGORIES.map((_,i)=>i));
+    if(p.categoryIndex!=null && p.deck[p.deck.length-1]===p.categoryIndex && p.deck.length>1){
+      const t=p.deck[0]; p.deck[0]=p.deck[p.deck.length-1]; p.deck[p.deck.length-1]=t;
+    }
+  }
+  p.categoryIndex=p.deck.pop();
+  return PROVE_CATEGORIES[p.categoryIndex];
+}
+function proveNextTurnId(room, fromId){
+  const ids=room.players.map(x=>x.id);
+  if(!ids.length) return null;
+  const start=ids.indexOf(fromId);
+  return ids[((start<0?0:start)+1)%ids.length];
+}
+function proveSetupRound(room){
+  const p=normalizeProve(room);
+  const pickRes=fairPick(p.startQueue, room.players.map(x=>x.id), 1);
+  p.startQueue=pickRes.state;
+  p.starterId=pickRes.picked[0]||null;
+  p.turnId=p.starterId;
+  p.bid=0; p.bidderId=null; p.challengerId=null; p.items=[];
+  p.category=proveDrawCategory(room);
+  room.phase='prove-bid'; room.deadline=null;
+  const starter=room.players.find(x=>x.id===p.starterId);
+  room.commentary='💪 Prove Cheyyu! Category: '+p.category+'. '
+    +(starter?starter.name:'')+', ethra ennam parayam? Bid cheyyu!';
+  room.lastActivity=Date.now();
+}
+function startProve(room){
+  const p=normalizeProve(room);
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Prove Cheyyu-inu!';
+  p.scores={}; room.players.forEach(x=>p.scores[x.id]=0);
+  p.round=1; p.lastResult=null;
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  proveSetupRound(room);
+  return null;
+}
+function proveBid(room, player, count){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-bid' || !player || player.id!==p.turnId) return;
+  const n=Math.floor(Number(count));
+  if(!Number.isInteger(n) || n<=p.bid || n>25) return;
+  p.bid=n; p.bidderId=player.id;
+  p.turnId=proveNextTurnId(room, player.id);
+  const next=room.players.find(x=>x.id===p.turnId);
+  room.commentary='💪 '+player.name+' bid: '+n+'! '+(next?next.name:'')
+    +', kooduthal bid cheyyamo, allenkil Prove Cheyyu ennu challenge cheyyamo?';
+  room.lastActivity=Date.now();
+}
+function proveChallenge(room, player){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-bid' || !player || player.id!==p.turnId) return;
+  if(!p.bidderId || p.bid<1 || p.bidderId===player.id) return;
+  p.challengerId=player.id;
+  p.items=[];
+  room.phase='prove-list';
+  room.deadline=Date.now()+30000;
+  const bidder=room.players.find(x=>x.id===p.bidderId);
+  room.commentary='💪 '+player.name+' challenge cheythu! '+(bidder?bidder.name:'')
+    +', '+p.bid+' ennam 30 second-il phone-il list cheyyu!';
+  room.lastActivity=Date.now();
+}
+function proveAdd(room, player, rawItem){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-list' || !player || player.id!==p.bidderId) return;
+  const item=String(rawItem==null?'':rawItem).trim().slice(0,60);
+  if(!item) return;
+  if(p.items.length>=p.bid+5) return;
+  // No repeats (fuzzy Manglish matching, same as Peru duplicates).
+  if(p.items.some(x=>peruFuzzyDuplicate(x.text, item))) return;
+  p.items.push({text:item, accepted:true});
+  room.lastActivity=Date.now();
+}
+function proveToReview(room){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-list') return;
+  room.phase='prove-review'; room.deadline=null;
+  const bidder=room.players.find(x=>x.id===p.bidderId);
+  room.commentary='🧐 '+(bidder?bidder.name:'')+' list cheythu: '+p.items.length
+    +' ennam, bid '+p.bid+'. Host / mattullavar each item accept/reject cheyyu!';
+  room.lastActivity=Date.now();
+}
+function proveDone(room, player){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-list' || !player || player.id!==p.bidderId) return;
+  proveToReview(room);
+}
+function proveToggle(room, player, index, isHost){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-review') return;
+  if(!isHost && (!player || player.id===p.bidderId)) return;
+  const i=Math.floor(Number(index));
+  if(!Number.isInteger(i) || i<0 || i>=p.items.length) return;
+  p.items[i].accepted=!p.items[i].accepted;
+  room.lastActivity=Date.now();
+}
+function proveFinish(room){
+  const p=normalizeProve(room);
+  room.phase='prove-finished'; room.deadline=null;
+  room.commentary='💪 Prove Cheyyu kazhinju! Final scoreboard!';
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function proveResults(room){
+  const p=normalizeProve(room);
+  if(room.phase!=='prove-review') return;
+  const accepted=p.items.filter(x=>x.accepted).length;
+  const success=accepted>=p.bid;
+  const bidder=room.players.find(x=>x.id===p.bidderId);
+  const challenger=room.players.find(x=>x.id===p.challengerId);
+  if(success){
+    if(bidder) p.scores[bidder.id]=(p.scores[bidder.id]||0)+p.bid;
+  } else {
+    if(challenger) p.scores[challenger.id]=(p.scores[challenger.id]||0)+5;
+    if(bidder) p.scores[bidder.id]=(p.scores[bidder.id]||0)-3;
+  }
+  p.lastResult={category:p.category, bid:p.bid, accepted,
+    bidderId:p.bidderId, bidderName:bidder?bidder.name:null,
+    challengerId:p.challengerId, challengerName:challenger?challenger.name:null,
+    success,
+    label:success
+      ?('✅ Prove cheythu! '+(bidder?bidder.name:'')+' +'+p.bid+' point!')
+      :('😱 Prove cheyyan pattiyilla! '+(challenger?challenger.name:'')+' +5, '
+        +(bidder?bidder.name:'')+' -3!')};
+  room.commentary=p.lastResult.label;
+  room.lastActivity=Date.now();
+  if(p.round>=p.rounds || room.players.length<3){ proveFinish(room); return; }
+  p.round++;
+  proveSetupRound(room);
+  room.commentary=p.lastResult.label+' '+room.commentary;
+}
+function proveDeadline(room, now){
+  if(room.phase!=='prove-list' || !room.deadline || now<room.deadline) return false;
+  proveToReview(room);
+  return true;
+}
+function proveRemovePlayer(room, playerId){
+  const p=normalizeProve(room);
+  fairQueueRemove(p.startQueue, playerId);
+  if(!['prove-bid','prove-list','prove-review'].includes(room.phase)) return;
+  if(room.players.length<2){ proveFinish(room); return; }
+  if(room.phase==='prove-bid'){
+    if(p.bidderId===playerId){ p.bid=0; p.bidderId=null; }
+    if(p.turnId===playerId) p.turnId=proveNextTurnId(room, playerId);
+    if(p.turnId===p.bidderId && p.bidderId) p.turnId=proveNextTurnId(room, p.bidderId);
+  } else if(p.bidderId===playerId){
+    // Bidder left mid-list/review: fail, challenger gets +5.
+    proveToReview(room);
+    p.items=[];
+    proveResults(room);
+  }
+}
+function publicProve(room, viewer){
+  const p=normalizeProve(room);
+  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
+  const finished=room.phase==='prove-finished';
+  return {
+    label:'Prove Cheyyu!',
+    category:['prove-bid','prove-list','prove-review'].includes(room.phase)?(p.category||null):null,
+    round:p.round||0, rounds:p.rounds,
+    bid:p.bid||0, bidderId:p.bidderId||null, challengerId:p.challengerId||null,
+    turnId:p.turnId||null, starterId:p.starterId||null,
+    items:(p.items||[]).map(x=>({text:x.text, accepted:!!x.accepted})),
+    acceptedCount:(p.items||[]).filter(x=>x.accepted).length,
+    lastResult:p.lastResult||null,
+    scores:scoreList,
+    winners:finished && scoreList.length
+      ?scoreList.filter(s=>s.score===scoreList[0].score):null,
+  };
+}
+
+// ---- Para, Kaanikku, Varaykku, Moolu!: explain / act / draw / hum ----
+// 2 teams, min 4. Each turn the actor's phone shows a secret word
+// (Malayali + GK easy pool) and a mode: Para (explain, word itself
+// parayaathe), Kaanikku (act, samsaaram illa), Varaykku (draw on phone
+// canvas, TV-yil live kaanam), Moolu (hum the song, lyrics illa).
+// 60 sec, team guesses aloud, host/actor marks correct +10 team,
+// pass -2, skip 0. Actor rotates equally within each team; teams
+// alternate turns. Turns-per-team setting 5/10.
+const PARA_MODES={
+  para:{label:'Para', icon:'🗣️', hint:'Word parayaathe explain cheyyu!'},
+  kaanikku:{label:'Kaanikku', icon:'🎭', hint:'Samsaaram illa, abhinayichu kaanikku!'},
+  varaykku:{label:'Varaykku', icon:'🎨', hint:'Phone-il varaykku, TV-yil ellavarum kaanum!'},
+  moolu:{label:'Moolu', icon:'🎵', hint:'Paattu moolu, lyrics parayaathe!'},
+};
+function normalizePara(room){
+  if(!room.para || typeof room.para!=='object') room.para={};
+  const p=room.para;
+  if(![5,10].includes(p.turnsPerTeam)) p.turnsPerTeam=5;
+  if(!Array.isArray(p.teamScores) || p.teamScores.length!==2) p.teamScores=[0,0];
+  if(!Array.isArray(p.teamOf)) p.teamOf=[];
+  if(!Array.isArray(p.deck)) p.deck=[];
+  if(!Array.isArray(p.strokes)) p.strokes=[];
+  if(!Array.isArray(p.actorQueues) || p.actorQueues.length!==2)
+    p.actorQueues=[{queue:[],acted:[]},{queue:[],acted:[]}];
+  if(!Number.isInteger(p.turnIndex) || p.turnIndex<0) p.turnIndex=0;
+  return p;
+}
+function paraTeamIds(room, team){
+  const p=normalizePara(room);
+  return room.players.filter(pl=>{
+    const t=p.teamOf.find(x=>x.playerId===pl.id);
+    return t && t.team===team;
+  }).map(pl=>pl.id);
+}
+function paraDrawWord(room){
+  const p=normalizePara(room);
+  p.deck=p.deck.filter(i=>Number.isInteger(i) && i>=0 && i<PARA_WORDS.length);
+  if(!p.deck.length){
+    p.deck=impShuffle(PARA_WORDS.map((_,i)=>i));
+    if(p.wordIndex!=null && p.deck[p.deck.length-1]===p.wordIndex && p.deck.length>1){
+      const t=p.deck[0]; p.deck[0]=p.deck[p.deck.length-1]; p.deck[p.deck.length-1]=t;
+    }
+  }
+  p.wordIndex=p.deck.pop();
+  return PARA_WORDS[p.wordIndex];
+}
+function paraSetupTurn(room){
+  const p=normalizePara(room);
+  const team=p.turnIndex%2;
+  p.currentTeam=team;
+  const ids=paraTeamIds(room, team);
+  const pickRes=fairPick(p.actorQueues[team], ids, 1);
+  p.actorQueues[team]=pickRes.state;
+  p.actorId=pickRes.picked[0]||ids[0]||null;
+  const entry=paraDrawWord(room);
+  p.word=entry?entry[0]:null;
+  p.mode=entry && entry[1]==='hum' ? 'moolu'
+    : ['para','kaanikku','varaykku'][Math.floor(Math.random()*3)];
+  p.strokes=[];
+  p.lastWord=null;
+  room.phase='para-ready'; room.deadline=null;
+  const actor=room.players.find(x=>x.id===p.actorId);
+  const m=PARA_MODES[p.mode];
+  room.commentary=m.icon+' '+m.label+'! '+(actor?actor.name:'')
+    +'-inte turn (Team '+(team+1)+'). Ready aayaal phone-il start amarthu!';
+  room.lastActivity=Date.now();
+}
+function startPara(room){
+  const p=normalizePara(room);
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Para, Kaanikku, Varaykku, Moolu-inu!';
+  // Balanced 2 teams: shuffled alternate assignment.
+  const shuffled=impShuffle(room.players.map(x=>x.id));
+  p.teamOf=shuffled.map((id,i)=>({playerId:id, team:i%2}));
+  room.players.forEach(pl=>{
+    const t=p.teamOf.find(x=>x.playerId===pl.id);
+    if(t) pl.team=t.team;
+  });
+  p.teamScores=[0,0];
+  p.turnIndex=0; p.lastResult=null; p.winnerTeam=null;
+  p.actorQueues=[{queue:[],acted:[]},{queue:[],acted:[]}];
+  room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  paraSetupTurn(room);
+  return null;
+}
+function paraBegin(room, player){
+  const p=normalizePara(room);
+  if(room.phase!=='para-ready' || !player || player.id!==p.actorId) return;
+  room.phase='para-play';
+  room.deadline=Date.now()+60000;
+  const m=PARA_MODES[p.mode];
+  room.commentary=m.icon+' '+m.label+' thudangi! 60 second, team guess cheyyu!';
+  room.lastActivity=Date.now();
+}
+function paraFinish(room){
+  const p=normalizePara(room);
+  room.phase='para-finished'; room.deadline=null;
+  p.winnerTeam=p.teamScores[0]===p.teamScores[1]?null:(p.teamScores[0]>p.teamScores[1]?0:1);
+  room.commentary=p.winnerTeam==null
+    ?'🎭 Para, Kaanikku, Varaykku, Moolu kazhinju! Randu team-um tie!'
+    :('🎭 Team '+(p.winnerTeam+1)+' jayichu! Para, Kaanikku, Varaykku, Moolu champions! 🏆');
+  room.punishment=freshPunishment(room);
+  room.punishmentOpen=true; room.punishmentReady=true;
+  room.lastActivity=Date.now();
+}
+function paraResolve(room, outcome){
+  const p=normalizePara(room);
+  if(!['para-ready','para-play'].includes(room.phase)) return;
+  const team=p.currentTeam||0;
+  const actor=room.players.find(x=>x.id===p.actorId);
+  if(outcome==='correct') p.teamScores[team]+=10;
+  else if(outcome==='pass') p.teamScores[team]-=2;
+  p.lastResult={word:p.word, mode:p.mode, team, outcome,
+    actorId:p.actorId, actorName:actor?actor.name:null,
+    label:outcome==='correct'?('✅ Correct! Team '+(team+1)+' +10 point!')
+      :outcome==='pass'?('⏭️ Pass! Team '+(team+1)+' -2 point!')
+      :outcome==='timeout'?'⏰ Samayam kazhinju!'
+      :'⏩ Skip cheythu!'};
+  p.lastWord=p.word; const doneWord=p.word;
+  room.lastActivity=Date.now();
+  p.turnIndex++;
+  if(p.turnIndex>=p.turnsPerTeam*2 || paraTeamIds(room,0).length<1 || paraTeamIds(room,1).length<1){
+    paraFinish(room);
+    room.commentary=p.lastResult.label+' Word: '+doneWord+'. '+room.commentary;
+    return;
+  }
+  paraSetupTurn(room);
+  room.commentary=p.lastResult.label+' Word: '+doneWord+'. '+room.commentary;
+}
+function paraMark(room, player, outcome, isHost){
+  const p=normalizePara(room);
+  if(!isHost && (!player || player.id!==p.actorId)) return;
+  if(outcome==='correct' && room.phase!=='para-play') return;
+  paraResolve(room, outcome);
+}
+function paraDraw(room, player, rawStrokes){
+  const p=normalizePara(room);
+  if(room.phase!=='para-play' || p.mode!=='varaykku') return;
+  if(!player || player.id!==p.actorId) return;
+  p.strokes=whSanitizeStrokes(rawStrokes);
+  room.lastActivity=Date.now();
+}
+function paraDeadline(room, now){
+  if(room.phase!=='para-play' || !room.deadline || now<room.deadline) return false;
+  paraResolve(room, 'timeout');
+  return true;
+}
+function paraRemovePlayer(room, playerId){
+  const p=normalizePara(room);
+  p.actorQueues.forEach(q=>fairQueueRemove(q, playerId));
+  if(!['para-ready','para-play'].includes(room.phase)) return;
+  if(paraTeamIds(room,0).length<1 || paraTeamIds(room,1).length<1){ paraFinish(room); return; }
+  if(p.actorId===playerId) paraResolve(room, 'skip');
+}
+function publicPara(room, viewer){
+  const p=normalizePara(room);
+  const meId=viewer.playerId||null;
+  const isActor=!!(meId && meId===p.actorId);
+  const finished=room.phase==='para-finished';
+  return {
+    label:'Para, Kaanikku, Varaykku, Moolu!',
+    mode:p.mode||null,
+    modeLabel:p.mode?PARA_MODES[p.mode].label:null,
+    modeIcon:p.mode?PARA_MODES[p.mode].icon:null,
+    modeHint:p.mode?PARA_MODES[p.mode].hint:null,
+    // Secret word ONLY on the actor's phone, never TV/host/others.
+    myWord:isActor && ['para-ready','para-play'].includes(room.phase) ? p.word : null,
+    actorId:p.actorId||null,
+    currentTeam:p.currentTeam==null?null:p.currentTeam,
+    turnIndex:p.turnIndex||0,
+    totalTurns:(p.turnsPerTeam||5)*2,
+    turnsPerTeam:p.turnsPerTeam,
+    teamScores:[...(p.teamScores||[0,0])],
+    teamOf:(p.teamOf||[]).map(x=>({playerId:x.playerId, team:x.team})),
+    strokes:p.mode==='varaykku' && room.phase==='para-play' ? (p.strokes||[]) : [],
+    lastResult:p.lastResult||null,
+    winnerTeam:finished?(p.winnerTeam==null?null:p.winnerTeam):null,
   };
 }
 
@@ -2761,7 +3313,7 @@ export class GameDO {
     const wasActor = room.actorId === playerId;
     room.players.splice(idx, 1);
   if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
-    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId);
+    impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId); wrongRemovePlayer(room, playerId); proveRemovePlayer(room, playerId); paraRemovePlayer(room, playerId);
     if (room.phase === 'lobby') {
       this.normalizeRoom(room);
       this.rebalanceCounts(room);
@@ -2945,6 +3497,9 @@ export class GameDO {
       if (miniDeadline(room, now)) continue;
       if (whDeadline(room, now)) continue;
       if (peruDeadline(room, now)) continue;
+      if (wrongDeadline(room, now)) continue;
+      if (proveDeadline(room, now)) continue;
+      if (paraDeadline(room, now)) continue;
       if (room.phase === 'ready') {
         // Think time over: acting does NOT auto-start (NEBIN). Actor taps
         // the Start button on their phone; timer starts only then.
@@ -2968,7 +3523,7 @@ export class GameDO {
     const actor = room.players.find(p => p.id === room.actorId);
     const isActor = viewer.playerId && viewer.playerId === room.actorId;
     return {
-      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
+      code: room.code, phase: room.phase, gameType: room.gameType || 'keri', imposter: publicImposter(room, viewer), mini: publicMini(room, viewer), whispers: publicWhispers(room, viewer), peru: publicPeru(room, viewer), wink: publicWink(room, viewer), higher: publicHigher(room, viewer), wrong: publicWrong(room, viewer), prove: publicProve(room, viewer), para: publicPara(room, viewer), language: room.language, timerSec: room.timerSec, thinkSec: THINK_SEC,
       teamCount: this.teamCountOf(room), moviesPerTeam: [5,10,15,20].includes(room.moviesPerTeam) ? room.moviesPerTeam : 5,
       punishmentOpen: !!room.punishmentOpen, punishmentReady: !!room.punishmentReady, stealTeam: this.stealTeamOf(room),
       players: room.players.map(p => ({ id: p.id, name: p.name, team: p.team, avatar: p.avatar, connected: this.isConnected(p) })),
@@ -3106,7 +3661,7 @@ export class GameDO {
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
         if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; }
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; } { const pv=normalizeProve(room); if ([5,10].includes(body.proveRounds)) pv.rounds=body.proveRounds; } { const pa=normalizePara(room); if ([5,10].includes(body.paraTurns)) pa.turnsPerTeam=body.paraTurns; }
         room.totalTurns = abhinayaTotalTurns(room);
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
@@ -3124,6 +3679,9 @@ export class GameDO {
         if (room.gameType === 'peru') { const err=startPeru(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'wink') { const err=startWink(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         if (room.gameType === 'higher') { const err=startHigher(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'prove') { const err=startProve(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'para') { const err=startPara(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
@@ -3140,7 +3698,7 @@ export class GameDO {
         this.setupTurn(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
-      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase)) {
+      } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase)) {
         this.normalizeRoom(room);
         const tc = this.teamCountOf(room);
         room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
@@ -3154,19 +3712,19 @@ export class GameDO {
         room.punishmentOpen = true;
       } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
         room.punishmentReady = true;
-      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSelect' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         selectPunishment(room, body);
-      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentSpin' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         spinPunishment(room, body);
-      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentBack' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         backPunishment(room);
-      } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentConsent' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         consentPunishment(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         nextPunishment(room);
       } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
-      } else if (a === 'miniReveal' && ['mini-question','mini-clue'].includes(room.phase)) {
+      } else if (a === 'miniReveal' && room.phase === 'mini-question') {
         miniReveal(room);
       } else if (a === 'whNext' && room.phase === 'wh-reveal') {
         whRevealNext(room);
@@ -3184,6 +3742,18 @@ export class GameDO {
         peruResults(room);
       } else if (a === 'peruCancel' && room.phase === 'peru-reveal') {
         peruCancel(room, body.playerId, body.cat);
+      } else if (a === 'wrongCorrect' && room.phase === 'wrong-play') {
+        wrongHostCorrect(room);
+      } else if (a === 'proveToggle' && room.phase === 'prove-review') {
+        proveToggle(room, null, body.index, true);
+      } else if (a === 'proveResults' && room.phase === 'prove-review') {
+        proveResults(room);
+      } else if (a === 'paraCorrect') {
+        paraMark(room, null, 'correct', true);
+      } else if (a === 'paraPass') {
+        paraMark(room, null, 'pass', true);
+      } else if (a === 'paraSkip') {
+        paraMark(room, null, 'skip', true);
       } else if (a === 'impDiscuss' && room.phase === 'imp-clue') {
         const im=normalizeImposter(room); im.clueIndex=im.order.length; impAdvanceClue(room);
       } else if (a === 'impVoting' && ['imp-discuss','imp-clue'].includes(room.phase)) {
@@ -3216,7 +3786,29 @@ export class GameDO {
       const mult = this.isSuperRound(room) ? 2 : 1;
       const a = body.action;
 
-      if (a === 'higherGuess') {
+      if (a === 'proveBid') {
+        proveBid(room, player, body.count);
+      } else if (a === 'proveChallenge') {
+        proveChallenge(room, player);
+      } else if (a === 'proveAdd') {
+        proveAdd(room, player, body.item);
+      } else if (a === 'proveDone') {
+        proveDone(room, player);
+      } else if (a === 'proveToggle') {
+        proveToggle(room, player, body.index, false);
+      } else if (a === 'paraBegin') {
+        paraBegin(room, player);
+      } else if (a === 'paraCorrect') {
+        paraMark(room, player, 'correct', false);
+      } else if (a === 'paraPass') {
+        paraMark(room, player, 'pass', false);
+      } else if (a === 'paraSkip') {
+        paraMark(room, player, 'skip', false);
+      } else if (a === 'paraDraw') {
+        paraDraw(room, player, body.strokes);
+      } else if (a === 'wrongAnswer') {
+        wrongAnswer(room, player, body.answer);
+      } else if (a === 'higherGuess') {
         higherGuess(room, player, body.choice);
       } else if (a === 'winkDie') {
         winkDie(room, player);
@@ -3234,8 +3826,6 @@ export class GameDO {
         whRevealNext(room);
       } else if (a === 'miniAnswer') {
         miniAnswer(room, player, body.choice);
-      } else if (a === 'miniClue') {
-        miniClue(room, player, body.clue);
       } else if (a === 'miniNext' && room.phase === 'mini-reveal') {
         miniNextRound(room);
       } else if (a === 'impClueDone' && room.phase === 'imp-clue' && impCurrentClueId(room) === player.id) {
@@ -3252,7 +3842,7 @@ export class GameDO {
         impGuess(room, player, body.word);
       } else if (a === 'impNext' && room.phase === 'imp-reveal') {
         impNextRound(room);
-      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
+      } else if (a === 'punishmentNext' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished'].includes(room.phase) && room.punishmentOpen && room.punishmentReady) {
         // Current losing player can tap Adutha aal on their own phone;
         // host can also advance from TV via /api/host. Nobody else can.
         const pun = ensurePunishment(room);
@@ -3332,11 +3922,13 @@ const STATIC = {
   '/game-icons/keri.webp': [GAME_ICON_KERI, 'image/webp'],
   '/game-icons/imposter.webp': [GAME_ICON_IMPOSTER, 'image/webp'],
   '/game-icons/dialogue.webp': [GAME_ICON_DIALOGUE, 'image/webp'],
-  '/game-icons/oruvakkil.webp': [GAME_ICON_ORUVAKKIL, 'image/webp'],
-  '/game-icons/whispers.webp': [GAME_ICON_WHISPERS, 'image/webp'],
+    '/game-icons/whispers.webp': [GAME_ICON_WHISPERS, 'image/webp'],
   '/game-icons/peru.webp': [GAME_ICON_PERU, 'image/webp'],
   '/game-icons/wink.webp': [GAME_ICON_WINK, 'image/webp'],
   '/game-icons/higher.webp': [GAME_ICON_HIGHER, 'image/webp'],
+  '/game-icons/wrong.webp': [GAME_ICON_WRONG, 'image/webp'],
+  '/game-icons/prove.webp': [GAME_ICON_PROVE, 'image/webp'],
+  '/game-icons/para.webp': [GAME_ICON_PARA, 'image/webp'],
 };
 
 export default {

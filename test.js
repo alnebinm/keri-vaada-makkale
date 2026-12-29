@@ -1007,7 +1007,7 @@ async function api(path, body) {
       ()=>{ lofiSyncs++; },
       (fn,ms)=>{ timers.push({fn,ms}); return timers.length; }, ()=>{});
     const host = { role:'host' }, player = { role:'player' };
-    for (const gt of ['keri','imposter','dialogue','oruvakkil','whispers']) {
+    for (const gt of ['keri','imposter','dialogue','whispers','prove','para']) {
       bgm.set(host, { gameType:gt, phase:'lobby' });
       ok(bgm.backgroundMusicWanted() === 'lofi', 'BGM lobby lofi: ' + gt);
     }
@@ -1016,8 +1016,8 @@ async function api(path, body) {
       bgm.set(host, { gameType:'keri', phase:ph });
       ok(bgm.backgroundMusicWanted() === null, 'BGM off during Abhinaya: ' + ph);
     }
-    for (const gt of ['dialogue','oruvakkil','whispers'])
-      for (const ph of ['mini-clue','mini-question','mini-reveal','wh-play','wh-reveal']) {
+    for (const gt of ['dialogue','whispers'])
+      for (const ph of ['mini-question','mini-reveal','wh-play','wh-reveal']) {
         bgm.set(host, { gameType:gt, phase:ph });
         ok(bgm.backgroundMusicWanted() === null, 'BGM off during game: ' + gt + ' ' + ph);
       }
@@ -1028,7 +1028,7 @@ async function api(path, body) {
     for (const [gt,ph] of [['keri','finished'],['imposter','imp-guess'],
         ['imposter','imp-reveal'],['imposter','imp-finished'],
         ['dialogue','mini-finished'],['whispers','wh-finished'],
-        ['oruvakkil','mini-finished']]) {
+        ['prove','prove-finished'],['para','para-finished']]) {
       bgm.set(host, { gameType:gt, phase:ph });
       ok(bgm.backgroundMusicWanted() === null,
          'BGM off for winner/punishment: ' + gt + ' ' + ph);
@@ -1471,7 +1471,7 @@ async function api(path, body) {
   ok(home.includes('Full UI audit v6') && home.includes('only light')
      && home.includes('forced-color-adjust:none') && home.includes('prefers-reduced-motion')
      && home.includes('focusKey') && home.includes('clueVal')
-     && home.includes("'mini-clue','mini-question','mini-reveal'")
+     && home.includes("'mini-question','mini-reveal','mini-finished'")
      && home.includes('jayichu!') && home.includes('miniopt static'),
      'UI audit v6: force-dark, focus/input preserve, countdowns, winner pill, sticky phone actions');
   ok(home.includes('Punishment TV fit v8')
@@ -1488,7 +1488,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===8
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===11
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1817,16 +1817,20 @@ async function api(path, body) {
 
 
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
-  ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Oru Vakkil','Malayali Whispers']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 5 games total');
+  ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
+      'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
+      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 10 games total');
+  ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
+     'Oru Vakkil deleted from home/lobby (NEBIN)');
   ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
      'Emoji Padam deleted from home/lobby');
   ok(!home.includes('Pazhamchollu') && !home.includes('pazhamchollu'), 'Pazhamchollu deleted from home/lobby');
   ok(!['Reverse Paattu','Kallan Katha','Thallu Master','kallankatha',"'thallu'"].some(n=>home.includes(n)),
      'Reverse Paattu/Kallan Katha/Thallu Master deleted from home/lobby');
   const miniData = require('./mini-games');
-  ok(!miniData.emoji && miniData.dialogue && miniData.oruvakkil && miniData.whispers,
-     'Emoji Padam pool deleted, other pools kept');
+  ok(!miniData.emoji && miniData.dialogue && !miniData.oruvakkil && miniData.whispers,
+     'Emoji Padam + Oru Vakkil pools deleted, other pools kept');
   ok(miniData.dialogue.length === 60
      && new Set(miniData.dialogue.map(d=>d.q)).size === 60
      && miniData.dialogue.every(d=>d.options.length===4
@@ -1866,9 +1870,9 @@ async function api(path, body) {
        'Dialogue deck: next game disjoint from previous set, refill included');
   }
   ok(home.includes('Ee dialogue ethu movie?'), 'Dialogue Master UI asks Ee dialogue ethu movie?');
-  ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-clue'),
+  ok(home.includes('miniHtml') && home.includes('data-minianswer') && home.includes('mini-question'),
      'client mini screens wired');
-  for (const gt of ['dialogue','oruvakkil']) {
+  for (const gt of ['dialogue']) {
     const cr = await api('/api/create', { gameType: gt });
     const code = cr.json.code, host = cr.json.hostToken, pls = [];
     for (const nm of ['M1','M2','M3','M4']) {
@@ -1878,47 +1882,12 @@ async function api(path, body) {
     await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
     let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
     ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
-    // Equal chance: Oru Vakkil rounds at least player count (4 > setting 3).
     const totalRounds = st.mini.rounds;
-    ok(gt !== 'oruvakkil' || totalRounds === pls.length,
-       'oruvakkil rounds raised to player count for equal actor chance: ' + totalRounds);
     const prompts = [];
     for (let round = 1; round <= totalRounds; round++) {
       if (st.mini.prompt) prompts.push(st.mini.prompt);
-      if (gt === 'oruvakkil') {
-        ok(st.phase === 'mini-clue', 'oruvakkil clue phase round ' + round);
-        const actorId = st.mini.actorId;
-        const actorView = (await api('/api/state', { code, playerId: actorId })).json;
-        const secret = actorView.mini.mySecret;
-        ok(!!secret, 'oruvakkil secret only actor: ' + secret);
-        ok(!JSON.stringify(st).includes(secret), 'oruvakkil secret absent host payload');
-        const other = pls.find(p=>p.id!==actorId);
-        const otherView = (await api('/api/state', { code, playerId: other.id })).json;
-        ok(!otherView.mini.mySecret && !JSON.stringify(otherView.mini).includes(secret),
-           'oruvakkil secret absent other player');
-        if (round === 1) {
-          // Secret word inside clue is rejected, stays in clue phase.
-          const badClue = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
-            clue: 'ithu ' + secret + ' aanu' })).json;
-          ok(badClue.phase === 'mini-clue' && !badClue.mini.clue,
-             'oruvakkil clue containing secret word rejected');
-          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
-            clue: 'one two three four five six' })).json;
-          ok(st.phase === 'mini-question' && st.mini.clue === 'one two three four five six',
-             'oruvakkil 6-word clue accepted and shown full: ' + st.mini.clue);
-        } else if (round === 2) {
-          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue',
-            clue: 'one two three four five six seven eight' })).json;
-          ok(st.phase === 'mini-question' && st.mini.clue === 'one two three four five six',
-             'oruvakkil 7+ word clue trimmed to 6: ' + st.mini.clue);
-        } else {
-          st = (await api('/api/act', { code, playerId: actorId, action: 'miniClue', clue: 'HintWord extra' })).json;
-          ok(st.phase === 'mini-question' && st.mini.clue === 'HintWord extra',
-             'oruvakkil short clue accepted');
-        }
-      }
       // All voters answer choice 0; actor/speaker excluded where applicable
-      const voters = pls.filter(p=>p.id!==st.mini.actorId || gt!=='oruvakkil');
+      const voters = pls;
       for (const v of voters)
         st = (await api('/api/act', { code, playerId: v.id, action: 'miniAnswer', choice: 0 })).json;
       ok(st.phase === 'mini-reveal' && st.mini.reveal && st.mini.reveal.answerText,
@@ -2104,9 +2073,8 @@ async function api(path, body) {
        && home.includes('whUndoBtn') && home.includes('whClearBtn')
        && home.includes("'wh-play','wh-reveal'"),
        'Whispers client: card, canvas, colours, undo/clear, BGM phases wired');
-    ok(home.includes('6 words vare clue') && home.includes('miniClueCount')
-       && home.includes('miniclueshow'),
-       'Oru Vakkil client: 6-word clue hint, counter, wrapping clue display');
+    ok(!home.includes('miniClueInput') && !home.includes('mini-clue'),
+       'Oru Vakkil client clue UI deleted');
     ok(home.includes('whSaveDraft') && home.includes("'whDraft'")
        && home.includes('Blank aanu, varachu submit cheyyu'),
        'Whispers client: draft autosave + blank submit warning');
@@ -2518,28 +2486,6 @@ async function api(path, body) {
          'equal Kallan: double imposter rotates through all 6 before repeats');
       ok(new Set(clueFirsts.slice(0, room.pls.length)).size === room.pls.length,
          'equal Kallan: clue starting position rotates through everyone first');
-    }
-    // Oru Vakkil rotation: 6 players, setting 3 rounds -> 6 rounds, all act.
-    {
-      const room = await mkRoom(['V1','V2','V3','V4','V5','V6'], 'oruvakkil',
-        { gameType: 'oruvakkil', miniRounds: 3 });
-      let st = room.st;
-      ok(st.mini.rounds === 6,
-         'equal Oru Vakkil: rounds raised 3 -> 6 for 6 players, got ' + st.mini.rounds);
-      const actors = [];
-      for (let round = 1; round <= 6; round++) {
-        actors.push(st.mini.actorId);
-        st = (await api('/api/act', { code: room.code, playerId: st.mini.actorId,
-          action: 'miniClue', clue: 'HintWord' })).json;
-        for (const pl of room.pls.filter(x => x.id !== actors[actors.length-1]))
-          st = (await api('/api/act', { code: room.code, playerId: pl.id,
-            action: 'miniAnswer', choice: 0 })).json;
-        ok(st.phase === 'mini-reveal', 'equal Oru Vakkil: reveal round ' + round);
-        st = (await api('/api/host', { code: room.code, hostToken: room.host, action: 'miniNext' })).json;
-      }
-      ok(new Set(actors).size === 6,
-         'equal Oru Vakkil: every player is clue actor once before repeats');
-      ok(st.phase === 'mini-finished', 'equal Oru Vakkil: finished after 6 rounds');
     }
   }
 
@@ -3063,6 +3009,325 @@ async function api(path, body) {
     ok(home.includes('Kooduthal Aano Kuravaano') && home.includes('Kannu Chimmi Kollam')
        && home.includes('data-higherguess') && home.includes('higher-play'),
        'higher client: 8th card + guess UI present (wink card kept)');
+  }
+
+
+  // Thettaya Utharam Mathram (Wrong Answers Only): wrong survives +2,
+  // correct/blank/repeat/host-override lose a life, timer speeds up
+  // each round (10s -> 4s), last alive wins.
+  {
+    const WRONG_Q = require('./wrong-questions');
+    ok(WRONG_Q.length >= 80 && new Set(WRONG_Q.map(x => x[0])).size === WRONG_Q.length,
+       'wrong: question pool 80+ unique (' + WRONG_Q.length + ')');
+    const correctFor = q => (WRONG_Q.find(x => x[0] === q) || [null, []])[1][0];
+    const small = await api('/api/create', { gameType: 'wrong' });
+    for (const n of ['W1','W2'])
+      await api('/api/join', { code: small.json.code, name: n });
+    const smallStart = await api('/api/host', { code: small.json.code, hostToken: small.json.hostToken, action: 'start' });
+    ok(smallStart.status === 400, 'wrong: minimum 3 players enforced');
+
+    const created = await api('/api/create', { gameType: 'wrong' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['WA','WB','WC','WD']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'wrong-play' && st.gameType === 'wrong', 'wrong: game started');
+    ok(!!correctFor(st.wrong.question), 'wrong: question from pool: ' + st.wrong.question);
+    ok(!JSON.stringify(st.wrong).includes('"answers"') && !('correctAnswer' in (st.wrong.lastResult || {})),
+       'wrong: correct answers hidden from public state');
+    ok(st.wrong.round === 1 && st.wrong.timerSec === 10, 'wrong: round 1 timer 10s');
+    ok(ps.every(pl => st.wrong.lives[pl.id] === 3), 'wrong: everyone starts 3 lives');
+    const turnPlayer = () => ps.find(pl => pl.id === st.wrong.turnId);
+    // Non-turn answer ignored.
+    const other = ps.find(pl => pl.id !== st.wrong.turnId);
+    const qBefore = st.wrong.question;
+    st = (await api('/api/act', { code, playerId: other.id, action: 'wrongAnswer', answer: 'banana boat party' })).json;
+    ok(st.wrong.question === qBefore && st.wrong.turnId !== other.id, 'wrong: non-turn answer ignored');
+    // Wrong funny answer: +2, survive, turn rotates.
+    const p1 = turnPlayer();
+    st = (await api('/api/act', { code, playerId: p1.id, action: 'wrongAnswer', answer: 'banana boat party' })).json;
+    ok(st.wrong.lastResult.outcome === 'wrong' && st.wrong.lives[p1.id] === 3
+       && (st.wrong.scores.find(x => x.playerId === p1.id) || {}).score === 2
+       && st.wrong.turnId !== p1.id, 'wrong: funny wrong answer +2 and survive');
+    // Repeat previous answer: lose life.
+    const p2 = turnPlayer();
+    st = (await api('/api/act', { code, playerId: p2.id, action: 'wrongAnswer', answer: 'Banana Boat Party!' })).json;
+    ok(st.wrong.lastResult.outcome === 'repeat' && st.wrong.lives[p2.id] === 2,
+       'wrong: repeat previous answer loses life');
+    // Blank: lose life.
+    const p3 = turnPlayer();
+    st = (await api('/api/act', { code, playerId: p3.id, action: 'wrongAnswer', answer: '   ' })).json;
+    ok(st.wrong.lastResult.outcome === 'blank' && st.wrong.lives[p3.id] === 2,
+       'wrong: blank answer loses life');
+    // Correct answer (fuzzy, upper case): lose life.
+    const p4 = turnPlayer();
+    const corr = correctFor(st.wrong.question);
+    st = (await api('/api/act', { code, playerId: p4.id, action: 'wrongAnswer', answer: String(corr).toUpperCase() })).json;
+    ok(st.wrong.lastResult.outcome === 'correct' && st.wrong.lives[p4.id] === 2,
+       'wrong: correct answer loses life (was: ' + corr + ')');
+    // Round 2 after everyone had a turn: timer faster.
+    ok(st.wrong.round === 2 && st.wrong.timerSec === 9,
+       'wrong: round 2 timer 9s (faster each round)');
+    // Host override: spoken correct answer.
+    const p5 = turnPlayer();
+    const livesBefore = st.wrong.lives[p5.id];
+    st = (await api('/api/host', { code, hostToken: host, action: 'wrongCorrect' })).json;
+    ok(st.wrong.lastResult.outcome === 'hostcorrect' && st.wrong.lives[p5.id] === livesBefore - 1,
+       'wrong: host correct-answer override loses life');
+    // Play to finish with correct answers (repeat also loses life).
+    let turns = 0, livesOk = true;
+    while (st.phase === 'wrong-play' && turns < 200) {
+      const tp = turnPlayer();
+      if (!tp || st.wrong.outIds.includes(tp.id)) { livesOk = false; break; }
+      st = (await api('/api/act', { code, playerId: tp.id, action: 'wrongAnswer',
+        answer: correctFor(st.wrong.question) })).json;
+      turns++;
+      if (!ps.every(pl => st.wrong.lives[pl.id] >= 0 && st.wrong.lives[pl.id] <= 3)) livesOk = false;
+    }
+    ok(turns > 0 && st.phase === 'wrong-finished', 'wrong: game finishes, last alive (' + turns + ' turns)');
+    ok(livesOk, 'wrong: lives stay 0-3, turn never an out player');
+    ok(!!st.wrong.winnerId && !st.wrong.outIds.includes(st.wrong.winnerId),
+       'wrong: winner is last alive');
+    const winScore = (st.wrong.scores.find(x => x.playerId === st.wrong.winnerId) || {}).score;
+    ok(winScore >= 10, 'wrong: winner +10 bonus (score ' + winScore + ')');
+    ok(st.punishment && st.punishment.queue.length >= 1,
+       'wrong: punishment queue for lowest scorers');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('Thettaya Utharam Mathram') && home.includes('Kooduthal Aano Kuravaano')
+       && home.includes('wrongInput') && home.includes('wrongCorrectBtn')
+       && home.includes('Correct answer paranjhu'),
+       'wrong client: 9th card + answer/host-override UI present');
+    const icon = await fetch(BASE + '/game-icons/wrong.webp');
+    ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
+       'wrong icon: /game-icons/wrong.webp serves webp');
+  }
+
+
+  // Oru Vakkil removed completely: unknown gameType falls back to
+  // Abhinaya lobby, never stuck (NEBIN).
+  {
+    const created = await api('/api/create', { gameType: 'oruvakkil' });
+    const st = (await api('/api/state', { code: created.json.code,
+      hostToken: created.json.hostToken })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby',
+       'oruvakkil removed: create falls back to keri lobby');
+    const icon = await fetch(BASE + '/game-icons/oruvakkil.webp');
+    ok(!(icon.headers.get('content-type') || '').includes('image/webp'),
+       'oruvakkil icon removed (no webp served)');
+  }
+
+  // Prove Cheyyu!: bid in turn order, challenge, list in 30s, host/
+  // others accept/reject, success +bid, fail challenger +5 bidder -3.
+  {
+    const CATS = require('./prove-categories');
+    ok(CATS.length >= 40 && new Set(CATS).size === CATS.length,
+       'prove: category pool 40+ unique (' + CATS.length + ')');
+    ok(CATS.some(c => c.includes('Kerala jillakal'))
+       && CATS.some(c => c.includes('Mohanlal'))
+       && CATS.some(c => c.includes('Indian states'))
+       && CATS.some(c => c.includes('capitals')),
+       'prove: Malayali + GK categories mixed');
+    const small = await api('/api/create', { gameType: 'prove' });
+    for (const n of ['P1','P2'])
+      await api('/api/join', { code: small.json.code, name: n });
+    const smallStart = await api('/api/host', { code: small.json.code,
+      hostToken: small.json.hostToken, action: 'start' });
+    ok(smallStart.status === 400, 'prove: minimum 3 players enforced');
+
+    const created = await api('/api/create', { gameType: 'prove' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['PA','PB','PC','PD']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings',
+      gameType: 'prove', proveRounds: 5 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'prove-bid' && st.prove.round === 1 && st.prove.rounds === 5
+       && CATS.includes(st.prove.category),
+       'prove: started round 1/5, category from pool: ' + st.prove.category);
+    const starters = [st.prove.starterId];
+    const scoreOf = id => (st.prove.scores.find(x => x.playerId === id) || {}).score;
+    // Non-turn bid ignored; turn bid works; lower/equal bid ignored.
+    const turn1 = ps.find(pl => pl.id === st.prove.turnId);
+    const notTurn = ps.find(pl => pl.id !== st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: notTurn.id, action: 'proveBid', count: 3 })).json;
+    ok(st.prove.bid === 0, 'prove: non-turn bid ignored');
+    st = (await api('/api/act', { code, playerId: turn1.id, action: 'proveBid', count: 3 })).json;
+    ok(st.prove.bid === 3 && st.prove.bidderId === turn1.id && st.prove.turnId !== turn1.id,
+       'prove: bid 3 accepted, turn rotates');
+    const turn2 = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveBid', count: 3 })).json;
+    ok(st.prove.bid === 3 && st.prove.bidderId === turn1.id,
+       'prove: equal bid ignored (must raise)');
+    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveBid', count: 4 })).json;
+    ok(st.prove.bid === 4 && st.prove.bidderId === turn2.id, 'prove: raise to 4');
+    // Next player challenges: bidder lists 4 in 30s.
+    const challenger = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: challenger.id, action: 'proveChallenge' })).json;
+    ok(st.phase === 'prove-list' && st.prove.challengerId === challenger.id
+       && st.deadline && st.deadline - st.serverNow > 25000,
+       'prove: challenge starts 30s list phase');
+    // Non-bidder cannot add; duplicate (fuzzy) rejected.
+    st = (await api('/api/act', { code, playerId: challenger.id, action: 'proveAdd', item: 'Kochi' })).json;
+    ok(st.prove.items.length === 0, 'prove: non-bidder add ignored');
+    for (const item of ['Kochi', 'kochi!', 'Thrissur', 'Kozhikode', 'Palakkad'])
+      st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveAdd', item })).json;
+    ok(st.prove.items.length === 4, 'prove: 4 items listed, fuzzy repeat rejected');
+    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveDone' })).json;
+    ok(st.phase === 'prove-review' && st.prove.acceptedCount === 4,
+       'prove: done -> review, all pre-accepted');
+    // Bidder cannot toggle own items; other player + host can.
+    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveToggle', index: 0 })).json;
+    ok(st.prove.acceptedCount === 4, 'prove: bidder cannot accept/reject own item');
+    st = (await api('/api/act', { code, playerId: challenger.id, action: 'proveToggle', index: 0 })).json;
+    ok(st.prove.acceptedCount === 3, 'prove: other player reject works');
+    st = (await api('/api/host', { code, hostToken: host, action: 'proveToggle', index: 0 })).json;
+    ok(st.prove.acceptedCount === 4, 'prove: host re-accept works');
+    const bidderBefore = scoreOf(turn2.id);
+    st = (await api('/api/host', { code, hostToken: host, action: 'proveResults' })).json;
+    ok(st.phase === 'prove-bid' && st.prove.round === 2
+       && st.prove.lastResult.success === true
+       && scoreOf(turn2.id) === bidderBefore + 4,
+       'prove: success, bidder +bid (4) points');
+    starters.push(st.prove.starterId);
+    // Round 2: fail path — bid 3, list 2, challenger +5 bidder -3.
+    const r2turn = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: r2turn.id, action: 'proveBid', count: 3 })).json;
+    const r2challenger = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: r2challenger.id, action: 'proveChallenge' })).json;
+    for (const item of ['Item One', 'Item Two'])
+      st = (await api('/api/act', { code, playerId: r2turn.id, action: 'proveAdd', item })).json;
+    st = (await api('/api/act', { code, playerId: r2turn.id, action: 'proveDone' })).json;
+    const bBefore = scoreOf(r2turn.id), cBefore = scoreOf(r2challenger.id);
+    st = (await api('/api/host', { code, hostToken: host, action: 'proveResults' })).json;
+    ok(st.prove.lastResult.success === false
+       && scoreOf(r2challenger.id) === cBefore + 5
+       && scoreOf(r2turn.id) === bBefore - 3,
+       'prove: fail, challenger +5 and bidder -3');
+    starters.push(st.prove.starterId);
+    // Rounds 3-5: quick bid 1 success each.
+    while (st.phase === 'prove-bid') {
+      if (st.prove.round > 3) starters.push(st.prove.starterId);
+      const tp = ps.find(pl => pl.id === st.prove.turnId);
+      st = (await api('/api/act', { code, playerId: tp.id, action: 'proveBid', count: 1 })).json;
+      const cp = ps.find(pl => pl.id === st.prove.turnId);
+      st = (await api('/api/act', { code, playerId: cp.id, action: 'proveChallenge' })).json;
+      st = (await api('/api/act', { code, playerId: tp.id, action: 'proveAdd', item: 'Solo Item' })).json;
+      st = (await api('/api/act', { code, playerId: tp.id, action: 'proveDone' })).json;
+      st = (await api('/api/host', { code, hostToken: host, action: 'proveResults' })).json;
+    }
+    ok(st.phase === 'prove-finished' && st.prove.winners.length >= 1,
+       'prove: finished after 5 rounds, winner present');
+    ok(new Set(starters.slice(0, 4)).size === 4,
+       'prove: starter rotates equally (first 4 rounds all different)');
+    ok(st.punishment && st.punishment.queue.length >= 1,
+       'prove: punishment queue for lowest scorers');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('Prove Cheyyu!') && home.includes('proveChallengeBtn')
+       && home.includes('data-provebid') && home.includes('proveResultsBtn'),
+       'prove client: card + bid/challenge/review UI present');
+    const icon = await fetch(BASE + '/game-icons/prove.webp');
+    ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
+       'prove icon: /game-icons/prove.webp serves webp');
+  }
+
+  // Para, Kaanikku, Varaykku, Moolu!: 2 teams, secret word actor-only,
+  // mode each turn, 60s, correct +10 / pass -2 / skip, actor rotation.
+  {
+    const WORDS = require('./para-words');
+    ok(WORDS.length >= 120 && new Set(WORDS.map(x => x[0])).size === WORDS.length
+       && WORDS.filter(x => x[1] === 'hum').length >= 20,
+       'para: word pool 120+ unique with hum songs (' + WORDS.length + ')');
+    const small = await api('/api/create', { gameType: 'para' });
+    for (const n of ['Q1','Q2','Q3'])
+      await api('/api/join', { code: small.json.code, name: n });
+    const smallStart = await api('/api/host', { code: small.json.code,
+      hostToken: small.json.hostToken, action: 'start' });
+    ok(smallStart.status === 400, 'para: minimum 4 players enforced');
+
+    const created = await api('/api/create', { gameType: 'para' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['QA','QB','QC','QD']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    await api('/api/host', { code, hostToken: host, action: 'settings',
+      gameType: 'para', paraTurns: 5 });
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'para-ready' && st.para.totalTurns === 10,
+       'para: started, 5 turns per team = 10 turns');
+    const teamCount = team => st.para.teamOf.filter(x => x.team === team).length;
+    ok(teamCount(0) === 2 && teamCount(1) === 2, 'para: balanced 2 teams');
+    ok(['para','kaanikku','varaykku','moolu'].includes(st.para.mode),
+       'para: mode assigned: ' + st.para.mode);
+    // Secret word: actor phone only, never host/other payloads.
+    const actorView = (await api('/api/state', { code, playerId: st.para.actorId })).json;
+    const secret = actorView.para.myWord;
+    ok(!!secret && WORDS.some(x => x[0] === secret),
+       'para: secret word on actor phone from pool');
+    ok(!st.para.myWord && !JSON.stringify(st.para).includes(secret),
+       'para: secret absent host payload');
+    const other = ps.find(pl => pl.id !== st.para.actorId);
+    const otherView = (await api('/api/state', { code, playerId: other.id })).json;
+    ok(!otherView.para.myWord && !JSON.stringify(otherView.para).includes(secret),
+       'para: secret absent other player');
+    // Non-actor cannot begin; actor begins, 60s timer.
+    st = (await api('/api/act', { code, playerId: other.id, action: 'paraBegin' })).json;
+    ok(st.phase === 'para-ready', 'para: non-actor begin ignored');
+    const actor1 = st.para.actorId, team1 = st.para.currentTeam;
+    st = (await api('/api/act', { code, playerId: actor1, action: 'paraBegin' })).json;
+    ok(st.phase === 'para-play' && st.deadline - st.serverNow > 55000,
+       'para: actor begin starts 60s timer');
+    // Draw strokes only in varaykku mode; otherwise ignored.
+    st = (await api('/api/act', { code, playerId: actor1, action: 'paraDraw',
+      strokes: [{ c: 0, w: 8, pts: [[100,100],[200,200],[300,150]] }] })).json;
+    ok(st.para.mode === 'varaykku' ? st.para.strokes.length === 1
+       : st.para.strokes.length === 0,
+       'para: drawing live to TV only in varaykku mode (' + st.para.mode + ')');
+    // Correct: +10 team (host marks).
+    st = (await api('/api/host', { code, hostToken: host, action: 'paraCorrect' })).json;
+    ok(st.para.teamScores[team1] === 10 && st.para.lastResult.outcome === 'correct'
+       && st.para.lastResult.word === secret,
+       'para: correct +10 team, word revealed after');
+    // Turn 2 (other team): pass -2 (actor marks).
+    const team2 = st.para.currentTeam, actor2 = st.para.actorId;
+    ok(team2 !== team1, 'para: teams alternate turns');
+    st = (await api('/api/act', { code, playerId: actor2, action: 'paraBegin' })).json;
+    st = (await api('/api/act', { code, playerId: actor2, action: 'paraPass' })).json;
+    ok(st.para.teamScores[team2] === -2 && st.para.lastResult.outcome === 'pass',
+       'para: pass -2 team');
+    // Remaining turns: skip; track actor rotation per team.
+    const actorsByTeam = { 0: [], 1: [] };
+    actorsByTeam[team1].push(actor1); actorsByTeam[team2].push(actor2);
+    let guard = 0;
+    while (st.phase === 'para-ready' && guard++ < 20) {
+      actorsByTeam[st.para.currentTeam].push(st.para.actorId);
+      st = (await api('/api/host', { code, hostToken: host, action: 'paraSkip' })).json;
+    }
+    ok(st.phase === 'para-finished', 'para: finished after 10 turns');
+    ok(actorsByTeam[0].length === 5 && actorsByTeam[1].length === 5
+       && Math.abs(actorsByTeam[0].filter(id => id === actorsByTeam[0][0]).length
+          - actorsByTeam[0].filter(id => id !== actorsByTeam[0][0]).length) <= 1,
+       'para: actor rotates equally within team');
+    ok(st.para.winnerTeam === team1, 'para: higher team wins');
+    ok(st.punishment && st.punishment.queue.length >= 1
+       && st.punishment.queue.every(q =>
+          (st.para.teamOf.find(x => x.playerId === q.playerId) || {}).team === team2),
+       'para: punishment queue is losing team');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('Para, Kaanikku, Varaykku, Moolu!')
+       && home.includes('paraBeginBtn') && home.includes('paraCanvas')
+       && home.includes('paraCorrectBtn'),
+       'para client: card + begin/canvas/correct UI present');
+    const icon = await fetch(BASE + '/game-icons/para.webp');
+    ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
+       'para icon: /game-icons/para.webp serves webp');
   }
 
   // Home-screen support: PNG icons + manifest + short app title + PTR guard.
