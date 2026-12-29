@@ -103,6 +103,13 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .choice h2{margin:0 0 8px;font-size:clamp(22px,4.4vw,28px)}
 .choice p{margin:0 0 20px;color:var(--muted);font-size:16px;line-height:1.55;font-weight:500}
 .foot{text-align:center;margin-top:36px;color:var(--muted);font-size:15px;font-weight:500}
+.bugbox{max-width:640px;margin:14px auto 0;text-align:center}
+.bugbox textarea{width:100%;min-height:64px;border-radius:14px;border:2px solid #e5d5b8;padding:10px;font:inherit}
+.bugbox .bugmsg{font-weight:700;color:#5c4632;margin-top:6px}
+.ownerstats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.ownerstat{background:#fff;border-radius:16px;padding:14px 20px;box-shadow:0 4px 16px rgba(109,15,29,.12);text-align:center}
+.ownerstat b{font-size:28px;display:block}
+.visitcounter{position:fixed;right:12px;bottom:10px;z-index:40;background:rgba(255,255,255,.88);color:#5c4632;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 16px rgba(109,15,29,.18);pointer-events:none}
 /* QR deep-link join: straight to player details, no host card */
 .hero.compact{padding-top:2vh}
 .hero.compact h1{font-size:clamp(30px,6vw,54px)}
@@ -3982,6 +3989,7 @@ function shelfHtml(st){
   return `<div class="card shelfcard"><div class="lobbyhead"><h3>Ethu game kalikkam?</h3></div>`
     +`<p class="shelfnote">Same room, same kalikkar — TV code veendum adikkanda 👍 Game choose cheythaal athinte How to Play-um settings-um varum.</p>`
     +gameCardsHtml(gt,'data-game')
+    +bugBoxHtml('shelf')
     +`<div class="lobbyactions"><button type="button" class="btn soft" id="backToGameBtn">← ${(GAME_META[gt]||GAME_META.keri)[0]} lobbyilekku</button></div></div>`;
 }
 
@@ -4365,6 +4373,77 @@ async function api(path, body, timeoutMs){
     return j;
   }finally{ if(timer) clearTimeout(timer); }
 }
+let visitCount = null, visitPinged = false;
+function pingVisit(){
+  if(visitPinged) return; visitPinged = true;
+  let vid = null;
+  try{ vid = localStorage.getItem('kvmVisitorId');
+    if(!vid){ vid = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('kvmVisitorId', vid); } }catch(e){}
+  api('/api/visit', { visitorId: vid || '' }, 4000).then(r => {
+    if(r && typeof r.visits === 'number'){ visitCount = r.visits;
+      const el = document.getElementById('visitCounter');
+      if(el) el.textContent = '👀 ' + visitCount.toLocaleString('en-GB') + ' visits'; }
+  }).catch(()=>{});
+}
+function bugBoxHtml(where){
+  return `<div class="bugbox"><button type="button" class="modelink" id="bugToggle-${where}">🐞 Bug undo? Parayu bhai</button>
+  <div id="bugForm-${where}" hidden>
+    <textarea id="bugText-${where}" maxlength="500" placeholder="Entha bug? Evide aanu problem?"></textarea>
+    <button type="button" class="btn" id="bugSend-${where}">Bug ayikku 🐞</button>
+    <div class="bugmsg" id="bugMsg-${where}"></div></div></div>`;
+}
+function bindBugBox(where){
+  const t=document.getElementById('bugToggle-'+where); if(!t) return;
+  t.onclick=()=>{ const f=document.getElementById('bugForm-'+where);
+    f.hidden=!f.hidden; if(!f.hidden) document.getElementById('bugText-'+where).focus(); };
+  document.getElementById('bugSend-'+where).onclick=async()=>{
+    const text=document.getElementById('bugText-'+where).value.trim();
+    const msg=document.getElementById('bugMsg-'+where);
+    if(text.length<3){ msg.textContent='Bug enthaannu ezhuthu bhai!'; return; }
+    try{ await api('/api/bug',{text,
+      name:(joinDraft&&joinDraft.name)||'',
+      code:(me&&me.code)||'', gameType:(state&&state.gameType)||homeGame||''},4000);
+      document.getElementById('bugText-'+where).value='';
+      msg.textContent='Kitti bhai, thanks! 🐞✅';
+    }catch(e){ msg.textContent='Ayikkan pattiyilla, veendum try cheyyu.'; }
+  };
+}
+function renderOwner(data, err){
+  app.className='wrap phase-home'; document.body.dataset.phase='home';
+  const pin=sessionStorage.getItem('kvmOwnerPin')||'';
+  app.innerHTML=`<div class="hero"><h1>OWNER <span class="accent">DASHBOARD</span></h1>
+    <p class="tagline">Keri Vaada Makkale</p></div>
+    <div class="choice" style="max-width:760px;margin:0 auto">
+    ${data?`<div class="ownerstats">
+      <div class="ownerstat"><b>👀 ${data.visits.toLocaleString('en-GB')}</b>visits</div>
+      <div class="ownerstat"><b>🎮 ${data.liveGames}</b>live games</div>
+      <div class="ownerstat"><b>🏠 ${data.rooms.length}</b>rooms</div>
+      <div class="ownerstat"><b>🧑 ${data.totalPlayers}</b>players</div></div>
+      <h3>Live rooms</h3>
+      ${data.rooms.length?data.rooms.map(r=>`<p><b>${esc(r.code)}</b> · ${esc((GAME_META[r.gameType]||[r.gameType])[0])} · ${esc(r.phase)} · ${r.players.length} players (${r.connected} connected${r.hostConnected?', host online':''})<br><small>${r.players.map(esc).join(', ')||'aalu illa'}</small></p>`).join(''):'<p>Rooms onnum illa.</p>'}
+      <h3>🐞 Bug complaints (${data.bugs.length})</h3>
+      ${data.bugs.length?data.bugs.map(b=>`<p>${esc(b.text)}<br><small>${new Date(b.at).toLocaleString('en-GB')}${b.name?' · '+esc(b.name):''}${b.code?' · room '+esc(b.code):''}${b.gameType?' · '+esc(b.gameType):''}</small>
+        <button type="button" class="modelink" data-delbug="${esc(b.id)}">Delete</button></p>`).join(''):'<p>Bug onnum illa 🎉</p>'}
+      <button type="button" class="btn" id="ownerRefresh">🔄 Refresh</button>`
+    :`<p>Owner PIN adikku. Aadyam aanenkil puthiya PIN set aavum.</p>
+      <input id="ownerPin" type="password" placeholder="Owner PIN" autocomplete="current-password" value="${esc(pin)}">
+      <button type="button" class="btn" id="ownerGo">Dashboard kaanikku</button>
+      <div class="err" role="alert">${esc(err||'')}</div>`}
+    </div>`;
+  const load=async(action,id)=>{
+    const p=sessionStorage.getItem('kvmOwnerPin')||'';
+    try{ renderOwner(await api('/api/owner',{pin:p,action,id},6000)); }
+    catch(e){ sessionStorage.removeItem('kvmOwnerPin'); renderOwner(null,e.message); } };
+  const go=document.getElementById('ownerGo');
+  if(go) go.onclick=()=>{ sessionStorage.setItem('kvmOwnerPin',
+    document.getElementById('ownerPin').value); load(); };
+  const ref=document.getElementById('ownerRefresh');
+  if(ref) ref.onclick=()=>load();
+  document.querySelectorAll('[data-delbug]').forEach(b=>
+    b.onclick=()=>load('deleteBug',b.dataset.delbug));
+  if(!data && pin) load();
+}
 function save(){ localStorage.setItem('kvm', JSON.stringify(me));
   // Reconnect identity: same room code + playerId restores same team.
   if(me && me.role==='player' && me.code && me.playerId)
@@ -4687,7 +4766,10 @@ function renderHome(err, unlockCode=false){
     </div>
     <div class="foot">${deep && codeLocked
       ? 'TV-yile room code manually adikku bhai!'
-      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda &nbsp;·&nbsp; <a href="/?test=punishment">😈 Punishment test</a>'}</div>`;
+      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda &nbsp;·&nbsp; <a href="/?test=punishment">😈 Punishment test</a>'}</div>
+    ${bugBoxHtml('home')}
+    <div class="visitcounter" id="visitCounter">👀 ${visitCount == null ? '…' : visitCount.toLocaleString('en-GB')} visits</div>`;
+  pingVisit(); bindBugBox('home');
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     // lofi keeps playing: lobby render lowers it to BGM volume
@@ -7244,6 +7326,7 @@ function bind(){
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
   on('#gamesShelfBtn',()=>{ lobbyView='shelf'; render(); });
+  bindBugBox('shelf');
   on('#vereGameBtn',()=>{ lobbyView='shelf'; hostAction('restart'); });
   on('#backToGameBtn',()=>{ lobbyView='game'; render(); });
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; hostAction('settings',{gameType:b.dataset.game}); });
@@ -7654,7 +7737,9 @@ setInterval(()=>{
   }
 },250);
 
-if(testPunishment) renderTestPunishment();
+const ownerMode = new URLSearchParams(location.search).has('owner');
+if(ownerMode) renderOwner();
+else if(testPunishment) renderTestPunishment();
 else if(deepJoinPending) renderHome();
 else if(me){ syncWakeLock(); poll(); } // auto-restored session: hold screen + resync
 else renderHome();
