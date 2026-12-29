@@ -1488,7 +1488,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===12
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===13
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1819,8 +1819,8 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!','🏆 Tournament']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 11 games total');
+      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!','🏆 Tournament','🐍 Keeriyum Paambum']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 12 games total');
   ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
      'Oru Vakkil deleted from home/lobby (NEBIN)');
   ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
@@ -3460,6 +3460,201 @@ async function api(path, body) {
     ok(icon.status === 200
        && (icon.headers.get('content-type') || '').includes('image/webp'),
        'tourney icon: /game-icons/tournament.webp serves webp');
+  }
+
+  // ---- Keeriyum Paambum: 1v1 duel + crowd betting, chips, champion ----
+  {
+    const small = await api('/api/create', { gameType: 'duel' });
+    const sc = small.json.code, sh = small.json.hostToken;
+    for (const name of ['D1','D2','D3'])
+      await api('/api/join', { code: sc, name });
+    const smallStart = await api('/api/host', { code: sc, hostToken: sh, action: 'start' });
+    ok(smallStart.status === 400, 'duel: minimum 4 players enforced');
+
+    const created = await api('/api/create', { gameType: 'duel' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const name of ['Faisal','Girish','Hari','Irfan','Jomon']) {
+      const j = await api('/api/join', { code, name });
+      ps.push({ name, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host,
+      action: 'settings', duelRounds: 10 })).json;
+    ok(st.duel.roundsSetting === 10, 'duel: rounds setting 10 synced');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.phase === 'duel-bet' && st.duel.round === 1
+       && st.duel.aId && st.duel.bId && st.duel.aId !== st.duel.bId,
+       'duel: starts in bet phase with 2 duelists');
+    ok(st.duel.balances.length === 5
+       && st.duel.balances.every(x => x.score === 100),
+       'duel: everyone starts with 100 chips');
+
+    const seenTypes = new Set();
+    let guard = 0, betMathChecked = false, bluffSecretChecked = false,
+        paraSecretChecked = false, duelistBetChecked = false;
+    while (st.phase !== 'duel-finished' && guard++ < 400) {
+      if (st.phase === 'duel-result') {
+        st = (await api('/api/host', { code, hostToken: host,
+          action: 'duelNext' })).json;
+        continue;
+      }
+      if (st.phase === 'duel-bet') {
+        const A = st.duel.aId, B = st.duel.bId;
+        const bettors = ps.filter(p => p.id !== A && p.id !== B);
+        if (!duelistBetChecked) {
+          const before = st.duel.betCount;
+          const ds = (await api('/api/act', { code, playerId: A,
+            action: 'duelBet', targetId: A, amount: 10 })).json;
+          ok(ds.duel.betCount === before, 'duel: duelist cannot bet');
+          duelistBetChecked = true;
+        }
+        const balBefore = Object.fromEntries(
+          st.duel.balances.map(x => [x.playerId, x.score]));
+        // Bettor 1: 5 on A, bettor 2: 5 on B, bettor 3: all-in on A.
+        st = (await api('/api/act', { code, playerId: bettors[0].id,
+          action: 'duelBet', targetId: A, amount: 5 })).json;
+        if (st.phase === 'duel-bet') {
+          const splitA = st.duel.betSplit.find(x => x.playerId === A);
+          ok(splitA.bettors === 1 && splitA.chips === 5,
+             'duel: bet split shows 1 bettor / 5 chips on A');
+        }
+        st = (await api('/api/act', { code, playerId: bettors[1].id,
+          action: 'duelBet', targetId: B, amount: 5 })).json;
+        st = (await api('/api/act', { code, playerId: bettors[2].id,
+          action: 'duelBet', targetId: A, amount: 'all' })).json;
+        if (st.phase === 'duel-bet') // a bet was invalid (low balance)
+          st = (await api('/api/host', { code, hostToken: host,
+            action: 'duelStart' })).json;
+        ok(st.phase === 'duel-play',
+           'duel: all bets in -> duel starts (round ' + st.duel.round + ')');
+        st._balBefore = balBefore; st._bettors = bettors.map(p => p.id);
+        continue;
+      }
+      if (st.phase !== 'duel-play') break;
+      const A = st.duel.aId, B = st.duel.bId, c = st.duel.challenge;
+      seenTypes.add(c.type);
+      const balBefore = st._balBefore, bettorIds = st._bettors;
+      if (c.type === 'reflex') {
+        // Immediate tap = false start, opponent wins.
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: 'tap' })).json;
+      } else if (c.type === 'bluff') {
+        const bluffer = c.blufferId;
+        const caller = bluffer === A ? B : A;
+        const bSt = (await api('/api/state', { code, playerId: bluffer })).json;
+        const cSt = (await api('/api/state', { code, playerId: caller })).json;
+        const secret = bSt.duel.challenge.mySecret;
+        if (!bluffSecretChecked) {
+          ok(Number.isInteger(secret) && secret >= 1 && secret <= 10
+             && cSt.duel.challenge.mySecret === null
+             && st.duel.challenge.mySecret === null,
+             'duel bluff: secret number only on bluffer phone');
+          bluffSecretChecked = true;
+        }
+        st = (await api('/api/act', { code, playerId: bluffer,
+          action: 'duelAnswer', value: secret })).json;
+        ok(st.phase === 'duel-play' && st.duel.challenge.stage === 'call'
+           && st.duel.challenge.claim === secret,
+           'duel bluff: claim public, call stage');
+        // Caller wrongly calls bluff on a truthful claim -> bluffer wins.
+        st = (await api('/api/act', { code, playerId: caller,
+          action: 'duelAnswer', value: 'bluff' })).json;
+        ok(st.phase === 'duel-result'
+           && st.duel.lastResult.winnerId === bluffer,
+           'duel bluff: wrong call, bluffer wins');
+      } else if (c.type === 'para') {
+        const aSt = (await api('/api/state', { code, playerId: A })).json;
+        const spec = ps.find(p => p.id !== A && p.id !== B);
+        const specSt = (await api('/api/state', { code, playerId: spec.id })).json;
+        const word = aSt.duel.challenge.myWord;
+        if (!paraSecretChecked) {
+          ok(!!word && specSt.duel.challenge.myWord === null
+             && !JSON.stringify(specSt).includes(word)
+             && !JSON.stringify(st).includes(word),
+             'duel para: secret word only on duelist phones');
+          paraSecretChecked = true;
+        }
+        st = (await api('/api/host', { code, hostToken: host,
+          action: 'duelJudge', winnerId: A })).json;
+      } else if (c.type === 'dialogue') {
+        ok(!('correctIndex' in c) && c.options.length === 4,
+           'duel dialogue: correct index hidden');
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: 0 })).json;
+        if (st.phase === 'duel-play')
+          st = (await api('/api/act', { code, playerId: B,
+            action: 'duelAnswer', value: 1 })).json;
+      } else if (c.type === 'wrong') {
+        ok(!('correctList' in c), 'duel wrong: correct answers hidden');
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: 'banana phone' })).json;
+        if (st.phase === 'duel-play')
+          st = (await api('/api/act', { code, playerId: B,
+            action: 'duelAnswer', value: 'purple elephant' })).json;
+      } else if (c.type === 'higher') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: 'higher' })).json;
+        if (st.phase === 'duel-play')
+          st = (await api('/api/act', { code, playerId: B,
+            action: 'duelAnswer', value: 'lower' })).json;
+      } else if (c.type === 'peru') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: c.letter + 'aaa' })).json;
+        if (st.phase === 'duel-play')
+          st = (await api('/api/act', { code, playerId: B,
+            action: 'duelAnswer', value: 'Zzzzz' })).json;
+      } else if (c.type === 'prove') {
+        st = (await api('/api/act', { code, playerId: A,
+          action: 'duelAnswer', value: 'Kochi, Kollam, Kannur' })).json;
+        if (st.phase === 'duel-play')
+          st = (await api('/api/act', { code, playerId: B,
+            action: 'duelAnswer', value: 'Kochi' })).json;
+      }
+      if (st.phase === 'duel-result' && !betMathChecked && balBefore) {
+        const r = st.duel.lastResult;
+        const balAfter = Object.fromEntries(
+          st.duel.balances.map(x => [x.playerId, x.score]));
+        ok(balAfter[r.winnerId] === balBefore[r.winnerId] + 15
+           && balAfter[r.loserId] === Math.max(0, balBefore[r.loserId] - 5),
+           'duel: winner +15 chips, loser -5');
+        ok(r.betResults.length === 3
+           && r.betResults.every(x => x.correct
+              ? balAfter[x.playerId] === balBefore[x.playerId] + x.amount
+              : balAfter[x.playerId] === Math.max(0, balBefore[x.playerId] - x.amount)),
+           'duel: correct bettors win wager, wrong lose wager');
+        ok(r.penaltyQueue.length === r.betResults.filter(x => !x.correct).length
+           && r.penaltyQueue.every(x => typeof x.penalty === 'string'
+              && x.penalty.length > 5),
+           'duel: wrong bettors get funny penalty queue');
+        betMathChecked = true;
+      }
+      if (st.phase === 'duel-play') { // tie replay: keep bet snapshot
+        st._balBefore = balBefore; st._bettors = bettorIds;
+      }
+    }
+    ok(st.phase === 'duel-finished', 'duel: played 10 rounds to finished in ' + guard + ' steps');
+    console.log('duel challenge types seen:', [...seenTypes].join(','));
+    ok(seenTypes.size === 8, 'duel: all 8 challenge types exercised');
+    const counts = Object.values(st.duel.counts);
+    ok(counts.reduce((a, b) => a + b, 0) === 20
+       && Math.max(...counts) - Math.min(...counts) <= 1,
+       'duel: equal chance rotation, counts ' + counts.join('/'));
+    ok(!!st.duel.championId
+       && st.duel.balances[0].playerId === st.duel.championId,
+       'duel: champion is top of chips leaderboard');
+    ok(st.punishment && st.punishment.queue.length >= 1
+       && st.punishment.queue.every(q =>
+          !st.duel.championIds.includes(q.playerId)
+          || st.duel.balances.every(x => x.score === st.duel.balances[0].score)),
+       'duel: punishment queue is lowest chips, not champion');
+    const home = await (await fetch(BASE + '/')).text();
+    ok(home.includes('🐍 Keeriyum Paambum') && home.includes('data-duelbet') && home.includes('duelStartBtn')
+       && home.includes('data-dueljudge') && home.includes("'duel'"),
+       'duel client: card + bet/duel/judge UI present');
+    const icon = await fetch(BASE + '/game-icons/duel.webp');
+    ok(icon.status === 200
+       && (icon.headers.get('content-type') || '').includes('image/webp'),
+       'duel icon: /game-icons/duel.webp serves webp');
   }
 
   // Home-screen support: PNG icons + manifest + short app title + PTR guard.
