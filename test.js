@@ -3140,6 +3140,11 @@ async function api(path, body) {
        && home.includes('data-higherguess') && home.includes('higher-play')
        && home.includes("'higher-play'") && home.includes('15 second-il guess'),
        'higher client: 8th card + guess UI present (wink card kept)');
+    ok(home.includes('rankStripHtml') && home.includes('Ace (A) ettavum valuthu')
+       && home.includes('Equal (same card) vannalum life pokum')
+       && home.includes("gameType==='higher'?rankStripHtml(null)")
+       && home.includes('rankStripHtml(card.rank||null)'),
+       'higher client: card priority strip 2<...<A in How to Play + in-game');
   }
 
 
