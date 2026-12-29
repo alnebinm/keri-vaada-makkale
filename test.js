@@ -1105,13 +1105,15 @@ async function api(path, body) {
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
      && home.includes('data-char') && home.includes('joinbar'),
      'phone join: Party-yil keru + Playing as + required name + character grid + sticky join');
-  ok(home.indexOf('Party-yil keru!') < home.indexOf('>ROOM CODE</label>')
-     && home.indexOf('>ROOM CODE</label>') < home.indexOf('Playing as', home.indexOf('Party-yil keru!'))
-     && home.indexOf('id="joinName"') < home.indexOf('data-char')
-     && home.indexOf('data-char') < home.indexOf('📸 Selfie')
+  ok(home.indexOf('Party-yil keru!') < home.indexOf('Playing as', home.indexOf('Party-yil keru!'))
+     && home.indexOf('>ROOM CODE</label>') < home.indexOf('id="joinName"')
+     && home.indexOf('id="joinName"') < home.indexOf('📸 Selfie')
+     && home.indexOf('📸 Selfie') < home.indexOf('id="joinBtn"')
+     && home.indexOf('id="joinBtn"') < home.indexOf('data-char')
+     && home.includes('class="jointop"') && home.includes('.jointop{position:sticky')
      && home.includes('Koottukar entha vilikkunne?')
      && home.includes('required aria-required="true"'),
-     'join order: title/ROOM CODE/Playing as/name/characters/selfie-upload, name required');
+     'join order: sticky top bar title/Playing as/code/name/selfie/Join, characters below, name required');
   ok(home.includes("location.replace('/?home=1')")
      && home.includes("new URLSearchParams(location.search).get('home')==='1'")
      && home.includes("localStorage.removeItem('kvmReconnect')")
@@ -1166,7 +1168,7 @@ async function api(path, body) {
      && home.includes('.chargrid .charbtn .av{display:flex;width:min(100%,132px);height:auto;')
      && home.includes('body[data-phase="home"] .charbtn .av{width:100%;height:auto;')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
-     && home.includes('character-inu nee idunna peru')
+     && home.includes('choose cheythaal mukalil Join adikku')
      && home.includes('title="${esc(name)}"'),
      'character grid: named label under photo + click fills editable name, PLAYER no label own name');
   ok(home.includes('Lobby redesign v15')
