@@ -3460,6 +3460,52 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
   .duelbetname{min-width:0;justify-content:center;width:100%}
 }
+
+/* ===== URGENT lobby Start always visible (room 9CYH, 12 cards) =====
+   Start (and Shuffle for Abhinaya) live in a fixed bottom bar on TV +
+   phone; lobby cards/settings scroll in the area above it, so the
+   button can never be pushed off-screen by the 12 game cards. */
+.wrap.phase-lobby{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+.wrap.phase-lobby .lobbyactions{
+  position:fixed!important;left:50%;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  width:min(980px,calc(100vw - 20px));z-index:999;
+  display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));
+  gap:10px;margin:0!important;padding:10px;
+  background:rgba(255,248,238,.97);border:3px solid #ffc98a;border-radius:20px;
+  box-shadow:0 -8px 30px rgba(120,53,15,.28)}
+.wrap.phase-lobby .lobbyactions .btn{
+  min-height:58px!important;font-size:clamp(17px,2.6vh,22px)!important;
+  font-weight:900;padding:12px 14px!important;border-radius:15px;margin:0!important}
+.wrap.phase-lobby .lobbyactions #startBtn{outline:3px solid #ffd23f;outline-offset:1px}
+.wrap.phase-lobby .awardfab{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby{height:100dvh;overflow:hidden;
+    padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+  .wrap.phase-lobby .lobbygrid{flex:1;min-height:0;align-items:stretch}
+  .wrap.phase-lobby .lobbygrid>div:first-child{overflow-y:auto!important;
+    min-height:0;scrollbar-width:none;padding-right:2px}
+  .wrap.phase-lobby .lobbygrid>.card{height:100%;min-height:0;
+    overflow-y:auto!important;scrollbar-width:none}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(34px,5vh,48px)!important;
+    gap:7px;margin:4px 0}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{padding:4px 8px 5px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:14.5px;line-height:1.1}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:15px;margin:7px 0 4px}
+  .wrap.phase-lobby .lobbygrid .card h3:first-child{margin-top:0}
+  .wrap.phase-lobby .seg{grid-auto-rows:minmax(30px,auto)!important;padding:4px;gap:4px}
+  .wrap.phase-lobby .chip{min-height:30px!important;font-size:13.5px;padding:4px 7px}
+  .wrap.phase-lobby .lobbygrid .card>p.muted{font-size:13px;line-height:1.35;margin:6px 0}
+  .wrap.phase-lobby .code{font-size:clamp(34px,7vh,54px)!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(80px,13vh,112px)!important}
+}
+@media(max-width:899px){
+  .wrap.phase-lobby .lobbyactions{width:calc(100vw - 16px);padding:8px;gap:8px}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:54px!important;font-size:17px!important}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:64px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+}
 </style>
 
 </head>
