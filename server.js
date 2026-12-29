@@ -4392,9 +4392,11 @@ function findSnapshotMatch(room, name, avatar) {
 function rejoinLookup(room) {
   const started = room.phase !== 'lobby';
   return { code: room.code, phase: room.phase, started,
+    // Peru/team reveal cheyyilla: code ulla aarkkum exited aal aayi
+    // kayaran pattilla. Character id mathram, grey-out-inu vendi.
     exited: started ? liveSnapshots(room).map(({ snap }) => ({
-      name: snap.player.name, avatar: snap.player.avatar || null,
-      team: snap.player.team })) : [] };
+      avatar: snap.player.avatar?.type === 'character'
+        ? { type: 'character', id: snap.player.avatar.id } : null })) : [] };
 }
 function restoreSnapshotPlayer(room, pid, snap) {
   const player = snap.player; // peru/avatar/team exactly as exited
@@ -4470,12 +4472,7 @@ const api = {
         const player = restoreSnapshotPlayer(room, match.pid, match.snap);
         return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
       }
-      const same = room.players.find(p => normPlayerName(p.name) === normPlayerName(body.name)
-        && avatarKey(p.avatar) === avatarKey(sanitizeAvatar(body.avatar)));
-      if (same) { // leave server-il ethiyilla: same peru+character reconnect
-        touchPlayer(room, same.id);
-        return send(res, 200, { code: room.code, playerId: same.id, name: same.name, team: same.team, reconnected: true, restored: true });
-      }
+        // In-room peru+character vechu vere aalkku kayaran pattilla.
       return send(res, 409, { error: 'Rejoin pattilla bhai: exited player-inte same peru + same character mathram. Unique code adichu character nokku!' });
     }
     // Lobby: exact exited match restores, allenkil normal new join.
@@ -4491,9 +4488,6 @@ const api = {
       avatar, lastSeen: Date.now(),
       stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
     room.players.push(player); room.lastActivity = Date.now();
-    for (const [pid, snap] of Object.entries(room.reconnect || {}))
-      if (snap?.player && normPlayerName(snap.player.name) === normPlayerName(player.name))
-        delete room.reconnect[pid]; // stale exited identity superseded
     send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team });
   },
   'POST /api/leave': (req, res, body) => {
