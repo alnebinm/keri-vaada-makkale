@@ -3709,6 +3709,26 @@ input:focus{border-color:var(--gold)}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:140px}
   .gamecard .gc-title{font-size:17px!important}
 }
+
+/* ===== Room code field widen (NEBIN: PWM2 adichapol PWM mathram
+   kaanunnu, 2 cut aayi) — wider column, kuranja letter-spacing,
+   4 characters full aayi kaananam. */
+.jointop-fields{grid-template-columns:168px minmax(0,1fr)}
+.jointop #joinCode{letter-spacing:.16em;text-indent:.16em;
+  padding:6px 4px;text-align:center}
+.jointop #joinCode::placeholder{font-size:15px;letter-spacing:.02em;text-indent:0}
+.rejoinnote{margin-top:10px;padding:10px 12px;border-radius:14px;
+  background:#fff7e6;border:2px solid #f2c94c;color:#6d4c00;
+  font-size:14.5px;font-weight:800;line-height:1.35}
+.charbtn:disabled{opacity:.3;filter:grayscale(.85);cursor:not-allowed}
+.avtab.locked{opacity:.45;pointer-events:none}
+@media(max-width:899px){
+  .jointop-fields{grid-template-columns:150px minmax(0,1fr)}
+  .jointop #joinCode{font-size:24px!important}
+}
+@media(min-width:900px) and (orientation:landscape){
+  .jointop-fields{grid-template-columns:190px minmax(0,1fr)}
+}
 </style>
 
 </head>
@@ -3745,7 +3765,9 @@ const forceHome = new URLSearchParams(location.search).get('home')==='1';
 // Dummy punishment screen for UI testing: /?test=punishment
 // Local only — no server room, real session/storage untouched.
 const testPunishment = new URLSearchParams(location.search).get('test')==='punishment';
-if(forceHome){ try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
+if(forceHome){ try{ localStorage.removeItem('kvm');
+  // kvmReconnect keep cheyyum: ariyathe Kadakk Purathu adichalum same
+  // code+peru vechu thirichu kayaran (auto-join illa, Join adikkanam).
   sessionStorage.removeItem('kvmAvatarSession'); }catch(e){} }
 let me = null;
 if(!forceHome && !testPunishment) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
@@ -3844,7 +3866,12 @@ let deepJoinPending = deepJoin && !testPunishment && !(me && me.role==='player' 
 let joinError = (deepJoin && !codeLocked)
   ? 'Ee code sheriyalla bhai. TV-yile room code nokki veendum adikku!' : '';
 let deepFocusDone = false;
+let rejoinInfo = null; // {code,started,exited:[{name,avatar,team}]}
+let rejoinLookupCode = '';
 if(deepJoin) joinDraft.code = deepJoinCode;
+// Unique room code user thanne enter cheyyanam (QR scan / type):
+// accidental-exit rejoin code prefill cheyyilla, lookup pinne
+// exited character mathram activate cheyyum.
 
 /* Sprite style for a future character set (see CHARACTER_SHEETS). */
 function charSpriteStyle(c){
@@ -4368,7 +4395,11 @@ function leave(notifyServer=true){
   pollQueued=false;
   releaseWakeLock(); // session over: let the screen sleep again
   me=null; state=null; lobbyView='game'; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0; lastTdRevealKey='';
-  try{ localStorage.removeItem('kvm'); localStorage.removeItem('kvmReconnect');
+  try{ localStorage.removeItem('kvm');
+    if(sess && sess.role==='player' && sess.code && sess.playerId)
+      // Accidental Kadakk Purathu: identity keep, same code+peru rejoin restore.
+      localStorage.setItem('kvmReconnect', JSON.stringify({code:sess.code,playerId:sess.playerId}));
+    else localStorage.removeItem('kvmReconnect');
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
   hideOverlays();
@@ -4455,11 +4486,41 @@ function friendlyJoinError(e){
   const msg = String((e && e.message) || e || '');
   if(/Room kittiyilla|Room illa/i.test(msg))
     return 'Ee room kittiyilla bhai. Code onnu check cheythu veendum adikku!';
+  if(/Rejoin pattilla/i.test(msg)) return msg;
   if(/thudangi kazhinju/i.test(msg))
-    return 'Game thudangi kazhinju bhai. Host adutha game thudangumbol join cheyyu, allenkil vere code adikku!';
+    return 'Game thudangi kazhinju bhai. Exited player-inu same peru + same character vechu mathram rejoin pattum!';
   if(/full/i.test(msg))
     return 'Room full aanu bhai. Vere code undo ennu host-ine chodikku!';
   return msg || 'Join cheyyan pattiyilla, veendum shramikku!';
+}
+
+function rejoinModeFor(code){
+  return !!(rejoinInfo && rejoinInfo.started
+    && rejoinInfo.code === String(code || '').toUpperCase().trim());
+}
+// Unique code enter cheythaal lookup: game thudangiyenkil exited
+// character mathram activate aavum, bakki ellaam disabled.
+async function lookupRejoin(code, force=false){
+  code = String(code || '').toUpperCase().trim();
+  if(!/^[A-Z0-9]{4}$/.test(code)) return;
+  if(!force && rejoinLookupCode === code) return;
+  rejoinLookupCode = code;
+  try{
+    const r = await api('/api/rejoin-lookup', {code});
+    if(joinDraft.code.toUpperCase().trim() !== code) return; // code maari
+    const was = rejoinModeFor(code);
+    rejoinInfo = r;
+    if(r.started && r.exited && r.exited.length === 1){
+      uploadedAvatar = r.exited[0].avatar || null; // exited character active
+      joinDraft.name = r.exited[0].name;
+      try{ localStorage.setItem('kvmName', joinDraft.name); }catch(e){}
+    }
+    if(r.started || was){
+      renderHome();
+      const b = $('#joinBtn');
+      if(b && r.started && r.exited && r.exited.length) b.focus({preventScroll:true});
+    }
+  }catch(e){ rejoinInfo = null; }
 }
 
 let homeAlt = false;
@@ -4475,6 +4536,11 @@ function renderHome(err, unlockCode=false){
     : `<input id="joinCode" placeholder="TV-yile code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinDraft.code)}">`;
   const playingName = joinDraft.name.trim() || 'Peru adikku';
   const hasName = !!joinDraft.name.trim();
+  const rejoinMode = rejoinModeFor(joinDraft.code);
+  const exited = rejoinMode ? (rejoinInfo.exited || []) : [];
+  const exitedCharIds = new Set(exited
+    .filter(x => x.avatar && x.avatar.type === 'character').map(x => x.avatar.id));
+  const nameLocked = rejoinMode && exited.length === 1;
   const joinCard = `
       <div class="choice joincard">
         <div class="jointop">
@@ -4492,27 +4558,35 @@ function renderHome(err, unlockCode=false){
             </div>
             <div class="joinname">
               <label class="flabel" for="joinName">NINTE PERU *</label>
-              <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" value="${esc(joinDraft.name)}">
+              <input id="joinName" placeholder="Koottukar entha vilikkunne?" maxlength="20" autocomplete="name" enterkeyhint="go" required aria-required="true" ${nameLocked ? 'readonly aria-readonly="true"' : ''} value="${esc(joinDraft.name)}">
             </div>
           </div>
+          ${rejoinMode ? `<div class="rejoinnote" role="status">${exited.length
+            ? '🔁 Rejoin mode: exited character mathram active aanu. Same peru + same character vechu Join adikku, team/score thirichu kittum.'
+            : 'Game thudangi kazhinju bhai. Exited player-inu mathram, same peru + same character vechu rejoin pattum.'}</div>` : ''}
           <div class="avtabs" role="group" aria-label="Avatar photo (optional)">
-            <label class="avtab ${uploadedAvatar?'on':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
-            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden>
-            <label class="avtab ${uploadedAvatar?'on':''}" for="uploadInput" title="Photo upload cheyyu">🖼️ Photo upload</label>
-            <input id="uploadInput" type="file" accept="image/*" hidden>
-            ${uploadedAvatar ? '<button type="button" class="avtab" id="removeAvatarBtn">✕ Avatar venda</button>' : '<span class="avtab" aria-hidden="true">Photo optional</span>'}
+            <label class="avtab ${uploadedAvatar?'on':''} ${rejoinMode?'locked':''}" for="selfieInput" title="Selfie edukku">📸 Selfie</label>
+            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden ${rejoinMode?'disabled':''}>
+            <label class="avtab ${uploadedAvatar?'on':''} ${rejoinMode?'locked':''}" for="uploadInput" title="Photo upload cheyyu">🖼️ Photo upload</label>
+            <input id="uploadInput" type="file" accept="image/*" hidden ${rejoinMode?'disabled':''}>
+            ${rejoinMode ? '<span class="avtab locked" aria-hidden="true">🔒 Exited character mathram</span>'
+              : uploadedAvatar ? '<button type="button" class="avtab" id="removeAvatarBtn">✕ Avatar venda</button>' : '<span class="avtab" aria-hidden="true">Photo optional</span>'}
           </div>
           <div class="joinbar">
             <button class="btn" id="joinBtn" ${hasName ? '' : 'disabled aria-disabled="true"'}>${hasName ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu') : 'Aadyam peru adikku'}</button>
             <div class="err" role="alert">${esc(joinError)}</div>
           </div>
         </div>
-        <div class="charhead">🎭 Character choose cheyyu <span>— choose cheythaal mukalil Join adikku 👆</span></div>
+        <div class="charhead">${rejoinMode
+          ? '🔁 Exited character mathram active <span>— bakki ellaam disabled 🔒</span>'
+          : '🎭 Character choose cheyyu <span>— choose cheythaal mukalil Join adikku 👆</span>'}</div>
         <div class="chargrid" role="group" aria-label="Character choose cheyyu (optional)">
-          ${CHARACTERS.map((c,i)=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" aria-label="${c.name?esc(c.name)+' choose cheyyu':'Avatar '+(i+1)+' choose cheyyu, peru nee thanne idu'}" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
+          ${CHARACTERS.map((c,i)=>`<button type="button" class="charbtn ${uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id?'on':''}" data-char="${c.id}" ${rejoinMode && !exitedCharIds.has(c.id) ? 'disabled aria-disabled="true"' : ''} aria-label="${c.name?esc(c.name)+' choose cheyyu':'Avatar '+(i+1)+' choose cheyyu, peru nee thanne idu'}" aria-pressed="${!!(uploadedAvatar&&uploadedAvatar.type==='character'&&uploadedAvatar.id===c.id)}">
             <span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>${c.name?`<span class="cname">${esc(c.name)}</span>`:''}</button>`).join('')}
         </div>
-        <div class="uploadhint">Peru ulla avatar choose cheythaal aa peru fill aavum, edit-um cheyyam. Peru illathathinu nee thanne peru idu. Peru must aanu bhai; photo optional aanu.</div>
+        <div class="uploadhint">${rejoinMode
+          ? 'Wrong peru / wrong character aayaal rejoin pattilla bhai. Exited aal thanne kayaranam.'
+          : 'Peru ulla avatar choose cheythaal aa peru fill aavum, edit-um cheyyam. Peru illathathinu nee thanne peru idu. Peru must aanu bhai; photo optional aanu.'}</div>
         <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
       </div>`;
   const hostCard = `
@@ -4564,6 +4638,14 @@ function renderHome(err, unlockCode=false){
   };
   document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{
     keepDraft();
+    if(rejoinMode){
+      const match = exited.find(x => x.avatar && x.avatar.type === 'character'
+        && x.avatar.id === b.dataset.char);
+      if(!match) return; // wrong character disabled/blocked
+      uploadedAvatar = match.avatar; joinDraft.name = match.name;
+      try{ localStorage.setItem('kvmName', joinDraft.name); }catch(e){}
+      renderHome(); return;
+    }
     uploadedAvatar={type:'character',id:b.dataset.char}; try{localStorage.setItem('kvmAvatar',b.dataset.char);}catch(e){}
     const c=charById(b.dataset.char);
     if(c && c.name) joinDraft.name=c.name; // named: fill, still editable
@@ -4573,6 +4655,7 @@ function renderHome(err, unlockCode=false){
     renderHome(); // scroll restored via joinScroll
   });
   const onAvatarFile = async (ev) => {
+    if(rejoinMode) return; // exited character locked
     const file = ev.target.files && ev.target.files[0];
     if(!file) return;
     keepDraft();
@@ -4604,18 +4687,35 @@ function renderHome(err, unlockCode=false){
     const btn=$('#joinBtn');
     if(btn){ btn.disabled=true; btn.textContent='Keri varunnu...'; }
     try{
-      const r = await api('/api/join',{code,name,avatar:uploadedAvatar||(storedReconnect(code)?savedCharAvatar:undefined)||undefined,playerId:storedReconnect(code)||undefined});
+      const r = await api('/api/join',{code,name,
+        avatar: rejoinModeFor(code) ? (uploadedAvatar || undefined)
+          : (uploadedAvatar||(storedReconnect(code)?savedCharAvatar:undefined)||undefined),
+        playerId:storedReconnect(code)||undefined});
       me={role:'player',code:r.code,playerId:r.playerId}; save();
       deepJoinPending=false; joinError=''; state=null; lastSig='';
       syncWakeLock(); // in the game now: keep screen + session alive
       poll(); // lobby waiting screen: "TV-yil nee keri!"
     }catch(e){
-      // Invalid/expired/full/started room: unlock the code so it can be fixed.
+      // Invalid/expired/full/wrong-character: unlock code, refresh
+      // lookup so exited character veendum activate aavum.
+      rejoinLookupCode = '';
       renderHome(friendlyJoinError(e), true);
       const c=$('#joinCode'); if(c){ c.focus(); c.select(); }
     }
   };
   $('#joinBtn').onclick = doJoin;
+  const joinCodeEl = $('#joinCode');
+  if(joinCodeEl && !codeLocked) joinCodeEl.addEventListener('input', () => {
+    const v = joinCodeEl.value.toUpperCase().trim();
+    joinCodeEl.value = v; joinDraft.code = v;
+    if(v.length < 4){
+      if(rejoinInfo){ rejoinInfo = null; rejoinLookupCode = ''; renderHome();
+        const c = $('#joinCode');
+        if(c){ c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }
+      return;
+    }
+    lookupRejoin(v); // unique code entered: exited character activate
+  });
   const joinNameEl = $('#joinName');
   if(joinNameEl){
     joinNameEl.addEventListener('keydown', ev=>{ if(ev.key==='Enter') doJoin(); });
@@ -4631,6 +4731,8 @@ function renderHome(err, unlockCode=false){
     requestAnimationFrame(()=>{ const b=joinDraft.name.trim() ? $('#joinBtn') : $('#joinName');
       if(b) b.focus({preventScroll:true}); });
   }
+  if(/^[A-Z0-9]{4}$/.test(joinDraft.code.toUpperCase().trim()))
+    lookupRejoin(joinDraft.code); // QR/deep code or retained draft
   syncLofi(); // back on main page: lofi loop resumes
   syncWakeLock(); // no session on home: screen may sleep
 }
