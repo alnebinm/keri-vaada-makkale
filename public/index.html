@@ -3884,8 +3884,10 @@ let codeLocked = false; // QR/deep code prefill illa, manually adikkanam
 let deepJoinPending = deepJoin && !testPunishment && !(me && me.role==='player' && me.code===deepJoinCode);
 let joinError = '';
 let deepFocusDone = false;
-let rejoinInfo = null; // {code,started,exited:[{name,avatar,team}]}
+let rejoinInfo = null; // {code,started,exited:[{avatar}]}
 let rejoinLookupCode = '';
+let rejoinLookupError = ''; // code whose lookup failed/timed out: unlock UI, server still enforces join rules
+let rejoinLookupSeq = 0; // stale lookup responses ignore cheyyan
 // Unique room code user thanne manually enter cheyyanam: QR/deep link
 // code prefill cheyyilla, lookup manual entry-ku shesham mathram.
 let manualCode = ''; // user type cheytha exact code
@@ -4352,11 +4354,16 @@ $('#muteBtn').onclick = () => {
   else syncLofi();
 };
 
-async function api(path, body){
-  const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
-  const j = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error||'Error');
-  return j;
+async function api(path, body, timeoutMs){
+  const ctl = (timeoutMs && typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctl ? setTimeout(()=>ctl.abort(), timeoutMs) : null;
+  try{
+    const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body||{}), signal: ctl ? ctl.signal : undefined});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error||'Error');
+    return j;
+  }finally{ if(timer) clearTimeout(timer); }
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me));
   // Reconnect identity: same room code + playerId restores same team.
@@ -4536,11 +4543,44 @@ async function lookupRejoin(code, force=false){
   if(!/^[A-Z0-9]{4}$/.test(code) || manualCode !== code) return; // manual mathram
   if(!force && rejoinLookupCode === code) return;
   rejoinLookupCode = code;
+  rejoinLookupError = '';
+  const seq = ++rejoinLookupSeq;
+  const settle = (info, failed) => {
+    if(seq !== rejoinLookupSeq) return false; // stale response
+    if(joinDraft.code.toUpperCase().trim() !== code) return false; // code maari
+    rejoinInfo = info;
+    rejoinLookupError = failed ? code : '';
+    // Lobby success-um render cheyyanam: illenkil "Code check
+    // cheyyunnu…" pending lock screen-il thanne nilkkum (E4RQ bug).
+    // Error/timeout-ilum render: characters + Join unlock aavum,
+    // lobby normal join pattum; started game server thanne
+    // same peru + same character rule enforce cheyyum (409).
+    const activeId = document.activeElement && document.activeElement.id;
+    renderHome();
+    const focusEl = !joinDraft.name.trim() ? $('#joinName')
+      : (activeId === 'joinCode' || activeId === 'joinName')
+      ? document.getElementById(activeId) : null;
+    if(focusEl){ focusEl.focus({preventScroll:true});
+      try{ focusEl.setSelectionRange(focusEl.value.length, focusEl.value.length); }catch(e){} }
+    return true;
+  };
+  // Watchdog: fetch abort ignore cheythaalum 5s kazhinjaal unlock.
+  const watchdog = setTimeout(()=>{
+    if(seq === rejoinLookupSeq && !rejoinInfo && rejoinLookupError !== code){
+      rejoinLookupSeq++; // late response ini apply cheyyilla
+      const activeId = document.activeElement && document.activeElement.id;
+      rejoinInfo = null; rejoinLookupError = code;
+      if(joinDraft.code.toUpperCase().trim() === code){
+        renderHome();
+        const focusEl = (activeId === 'joinCode' || activeId === 'joinName')
+          ? document.getElementById(activeId) : null;
+        if(focusEl) focusEl.focus({preventScroll:true});
+      }
+    }
+  }, 5000);
   try{
-    const r = await api('/api/rejoin-lookup', {code});
-    if(joinDraft.code.toUpperCase().trim() !== code) return; // code maari
-    const was = rejoinModeFor(code);
-    rejoinInfo = r;
+    const r = await api('/api/rejoin-lookup', {code}, 4000);
+    if(seq !== rejoinLookupSeq || joinDraft.code.toUpperCase().trim() !== code) return;
     if(r.started){
       // Auto-fill illa: exited peru reveal illa, character user thanne
       // choose cheyyanam. Wrong character selected aanenkil clear.
@@ -4548,12 +4588,9 @@ async function lookupRejoin(code, force=false){
       if(uploadedAvatar && !(uploadedAvatar.type==='character' && ids.has(uploadedAvatar.id)))
         uploadedAvatar = null;
     }
-    if(r.started || was){
-      renderHome();
-      const b = $('#joinBtn');
-      if(b && r.started) { const n=$('#joinName'); if(n && !manualName) n.focus({preventScroll:true}); }
-    }
-  }catch(e){ rejoinInfo = null; }
+    settle(r, false);
+  }catch(e){ settle(null, true); }
+  finally{ clearTimeout(watchdog); }
 }
 
 let homeAlt = false;
@@ -4573,9 +4610,12 @@ function renderHome(err, unlockCode=false){
   const exited = rejoinMode ? (rejoinInfo.exited || []) : [];
   const exitedCharIds = new Set(exited
     .filter(x => x.avatar && x.avatar.type === 'character').map(x => x.avatar.id));
-  const codeComplete = /^[A-Z0-9]{4}$/.test(joinDraft.code.toUpperCase().trim())
-    && manualCode === joinDraft.code.toUpperCase().trim();
-  const lookupPending = codeComplete && !rejoinInfo;
+  const currentCode = joinDraft.code.toUpperCase().trim();
+  const codeComplete = /^[A-Z0-9]{4}$/.test(currentCode)
+    && manualCode === currentCode;
+  const lookupDone = !!(rejoinInfo && rejoinInfo.code === currentCode);
+  const lookupError = codeComplete && rejoinLookupError === currentCode;
+  const lookupPending = codeComplete && !lookupDone && !lookupError;
   const nameLocked = false; // peru manually type cheyyanam
   const joinCard = `
       <div class="choice joincard">
@@ -4598,6 +4638,7 @@ function renderHome(err, unlockCode=false){
             </div>
           </div>
           ${lookupPending ? '<div class="rejoinnote" role="status">Code check cheyyunnu…</div>'
+            : lookupError ? '<div class="rejoinnote" role="status">Code check pattiyilla bhai, peru adichu Join adikku. Game thudangiyenkil same peru + same character mathram kayaram.</div>'
             : rejoinMode ? `<div class="rejoinnote" role="status">${exited.length
             ? '🔁 Rejoin mode: exited character mathram active aanu, bakki grey. Ninte same peru type cheythu aa character choose cheythu Join adikku.'
             : 'Game thudangi kazhinju bhai. Exited player-inu mathram rejoin pattum.'}</div>` : ''}
@@ -4669,8 +4710,9 @@ function renderHome(err, unlockCode=false){
     const pn=document.querySelector('.paname'); if(pn) pn.textContent=name||'Peru adikku';
     const jb=$('#joinBtn');
     if(jb){ jb.disabled=!name || lookupPending;
-      jb.setAttribute('aria-disabled',String(!name));
-      jb.textContent=name ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu')
+      jb.setAttribute('aria-disabled',String(!name || lookupPending));
+      jb.textContent=lookupPending ? 'Code check cheyyunnu…'
+        : name ? (deep ? 'Join cheyyu — TV-yil keru 🚀' : 'Join cheyyu')
         : 'Aadyam peru adikku'; }
     const er=document.querySelector('.joinbar .err'); if(er && name) er.textContent='';
   };
@@ -4724,7 +4766,10 @@ function renderHome(err, unlockCode=false){
     if(manualCode !== code){
       renderHome('Room code manually adikku bhai, ennale join pattum!', true); return;
     }
-    if(!rejoinInfo || rejoinInfo.code !== code) await lookupRejoin(code, true);
+    // Lookup already fail/timeout aayenkil veendum wait cheyyanda:
+    // direct join, server lobby/started rules enforce cheyyum.
+    if(rejoinLookupError !== code && (!rejoinInfo || rejoinInfo.code !== code))
+      await lookupRejoin(code, true);
     if(rejoinModeFor(code)){
       const ex = rejoinInfo.exited || [];
       const charOk = ex.some(x => !x.avatar
@@ -4751,6 +4796,7 @@ function renderHome(err, unlockCode=false){
       // Invalid/expired/full/wrong-character: unlock code, refresh
       // lookup so exited character veendum activate aavum.
       rejoinLookupCode = '';
+      if(!rejoinInfo || rejoinInfo.code !== code) rejoinLookupError = code; // pending lock-il ottikkanda
       renderHome(friendlyJoinError(e), true);
       const c=$('#joinCode'); if(c){ c.focus(); c.select(); }
     }
@@ -4761,12 +4807,14 @@ function renderHome(err, unlockCode=false){
     const v = joinCodeEl.value.toUpperCase().trim();
     joinCodeEl.value = v; joinDraft.code = v; manualCode = v;
     if(v.length < 4){
-      if(rejoinInfo){ rejoinInfo = null; rejoinLookupCode = ''; renderHome();
+      rejoinLookupSeq++; // pending lookup response ini venda
+      if(rejoinInfo || rejoinLookupError || rejoinLookupCode){
+        rejoinInfo = null; rejoinLookupCode = ''; rejoinLookupError = ''; renderHome();
         const c = $('#joinCode');
         if(c){ c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }
       return;
     }
-    rejoinInfo = null; rejoinLookupCode = '';
+    rejoinInfo = null; rejoinLookupCode = ''; rejoinLookupError = '';
     renderHome(); // lookup pending: ella character-um lock/grey
     const c = $('#joinCode');
     if(c){ c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
