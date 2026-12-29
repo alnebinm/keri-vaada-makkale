@@ -3965,7 +3965,7 @@ function rankStripHtml(nowRank){
 }
 function howtoHtml(gameType,variant){
   let g=GAME_HOWTO[gameType]||GAME_HOWTO.keri;
-  if(gameType==='imposter'&&variant==='draw') g={...g,steps:['Ellarkkum ore secret word, Kallan-inu similar word.','Ellavarum phone-il aa word varaykku — 60 sec, word ezhutharuthu!','Drawings TV-yil varum. Nokki vote cheyyu: aara Kallan?']};
+  if(gameType==='imposter'&&variant==='draw') g={...g,steps:['Ellarkkum ore secret word, Kallan-inu similar word.','Ellavarum phone-il aa word varaykku — 3 round, 45 sec veetham, word ezhutharuthu!','Drawings TV-yilum phones-ilum live varum. Rounds kazhinju vote cheyyu: aara Kallan?']};
   return `<div class="howto"><div class="howto-head"><b>📖 Engane kalikkam?</b><span class="howto-min">${g.min}</span></div>`
     +`<ol>${g.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`
     +(gameType==='higher'?rankStripHtml(null):'')
@@ -5183,6 +5183,9 @@ function render(){
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
         ${state.gameType!=='keri'?`<p>${GAME_META[state.gameType][0]} kalikkam!</p>`:`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
+        ${state.gameType==='imposter'?`<h3>Ethu variant kalikkam?</h3><div class="seg" role="group" aria-label="Kallan variant choose cheyyu">
+        ${[['clue','💬 Clue parayuka'],['draw','🎨 Padam varakkuka']].map(([v,l])=>`<button type="button" class="chip ${(state.imposter&&state.imposter.variant)===v?'on':''}" data-impvariantplayer="${v}" aria-pressed="${(state.imposter&&state.imposter.variant)===v}">${l}</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700;margin:2px 0 8px">Tap cheythaal ellarkkum ee variant aavum 👆</p>`:''}
         ${howtoHtml(state.gameType||'keri',state.imposter&&state.imposter.variant)}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
@@ -7369,6 +7372,7 @@ function bind(){
   });
   bindWhCanvas();
   document.querySelectorAll('[data-impvariant]').forEach(b=>b.onclick=()=>hostAction('settings',{impVariant:b.dataset.impvariant}));
+  document.querySelectorAll('[data-impvariantplayer]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('impVariant',{variant:b.dataset.impvariantplayer}); });
   document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
   document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
   document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
