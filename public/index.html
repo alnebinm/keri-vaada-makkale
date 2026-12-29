@@ -3205,6 +3205,78 @@ button.perucell{font:inherit;cursor:pointer;text-align:left;width:100%}
   .peruletter{font-size:clamp(52px,11vh,96px)}
   .perucell{padding:5px 9px}
 }
+
+/* ===== Kannu Chimmi Kollam (Wink Murder) ===== */
+body[data-phase^="wink-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef)}
+body[data-phase^="wink-"] .bgart{display:none!important}
+.wrap[class*="phase-wink-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-wink-"] .topbar .name{color:#3b1d8f!important}
+.phase-wink-finished .peruwrap{display:flex;flex-direction:column;min-height:0}
+.phase-wink-finished .commentary,.phase-wink-finished .turnline{display:none!important}
+.winkrole{font-size:clamp(24px,5vh,42px);font-weight:900;color:#3b1d8f;line-height:1.2;
+  background:#fff;border:4px solid #ffd6e7;border-radius:28px;padding:2vh 3vw;margin:1vh auto;
+  width:min(760px,100%);box-shadow:0 10px 30px rgba(233,30,99,.16)}
+.winkplayers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.8vh auto;width:min(900px,100%)}
+.winkplayer{display:inline-flex;align-items:center;gap:7px;font-weight:900;background:#fff;
+  border:3px solid #f0ddc4;border-radius:999px;padding:6px 14px 6px 7px;font-size:clamp(14px,2.4vh,19px)}
+.winkplayer.dead{opacity:.55;text-decoration:line-through;background:#fff1f2;border-color:#fda4af}
+.winkplayer.detective{border-color:#7c3aed;background:#ede9fe}
+.winkguess{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  width:min(760px,100%);margin:1vh auto}
+.winkguessbtn{min-height:58px;border-radius:18px;border:3px solid #f0ddc4;background:#fff;
+  color:#2b2118;font:inherit;font-weight:900;font-size:clamp(16px,2.6vh,21px);cursor:pointer;padding:10px}
+.winkguessbtn:hover{border-color:#e91e63}
+.winkdiebtn{max-width:460px;margin:1vh auto;font-size:clamp(20px,3.6vh,28px)!important}
+@media(max-width:720px){.winkguess{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-wink-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .wrap[class*="phase-wink-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  /* 7 game cards: home rows 2 + 3 + 2(wide), lobby rows compact */
+  .wrap.phase-home .hostcard .gamecard:nth-child(n+6){grid-column:span 3}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(58px,9vh,80px)!important}
+}
+@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:54px!important}
+}
+@media(max-width:899px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(5){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:span 2}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(5),
+  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:auto}
+}
+
+/* ===== Kooduthal Aano Kuravaano? (Higher or Lower) ===== */
+body[data-phase^="higher-"]{background:linear-gradient(160deg,#fff6e5,#e0f2fe)}
+body[data-phase^="higher-"] .bgart{display:none!important}
+.wrap[class*="phase-higher-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-higher-"] .topbar .name{color:#3b1d8f!important}
+.phase-higher-finished .peruwrap{display:flex;flex-direction:column;min-height:0}
+.phase-higher-finished .commentary,.phase-higher-finished .turnline{display:none!important}
+.highercard{font-size:clamp(72px,16vh,140px);font-weight:900;line-height:1;color:#2b2118;
+  background:#fff;border:5px solid #f0ddc4;border-radius:32px;width:fit-content;
+  padding:2vh 5vw;margin:.8vh auto;box-shadow:0 14px 36px rgba(146,90,20,.2)}
+.highercard.red{color:#e11d48}
+.higherbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  width:min(680px,100%);margin:1vh auto}
+.higherbtn{min-height:72px;border-radius:20px;border:3px solid #f0ddc4;background:#fff;
+  color:#2b2118;font:inherit;font-weight:900;font-size:clamp(19px,3.4vh,27px);cursor:pointer;padding:12px}
+.higherbtn:hover{border-color:#e91e63}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-higher-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .wrap[class*="phase-higher-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  .highercard{font-size:clamp(64px,14vh,120px)}
+  /* 8 game cards home: rows 2(wide) + 3 + 3 — undo 7-card wide rule */
+  .wrap.phase-home .hostcard .gamecard:nth-child(n+6){grid-column:span 2}
+}
+@media(max-width:899px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:auto}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:auto}
+}
 </style>
 
 </head>
@@ -3377,12 +3449,14 @@ const GAME_META={
  oruvakkil:['☝️ Oru Vakkil','6 words vare clue, word guess'],
  whispers:['🤫 Malayali Whispers','Varaykku, describe cheyyu, chain kalakku!'],
  peru:['🔤 Peru Sthalam Sadhanam','Letter kandu peru, sthalam, sadhanam, animal, paattu ezhuthu!'],
+ wink:['👁️ Kannu Chimmi Kollam','5+ kalikkar · kannu chimmi kollu, detective pidikku!'],
+ higher:['🃏 Kooduthal Aano Kuravaano?','3+ kalikkar · card guess, 3 life ❤️❤️❤️'],
 };
 const MINI_GAME_TYPES=['dialogue','oruvakkil'];
 function gameCardsHtml(selected, attr){
   const faces = CHARACTERS.slice(0,3).map(c=>
     `<span class="av av-sprite" style="${charSpriteStyle(c)}" aria-hidden="true"></span>`).join('');
-  const icons={dialogue:'💬',oruvakkil:'☝️',whispers:'✏️🤫',peru:'🔤🎵'};
+  const icons={dialogue:'💬',oruvakkil:'☝️',whispers:'✏️🤫',peru:'🔤🎵',wink:'👁️😵',higher:'🃏⬆️⬇️'};
   const card=(val,cls,art)=>`<button type="button" class="gamecard ${cls} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art">${art}</span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -3392,6 +3466,8 @@ function gameCardsHtml(selected, attr){
     + MINI_GAME_TYPES.map(g=>card(g,'mini',icons[g])).join('')
     + card('whispers','mini',icons.whispers)
     + card('peru','mini',icons.peru)
+    + card('wink','mini',icons.wink)
+    + card('higher','mini',icons.higher)
     + `</div>`;
 }
 function actorPlayer(){ return state ? state.players.find(p=>p.id===state.actorId) : null; }
@@ -4378,6 +4454,12 @@ function render(){
         ${[45,60,90].map(n=>`<button class="chip ${(state.peru&&state.peru.timerSec)===n?'on':''}" data-perutimer="${n}">${n} sec</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">🔤 Oro round-um oru letter varum. Aa letter-il thudangunna <b>Peru · Kerala sthalam · Veetile sadhanam · Animal/Bird · 🎵 Paattu</b> phone-il ezhuthu. Unique answer 10 point, same answer vere aalkkum undenkil 5 point 😂 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Peru Sthalam Sadhanam thudangu 🔤'}</button></div>
+        ` : state.gameType==='higher' ? `
+        <p class="muted" style="font-weight:700">🃏 Card kaanikkum. Ninte turn-il adutha card <b>kooduthal aano kuravaano</b> guess cheyyu. Correct aayaal +2 point, thappiyaalo same card vannaalo 1 life pokum ❤️❤️❤️ Ace aanu ettavum valuthu! 3 life theernnaal out, last alive jayikkum 🏆 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
+        ` : state.gameType==='wink' ? `
+        <p class="muted" style="font-weight:700">👁️ Oru detective (ellarkkum ariyam), oru secret kollakaaran. Kollakaaran real life-il kannu chimmi kollum — wink kittiya aal 3 enni dramatic aayi chathu phone-il <b>"Njan chathu 😵"</b> amarthanam. Detective kollakaaranne guess cheyyanam, thappiyaal kollam thudarum! Ellavarum chathaalo guess theernnaalo kollakaaran jayikkum 😱 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<5?'disabled':''}>${state.players.length<5?'Thudangaan 5 kalikkar venam':'Kannu Chimmi Kollam thudangu 👁️'}</button></div>
         ` : state.gameType==='whispers' ? `
         <h3>Varaykkan ethra samayam?</h3><div class="seg">
         ${[45,60,90].map(n=>`<button class="chip ${(state.whispers&&state.whispers.drawSec)===n?'on':''}" data-whdraw="${n}">${n} sec varaykkan</button>`).join('')}</div>
@@ -4423,6 +4505,8 @@ function render(){
   if(state.phase && state.phase.startsWith('mini-')) h += miniHtml(isHost);
   if(state.phase && state.phase.startsWith('wh-')) h += whispersHtml(isHost);
   if(state.phase && state.phase.startsWith('peru-')) h += peruHtml(isHost);
+  if(state.phase && state.phase.startsWith('wink-')) h += winkHtml(isHost);
+  if(state.phase && state.phase.startsWith('higher-')) h += higherHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -4579,7 +4663,9 @@ function render(){
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
     'mini-clue','mini-question','mini-reveal','mini-finished',
     'wh-play','wh-reveal','wh-finished',
-    'peru-play','peru-review','peru-reveal','peru-finished'];
+    'peru-play','peru-review','peru-reveal','peru-finished',
+    'wink-play','wink-finished',
+    'higher-play','higher-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4755,6 +4841,103 @@ function peruHtml(isHost){
   }
   if(!isHost && state.phase!=='peru-finished') h+=stickerCard();
   return h+'</div>';
+}
+
+
+// ---- Kannu Chimmi Kollam client ----
+function winkScoreList(final=false){
+  const w=state.wink||{};
+  return playerScoreCardHtml(w.scores||[],
+    final?'🏁 Final scoreboard':'📊 Scoreboard', final, null);
+}
+function winkHtml(isHost){
+  const w=state.wink||{};
+  const dead=new Set(w.deadIds||[]);
+  const det=state.players.find(pl=>pl.id===w.detectiveId);
+  const guessed=new Set((w.guessLog||[]).map(g=>g.targetId));
+  let h=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">👁️ Kannu Chimmi Kollam · Detective ${det?esc(det.name):'?'} 🕵️ · Guess baakki ${w.guessesLeft||0}/${w.guessesTotal||0} · Chathavar ${dead.size}</div>`;
+  if(state.phase==='wink-play'){
+    h+=`<div class="winkplayers">${state.players.map(pl=>`<span class="winkplayer ${dead.has(pl.id)?'dead':''} ${pl.id===w.detectiveId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${pl.id===w.detectiveId?' 🕵️ Detective':dead.has(pl.id)?' 😵 chathu':''}</span>`).join('')}</div>`;
+    if((w.guessLog||[]).length)
+      h+=`<p class="muted" style="font-weight:800">Detective guess: ${w.guessLog.map(g=>esc(g.name)+(g.correct?' ✅':' ❌')).join(' · ')}</p>`;
+    if(isHost){
+      h+=`<p class="bigline">👁️ Kollakaaran kannu chimmi kollunnu...</p>
+        <p class="muted" style="font-weight:800">Wink kittiya aal 3 enni dramatic aayi chathu phone-il "Njan chathu 😵" amarthum. Detective phone-il guess cheyyum!</p>`;
+    } else if(w.myRole==='detective'){
+      h+=`<div class="winkrole">🕵️ Nee aanu Detective!<br><span style="font-size:.55em">Kollakaaran aaraannu guess cheyyu — ${w.guessesLeft||0} guess baakki</span></div>
+        <div class="winkguess">${state.players.filter(pl=>pl.id!==w.detectiveId&&!dead.has(pl.id)&&!guessed.has(pl.id))
+          .map(pl=>`<button type="button" class="winkguessbtn" data-winkguess="${esc(pl.id)}">${avatarHtml(pl)} ${esc(pl.name)} aanu kollakaaran 👁️</button>`).join('')}</div>`;
+    } else if(w.myRole==='murderer'){
+      h+=`<div class="winkrole">👁️ Nee aanu Kollakaaran! 🤫<br><span style="font-size:.55em">Aarum kaanathe kannu chimmi kollu. Detective-ine kollan pattilla!</span></div>
+        <p class="muted" style="font-weight:800">Ellavarum chathaalo detective-inte guess theernnaalo nee jayikkum 😱</p>`;
+    } else if(w.myRole==='dead'){
+      h+=`<div class="winkrole">😵 Nee chathu!<br><span style="font-size:.55em">Dramatic aayi kidakku, kollakaaran aaraannu parayaruthu 🤫</span></div>`;
+    } else {
+      h+=`<div class="winkrole">😇 Nee innocent aanu<br><span style="font-size:.55em">Kollakaaran kannu chimmi ninne kolliyaal, 3 enni dramatic aayi chathu ee button amarthu!</span></div>
+        <button class="btn winkdiebtn" id="winkDieBtn">Njan chathu 😵</button>`;
+    }
+  }
+  if(state.phase==='wink-finished'){
+    const mur=state.players.find(pl=>pl.id===w.murdererId);
+    h+=`<div class="card punishscreen ${punishScreenClass()}">
+      <p class="bigline">${w.winnerSide==='detective'
+        ? '🕵️ Detective '+(det?esc(det.name):'')+' kollakaaranne pidichu! 🎉'
+        : '👁️ Kollakaaran '+(mur?esc(mur.name):'')+' jayichu! 😱'}<br>
+        <span style="font-size:.7em">Kollakaaran aayirunnu: ${mur?esc(mur.name):'?'} 👁️ · Chathavar: ${dead.size}</span></p>
+      ${endFunHtml(w.scores||[],'Kannu Chimmi Kollam kazhinju!')}${winkScoreList(true)}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='wink-finished') h+=stickerCard();
+  return h+'</div>';
+}
+
+
+// ---- Kooduthal Aano Kuravaano client ----
+function higherScoreList(final=false){
+  const h=state.higher||{};
+  return playerScoreCardHtml(h.scores||[],
+    final?'🏁 Final scoreboard':'📊 Scoreboard', final, null);
+}
+function higherHtml(isHost){
+  const h=state.higher||{};
+  const out=new Set(h.outIds||[]);
+  const turn=state.players.find(pl=>pl.id===h.turnId);
+  const card=h.current||{};
+  const red=(card.suit||'').includes('♥')||(card.suit||'').includes('♦');
+  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🃏 Kooduthal Aano Kuravaano?${state.phase==='higher-play'&&turn?' · '+esc(turn.name)+'-inte turn':''} · Deck ${h.deckLeft||0} card</div>`;
+  if(state.phase==='higher-play'){
+    s+=`<div class="highercard ${red?'red':''}">${esc(card.label||'?')}</div>
+      <div class="winkplayers">${state.players.map(pl=>{
+        const lives=(h.lives||{})[pl.id]==null?3:h.lives[pl.id];
+        return `<span class="winkplayer ${out.has(pl.id)?'dead':''} ${pl.id===h.turnId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${out.has(pl.id)?'😵 out':'❤️'.repeat(lives)||'💔'}</span>`;
+      }).join('')}</div>`;
+    if(h.lastResult)
+      s+=`<p class="muted" style="font-weight:800">${esc(h.lastResult.name)}: ${esc(h.lastResult.prevLabel)} → ${esc(h.lastResult.nextLabel)} ${h.lastResult.correct?'✅ +2':h.lastResult.equal?'😱 same card, life poyi!':'❌ life poyi!'}</p>`;
+    if(!isHost && state.you && state.you.id===h.turnId){
+      s+=`<p class="bigline">Adutha card kooduthal aano kuravaano? 🤔</p>
+        <div class="higherbtns">
+          <button type="button" class="higherbtn" data-higherguess="higher">⬆️ Kooduthal</button>
+          <button type="button" class="higherbtn" data-higherguess="lower">⬇️ Kuravu</button>
+        </div>`;
+    } else if(!isHost && state.you && out.has(state.you.id)){
+      s+=`<p class="bigline">😵 Nee out aayi! Baakki ullavar kalikkunnathu kaanu 👀</p>`;
+    } else {
+      s+=`<p class="bigline">${turn?esc(turn.name):''} guess cheyyunnu... 🤔</p>`;
+    }
+  }
+  if(state.phase==='higher-finished'){
+    const win=state.players.find(pl=>pl.id===h.winnerId);
+    s+=`<div class="card punishscreen ${punishScreenClass()}">
+      <p class="bigline">🃏 ${win?esc(win.name):''} jayichu! Last alive champion 🏆</p>
+      ${endFunHtml(h.scores||[],'Kooduthal Aano Kuravaano kazhinju!')}${higherScoreList(true)}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='higher-finished') s+=stickerCard();
+  return s+'</div>';
 }
 
 // ---- Malayali Whispers client: finger canvas + describe + reveal ----
@@ -5764,6 +5947,9 @@ function bind(){
     act('peruSubmit',{answers:((state.peru&&state.peru.categories)||[]).map((c,i)=>{const el=$('#peruInput'+i);return el?el.value.trim():'';})}); });
   on('#peruNextBtn',()=>{ if(me && me.role==='host') hostAction('peruNext'); else act('peruNext'); });
   on('#peruRevealBtn',()=>hostAction('peruReview'));
+  on('#winkDieBtn',()=>{ sfx.passSad(); act('winkDie'); });
+  document.querySelectorAll('[data-higherguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('higherGuess',{choice:b.dataset.higherguess}); });
+  document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
   on('#peruResultsBtn',()=>hostAction('peruResults'));
   document.querySelectorAll('[data-peruaccept]').forEach(b=>b.onclick=()=>{
@@ -5918,6 +6104,8 @@ function effects(){
     if(state.phase==='imp-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-finished'){ sfx.fanfare(); }
     if(state.phase==='peru-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='wink-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='higher-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
