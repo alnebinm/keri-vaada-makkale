@@ -3822,6 +3822,20 @@ async function api(path, body) {
       const j = await api('/api/join', { code, name: nm });
       pls.push({ name: nm, id: j.json.playerId });
     }
+    // Player waiting screen variant choose: tap = room variant ellarkkum.
+    let pv = (await api('/api/act', { code, playerId: pls[0].id,
+      action: 'impVariant', variant: 'draw' })).json;
+    ok(pv.imposter.variant === 'draw', 'player lobby tap sets variant draw');
+    pv = (await api('/api/state', { code, hostToken: host })).json;
+    ok(pv.imposter.variant === 'draw', 'player variant change synced to TV host');
+    pv = (await api('/api/state', { code, playerId: pls[1].id })).json;
+    ok(pv.imposter.variant === 'draw', 'player variant change synced to other phones');
+    pv = (await api('/api/act', { code, playerId: pls[1].id,
+      action: 'impVariant', variant: 'bogus' })).json;
+    ok(pv.imposter.variant === 'draw', 'invalid player variant ignored');
+    pv = (await api('/api/act', { code, playerId: pls[1].id,
+      action: 'impVariant', variant: 'clue' })).json;
+    ok(pv.imposter.variant === 'clue', 'player lobby tap can switch back to clue');
     let st = (await api('/api/host', { code, hostToken: host, action: 'settings',
       gameType: 'imposter', impVariant: 'draw', impRounds: 3 })).json;
     ok(st.imposter.variant === 'draw', 'imposter variant setting draw synced');
@@ -3830,6 +3844,10 @@ async function api(path, body) {
        && st.deadline > st.serverNow + 40000, 'drawing variant starts imp-draw round 1/3, 45 sec');
     ok(st.imposter.myWord === null && (st.imposter.drawings || []).length === 4,
        'draw phase: TV no word, live drawings grid for all');
+    pv = (await api('/api/act', { code, playerId: pls[0].id,
+      action: 'impVariant', variant: 'clue' })).json;
+    ok(pv.imposter.variant === 'draw' && pv.phase === 'imp-draw',
+       'player variant tap after start does not change game');
     const views = [];
     for (const pl of pls) views.push({ pl, st: (await api('/api/state', { code, playerId: pl.id })).json });
     const impV = views.find(v => v.st.imposter.isImposter);
@@ -3860,7 +3878,7 @@ async function api(path, body) {
        && st.imposter.drawings.every(d => d.rounds.length === 3),
        'end of 3 drawing rounds: vote, all round drawings shown');
     const html = await (await fetch(BASE + '/')).text();
-    ok(html.includes('data-impvariant') && html.includes('Padam varakkuka')
+    ok(html.includes('data-impvariant') && html.includes('data-impvariantplayer') && html.includes("act('impVariant'") && html.includes('Padam varakkuka')
        && html.includes('impdrawgrid') && html.includes('impDrawBtn'),
        'client variant chips + drawing grid present');
   }

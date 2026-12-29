@@ -4751,7 +4751,13 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'tourneyAnswer') {
+    if (a === 'impVariant' && room.phase === 'lobby' && room.gameType === 'imposter'
+        && ['clue','draw'].includes(body.variant)) {
+      // Player waiting screen-il ninnu variant choose cheyyam (NEBIN):
+      // tap cheythaal room variant ellarkkum (TV + ella phones) maarum.
+      // Lobby-il mathram; game thudangiyaal maattan pattilla.
+      normalizeImposter(room).variant = body.variant;
+    } else if (a === 'tourneyAnswer') {
       tourneyAnswer(room, player, body.value);
     } else if (a === 'duelBet') {
       duelBet(room, player, body.targetId, body.amount);
