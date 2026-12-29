@@ -4383,10 +4383,12 @@ const api = {
   'POST /api/leave': (req, res, body) => {
     const room = rooms.get((body.code || '').toUpperCase().trim());
     if (!room) return send(res, 200, { ok: true, removed: false }); // idempotent
-    // Host leaving keeps the room (and its players); only the host
-    // session is cleared on the client.
-    if (!body.playerId && body.hostToken && body.hostToken === room.hostToken)
-      return send(res, 200, { ok: true, host: true, removed: false });
+    // Kadakk Purathu (host): room close cheyyum, host home pokum,
+    // players poll-il Room illa kandu home pokum.
+    if (!body.playerId && body.hostToken && body.hostToken === room.hostToken) {
+      rooms.delete(room.code);
+      return send(res, 200, { ok: true, host: true, removed: true, closed: true });
+    }
     const removed = body.playerId ? removePlayer(room, body.playerId) : false;
     send(res, 200, { ok: true, removed });
   },

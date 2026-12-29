@@ -4467,10 +4467,12 @@ export class GameDO {
     if (path === '/api/leave') {
       const room = this.getRoom(body);
       if (!room) return json({ ok: true, removed: false }); // idempotent
-      // Host leaving keeps the room (and its players); only the host
-      // session is cleared on the client.
-      if (!body.playerId && body.hostToken && body.hostToken === room.hostToken)
-        return json({ ok: true, host: true, removed: false });
+      // Kadakk Purathu (host): room close cheyyum, host home pokum,
+      // players poll-il Room illa kandu home pokum.
+      if (!body.playerId && body.hostToken && body.hostToken === room.hostToken) {
+        delete this.rooms[room.code];
+        return json({ ok: true, host: true, removed: true, closed: true });
+      }
       const removed = body.playerId ? this.removePlayer(room, body.playerId) : false;
       return json({ ok: true, removed });
     }

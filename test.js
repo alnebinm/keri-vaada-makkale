@@ -706,10 +706,10 @@ async function api(path, body) {
   const lv7again = await api('/api/leave', { code: c7.json.code, playerId: j7['ramanan'].playerId });
   ok(lv7again.status === 200 && lv7again.json.removed === false, 'leave again is idempotent (removed:false)');
   const lv7host = await api('/api/leave', { code: c7.json.code, hostToken: c7.json.hostToken });
-  ok(lv7host.status === 200 && lv7host.json.host === true && lv7host.json.removed === false,
-     'host leave keeps room (host:true, removed:false)');
-  st7 = (await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken })).json;
-  ok(st7.players.length === 4, 'room + players intact after host leave');
+  ok(lv7host.status === 200 && lv7host.json.host === true && lv7host.json.closed === true,
+     'Kadakk Purathu host: room closed (host:true, closed:true)');
+  const st7gone = await api('/api/state', { code: c7.json.code, hostToken: c7.json.hostToken });
+  ok(st7gone.status === 404, 'host exit kazhinjaal room illa (players home pokum)');
 
   // actor leaving mid-turn ends the turn instead of hanging the game
   const c8 = await api('/api/create');
@@ -1506,6 +1506,13 @@ async function api(path, body) {
      && home.includes('/game-icons/${val}.webp')
      && home.includes('4+ kalikkar · 2-4 team') && home.includes('clue paranjhu pidikku'),
      'game cards picker: illustrated cards, players needed, selected ring/check');
+  ok(home.includes('GAME_HOWTO') && home.includes('howtoHtml') && home.includes('Engane kalikkam?')
+     && home.includes("let lobbyView='game'") && home.includes('shelfHtml(state)')
+     && home.includes('lobbyHeadHtml(state)') && home.includes('🎮 Vere Game Kalikkam')
+     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'")
+     && home.includes('Same room, same kalikkar') && home.includes('TV code veendum adikkanda')
+     && !home.includes('<h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType'),
+     'lobby: selected game How to Play (min/steps/scoring), Vere Game Kalikkam shelf separate, same room');
   ok(/\.seg\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(92px,1fr\)\)/.test(home)
      && home.includes('.chip{min-width:0;white-space:normal')
      && /@media \(max-width:720px\)\{[^}]*\.gamecards\{grid-template-columns:minmax\(0,1fr\)\}/.test(home),
@@ -2674,7 +2681,7 @@ async function api(path, body) {
     ok(st.gameType === 'peru' && st.peru.rounds === 3 && st.peru.timerSec === 45,
        'peru: lobby settings rounds/timer sync');
     st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    ok(st.phase === 'peru-play' && /^[A-WY]$/.test(st.peru.letter) && !'QXYZ'.includes(st.peru.letter),
+    ok(st.phase === 'peru-play' && /^[A-WY]$/.test(st.peru.letter) && !'QXZ'.includes(st.peru.letter),
        'peru: round 1 letter ' + st.peru.letter + ' (no Q/X/Z)');
     ok(st.peru.categories.length === 5
        && st.peru.categories.map(x=>x.key).join(',') === 'peru,sthalam,sadhanam,animal,paattu'
