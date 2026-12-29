@@ -3683,6 +3683,32 @@ input:focus{border-color:var(--gold)}
   .lobbyhead{flex-wrap:wrap}
   .howto li{font-size:14px}
 }
+
+/* ===== Card names only (NEBIN: thazhate aa text maattikolu, peru
+   proper alignment alla) — sub text removed, names centre-aligned
+   horizontally + vertically, same reserved height on every card. */
+.gamecards{align-items:stretch}
+.gamecard{height:100%}
+.gamecard .gc-sub{display:none!important}
+.gamecard .gc-body{flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center}
+.gamecard .gc-title{display:flex;align-items:center;justify-content:center;
+  text-align:center;width:100%;min-height:3.4em;line-height:1.12;margin:0}
+.gamecard .gc-art img{opacity:1;visibility:visible}
+
+/* ===== Card proportions (NEBIN: red area mukalil kayari nilkkunnu,
+   name squeezed bottom) — art 57%, name 43%, bigger centred name. */
+.gamecard{height:100%;min-height:0}
+.gamecard .gc-art{flex:57 1 0!important;height:auto!important;min-height:0}
+.gamecard .gc-body{flex:43 1 0!important;min-height:0;padding:6px 8px!important}
+.gamecard .gc-title{min-height:0;height:100%;font-size:clamp(16px,2.6vh,21px)!important}
+.wrap.phase-home .hostcard .gamecards{grid-auto-rows:clamp(150px,24vh,210px)}
+.wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(120px,19vh,170px)}
+@media (max-width:640px){
+  .wrap.phase-home .hostcard .gamecards{grid-auto-rows:168px}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:140px}
+  .gamecard .gc-title{font-size:17px!important}
+}
 </style>
 
 </head>
@@ -3902,8 +3928,8 @@ function shelfHtml(st){
 function gameCardsHtml(selected, attr){
   const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para','tournament','duel'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
-    <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="lazy"></span>
-    <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
+    <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="eager" decoding="async"></span>
+    <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span></span></button>`;
   return `<div class="gamecards" role="group" aria-label="Ethu game kalikkam?">`
     + order.map(card).join('') + `</div>`;
 }
