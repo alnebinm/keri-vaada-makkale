@@ -1627,7 +1627,7 @@ async function api(path, body) {
   ok(home.includes('GAME_HOWTO') && home.includes('howtoHtml') && home.includes('Engane kalikkam?')
      && home.includes("let lobbyView='game'") && home.includes('shelfHtml(state)')
      && home.includes('lobbyHeadHtml(state)') && home.includes('🎮 Vere Game Kalikkam')
-     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'")
+     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'") && home.includes('endActionsHtml(isHost)') && home.includes("on('#vereGameBtn'") && home.includes("lobbyView='shelf'; hostAction('restart')")
      && home.includes('Same room, same kalikkar') && home.includes('TV code veendum adikkanda')
      && !home.includes('<h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType'),
      'lobby: selected game How to Play (min/steps/scoring), Vere Game Kalikkam shelf separate, same room');
