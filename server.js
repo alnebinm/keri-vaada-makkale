@@ -4045,10 +4045,11 @@ function rebalanceCounts(room) {
 }
 // Kadakk Purathu: actually remove the player so rejoining as a new
 // player does not leave the old one behind in the room.
-function removePlayer(room, playerId) {
+function removePlayer(room, playerId, opts = {}) {
   const idx = room.players.findIndex(p => p.id === playerId);
   if (idx < 0) return false;
   const wasActor = room.actorId === playerId;
+  snapshotRemovedPlayer(room, room.players[idx], opts); // accidental exit: same code+peru restores
   room.players.splice(idx, 1);
   if (Array.isArray(room.actorQueues)) room.actorQueues.forEach(q => fairQueueRemove(q, playerId));
     impRemovePlayer(room, playerId); miniRemovePlayer(room, playerId); whRemovePlayer(room, playerId); peruRemovePlayer(room, playerId); winkRemovePlayer(room, playerId); higherRemovePlayer(room, playerId); wrongRemovePlayer(room, playerId); proveRemovePlayer(room, playerId); paraRemovePlayer(room, playerId); tourneyRemovePlayer(room, playerId); duelRemovePlayer(room, playerId);
@@ -4336,19 +4337,114 @@ function joinPlayerName(room, body, avatar) {
   }
 }
 
+// ---- Accidental Kadakk Purathu rejoin (NEBIN condition) ----
+// Mid-game rejoin ONLY via the unique room code + same peru + same
+// character/avatar as the exited player. Code lookup activates only
+// the exited character(s) on the join screen; wrong peru/character
+// is blocked, brand-new late join is blocked. Snapshot keeps the
+// player id/team/stats; scores/roles keyed by id stay in the room,
+// extras restore lives/votes/bets/answers.
+const normPlayerName = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const avatarKey = a => !a ? 'none'
+  : a.type === 'character' ? 'character:' + a.id : 'selfie:' + (a.dataUrl || '');
+function snapshotRemovedPlayer(room, player, opts = {}) {
+  if (!room.reconnect || typeof room.reconnect !== 'object') room.reconnect = {};
+  const id = player.id, ex = {};
+  const lives = (g, key) => { const s = room[g];
+    if (s && (s.lives?.[id] != null || s.outIds?.includes(id)))
+      ex[key] = { lives: s.lives?.[id], out: !!s.outIds?.includes(id) }; };
+  lives('higher', 'higher'); lives('wrong', 'wrong');
+  if (room.wink?.deadIds?.includes(id)) ex.winkDead = true;
+  if (room.imposter && (room.imposter.votes?.[id] || room.imposter.powers?.[id]
+      || room.imposter.clueBase?.includes(id)))
+    ex.imp = { vote: room.imposter.votes?.[id] || null,
+      powers: room.imposter.powers?.[id] || null,
+      clue: !!room.imposter.clueBase?.includes(id) };
+  if (room.mini?.votes?.[id] != null)
+    ex.mini = { vote: room.mini.votes[id], at: room.mini.voteTimes?.[id] || null };
+  if (room.peru && (room.peru.answers?.[id] || room.peru.submitted?.[id]))
+    ex.peru = { answers: room.peru.answers?.[id] || null,
+      submitted: !!room.peru.submitted?.[id] };
+  if (room.duel?.bets?.[id]) ex.duelBet = room.duel.bets[id];
+  room.reconnect[id] = { player: JSON.parse(JSON.stringify(player)),
+    removedAt: Date.now(), kicked: !!opts.kicked,
+    extras: JSON.parse(JSON.stringify(ex)) };
+}
+function liveSnapshots(room) {
+  return Object.entries(room.reconnect || {})
+    .filter(([, snap]) => snap && snap.player && !snap.kicked
+      && Date.now() - snap.removedAt <= PRESENCE.reconnectMs)
+    .map(([pid, snap]) => ({ pid, snap }));
+}
+function findSnapshotMatch(room, name, avatar) {
+  const key = normPlayerName(name);
+  const avKey = avatarKey(sanitizeAvatar(avatar));
+  if (!key) return null;
+  let best = null;
+  for (const entry of liveSnapshots(room)) {
+    if (normPlayerName(entry.snap.player.name) !== key) continue;
+    if (avatarKey(entry.snap.player.avatar) !== avKey) continue;
+    if (!best || entry.snap.removedAt > best.snap.removedAt) best = entry;
+  }
+  return best;
+}
+// Join-screen code lookup: exited character(s) mathram activate cheyyan.
+function rejoinLookup(room) {
+  const started = room.phase !== 'lobby';
+  return { code: room.code, phase: room.phase, started,
+    exited: started ? liveSnapshots(room).map(({ snap }) => ({
+      name: snap.player.name, avatar: snap.player.avatar || null,
+      team: snap.player.team })) : [] };
+}
+function restoreSnapshotPlayer(room, pid, snap) {
+  const player = snap.player; // peru/avatar/team exactly as exited
+  player.name = joinPlayerName(room, { name: player.name }, player.avatar);
+  player.lastSeen = Date.now(); room.lastActivity = Date.now();
+  room.players.push(player);
+  delete room.reconnect[pid];
+  const id = player.id, ex = snap.extras || {};
+  const lives = (g, norm, saved) => { if (!saved) return; const s = norm(room);
+    if (saved.lives != null) s.lives[id] = saved.lives;
+    s.outIds = saved.out ? [...new Set([...s.outIds, id])]
+      : s.outIds.filter(x => x !== id); };
+  lives('higher', normalizeHigher, ex.higher);
+  lives('wrong', normalizeWrong, ex.wrong);
+  if (ex.winkDead) { const w = normalizeWink(room);
+    if (!w.deadIds.includes(id)) w.deadIds.push(id); }
+  if (ex.imp) { const im = normalizeImposter(room);
+    if (ex.imp.vote) im.votes[id] = ex.imp.vote;
+    if (ex.imp.powers) im.powers[id] = ex.imp.powers;
+    if (ex.imp.clue && !im.clueBase.includes(id)) im.clueBase.push(id); }
+  if (ex.mini) { const m = normalizeMini(room);
+    m.votes[id] = ex.mini.vote; if (ex.mini.at) m.voteTimes[id] = ex.mini.at; }
+  if (ex.peru) { const p = normalizePeru(room);
+    if (ex.peru.answers) p.answers[id] = ex.peru.answers;
+    if (ex.peru.submitted) p.submitted[id] = true; }
+  if (ex.duelBet) normalizeDuel(room).bets[id] = ex.duelBet;
+  return player;
+}
+
 const api = {
   'POST /api/create': (req, res, body) => {
     const room = newRoom();
     if (body && ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
     send(res, 200, { code: room.code, hostToken: room.hostToken });
   },
+  'POST /api/rejoin-lookup': (req, res, body) => {
+    const room = rooms.get((body.code || '').toUpperCase().trim());
+    if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
+    normalizeRoom(room);
+    send(res, 200, rejoinLookup(room));
+  },
   'POST /api/join': (req, res, body) => {
     const room = rooms.get((body.code || '').toUpperCase().trim());
     if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
     normalizeRoom(room);
-    // Reconnect: same room code + stored playerId restores the same
-    // player/team, even mid-game (screen off never exits a player).
-    if (body.playerId) {
+    const started = room.phase !== 'lobby';
+    const hasName = !!String(body.name || '').trim();
+    // Session reconnect (screen off / reload / lobby avatar heal):
+    // stored playerId restores the same player/team, even mid-game.
+    if (body.playerId && (!hasName || !started)) {
       const existing = room.players.find(p => p.id === body.playerId);
       if (existing) {
         const av = sanitizeAvatar(body.avatar);
@@ -4357,27 +4453,47 @@ const api = {
         return send(res, 200, { code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
       }
       const snap = room.reconnect[body.playerId];
-      if (snap && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
+      if (snap && !snap.kicked && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
         if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
-        const player = snap.player;
-        const av = sanitizeAvatar(body.avatar);
-        if (av) player.avatar = av;
-        player.name = joinPlayerName(room, { name: player.name }, player.avatar);
-        player.lastSeen = Date.now(); room.lastActivity = Date.now();
-        room.players.push(player);
-        delete room.reconnect[body.playerId];
-        return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true });
+        const player = restoreSnapshotPlayer(room, body.playerId, snap);
+        return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
       }
       if (snap) delete room.reconnect[body.playerId];
     }
-    if (room.phase !== 'lobby') return send(res, 409, { error: 'Game thudangi kazhinju!' });
+    if (!hasName) return send(res, 400, { error: 'Aadyam ninte peru adikku bhai!' });
+    if (started) {
+      // ONLY the exited player: unique room code + same peru + same
+      // character/avatar. Wrong peru/character, new late join: blocked.
+      const match = findSnapshotMatch(room, body.name, body.avatar);
+      if (match) {
+        if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
+        const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+        return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
+      }
+      const same = room.players.find(p => normPlayerName(p.name) === normPlayerName(body.name)
+        && avatarKey(p.avatar) === avatarKey(sanitizeAvatar(body.avatar)));
+      if (same) { // leave server-il ethiyilla: same peru+character reconnect
+        touchPlayer(room, same.id);
+        return send(res, 200, { code: room.code, playerId: same.id, name: same.name, team: same.team, reconnected: true, restored: true });
+      }
+      return send(res, 409, { error: 'Rejoin pattilla bhai: exited player-inte same peru + same character mathram. Unique code adichu character nokku!' });
+    }
+    // Lobby: exact exited match restores, allenkil normal new join.
+    const match = findSnapshotMatch(room, body.name, body.avatar);
+    if (match) {
+      if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
+      const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+      return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
+    }
     if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
-    if (!String(body.name || '').trim()) return send(res, 400, { error: 'Aadyam ninte peru adikku bhai!' });
     const avatar = sanitizeAvatar(body.avatar);
     const player = { id: rand(8), name: joinPlayerName(room, body, avatar), team: smallestTeam(room),
       avatar, lastSeen: Date.now(),
       stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
     room.players.push(player); room.lastActivity = Date.now();
+    for (const [pid, snap] of Object.entries(room.reconnect || {}))
+      if (snap?.player && normPlayerName(snap.player.name) === normPlayerName(player.name))
+        delete room.reconnect[pid]; // stale exited identity superseded
     send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team });
   },
   'POST /api/leave': (req, res, body) => {
@@ -4532,7 +4648,7 @@ const api = {
       // Host manual point correction (missed point add/subtract).
       scoreAdjust(room, body);
     } else if (a === 'kick' && room.phase === 'lobby') {
-      removePlayer(room, body.playerId);
+      removePlayer(room, body.playerId, { kicked: true });
     }
     send(res, 200, publicState(room, { host: true }));
   },

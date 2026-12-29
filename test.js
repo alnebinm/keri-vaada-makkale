@@ -801,8 +801,110 @@ async function api(path, body) {
     ok(rec2.status === 200 && rec2.json.reconnected === true
        && rec2.json.playerId === active[0].playerId,
        'reconnect mid-game: existing player allowed back');
+    // Accidental Kadakk Purathu rejoin (NEBIN condition): unique
+    // code lookup activates ONLY exited character; same peru + same
+    // character mathram restore. stale[1] left lobby, active[3] kicked.
+    const look = await api('/api/rejoin-lookup', { code: codeP });
+    ok(look.status === 200 && look.json.started === true
+       && look.json.exited.length === 1
+       && look.json.exited[0].name === 'PP-chain-annan'
+       && look.json.exited[0].avatar?.id === 'chain-annan',
+       'rejoin lookup: exited character only, kicked player excluded');
+    const wrongChar = await api('/api/join', { code: codeP, name: 'PP-chain-annan',
+      avatar: { type: 'character', id: 'kittunni' } });
+    ok(wrongChar.status === 409, 'rejoin wrong character blocked');
+    const noChar = await api('/api/join', { code: codeP, name: 'PP-chain-annan' });
+    ok(noChar.status === 409, 'rejoin same peru no character blocked');
+    const wrongName = await api('/api/join', { code: codeP, name: 'VereAal',
+      avatar: { type: 'character', id: 'chain-annan' } });
+    ok(wrongName.status === 409, 'rejoin wrong peru blocked');
+    const rejoin = await api('/api/join', { code: codeP, name: 'PP-chain-annan',
+      avatar: { type: 'character', id: 'chain-annan' } });
+    ok(rejoin.status === 200 && rejoin.json.restored === true
+       && rejoin.json.playerId === stale[1].playerId && rejoin.json.team === 1,
+       'rejoin same code+peru+character: snapshot restored, same player/team');
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(stP.players.length === 5
+       && stP.players.find(p => p.id === stale[1].playerId)?.avatar?.id === 'chain-annan',
+       'rejoin mid-game: avatar preserved, no duplicate');
+    // Leave again mid-game: stored playerId alone + peru is NOT enough
+    // from join screen; activated character must match too.
+    await api('/api/leave', { code: codeP, playerId: stale[1].playerId });
+    const rejoinBad = await api('/api/join', { code: codeP, name: ' pp-chain-annan ',
+      playerId: stale[1].playerId });
+    ok(rejoinBad.status === 409, 'rejoin stored id but wrong/no character blocked');
+    const rejoin2 = await api('/api/join', { code: codeP, name: ' pp-chain-annan ',
+      playerId: stale[1].playerId, avatar: { type: 'character', id: 'chain-annan' } });
+    ok(rejoin2.status === 200 && rejoin2.json.playerId === stale[1].playerId
+       && rejoin2.json.team === 1,
+       'rejoin mid-game same peru+character after Kadakk Purathu');
+    // Same peru still in room (leave never reached server): exact
+    // peru+character reconnects, wrong character blocked.
+    const sameBad = await api('/api/join', { code: codeP, name: 'PP-kittunni' });
+    ok(sameBad.status === 409, 'rejoin in-room peru wrong character blocked');
+    const sameName = await api('/api/join', { code: codeP, name: 'PP-kittunni',
+      avatar: { type: 'character', id: 'kittunni' } });
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(sameName.status === 200 && sameName.json.playerId === active[0].playerId
+       && stP.players.length === 5,
+       'rejoin same peru+character in room: same player, no duplicate');
+    // Brand-new peru mid-game: late join blocked (exited mathram).
     const newJoin = await api('/api/join', { code: codeP, name: 'Late', avatar: { type: 'character', id: 'kuda-annan' } });
-    ok(newJoin.status === 409, 'new player join still blocked after game started');
+    stP = (await api('/api/state', { code: codeP, hostToken: hostP })).json;
+    ok(newJoin.status === 409 && stP.players.length === 5,
+       'late join mid-game blocked: exited player mathram rejoin');
+    // Elimination game: exited player restores lives/out status.
+    const cH = await api('/api/create', { gameType: 'higher' });
+    const hp = [];
+    for (const n of ['H1','H2','H3'])
+      hp.push((await api('/api/join', { code: cH.json.code, name: n })).json);
+    await api('/api/host', { code: cH.json.code, hostToken: cH.json.hostToken, action: 'start' });
+    const lateH = await api('/api/join', { code: cH.json.code, name: 'H-Late' });
+    ok(lateH.status === 409, 'higher/lower late join blocked');
+    await api('/api/leave', { code: cH.json.code, playerId: hp[1].playerId });
+    const lookH = await api('/api/rejoin-lookup', { code: cH.json.code });
+    ok(lookH.json.exited.length === 1 && lookH.json.exited[0].name === 'H2'
+       && lookH.json.exited[0].avatar === null,
+       'rejoin lookup higher: exited H2, no character');
+    const wrongH = await api('/api/join', { code: cH.json.code, name: 'H2',
+      avatar: { type: 'character', id: 'ramanan' } });
+    ok(wrongH.status === 409, 'rejoin higher wrong character blocked');
+    const reH = await api('/api/join', { code: cH.json.code, name: 'H2' });
+    const stH = (await api('/api/state', { code: cH.json.code, hostToken: cH.json.hostToken })).json;
+    ok(reH.status === 200 && reH.json.playerId === hp[1].playerId
+       && !stH.higher.outIds.includes(hp[1].playerId)
+       && stH.higher.lives[hp[1].playerId] === 3,
+       'rejoin higher: same player, lives/out restored');
+    // Role restore: Kallan (imposter) exits, same peru+character
+    // rejoin -> same role + same word.
+    const cI = await api('/api/create', { gameType: 'imposter' });
+    const ip = [];
+    const iChars = ['ramanan','kittunni','braanthu','moythootty','thengakkaran'];
+    for (let i = 0; i < 5; i++)
+      ip.push((await api('/api/join', { code: cI.json.code, name: 'ImpR' + i,
+        avatar: { type: 'character', id: iChars[i] } })).json);
+    await api('/api/host', { code: cI.json.code, hostToken: cI.json.hostToken, action: 'start' });
+    let impIdx = -1, impWord = null;
+    for (let i = 0; i < 5; i++) {
+      const v = (await api('/api/state', { code: cI.json.code, playerId: ip[i].playerId })).json;
+      if (v.imposter.isImposter) { impIdx = i; impWord = v.imposter.myWord; }
+    }
+    ok(impIdx >= 0 && !!impWord, 'rejoin role setup: imposter identified');
+    await api('/api/leave', { code: cI.json.code, playerId: ip[impIdx].playerId });
+    const lookI = await api('/api/rejoin-lookup', { code: cI.json.code });
+    ok(lookI.json.exited.length === 1
+       && lookI.json.exited[0].name === 'ImpR' + impIdx
+       && lookI.json.exited[0].avatar?.id === iChars[impIdx],
+       'rejoin lookup imposter: exited character activated');
+    const wrongI = await api('/api/join', { code: cI.json.code, name: 'ImpR' + impIdx,
+      avatar: { type: 'character', id: iChars[(impIdx + 1) % 5] } });
+    ok(wrongI.status === 409, 'rejoin imposter wrong character blocked');
+    const reI = await api('/api/join', { code: cI.json.code, name: 'ImpR' + impIdx,
+      avatar: { type: 'character', id: iChars[impIdx] } });
+    const vI = (await api('/api/state', { code: cI.json.code, playerId: ip[impIdx].playerId })).json;
+    ok(reI.status === 200 && reI.json.playerId === ip[impIdx].playerId
+       && vI.imposter.isImposter === true && vI.imposter.myWord === impWord,
+       'rejoin imposter: role + word restored');
   }
 
   // ---- host award marking: anytime, presets, bonus points ----
@@ -1101,6 +1203,16 @@ async function api(path, body) {
      && home.includes("localStorage.getItem('kvmReconnect')")
      && home.includes('auto-restored session: hold screen + resync'),
      'stored session auto-restores on reload (kvm, else kvmReconnect same team)');
+  ok(home.includes('.jointop-fields{grid-template-columns:150px')
+     && home.includes('.jointop #joinCode{letter-spacing:.16em')
+     && home.includes("localStorage.setItem('kvmReconnect', JSON.stringify({code:sess.code,playerId:sess.playerId}))"),
+     'join code field wide (PWM2 full kaananam) + accidental-exit reconnect identity kept');
+  ok(home.includes('/api/rejoin-lookup') && home.includes('lookupRejoin')
+     && home.includes('Exited character mathram active')
+     && home.includes('bakki ellaam disabled')
+     && home.includes('exitedCharIds.has(c.id)')
+     && home.includes('Wrong peru / wrong character'),
+     'join screen: unique code lookup, exited character mathram active, others disabled');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
      && home.includes('data-char') && home.includes('joinbar'),
