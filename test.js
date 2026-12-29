@@ -914,19 +914,19 @@ async function api(path, body) {
      && home.includes('.phase-lobby .chip{min-height:48px!important')
      && home.includes('.wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}')
      && home.includes('.awardfab{left:4vw;right:auto'),
-     'TV lobby: cream cards, readable chips, Point mark reserved clear of Start');
+     'TV lobby: white cards, readable chips, Point mark reserved clear of Start');
   ok(home.includes('TV lobby root fix v2')
      && home.includes('grid-auto-rows:minmax(48px,auto)!important')
      && home.includes('.phase-lobby .lobbygrid .card{flex:none!important;overflow:visible!important}')
      && home.includes('.phase-lobby .seg{display:grid!important')
      && home.includes('.phase-lobby .gamecard .gc-body{background:#ffffff!important}')
      && !home.includes('--bg:#0d0f1a') && !home.includes('rgba(13,15,26'),
-     'TV lobby root fix: no dark vars, cream forced any width, 48px seg rows, card never shrinks');
+     'TV lobby root fix: no dark vars, white forced any width, 48px seg rows, card never shrinks');
   ok(home.includes('TV lobby scale-down v3')
      && home.includes('<meta name="color-scheme" content="only light">')
      && home.includes(':root{color-scheme:light}')
      && home.includes('body[data-phase="lobby"] .wrap.phase-lobby .card,')
-     && home.includes('background:#ffffff!important;color:#2b2118!important;border-color:#f0ddc4!important}')
+     && home.includes('background:#ffffff!important;color:#2b2118!important;border-color:#e7e0d4!important}')
      && home.includes('html{font-size:clamp(13px,2vh,16px)}')
      && home.includes('.wrap.phase-lobby .seg{grid-template-columns:repeat(3,minmax(0,1fr))!important')
      && home.includes('grid-auto-rows:minmax(clamp(30px,5vh,36px),auto)!important')
@@ -943,7 +943,7 @@ async function api(path, body) {
      && home.includes('.impnextbtn{position:sticky')
      && home.includes('class="card revealcard impreveal"')
      && home.includes('btn impnextbtn" id="impNextBtn"'),
-     'imposter TV: cream all imp phases, reveal one screen, horizontal scores, sticky Next');
+     'imposter TV: white all imp phases, reveal one screen, horizontal scores, sticky Next');
   ok(home.includes('Global TV fit v4')
      && home.includes('html{font-size:clamp(12px,1.9vh,15px)}')
      && home.includes('.wrap{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;')
