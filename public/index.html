@@ -3276,6 +3276,11 @@ body[data-phase^="higher-"] .bgart{display:none!important}
 .rankstrip .rk.ace.now{color:#ffd76a;box-shadow:0 0 0 2px #f9a8d4}
 .rankstrip .lt{color:#a8a29e;font-weight:900;font-size:13px}
 .ranknote{text-align:center;font-weight:800;font-size:13.5px;color:#7c4a03;margin:3px 0 0}
+.impdrawgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:min(1100px,100%);margin:.6vh auto}
+.impdrawcard{background:#fff;border:2px solid #ead9ae;border-radius:14px;padding:6px}
+.impdrawcard .whcanvasbox{margin:0}
+.impdrawcard .impdrawname{display:flex;align-items:center;gap:6px;font-weight:900;padding:4px 2px 2px}
+@media (min-width:900px){.impdrawgrid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}
 .howto .rankstrip{margin:8px 0 2px;justify-content:flex-start}
 .howto .ranknote{text-align:left}
 @media(max-width:899px){
@@ -3956,8 +3961,9 @@ function rankStripHtml(nowRank){
   return `<div class="rankstrip" aria-label="Card order: 2 cheruthu, Ace ettavum valuthu">${cells}</div>`
     +`<p class="ranknote">⬅️ cheruthu &nbsp;·&nbsp; valuthu ➡️ &nbsp;·&nbsp; Ace (A) ettavum valuthu 👑 &nbsp;·&nbsp; Equal (same card) vannalum life pokum 😱</p>`;
 }
-function howtoHtml(gameType){
-  const g=GAME_HOWTO[gameType]||GAME_HOWTO.keri;
+function howtoHtml(gameType,variant){
+  let g=GAME_HOWTO[gameType]||GAME_HOWTO.keri;
+  if(gameType==='imposter'&&variant==='draw') g={...g,steps:['Ellarkkum ore secret word, Kallan-inu similar word.','Ellavarum phone-il aa word varaykku — 60 sec, word ezhutharuthu!','Drawings TV-yil varum. Nokki vote cheyyu: aara Kallan?']};
   return `<div class="howto"><div class="howto-head"><b>📖 Engane kalikkam?</b><span class="howto-min">${g.min}</span></div>`
     +`<ol>${g.steps.map(x=>`<li>${x}</li>`).join('')}</ol>`
     +(gameType==='higher'?rankStripHtml(null):'')
@@ -3967,7 +3973,7 @@ let lobbyView='game'; // 'game' = selected game howto+settings, 'shelf' = ella g
 function lobbyHeadHtml(st){
   const gt=st.gameType||'keri';
   return `<div class="lobbyhead"><button type="button" class="btn soft shelfbtn" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>`
-    +`<h3>${(GAME_META[gt]||GAME_META.keri)[0]}</h3></div>${howtoHtml(gt)}`;
+    +`<h3>${(GAME_META[gt]||GAME_META.keri)[0]}</h3></div>${howtoHtml(gt,state.imposter&&state.imposter.variant)}`;
 }
 function shelfHtml(st){
   const gt=st.gameType||'keri';
@@ -4096,7 +4102,7 @@ function backgroundMusicWanted(){
   const ph=state.phase;
   if(ph==='lobby') return 'lofi'; // ella game lobby-yilum cheriya music
   if(state.gameType==='imposter')
-    return ['imp-clue','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
+    return ['imp-clue','imp-draw','imp-discuss','imp-vote'].includes(ph) ? 'spy' : null;
   // NEBIN 2026-12-25: game thudangiyaal first paattu nikkam — lofi song
   // stops when the game starts, no BGM during gameplay.
   return null; // finished/punishment: celebration + voice clip only
@@ -5100,6 +5106,8 @@ function render(){
         ${[45,60,90].map(n=>`<button class="chip ${(state.whispers&&state.whispers.drawSec)===n?'on':''}" data-whdraw="${n}">${n} sec varaykkan</button>`).join('')}</div>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Malayali Whispers thudangu 🤫'}</button></div>
         ` : state.gameType==='imposter' ? `
+        <h3>Ethu variant?</h3><div class="seg">
+        ${[['clue','💬 Clue parayuka'],['draw','🎨 Padam varakkuka']].map(([v,l])=>`<button class="chip ${imp.variant===v?'on':''}" data-impvariant="${v}">${l}</button>`).join('')}</div>
         <h3>Category etha?</h3><div class="seg">
         ${[['food','Food'],['cinema','Cinema'],['kerala','Kerala'],['veedu','Veedu'],['yathra','Yathra'],['dialogue','Dialogue'],['paattu','Paattu'],['sthalam','Sthalam'],['funny','Funny 😂'],['mixed','Mixed']].map(([v,l])=>`<button class="chip ${imp.category===v?'on':''}" data-impcat="${v}">${l}</button>`).join('')}</div>
         <h3>Ethra word?</h3><div class="seg">
@@ -5127,7 +5135,7 @@ function render(){
         <div class="kerititle">TV-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
         ${state.gameType!=='keri'?`<p>${GAME_META[state.gameType][0]} kalikkam!</p>`:`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
-        ${howtoHtml(state.gameType||'keri')}
+        ${howtoHtml(state.gameType||'keri',state.imposter&&state.imposter.variant)}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
@@ -5299,7 +5307,7 @@ function render(){
   }
 
   const KNOWN_PHASES=['lobby','ready','ready-start','acting','steal','reveal','finished',
-    'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
+    'imp-clue','imp-draw','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
     'mini-question','mini-reveal','mini-finished',
     'wh-play','wh-reveal','wh-finished',
     'peru-play','peru-review','peru-reveal','peru-finished',
@@ -6164,7 +6172,21 @@ let whTextDraft={key:'',text:''};
 // doesn't blank the drawing/text. No UI, no re-render.
 let whDraftTimer=null, whDraftLast=0, whDraftSending=false, whDraftPending=false;
 function whSaveDraft(force){
-  if(!me||me.role!=='player'||!state||state.phase!=='wh-play') return;
+  if(!me||me.role!=='player'||!state) return;
+  if(state.phase==='imp-draw'){
+    const im=state.imposter||{}; if(im.myDrawingSubmitted) return;
+    const now=Date.now();
+    if(!force&&now-whDraftLast<2500){ clearTimeout(whDraftTimer);
+      whDraftTimer=setTimeout(()=>whSaveDraft(true),2500-(now-whDraftLast)); return; }
+    if(whDraftSending){ whDraftPending=true; return; }
+    whDraftSending=true; whDraftLast=now;
+    fetch('/api/act',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:me.code,playerId:me.playerId,action:'impDrawDraft',strokes:whDraft.strokes})})
+      .catch(()=>{}).finally(()=>{ whDraftSending=false;
+        if(whDraftPending){ whDraftPending=false; whSaveDraft(true); } });
+    return;
+  }
+  if(state.phase!=='wh-play') return;
   const task=state.whispers&&state.whispers.myTask;
   if(!task||task.submitted) return;
   const now=Date.now();
@@ -6434,8 +6456,8 @@ function imposterHtml(isHost){
   const im=state.imposter||{};
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let h=`<div class="impwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🕵️ Kallan Kappalil Thanne · Word ${im.round||1}/${im.rounds||3} · Clue round ${im.clueRound||1}/${im.clueRounds||3} · ${esc(im.categoryLabel||'Mixed')}</div>`;
-  const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">Word parayaruthu, clue mathram parayu!</p></div>` : '';
+    <div class="turnline">🕵️ Kallan Kappalil Thanne · Word ${im.round||1}/${im.rounds||3} · ${im.variant==='draw'?'🎨 Padam varakkuka':'Clue round '+(im.clueRound||1)+'/'+(im.clueRounds||3)} · ${esc(im.categoryLabel||'Mixed')}</div>`;
+  const wordCard = (!isHost && im.myWord) ? `<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(im.myWord)}</div><p class="muted" style="font-weight:700;margin:4px 0 0">${im.variant==='draw'?'Word ezhutharuthu, padam mathram varakku! 🎨':'Word parayaruthu, clue mathram parayu!'}</p></div>` : '';
   if(state.phase==='imp-clue'){
     const cur=impPlayer(im.currentClueId);
     const clueSec=im.clueSec||30;
@@ -6457,6 +6479,32 @@ function imposterHtml(isHost){
     else if(isHost)
       h+=`<button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">${(im.clueRound||1)<(im.clueRounds||3)?'Ellarum clue paranjhu → Clue round '+((im.clueRound||1)+1)+'/'+(im.clueRounds||3):'Ellarum clue paranjhu → Vote thudangu 🗳️'}</button>`;
   }
+  if(state.phase==='imp-draw'){
+    const drawn=new Set(im.drawnIds||[]);
+    h+=wordCard;
+    h+=`<div class="timernum${remain!==null&&remain<=5?' urgent':''}" id="timerNum">${remain===null?(im.drawSec||60):remain}</div>
+      <p class="muted" style="font-weight:800">${drawn.size}/${state.players.length} drawing submit cheythu</p>
+      <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${drawn.has(pl.id)?' ✅':' 🎨'}</span>`).join('')}</div>`;
+    h+=impPowersHtml(im);
+    if(isHost){
+      h+=`<p class="bigline">Ellavarum phone-il varakkunnu 🎨...</p>
+        <button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">Ellarum kazhinju → Drawings kaanikku 🗳️</button>`;
+    } else if(im.myDrawingSubmitted){
+      h+=`<div class="whsubmitted">Drawing submit cheythu ✅<br><span style="font-size:.55em;color:#3b1d8f">Mattullavar kazhiyaan kaathirikku...</span></div>`;
+    } else if(state.you){
+      const key=state.code+':impdraw:'+(im.round||1)+':'+state.you.id;
+      if(whDraft.key!==key) whDraft={key,strokes:im.myDraftStrokes||[],color:0,width:6,sticker:null};
+      h+=`<p class="bigline">🎨 Ninte word varakku! Word ezhutharuthu!</p>
+        <div class="whcanvasbox"><canvas id="whCanvas" width="1000" height="1000" aria-label="Varaykkanulla canvas"></canvas></div>
+        <div class="whtools" role="group" aria-label="Colours">${WH_COLORS.map((c,i)=>`<button type="button" class="whcolor ${whDraft.color===i?'on':''}" data-whcolor="${i}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('')}</div>
+        <div class="whtools">
+          <span style="font-weight:900">Brush size 👇</span>${[2,4,6,10,16].map(n=>`<button type="button" class="whwidth ${whDraft.width===n?'on':''}" data-whwidth="${n}" aria-label="Brush size ${n}"><span style="display:inline-block;border-radius:50%;background:currentColor;width:${4+n}px;height:${4+n}px;vertical-align:middle"></span> ${n}</button>`).join('')}
+          <button type="button" class="whtoolbtn" id="whUndoBtn">↩️ Undo</button>
+          <button type="button" class="whtoolbtn" id="whClearBtn">🗑️ Clear</button>
+        </div>
+        <button class="btn whsubmit" id="impDrawBtn">Drawing ayaykku 🎨</button>`;
+    }
+  }
   if(state.phase==='imp-discuss'){
     h+=wordCard;
     h+=`<p class="bigline">Vote cheyyu makkale! Aara imposter? 🕵️</p>`;
@@ -6466,6 +6514,8 @@ function imposterHtml(isHost){
     h+=wordCard;
     h+=impPowersHtml(im);
     h+=`<p class="bigline">Aara imposter ennu thonnunnu? Vote cheyyu! (${(im.votedIds||[]).length}/${state.players.length} vote cheythu)</p>`;
+    if(im.variant==='draw'&&(im.drawings||[]).length)
+      h+=`<div class="impdrawgrid">${im.drawings.map(d=>`<div class="impdrawcard">${whStrokesSvg(d.strokes)}<div class="impdrawname">${avatarHtml({name:d.name,avatar:d.avatar})}<span>${esc(d.name)}</span></div></div>`).join('')}</div>`;
     h+=impVoteStatus(im);
     if(!isHost && state.you){
       h+=`<div class="impvote">${state.players.filter(pl=>pl.id!==state.you.id).map(pl=>
@@ -7270,9 +7320,13 @@ function bind(){
       sfx.voteTap(); act('whSubmit',{text}); }
   });
   bindWhCanvas();
+  document.querySelectorAll('[data-impvariant]').forEach(b=>b.onclick=()=>hostAction('settings',{impVariant:b.dataset.impvariant}));
   document.querySelectorAll('[data-impcat]').forEach(b=>b.onclick=()=>hostAction('settings',{impCategory:b.dataset.impcat}));
   document.querySelectorAll('[data-improunds]').forEach(b=>b.onclick=()=>hostAction('settings',{impRounds:+b.dataset.improunds}));
   document.querySelectorAll('[data-impcount]').forEach(b=>b.onclick=()=>hostAction('settings',{impCount:+b.dataset.impcount}));
+  on('#impDrawBtn',()=>{ const hasInk=whDraft.strokes.some(st=>(st.pts||[]).length);
+    if(!hasInk&&!confirm('Blank aanu, varachu submit cheyyu! Ennalum blank ayaykkano?')) return;
+    sfx.pop(); act('impDraw',{strokes:whDraft.strokes}); });
   on('#impClueBtn',()=>{ sfx.clueDing(); act('impClueDone'); });
   on('#impDiscussBtn',()=>hostAction('impDiscuss'));
   on('#impVotingBtn',()=>hostAction('impVoting'));
@@ -7535,7 +7589,7 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-question','wh-play','peru-play','higher-play','wrong-play','prove-list','para-play'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-draw','imp-guess','mini-question','wh-play','peru-play','higher-play','wrong-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
     const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='wrong-play'?((state.wrong&&state.wrong.timerSec)||10):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
