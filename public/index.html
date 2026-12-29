@@ -2159,7 +2159,7 @@ body[data-phase^="mini-"] .bgart{display:none!important}
   .miniopt{min-height:46px;font-size:16px;padding:8px}
   .impwrap .btn,.miniwrap .btn{flex:none}
   .impnextbtn,#miniNextBtn,#impClueBtn,#impDiscussBtn,#impVotingBtn,
-  #impRevealBtn,#miniRevealBtn,#miniClueBtn{
+  #impRevealBtn,#miniRevealBtn{
     margin-top:auto!important;position:sticky;bottom:0;z-index:6;min-height:46px}
   .impwrap .stickercard,.miniwrap .stickercard{display:none}
   /* WINNER + PUNISHMENT */
@@ -2229,7 +2229,7 @@ input::placeholder{color:#8a7458}
     position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7;
     background:rgba(255,255,255,.97);padding:8px;border:2px solid #ffd9a8;border-radius:18px;
     box-shadow:0 -8px 30px rgba(146,90,20,.18)}
-  #impClueBtn,#impDiscussBtn,#impVotingBtn,#impRevealBtn,#miniRevealBtn,#miniClueBtn{
+  #impClueBtn,#impDiscussBtn,#impVotingBtn,#impRevealBtn,#miniRevealBtn{
     position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7}
   .punishlist{max-height:none;overflow:visible}
   .actorwrap .av-lg{width:56px;height:56px}
@@ -3278,6 +3278,96 @@ body[data-phase^="higher-"] .bgart{display:none!important}
 @media(max-width:899px) and (orientation:landscape) and (max-height:560px){
   .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:auto}
 }
+/* ===== Thettaya Utharam Mathram (Wrong Answers Only) ===== */
+body[data-phase^="wrong-"]{background:linear-gradient(160deg,#fff6e5,#ffe4ef)}
+body[data-phase^="wrong-"] .bgart{display:none!important}
+.wrap[class*="phase-wrong-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-wrong-"] .topbar .name{color:#3b1d8f!important}
+.phase-wrong-finished .peruwrap{display:flex;flex-direction:column;min-height:0}
+.phase-wrong-finished .commentary,.phase-wrong-finished .turnline{display:none!important}
+.wrongq{font-size:clamp(26px,5.5vh,48px);font-weight:900;color:#3b1d8f;line-height:1.2;
+  background:#fff;border:4px solid #ffd6e7;border-radius:28px;padding:2vh 3vw;margin:1vh auto;
+  width:min(820px,100%);box-shadow:0 10px 30px rgba(233,30,99,.16)}
+.wrongreveal{font-weight:900;font-size:clamp(16px,2.8vh,24px);background:#fff7e6;
+  border:3px solid #f0ddc4;border-radius:20px;padding:1vh 2vw;margin:.6vh auto;width:min(820px,100%)}
+.wronginput{width:min(560px,94%);box-sizing:border-box;font:inherit;font-size:clamp(20px,3.4vh,28px);
+  font-weight:900;text-align:center;padding:14px;border-radius:18px;border:3px solid #f0ddc4;
+  background:#fff;color:#2b2118;margin:.6vh auto;display:block}
+.wronginput:focus{outline:none;border-color:#e91e63}
+.wronghostbtn{max-width:560px;margin:.8vh auto;font-size:clamp(17px,3vh,24px)!important}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-wrong-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .wrap[class*="phase-wrong-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  /* 9 game cards: 3 x 3 on TV home + lobby */
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:clamp(15px,2.4vh,20px)}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12px}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(52px,8vh,72px)!important}
+}
+@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:48px!important}
+}
+@media(max-width:899px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:560px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
+}
+
+/* ===== Prove Cheyyu! + Para, Kaanikku, Varaykku, Moolu! ===== */
+body[data-phase^="prove-"]{background:linear-gradient(160deg,#fff6e5,#e0f2fe)}
+body[data-phase^="para-"]{background:linear-gradient(160deg,#fff6e5,#ede9fe)}
+body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!important}
+.wrap[class*="phase-prove-"] .card,.wrap[class*="phase-para-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-prove-"] .topbar .name,.wrap[class*="phase-para-"] .topbar .name{color:#3b1d8f!important}
+.phase-prove-finished .commentary,.phase-prove-finished .turnline,
+.phase-para-finished .commentary,.phase-para-finished .turnline{display:none!important}
+.provebidrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1vh auto;width:min(760px,100%)}
+.provebidbtn{flex:1 1 120px;min-height:60px;font-size:clamp(18px,3vh,25px)!important}
+.provechallengebtn{max-width:560px;margin:.8vh auto;font-size:clamp(19px,3.4vh,28px)!important}
+.proveitems{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:1vh auto;width:min(860px,100%)}
+.proveitem{font:inherit;font-weight:900;font-size:clamp(16px,2.8vh,23px);padding:10px 16px;
+  border-radius:999px;border:3px solid #f0ddc4;background:#fff;color:#2b2118;cursor:pointer}
+.proveitem.ok{border-color:#16a34a;background:#dcfce7}
+.proveitem.no{border-color:#e11d48;background:#ffe4e6;opacity:.75;text-decoration:line-through}
+.proveitem:disabled{cursor:default}
+.parateams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  width:min(900px,100%);margin:1vh auto}
+.parateam{background:#fff;border:3px solid #f0ddc4;border-radius:20px;padding:10px}
+.parateam.now{border-color:#7c3aed;box-shadow:0 0 0 3px #ede9fe}
+.parateamhead{font-weight:900;color:#3b1d8f;font-size:clamp(16px,2.8vh,23px);margin-bottom:6px}
+.paradrawtv{width:min(560px,92vw);margin:1vh auto}
+.paradrawtv svg{width:100%;height:auto;display:block;background:#fff;border-radius:20px;
+  border:3px solid #f0ddc4}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-prove-"],.wrap[class*="phase-para-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .wrap[class*="phase-prove-"] .peruwrap,.wrap[class*="phase-para-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  .paradrawtv{width:min(46vh,560px)}
+  /* 10 game cards: TV home 5 x 2, lobby 3-col compact (last card wide) */
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none}
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(54px,11vh,96px)}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:clamp(14px,2.2vh,19px)}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:11.5px}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 6}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(46px,7vh,62px)!important}
+}
+@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:42px!important}
+  .wrap.phase-home .hostcard .gamecard .gc-art{height:44px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{display:none}
+}
+@media(max-width:899px){
+  /* phone: 10 cards, 2 per row compact */
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard .gc-art{height:78px}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:15px}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:11.5px}
+  .parateams{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 
 </head>
@@ -3447,15 +3537,17 @@ const GAME_META={
  keri:['Abhinaya Samrat','4+ kalikkar · 2-4 team · padam abhinayam'],
  imposter:['Kallan Kappalil Thanne','4+ kalikkar · clue paranjhu pidikku'],
  dialogue:['Dialogue Master','Ee dialogue ethu movie? Guess cheyyu!'],
- oruvakkil:['Oru Vakkil','6 words vare clue, word guess'],
  whispers:['Malayali Whispers','Varaykku, describe cheyyu, chain kalakku!'],
  peru:['Peru Sthalam Sadhanam','Letter kandu peru, sthalam, sadhanam, animal, paattu ezhuthu!'],
  wink:['Kannu Chimmi Kollam','5+ kalikkar · kannu chimmi kollu, detective pidikku!'],
  higher:['Kooduthal Aano Kuravaano?','3+ kalikkar · card guess, 3 life ❤️❤️❤️'],
+ wrong:['Thettaya Utharam Mathram','3+ kalikkar · thettaya utharam mathram parayu! 🤪'],
+ prove:['Prove Cheyyu!','3+ kalikkar · bid cheyyu, prove cheyyu! 💪'],
+ para:['Para, Kaanikku, Varaykku, Moolu!','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
 };
-const MINI_GAME_TYPES=['dialogue','oruvakkil'];
+const MINI_GAME_TYPES=['dialogue'];
 function gameCardsHtml(selected, attr){
-  const order=['keri','imposter','dialogue','oruvakkil','whispers','peru','wink','higher'];
+  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="lazy"></span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -3559,7 +3651,7 @@ const sfx = {
 };
 // ---- Background music for every game (TV/host screen only) ----
 // NEBIN's lofi loop plays very low in the lobby + Abhinaya Samrat +
-// Dialogue Master + Oru Vakkil + Malayali Whispers. Kallan Kappalil Thanne
+// Dialogue Master + Malayali Whispers. Kallan Kappalil Thanne
 // keeps its original light spy groove (NOT the James Bond theme):
 // minor-key muted plucks + soft brass stabs, generated live, quieter
 // in vote, stops on guess/reveal/finished so suspense + winner and
@@ -4446,6 +4538,19 @@ function render(){
         ${[45,60,90].map(n=>`<button class="chip ${(state.peru&&state.peru.timerSec)===n?'on':''}" data-perutimer="${n}">${n} sec</button>`).join('')}</div>
         <p class="muted" style="font-weight:700">🔤 Oro round-um oru letter varum. Aa letter-il thudangunna <b>Peru · Kerala sthalam · Veetile sadhanam · Animal/Bird · 🎵 Paattu</b> phone-il ezhuthu. Unique answer 10 point, same answer vere aalkkum undenkil 5 point 😂 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Peru Sthalam Sadhanam thudangu 🔤'}</button></div>
+        ` : state.gameType==='prove' ? `
+        <h3>Ethra round?</h3><div class="seg">
+        ${[5,10].map(n=>`<button class="chip ${(state.prove&&state.prove.rounds)===n?'on':''}" data-proverounds="${n}">${n} round</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">💪 Category varum — <b>ethra ennam parayam</b> ennu bid cheyyu! Kooduthal bid cheyyam, allenkil <b>Prove Cheyyu!</b> ennu challenge cheyyam. Bidder 30 second-il phone-il list cheyyanam, host/mattullavar accept/reject cheyyum. Success aayaal +bid point, fail aayaal challenger +5, bidder -3 😱 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Prove Cheyyu thudangu 💪'}</button></div>
+        ` : state.gameType==='para' ? `
+        <h3>Oro team-inum ethra turn?</h3><div class="seg">
+        ${[5,10].map(n=>`<button class="chip ${(state.para&&state.para.turnsPerTeam)===n?'on':''}" data-paraturns="${n}">${n} turn</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">🎭 2 team! Actor-inte phone-il secret word + mode varum: <b>🗣️ Para</b> (word parayaathe explain), <b>🎭 Kaanikku</b> (abhinayam), <b>🎨 Varaykku</b> (phone-il varaykku, TV-yil kaanam), <b>🎵 Moolu</b> (paattu moolu). 60 second, team guess cheyyu — correct +10, pass -2! Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Para, Kaanikku, Varaykku, Moolu thudangu 🎭'}</button></div>
+        ` : state.gameType==='wrong' ? `
+        <p class="muted" style="font-weight:700">🤪 Easy question varum — <b>thettaya utharam mathram</b> parayanam, vegam! Sheri utharam paranjaalo, blank aayaalo, samayam kazhinjaalo, munpathe utharam repeat cheythaalo 1 life pokum ❤️❤️❤️ Thettaya funny utharam +2 point! Oro round-um timer vegam aavum (10 sec → 4 sec) ⏰ Last alive jayikkum 🏆 Thottavarkku punishment!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Thettaya Utharam Mathram thudangu 🤪'}</button></div>
         ` : state.gameType==='higher' ? `
         <p class="muted" style="font-weight:700">🃏 Card kaanikkum. Ninte turn-il adutha card <b>kooduthal aano kuravaano</b> guess cheyyu. Correct aayaal +2 point, thappiyaalo same card vannaalo 1 life pokum ❤️❤️❤️ Ace aanu ettavum valuthu! 3 life theernnaal out, last alive jayikkum 🏆 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
@@ -4499,6 +4604,9 @@ function render(){
   if(state.phase && state.phase.startsWith('peru-')) h += peruHtml(isHost);
   if(state.phase && state.phase.startsWith('wink-')) h += winkHtml(isHost);
   if(state.phase && state.phase.startsWith('higher-')) h += higherHtml(isHost);
+  if(state.phase && state.phase.startsWith('wrong-')) h += wrongHtml(isHost);
+  if(state.phase && state.phase.startsWith('prove-')) h += proveHtml(isHost);
+  if(state.phase && state.phase.startsWith('para-')) h += paraHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -4653,11 +4761,14 @@ function render(){
 
   const KNOWN_PHASES=['lobby','ready','ready-start','acting','steal','reveal','finished',
     'imp-clue','imp-discuss','imp-vote','imp-guess','imp-reveal','imp-finished',
-    'mini-clue','mini-question','mini-reveal','mini-finished',
+    'mini-question','mini-reveal','mini-finished',
     'wh-play','wh-reveal','wh-finished',
     'peru-play','peru-review','peru-reveal','peru-finished',
     'wink-play','wink-finished',
-    'higher-play','higher-finished'];
+    'higher-play','higher-finished',
+    'wrong-play','wrong-finished',
+    'prove-bid','prove-list','prove-review','prove-finished',
+    'para-ready','para-play','para-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4677,15 +4788,15 @@ function render(){
   const ae=document.activeElement;
   const focusId=ae && ae.id;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#miniClueInput')||$('#whTextInput');
+  const clueEl=$('#proveInput')||$('#whTextInput')||$('#wrongInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#miniClueInput')||$('#whTextInput');
+  const nclue=$('#proveInput')||$('#whTextInput')||$('#wrongInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='miniClueInput'||focusId==='whTextInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='wrongInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='miniClueInput' && focusId!=='whTextInput'){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='wrongInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
   else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
     if(el) el.focus({preventScroll:true}); }
@@ -4705,23 +4816,12 @@ function miniHtml(isHost){
   const actor=state.players.find(pl=>pl.id===m.actorId);
   let h=`<div class="miniwrap"><div class="commentary">${esc(state.commentary)}</div>
     <div class="turnline">${GAME_META[state.gameType][0]} · Round ${m.round||1}/${m.rounds||5}${remain!==null?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
-  if(state.phase==='mini-clue'){
-    if(m.mySecret) h+=`<div class="impword"><div class="lbl">Ninte word · Ninakku mathram 🤫</div><div class="secret">${esc(m.mySecret)}</div>
-      <p class="muted" style="font-weight:700">6 words vare clue thaa (word thanne parayaruthu!) · <span id="miniClueCount">0/6 words</span></p>
-      <input class="miniclueinput" id="miniClueInput" maxlength="120" placeholder="Clue ezhuthu (6 words vare)" autocomplete="off">
-      <div style="margin-top:12px"><button class="btn" id="miniClueBtn" style="max-width:420px;margin:0 auto">Clue kodukku ☝️</button></div></div>`;
-    else h+=`<div class="miniprompt">${actor?esc(actor.name):''} clue aalochikkunnu... 🤔</div>`;
-    if(isHost) h+=`<button class="btn soft" id="miniRevealBtn" style="max-width:420px;margin:8px auto">Skip / Reveal</button>`;
-  }
   if(state.phase==='mini-question'){
     if(state.gameType==='dialogue' && m.prompt)
       h+=`<p class="bigline">💬 Ee dialogue ethu movie?</p><div class="miniprompt">${esc(m.prompt)}</div>`;
-    else if(m.clue) h+=`<div class="miniprompt miniclueshow">Clue: ${esc(m.clue)}</div>`;
     else if(m.prompt) h+=`<div class="miniprompt">${esc(m.prompt)}</div>`;
-    if(actor && state.gameType==='oruvakkil')
-      h+=`<p class="bigline">${avatarHtml(actor)} ${esc(actor.name)} clue thannu</p>`;
     h+=`<p class="muted" style="font-weight:800">${(m.votedIds||[]).length}/${m.voterCount||state.players.length} answer cheythu</p>`;
-    if(!isHost && state.you && m.actorId!==state.you.id && m.options)
+    if(!isHost && state.you && m.options)
       h+=`<div class="minioptions">${m.options.map((o,i)=>`<button class="miniopt ${m.myVote===i?'on':''}" data-minianswer="${i}">${esc(o)}${m.myVote===i?' ✅':''}</button>`).join('')}</div>`;
     else if(m.options)
       h+=`<div class="minioptions">${m.options.map(o=>`<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
@@ -4731,7 +4831,6 @@ function miniHtml(isHost){
     const r=m.reveal;
     h+=`<div class="card revealcard impreveal"><div class="lbl">${state.gameType==='dialogue'?'🎬 Correct movie':'Correct answer'}</div>
       <div class="secret">${esc(r.answerText||'')}</div>
-      ${r.secretWord?`<p style="font-weight:800">Word: ${esc(r.secretWord)}${r.clue?' · Clue: '+esc(r.clue):''}</p>`:''}
       <p class="result">${r.correctCount} per correct! 🎉${r.fastestId?' ⚡ Fastest: '+esc((state.players.find(pl=>pl.id===r.fastestId)||{}).name||'')+(r.answerMs&&r.answerMs[r.fastestId]!=null?' ('+(r.answerMs[r.fastestId]/1000).toFixed(1)+' sec)':''):''}</p>
       <div class="impplayers">${state.players.map(pl=>`<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${r.speedRank&&r.speedRank[pl.id]?' · ⚡#'+r.speedRank[pl.id]:''}${r.points[pl.id]?' · +'+r.points[pl.id]:''}</span>`).join('')}</div>
       </div>${miniScoreList(false,r.points||{})}`;
@@ -4930,6 +5029,259 @@ function higherHtml(isHost){
   }
   if(!isHost && state.phase!=='higher-finished') s+=stickerCard();
   return s+'</div>';
+}
+
+// ---- Thettaya Utharam Mathram client ----
+let wrongDraft={key:'',text:''};
+function wrongDraftKey(){ const w=state&&state.wrong;
+  return w?(state.code+'|'+w.round+'|'+w.turnId+'|'+(w.question||'')):''; }
+function wrongScoreList(final=false){
+  const w=state.wrong||{};
+  return playerScoreCardHtml(w.scores||[],
+    final?'🏁 Final scoreboard':'📊 Scoreboard', final, null);
+}
+function wrongHtml(isHost){
+  const w=state.wrong||{};
+  const out=new Set(w.outIds||[]);
+  const turn=state.players.find(pl=>pl.id===w.turnId);
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🤪 Thettaya Utharam Mathram · Round ${w.round||1}${state.phase==='wrong-play'&&turn?' · '+esc(turn.name)+'-inte turn':''}${remain!==null&&state.phase==='wrong-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+  if(state.phase==='wrong-play'){
+    s+=`<div class="wrongq">${esc(w.question||'')}</div>
+      <div class="winkplayers">${state.players.map(pl=>{
+        const lives=(w.lives||{})[pl.id]==null?3:w.lives[pl.id];
+        return `<span class="winkplayer ${out.has(pl.id)?'dead':''} ${pl.id===w.turnId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${out.has(pl.id)?'😵 out':'❤️'.repeat(lives)||'💔'}</span>`;
+      }).join('')}</div>`;
+    if(w.lastResult)
+      s+=`<div class="wrongreveal">${esc(w.lastResult.name)}: ${w.lastResult.answer?'"'+esc(w.lastResult.answer)+'"':'—'} · ${esc(w.lastResult.label||'')} <span class="muted">(Sheri utharam: ${esc(w.lastResult.correctAnswer||'')})</span></div>`;
+    if(w.prevAnswer)
+      s+=`<p class="muted" style="font-weight:800">🔁 Repeat cheyyan paadilla: "${esc(w.prevAnswer)}"</p>`;
+    if(!isHost && state.you && state.you.id===w.turnId){
+      const key=wrongDraftKey();
+      const val=wrongDraft.key===key?wrongDraft.text:'';
+      s+=`<p class="bigline">Thettaya utharam vegam parayu! 🤪</p>
+        <input class="wronginput" id="wrongInput" maxlength="80" autocomplete="off"
+          placeholder="Thettaya utharam type cheyyu" value="${esc(val)}">
+        <div class="lobbyactions"><button type="button" class="btn" id="wrongSubmitBtn">Utharam ayikku 🤪</button></div>
+        <p class="muted" style="font-weight:700">Paranjalum mathi — host mark cheyyum. Sheri utharam paranjaal life pokum!</p>`;
+    } else if(!isHost && state.you && out.has(state.you.id)){
+      s+=`<p class="bigline">😵 Nee out aayi! Baakki ullavar kalikkunnathu kaanu 👀</p>`;
+    } else {
+      s+=`<p class="bigline">${turn?esc(turn.name):''} thettaya utharam parayunnu... 🤪</p>`;
+    }
+    if(isHost)
+      s+=`<div class="lobbyactions"><button type="button" class="btn wronghostbtn" id="wrongCorrectBtn">🚨 Correct answer paranjhu!</button></div>`;
+  }
+  if(state.phase==='wrong-finished'){
+    const win=state.players.find(pl=>pl.id===w.winnerId);
+    s+=`<div class="card punishscreen ${punishScreenClass()}">
+      <p class="bigline">🤪 ${win?esc(win.name):''} jayichu! Thettaya utharam champion 🏆</p>
+      ${endFunHtml(w.scores||[],'Thettaya Utharam Mathram kazhinju!')}${wrongScoreList(true)}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='wrong-finished') s+=stickerCard();
+  return s+'</div>';
+}
+
+
+// ---- Prove Cheyyu! client ----
+let proveDraft={key:'',text:''};
+function proveDraftKey(){ const p=state&&state.prove;
+  return p?(state.code+'|'+p.round+'|'+(p.category||'')+'|'+p.bidderId):''; }
+function proveScoreList(final=false){
+  const p=state.prove||{};
+  return playerScoreCardHtml(p.scores||[],
+    final?'🏁 Final scoreboard':'📊 Scoreboard', final, null);
+}
+function proveItemsHtml(isHost){
+  const p=state.prove||{};
+  const canToggle=isHost || (state.you && state.you.id!==p.bidderId);
+  if(!(p.items||[]).length)
+    return `<p class="muted" style="font-weight:800">Items onnum illa 😶</p>`;
+  return `<div class="proveitems">${p.items.map((it,i)=>`
+    <button type="button" class="proveitem ${it.accepted?'ok':'no'}"
+      ${canToggle&&state.phase==='prove-review'?`data-provetoggle="${i}"`:'disabled'}>
+      ${it.accepted?'✅':'❌'} ${esc(it.text)}</button>`).join('')}</div>`;
+}
+function proveHtml(isHost){
+  const p=state.prove||{};
+  const turn=state.players.find(pl=>pl.id===p.turnId);
+  const bidder=state.players.find(pl=>pl.id===p.bidderId);
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">💪 Prove Cheyyu! · Round ${p.round||1}/${p.rounds||5}${remain!==null&&state.phase==='prove-list'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+  if(p.lastResult && state.phase!=='prove-finished')
+    s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`;
+  if(['prove-bid','prove-list','prove-review'].includes(state.phase))
+    s+=`<div class="wrongq">💪 ${esc(p.category||'')}</div>`;
+  if(state.phase==='prove-bid'){
+    s+=`<p class="bigline">${p.bid?esc(bidder?bidder.name:'')+' bid: <b>'+p.bid+' ennam</b>':'Aarum bid cheythilla — first bid cheyyu!'}</p>`;
+    if(!isHost && state.you && state.you.id===p.turnId){
+      s+=`<p class="bigline">Ninte turn! Ethra ennam parayam? 💪</p>
+        <div class="provebidrow">${[1,2,3,5].map(n=>`<button type="button" class="btn soft provebidbtn" data-provebid="${p.bid+n}">Bid ${p.bid+n}</button>`).join('')}</div>`;
+      if(p.bid>0)
+        s+=`<div class="lobbyactions"><button type="button" class="btn provechallengebtn" id="proveChallengeBtn">💪 Prove Cheyyu! Challenge!</button></div>
+          <p class="muted" style="font-weight:700">Challenge cheythaal ${esc(bidder?bidder.name:'')} ${p.bid} ennam list cheyyanam. Pattiyilla enkil ninakku +5!</p>`;
+    } else {
+      s+=`<p class="bigline">${turn?esc(turn.name):''} bid cheyyunnu... 🤔</p>`;
+    }
+    s+=proveScoreList(false);
+  }
+  if(state.phase==='prove-list'){
+    s+=`<p class="bigline">${esc(bidder?bidder.name:'')} ${p.bid} ennam list cheyyunnu... (${(p.items||[]).length}/${p.bid})</p>
+      ${proveItemsHtml(isHost)}`;
+    if(!isHost && state.you && state.you.id===p.bidderId){
+      const key=proveDraftKey();
+      const val=proveDraft.key===key?proveDraft.text:'';
+      s+=`<input class="wronginput" id="proveInput" maxlength="60" autocomplete="off"
+          placeholder="Oru item type cheyyu" value="${esc(val)}">
+        <div class="lobbyactions"><button type="button" class="btn" id="proveAddBtn">Add cheyyu ➕</button>
+        <button type="button" class="btn soft" id="proveDoneBtn">Kazhinju ✅</button></div>
+        <p class="muted" style="font-weight:700">Repeat paadilla! ${p.bid} ennam venam, 30 second mathram ⏰</p>`;
+    }
+  }
+  if(state.phase==='prove-review'){
+    s+=`<p class="bigline">🧐 ${esc(bidder?bidder.name:'')} list: ${p.acceptedCount}/${p.bid} accepted</p>
+      <p class="muted" style="font-weight:800">Item thottu accept ✅ / reject ❌ cheyyu (host / mattullavar)</p>
+      ${proveItemsHtml(isHost)}`;
+    if(isHost)
+      s+=`<div class="lobbyactions"><button type="button" class="btn" id="proveResultsBtn">Results kaanikku 🏆</button></div>`;
+    s+=proveScoreList(false);
+  }
+  if(state.phase==='prove-finished'){
+    s+=`<div class="card punishscreen ${punishScreenClass()}">
+      <p class="bigline">💪 Prove Cheyyu kazhinju! 🏆</p>
+      ${p.lastResult?`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`:''}
+      ${endFunHtml(p.scores||[],'Prove Cheyyu kazhinju!')}${proveScoreList(true)}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='prove-finished') s+=stickerCard();
+  return s+'</div>';
+}
+
+// ---- Para, Kaanikku, Varaykku, Moolu! client ----
+let paraDraft={key:'',strokes:[]};
+let paraDrawLastSend=0;
+function paraDraftKey(){ const p=state&&state.para;
+  return p?(state.code+'|'+p.turnIndex+'|'+p.actorId):''; }
+function paraSendDraw(force){
+  const now=Date.now();
+  if(!force && now-paraDrawLastSend<700) return;
+  paraDrawLastSend=now;
+  act('paraDraw',{strokes:paraDraft.strokes});
+}
+function paraTeamHtml(){
+  const p=state.para||{};
+  const teamOf=id=>{ const t=(p.teamOf||[]).find(x=>x.playerId===id); return t?t.team:null; };
+  return `<div class="parateams">${[0,1].map(team=>`
+    <div class="parateam ${p.currentTeam===team?'now':''}">
+      <div class="parateamhead">Team ${team+1} · ${(p.teamScores||[0,0])[team]} point</div>
+      <div class="impplayers">${state.players.filter(pl=>teamOf(pl.id)===team)
+        .map(pl=>`<span class="impplayer ${pl.id===p.actorId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${pl.id===p.actorId?' 🎭':''}</span>`).join('')}</div>
+    </div>`).join('')}</div>`;
+}
+function paraHtml(isHost){
+  const p=state.para||{};
+  const actor=state.players.find(pl=>pl.id===p.actorId);
+  const isActor=!isHost && state.you && state.you.id===p.actorId;
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🎭 Para, Kaanikku, Varaykku, Moolu! · Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10}${remain!==null&&state.phase==='para-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+  if(p.lastResult && state.phase!=='para-finished')
+    s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`;
+  if(['para-ready','para-play'].includes(state.phase)){
+    s+=`<div class="wrongq">${esc(p.modeIcon||'')} ${esc(p.modeLabel||'')}!</div>
+      <p class="muted" style="font-weight:800">${esc(p.modeHint||'')}</p>
+      ${paraTeamHtml()}`;
+    if(isActor){
+      s+=`<div class="impword"><div class="lbl">Ninte secret word · Ninakku mathram 🤫</div>
+        <div class="secret">${esc(p.myWord||'')}</div></div>`;
+      if(state.phase==='para-ready')
+        s+=`<div class="lobbyactions"><button type="button" class="btn" id="paraBeginBtn">🎬 Thudangu ▶️ (60 sec)</button></div>`;
+      if(state.phase==='para-play' && p.mode==='varaykku'){
+        const key=paraDraftKey();
+        if(paraDraft.key!==key) paraDraft={key,strokes:[]};
+        s+=`<div class="whcanvasbox"><canvas id="paraCanvas" width="1000" height="1000" aria-label="Varaykkanulla canvas"></canvas></div>
+          <div class="lobbyactions"><button type="button" class="btn soft" id="paraClearBtn">🗑️ Clear</button></div>`;
+      }
+    } else if(state.phase==='para-play' && p.mode==='varaykku'){
+      s+=`<div class="paradrawtv">${whStrokesSvg(p.strokes||[])}</div>
+        <p class="bigline">🎨 ${esc(actor?actor.name:'')} varakkunnu — enthaannu guess cheyyu!</p>`;
+    } else {
+      s+=`<p class="bigline">${esc(actor?actor.name:'')} ${state.phase==='para-ready'?'ready aavunnu...':'kalikkunnu! Team guess cheyyu!'} 🎭</p>`;
+    }
+    if(state.phase==='para-play' && (isHost || isActor))
+      s+=`<div class="provebidrow">
+        <button type="button" class="btn" id="paraCorrectBtn">✅ Correct! +10</button>
+        <button type="button" class="btn soft" id="paraPassBtn">⏭️ Pass -2</button>
+        <button type="button" class="btn soft" id="paraSkipBtn">⏩ Skip</button></div>`;
+    if(state.phase==='para-ready' && isHost)
+      s+=`<div class="lobbyactions"><button type="button" class="btn soft" id="paraSkipBtn">⏩ Skip turn</button></div>`;
+  }
+  if(state.phase==='para-finished'){
+    s+=`<div class="card punishscreen ${punishScreenClass()}">
+      <p class="bigline">🎭 ${p.winnerTeam==null?'Randu team-um tie!':'Team '+(p.winnerTeam+1)+' jayichu! 🏆'}</p>
+      ${p.lastResult?`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`:''}
+      ${paraTeamHtml()}${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='para-finished') s+=stickerCard();
+  return s+'</div>';
+}
+function bindParaCanvas(){
+  const canvas=$('#paraCanvas');
+  if(!canvas) return;
+  whDrawStrokesOnCanvas(canvas,paraDraft.strokes);
+  let drawing=null, activePointer=null;
+  const pos=ev=>{
+    const r=canvas.getBoundingClientRect();
+    const clamp=v=>Math.max(0,Math.min(1000,Math.round(v)));
+    return [clamp((ev.clientX-r.left)/r.width*1000),
+            clamp((ev.clientY-r.top)/r.height*1000)];
+  };
+  canvas.addEventListener('pointerdown',ev=>{
+    if(activePointer!==null||ev.isPrimary===false) return;
+    ev.preventDefault();
+    activePointer=ev.pointerId;
+    try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+    drawing={c:0,w:8,pts:[pos(ev)]};
+    paraDraft.strokes.push(drawing);
+    whDrawStrokesOnCanvas(canvas,paraDraft.strokes);
+    paraSendDraw(false);
+  });
+  canvas.addEventListener('pointermove',ev=>{
+    if(!drawing||ev.pointerId!==activePointer) return;
+    if(ev.pointerType==='mouse'&&!(ev.buttons&1)){ drawing=null; activePointer=null; return; }
+    ev.preventDefault();
+    const events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    for(const e of events){
+      const pt=pos(e), last=drawing.pts[drawing.pts.length-1];
+      if(Math.abs(last[0]-pt[0])<6&&Math.abs(last[1]-pt[1])<6) continue;
+      if(Math.hypot(pt[0]-last[0],pt[1]-last[1])>WH_MAX_JUMP){
+        drawing={c:0,w:8,pts:[pt]};
+        paraDraft.strokes.push(drawing);
+        continue;
+      }
+      if(drawing.pts.length>=400) break;
+      drawing.pts.push(pt);
+    }
+    whDrawStrokesOnCanvas(canvas,paraDraft.strokes);
+    paraSendDraw(false);
+  });
+  const end=ev=>{
+    if(ev.pointerId!==activePointer) return;
+    ev.preventDefault();
+    activePointer=null;
+    if(drawing){ drawing=null; paraSendDraw(true); }
+  };
+  canvas.addEventListener('pointerup',end);
+  canvas.addEventListener('pointercancel',end);
+  canvas.addEventListener('pointerleave',end);
+  canvas.addEventListener('lostpointercapture',end);
 }
 
 // ---- Malayali Whispers client: finger canvas + describe + reveal ----
@@ -5919,10 +6271,6 @@ function bind(){
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>hostAction('settings',{gameType:b.dataset.game}));
   document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
   document.querySelectorAll('[data-minianswer]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('miniAnswer',{choice:+b.dataset.minianswer}); });
-  const mci=$('#miniClueInput');
-  if(mci) mci.addEventListener('input',()=>{ const n=mci.value.trim()?mci.value.trim().split(/\s+/).length:0;
-    const c=$('#miniClueCount'); if(c) c.textContent=Math.min(n,6)+'/6 words'+(n>6?' (first 6 mathram pokum)':''); });
-  on('#miniClueBtn',()=>{ const i=$('#miniClueInput'); if(i) act('miniClue',{clue:i.value.trim().split(/\s+/).slice(0,6).join(' ')}); });
   on('#miniNextBtn',()=>{ if(me && me.role==='host') hostAction('miniNext'); else act('miniNext'); });
   on('#miniRevealBtn',()=>hostAction('miniReveal'));
   document.querySelectorAll('[data-whdraw]').forEach(b=>b.onclick=()=>hostAction('settings',{whDrawSec:+b.dataset.whdraw}));
@@ -5941,6 +6289,45 @@ function bind(){
   on('#peruRevealBtn',()=>hostAction('peruReview'));
   on('#winkDieBtn',()=>{ sfx.passSad(); act('winkDie'); });
   document.querySelectorAll('[data-higherguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('higherGuess',{choice:b.dataset.higherguess}); });
+  const wrongInp=$('#wrongInput');
+  if(wrongInp){
+    wrongInp.addEventListener('input',()=>{ wrongDraft={key:wrongDraftKey(),text:wrongInp.value}; });
+    wrongInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
+      const b=$('#wrongSubmitBtn'); if(b) b.click(); } });
+    if(document.activeElement!==wrongInp) wrongInp.focus({preventScroll:true});
+  }
+  on('#wrongSubmitBtn',()=>{ const i=$('#wrongInput'); sfx.voteTap();
+    act('wrongAnswer',{answer:i?i.value.trim():''}); wrongDraft={key:'',text:''}; });
+  on('#wrongCorrectBtn',()=>{ sfx.buzzer(); hostAction('wrongCorrect'); });
+  document.querySelectorAll('[data-proverounds]').forEach(b=>b.onclick=()=>hostAction('settings',{proveRounds:+b.dataset.proverounds}));
+  document.querySelectorAll('[data-paraturns]').forEach(b=>b.onclick=()=>hostAction('settings',{paraTurns:+b.dataset.paraturns}));
+  document.querySelectorAll('[data-provebid]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('proveBid',{count:+b.dataset.provebid}); });
+  on('#proveChallengeBtn',()=>{ sfx.buzzer(); act('proveChallenge'); });
+  const proveInp=$('#proveInput');
+  if(proveInp){
+    proveInp.addEventListener('input',()=>{ proveDraft={key:proveDraftKey(),text:proveInp.value}; });
+    proveInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
+      const b=$('#proveAddBtn'); if(b) b.click(); } });
+    if(document.activeElement!==proveInp) proveInp.focus({preventScroll:true});
+  }
+  on('#proveAddBtn',()=>{ const i=$('#proveInput'); if(!i||!i.value.trim()) return;
+    sfx.voteTap(); act('proveAdd',{item:i.value.trim()}); proveDraft={key:'',text:''}; });
+  on('#proveDoneBtn',()=>{ sfx.pop(); act('proveDone'); });
+  document.querySelectorAll('[data-provetoggle]').forEach(b=>b.onclick=()=>{
+    sfx.voteTap();
+    if(me && me.role==='host') hostAction('proveToggle',{index:+b.dataset.provetoggle});
+    else act('proveToggle',{index:+b.dataset.provetoggle}); });
+  on('#proveResultsBtn',()=>hostAction('proveResults'));
+  on('#paraBeginBtn',()=>{ sfx.pop(); act('paraBegin'); });
+  on('#paraCorrectBtn',()=>{ sfx.cheer();
+    if(me && me.role==='host') hostAction('paraCorrect'); else act('paraCorrect'); });
+  on('#paraPassBtn',()=>{ sfx.passSad();
+    if(me && me.role==='host') hostAction('paraPass'); else act('paraPass'); });
+  on('#paraSkipBtn',()=>{ sfx.pop();
+    if(me && me.role==='host') hostAction('paraSkip'); else act('paraSkip'); });
+  on('#paraClearBtn',()=>{ paraDraft.strokes=[]; const c=$('#paraCanvas');
+    if(c) whDrawStrokesOnCanvas(c,paraDraft.strokes); paraSendDraw(true); });
+  bindParaCanvas();
   document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
   on('#peruResultsBtn',()=>hostAction('peruResults'));
@@ -6098,6 +6485,9 @@ function effects(){
     if(state.phase==='peru-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wink-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='higher-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='wrong-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='prove-finished'){ sfx.fanfare(); confetti(120); }
+    if(state.phase==='para-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
     if(state.phase==='imp-guess'){ sfx.revealCaught(); confetti(50); }
     if(state.phase==='imp-reveal'){
@@ -6231,10 +6621,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-clue','mini-question','wh-play','peru-play'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-guess','mini-question','wh-play','peru-play','wrong-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='wrong-play'?((state.wrong&&state.wrong.timerSec)||10):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
