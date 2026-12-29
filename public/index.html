@@ -3416,6 +3416,50 @@ body[data-phase^="tourney-"] .bgart{display:none!important}
   .tourneybracket{justify-content:flex-start}
   .tourneyround{min-width:160px}
 }
+
+/* ===== Keeriyum Paambum: bet + 1v1 duel + chips (12th game) ===== */
+body[data-phase^="duel-"]{background:linear-gradient(160deg,#fff6e5,#ffe4e6 55%,#fef3c7)}
+body[data-phase^="duel-"] .bgart{display:none!important}
+.wrap[class*="phase-duel-"] .card{background:#ffffff!important;color:#2b2118!important}
+.wrap[class*="phase-duel-"] .topbar .name{color:#9f1239!important}
+.phase-duel-finished .commentary,.phase-duel-finished .turnline{display:none!important}
+.duelchips{font-weight:900;color:#b45309;font-size:clamp(15px,2.6vh,21px)}
+.duelbetsplit{font-weight:800;color:#9f1239;font-size:clamp(12.5px,2.1vh,16px)}
+.duelbetrow{display:flex;align-items:center;gap:8px;justify-content:center;
+  width:min(680px,100%);margin:.6vh auto;flex-wrap:wrap}
+.duelbetname{display:inline-flex;align-items:center;gap:7px;font-weight:900;
+  font-size:clamp(16px,2.8vh,22px);min-width:130px;justify-content:flex-end}
+.duelbetbtn{flex:0 1 110px;min-height:54px;font-size:clamp(16px,2.8vh,22px)!important}
+.duelbetbtn.on{outline:4px solid #f59e0b}
+.dueltapbtn{display:block;width:min(520px,94%);margin:2vh auto;
+  min-height:clamp(110px,24vh,190px);font-size:clamp(24px,5vh,40px)!important;
+  border-radius:32px!important}
+.dueltapbtn.go{background:#16a34a!important;color:#fff!important;
+  box-shadow:0 0 0 6px #bbf7d0,0 18px 40px rgba(22,163,74,.4)}
+.duelclaimrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  width:min(560px,100%);margin:1vh auto}
+.duelclaimbtn{flex:1 1 64px;min-height:58px;font-size:clamp(19px,3.4vh,27px)!important}
+.duelpenalty{font-weight:800;color:#9f1239;background:#fff1f2;border:2px solid #fda4af;
+  border-radius:14px;padding:6px 12px;margin:2px 0 8px;text-align:left}
+@media(min-width:900px) and (orientation:landscape){
+  .wrap[class*="phase-duel-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .wrap[class*="phase-duel-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
+  /* 12 game cards: TV home 6 x 2, lobby 3/row x 4 compact */
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(44px,8.5vh,76px)}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(40px,6vh,54px)!important}
+}
+@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:36px!important}
+}
+@media(max-width:899px){
+  /* phone: 12 cards, 2 per row (even count, no wide card) */
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
+  .duelbetname{min-width:0;justify-content:center;width:100%}
+}
 </style>
 
 </head>
@@ -3593,10 +3637,11 @@ const GAME_META={
  prove:['Prove Cheyyu!','3+ kalikkar · bid cheyyu, prove cheyyu! 💪'],
  para:['Para, Kaanikku, Varaykku, Moolu!','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
  tournament:['🏆 Tournament','4+ kalikkar · knockout bracket · 1v1 best of 3 ⚔️'],
+ duel:['🐍 Keeriyum Paambum','4+ kalikkar · 1v1 duel · bet cheyyu, chips edukku 🪙'],
 };
 const MINI_GAME_TYPES=['dialogue'];
 function gameCardsHtml(selected, attr){
-  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para','tournament'];
+  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para','tournament','duel'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="lazy"></span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span><span class="gc-sub">${GAME_META[val][1]}</span></span></button>`;
@@ -4600,6 +4645,11 @@ function render(){
         ` : state.gameType==='tournament' ? `
         <p class="muted" style="font-weight:700">🏆 <b>Knockout bracket!</b> Seeding shuffle, aalkkar power-of-2 alla enkil bye kittum 🎟️ Oro match-um <b>1v1 best of 3</b> quick challenges: Dialogue, Thettaya Utharam, Card guess, Peru letter, Prove list, Para/Kaanikku 🎭 Vegam correct answer point edukkkum, thottavan out, jayichavan next round — Semi, Final, Champion! 🏆 First-out-inu punishment 😈</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Tournament thudangu 🏆'}</button></div>
+        ` : state.gameType==='duel' ? `
+        <h3>Ethra round?</h3><div class="seg">
+        ${[5,10].map(n=>`<button class="chip ${(state.duel&&state.duel.roundsSetting)===n?'on':''}" data-duelrounds="${n}">${n} round</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700">⚔️ Oro round-um <b>2 duelists</b> random challenge-il muttum: reflex tap, dialogue, thettaya utharam, card, bluff, peru, prove, para 🎭 Bakki ellavarum phone-il <b>bet cheyyu</b> — 5 / 10 / ALL-IN chips 🪙 (start 100). Jayichavan +15, correct bet-inu wager kittum, thappiya bet-inu chips pokum + funny penalty 😈 Ettavum chips ullavan champion!</p>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Keeriyum Paambum thudangu 🐍'}</button></div>
         ` : state.gameType==='wrong' ? `
         <p class="muted" style="font-weight:700">🤪 Easy question varum — <b>thettaya utharam mathram</b> parayanam, vegam! Sheri utharam paranjaalo, blank aayaalo, samayam kazhinjaalo, munpathe utharam repeat cheythaalo 1 life pokum ❤️❤️❤️ Thettaya funny utharam +2 point! Oro round-um timer vegam aavum (10 sec → 4 sec) ⏰ Last alive jayikkum 🏆 Thottavarkku punishment!</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Thettaya Utharam Mathram thudangu 🤪'}</button></div>
@@ -4660,6 +4710,7 @@ function render(){
   if(state.phase && state.phase.startsWith('prove-')) h += proveHtml(isHost);
   if(state.phase && state.phase.startsWith('para-')) h += paraHtml(isHost);
   if(state.phase && state.phase.startsWith('tourney-')) h += tourneyHtml(isHost);
+  if(state.phase && state.phase.startsWith('duel-')) h += duelHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -4822,7 +4873,8 @@ function render(){
     'wrong-play','wrong-finished',
     'prove-bid','prove-list','prove-review','prove-finished',
     'para-ready','para-play','para-finished',
-    'tourney-bracket','tourney-match','tourney-point','tourney-finished'];
+    'tourney-bracket','tourney-match','tourney-point','tourney-finished',
+    'duel-bet','duel-play','duel-result','duel-finished'];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -4842,15 +4894,15 @@ function render(){
   const ae=document.activeElement;
   const focusId=ae && ae.id;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput');
+  const clueEl=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput')||$('#duelInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput');
+  const nclue=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput')||$('#duelInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='wrongInput'||focusId==='tourneyInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='wrongInput'||focusId==='tourneyInput'||focusId==='duelInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='wrongInput' && focusId!=='tourneyInput'){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='wrongInput' && focusId!=='tourneyInput' && focusId!=='duelInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
   else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
     if(el) el.focus({preventScroll:true}); }
@@ -5484,6 +5536,183 @@ function tourneyHtml(isHost){
       </div>`;
   }
   if(!isHost && state.phase!=='tourney-finished') s+=stickerCard();
+  return s+'</div>';
+}
+
+// ---- Keeriyum Paambum client: bet, duel, result, champion ----
+let duelDraft={key:'',text:''};
+function duelDraftKey(){ const d=state&&state.duel;
+  return d?(state.code+'|'+d.round+'|'+((d.challenge||{}).type||'')):''; }
+function duelPlayer(id){ return state.players.find(pl=>pl.id===id)||null; }
+function duelVsHtml(){
+  const d=state.duel||{};
+  const a=duelPlayer(d.aId), b=duelPlayer(d.bId);
+  const bal=id=>{ const r=(d.balances||[]).find(x=>x.playerId===id);
+    return r?r.score:100; };
+  const split=id=>(d.betSplit||[]).find(x=>x.playerId===id)||{bettors:0,chips:0};
+  const side=(pl,id)=>`<div class="tourneyside">${pl?avatarHtml(pl,'av-lg'):''}
+    <div class="tourneyname">${pl?esc(pl.name):''}</div>
+    <div class="duelchips">🪙 ${bal(id)} chips</div>
+    <div class="duelbetsplit">${split(id).bettors} bet · ${split(id).chips} chips</div></div>`;
+  return `<div class="tourneyvsrow">${side(a,d.aId)}
+    <div class="tourneybigvs">⚔️ VS<div class="tourneyscore">${esc((d.challenge||{}).label||'Duel')}</div>
+    <small>Round ${d.round||1}/${d.roundsSetting||5}</small></div>${side(b,d.bId)}</div>`;
+}
+function duelLeaderboardHtml(title){
+  const d=state.duel||{};
+  return playerScoreCardHtml((d.balances||[]).map(x=>({...x,
+    score:x.score})),title||'🪙 Chips leaderboard',false,null);
+}
+function duelHtml(isHost){
+  const d=state.duel||{};
+  const c=d.challenge||{};
+  const meId=state.you?state.you.id:null;
+  const inDuel=!!(meId && (meId===d.aId || meId===d.bId));
+  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
+  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
+    <div class="turnline">🐍 Keeriyum Paambum · Round ${d.round||1}/${d.roundsSetting||5}${remain!==null&&['duel-bet','duel-play'].includes(state.phase)?' · <span id="timerNum">'+remain+'</span> sec':''}${meId?' · 🪙 Ninte chips: '+(d.myBalance==null?100:d.myBalance):''}</div>`;
+  if(state.phase==='duel-bet'){
+    s+=duelVsHtml();
+    s+=`<p class="bigline">🪙 Aaru jayikkum? Bet cheyyu makkale! Correct aayaal wager kittum, thappiyaal pokum + funny penalty 😈</p>
+      <p class="muted" style="font-weight:800">${d.betCount||0}/${d.bettorCount||0} bet cheythu</p>`;
+    if(inDuel)
+      s+=`<p class="bigline">Nee duel-il aanu ⚔️ Ready aayikko — mattullavar bet cheyyunnu!</p>`;
+    else if(!isHost && meId){
+      if(d.myBet){ const t=duelPlayer(d.myBet.targetId);
+        s+=`<p class="bigline">Ninte bet: <b>${esc(t?t.name:'')}</b> · ${d.myBet.amount} chips ✅ Maattanamenkil veendum tap cheyyu</p>`; }
+      s+=[d.aId,d.bId].map(id=>{ const pl=duelPlayer(id);
+        return `<div class="duelbetrow"><span class="duelbetname">${pl?avatarHtml(pl):''} ${esc(pl?pl.name:'')}</span>
+          ${[5,10].map(n=>`<button type="button" class="btn soft duelbetbtn ${d.myBet&&d.myBet.targetId===id&&d.myBet.amount===n?'on':''}" data-duelbet="${id}|${n}" ${(d.myBalance||0)<n?'disabled':''}>${n} 🪙</button>`).join('')}
+          <button type="button" class="btn duelbetbtn" data-duelbet="${id}|all">ALL-IN 🔥</button></div>`;}).join('');
+    }
+    if(isHost)
+      s+=`<div class="lobbyactions"><button type="button" class="btn" id="duelStartBtn">🐍 Keeriyum Paambum thudangu!</button></div>`;
+    s+=duelLeaderboardHtml();
+  }
+  if(state.phase==='duel-play'){
+    s+=duelVsHtml();
+    s+=`<div class="wrongq">${esc(c.label||'')}</div>`;
+    if(c.type==='reflex'){
+      if(inDuel)
+        s+=c.go
+          ? `<button type="button" class="btn dueltapbtn go" data-duelanswer="tap">⚡ TAP!!!</button>`
+          : `<button type="button" class="btn soft dueltapbtn" data-duelanswer="tap">✋ Ready… GO varumbol tap cheyyu!</button>
+             <p class="muted" style="font-weight:800">Munpe tap cheythaal false start — duel pokum 😱</p>`;
+      else s+=`<p class="bigline">${c.go?'⚡ GO! Aaru vegam tap cheyyum?':'✋ Ready… GO varaan kaathirikkunnu…'}</p>`;
+    } else if(c.type==='dialogue'){
+      s+=`<p class="bigline">💬 Ee dialogue ethu movie? Vegam answer cheyyu!</p>
+        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
+      if(inDuel && !c.myAnswered)
+        s+=`<div class="minioptions">${(c.options||[]).map((o,i)=>
+          `<button type="button" class="miniopt" data-duelanswer="${i}">${esc(o)}</button>`).join('')}</div>`;
+      else
+        s+=`<div class="minioptions">${(c.options||[]).map(o=>
+          `<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
+    } else if(c.type==='wrong'){
+      s+=`<p class="bigline">🤪 Thettaya utharam mathram! Sheri paranjaal duel pokum!</p>
+        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
+    } else if(c.type==='higher'){
+      s+=`<p class="bigline">🃏 Card: <b>${esc((c.card||{}).label||'')}</b> — adutha card kooduthal aano kuravaano?</p>`;
+      if(inDuel && !c.myAnswered)
+        s+=`<div class="provebidrow">
+          <button type="button" class="btn provebidbtn" data-duelanswer="higher">⬆️ Kooduthal</button>
+          <button type="button" class="btn soft provebidbtn" data-duelanswer="lower">⬇️ Kuravu</button></div>`;
+    } else if(c.type==='peru'){
+      s+=`<p class="bigline">${esc(c.categoryIcon||'')} <b>${esc(c.letter||'')}</b> letter-il thudangunna ${esc(c.category||'')} ezhuthu — vegam!</p>`;
+    } else if(c.type==='prove'){
+      s+=`<p class="bigline">💪 Category: <b>${esc(c.category||'')}</b><br>
+        Ethra ennam list cheyyam? Comma ittu ezhuthu, kooduthal list cheythavan jayikkum!</p>`;
+    } else if(c.type==='bluff'){
+      const bluffer=duelPlayer(c.blufferId);
+      if(c.stage==='claim'){
+        if(meId===c.blufferId)
+          s+=`<div class="impword"><div class="lbl">Ninte secret number 🤫</div>
+            <div class="secret">${c.mySecret}</div></div>
+            <p class="bigline">🃏 Ethra aanennu claim cheyyu — sheri parayaam, bluff-um cheyyaam!</p>
+            <div class="duelclaimrow">${[1,2,3,4,5,6,7,8,9,10].map(n=>
+              `<button type="button" class="btn soft duelclaimbtn" data-duelanswer="${n}">${n}</button>`).join('')}</div>`;
+        else
+          s+=`<p class="bigline">🃏 ${esc(bluffer?bluffer.name:'')} claim cheyyunnu… bluff aano sheri aano ennu nee parayanam!</p>`;
+      } else {
+        s+=`<p class="bigline">🃏 ${esc(bluffer?bluffer.name:'')} parayunnu: <b>"Ente number ${c.claim} aanu!"</b></p>`;
+        if(inDuel && meId!==c.blufferId)
+          s+=`<div class="provebidrow">
+            <button type="button" class="btn provebidbtn" data-duelanswer="bluff">🤥 Bluff aanu!</button>
+            <button type="button" class="btn soft provebidbtn" data-duelanswer="truth">✅ Sheri aanu</button></div>`;
+        else if(meId===c.blufferId)
+          s+=`<p class="muted" style="font-weight:800">Opponent call cheyyunnu… mukham maattaathe nilkku 😎</p>`;
+      }
+    } else if(c.type==='para'){
+      s+=`<p class="bigline">${c.mode==='kaanikku'?'🎭 Kaanikku — abhinayichu kaanikku, samsaaram illa!':'🗣️ Para — word parayaathe explain cheyyu!'}</p>`;
+      if(inDuel)
+        s+=`<div class="impword"><div class="lbl">Ningal randu perkkum ulla secret word 🤫</div>
+          <div class="secret">${esc(c.myWord||'')}</div></div>
+          <p class="muted" style="font-weight:800">Randu perum perform cheyyu — host judge cheyyum! 🎭</p>`;
+      else if(isHost)
+        s+=`<p class="muted" style="font-weight:800">Randu perum perform cheyyatte, pinne nalla aale judge cheyyu 👇</p>
+          <div class="provebidrow">${[d.aId,d.bId].map(id=>{const pl=duelPlayer(id);
+            return `<button type="button" class="btn provebidbtn" data-dueljudge="${id}">🏆 ${esc(pl?pl.name:'')} jayichu</button>`;}).join('')}</div>`;
+      else
+        s+=`<p class="bigline">Randu perum perform cheyyunnu — guess cheyyu, host judge cheyyum! 🎭</p>`;
+    }
+    if(['wrong','peru','prove'].includes(c.type) && inDuel && !c.myAnswered){
+      const key=duelDraftKey();
+      const val=duelDraft.key===key?duelDraft.text:'';
+      s+=`<input class="wronginput" id="duelInput" maxlength="200" autocomplete="off"
+          placeholder="${c.type==='prove'?'Item1, Item2, Item3…':'Utharam type cheyyu'}" value="${esc(val)}">
+        <div class="lobbyactions"><button type="button" class="btn" id="duelSubmitBtn">Submit cheyyu ⚡</button></div>`;
+    }
+    if(inDuel && c.myAnswered && c.type!=='reflex')
+      s+=`<p class="bigline">Answer ayachu ✅ Opponent-inu kaathirikku…</p>`;
+    else if(!inDuel && !isHost)
+      s+=`<p class="muted" style="font-weight:800">👀 Nee bet cheythathu jayikkanam — duel nokku!</p>`;
+    if(!['reflex','bluff'].includes(c.type))
+      s+=`<p class="muted" style="font-weight:800">${(c.answeredIds||[]).length}/2 answer cheythu</p>`;
+  }
+  if(state.phase==='duel-result'){
+    s+=duelVsHtml();
+    const r=d.lastResult||{};
+    s+=`<div class="wrongreveal">${esc(r.label||'')}</div>
+      <p class="muted" style="font-weight:800">${esc(r.detail||'')}</p>`;
+    const ans=(r.answers||[]).filter(x=>x.value&&x.value!=='host-judged'&&x.value!=='tap');
+    if(ans.length)
+      s+=`<div class="proveitems">${ans.map(x=>{const pl=duelPlayer(x.playerId);
+        return `<span class="proveitem ${r.winnerId===x.playerId?'ok':''}">${esc(pl?pl.name:'')}: ${esc(x.value)}</span>`;}).join('')}</div>`;
+    if((r.betResults||[]).length)
+      s+=`<div class="card"><h3>🪙 Bet results</h3>${r.betResults.map(x=>{
+        const pl=duelPlayer(x.playerId), t=duelPlayer(x.targetId);
+        return `<div class="tourneymrow ${x.correct?'won':'lost'}">${pl?avatarHtml(pl):''}
+          <span class="pname">${esc(pl?pl.name:'')} → ${esc(t?t.name:'')} (${x.amount} chips)</span>
+          <b>${x.delta>0?'+':''}${x.delta} 🪙</b></div>
+          ${x.penalty?`<div class="duelpenalty">😈 ${esc(pl?pl.name:'')}: ${esc(x.penalty)}</div>`:''}`;}).join('')}</div>`;
+    s+=duelLeaderboardHtml();
+    if(isHost)
+      s+=`<div class="lobbyactions"><button type="button" class="btn" id="duelNextBtn">${(d.round>=d.roundsSetting)?'🏆 Final result':'⚔️ Adutha duel'}</button></div>`;
+    else
+      s+=`<p class="bigline">Host adutha duel thudangum…</p>`;
+  }
+  if(state.phase==='duel-finished'){
+    const medals=['🥇','🥈','🥉'];
+    const champs=d.winners||[];
+    s+=`<div class="card punishscreen ${punishScreenClass()}">
+      <div class="endhero"><div class="winner-confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>{
+        const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
+        return `<i style="left:${(i*53)%100}%;background:${colors[i%colors.length]};animation-duration:${2.6+(i%5)*.55}s;animation-delay:${(i%7)*.38}s"></i>`;}).join('')}</div>
+      <div><span class="winner-eyebrow">🐍 Keeriyum Paambum Champion</span></div>
+      <div><span class="endtrophy">🏆</span>
+      <span class="endwinner">${champs.map(x=>esc(x.name)).join(' + ')} champion!</span></div>
+      <div class="endavatars">${champs.map(x=>`<div class="endperson">${avatarHtml({name:x.name,avatar:x.avatar},'av-lg')}<span>${esc(x.name)} · 🪙 ${x.score}</span></div>`).join('')}</div>
+      <div class="endfunny">Keeriyum paambum-um bet-um jayichu chips motham eduthu — mass champion! 🔥</div></div>
+      <div class="card"><h3>🏁 Final chips leaderboard</h3>
+      ${(d.balances||[]).map((x,i)=>`<div class="tourneymrow ${champs.some(ch=>ch.playerId===x.playerId)?'won':''}">
+        <span>${medals[i]||'🎖️'}</span>${avatarHtml({name:x.name,avatar:x.avatar})}
+        <span class="pname">${esc(x.name)}${champs.some(ch=>ch.playerId===x.playerId)?' 🏆 Champion':''}</span>
+        <b>🪙 ${x.score} chips</b></div>`).join('')}</div>
+      ${punishmentHtml(isHost)}
+      ${punishRestartHtml(isHost)}
+      </div>`;
+  }
+  if(!isHost && state.phase!=='duel-finished') s+=stickerCard();
   return s+'</div>';
 }
 
@@ -6547,6 +6776,26 @@ function bind(){
   }
   on('#tourneySubmitBtn',()=>{ const i=$('#tourneyInput'); if(!i||!i.value.trim()) return;
     sfx.voteTap(); act('tourneyAnswer',{value:i.value.trim()}); tourneyDraft={key:'',text:''}; });
+  document.querySelectorAll('[data-duelrounds]').forEach(b=>b.onclick=()=>hostAction('settings',{duelRounds:+b.dataset.duelrounds}));
+  on('#duelStartBtn',()=>{ sfx.drumroll(); hostAction('duelStart'); });
+  on('#duelNextBtn',()=>{ sfx.pop(); hostAction('duelNext'); });
+  document.querySelectorAll('[data-duelbet]').forEach(b=>b.onclick=()=>{
+    sfx.voteTap(); const [targetId,amount]=b.dataset.duelbet.split('|');
+    act('duelBet',{targetId,amount:amount==='all'?'all':+amount}); });
+  document.querySelectorAll('[data-duelanswer]').forEach(b=>b.onclick=()=>{
+    sfx.voteTap(); const v=b.dataset.duelanswer;
+    act('duelAnswer',{value:/^\d+$/.test(v)?+v:v}); });
+  document.querySelectorAll('[data-dueljudge]').forEach(b=>b.onclick=()=>{
+    sfx.cheer(); hostAction('duelJudge',{winnerId:b.dataset.dueljudge}); });
+  const duelInp=$('#duelInput');
+  if(duelInp){
+    duelInp.addEventListener('input',()=>{ duelDraft={key:duelDraftKey(),text:duelInp.value}; });
+    duelInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
+      const b=$('#duelSubmitBtn'); if(b) b.click(); } });
+    if(document.activeElement!==duelInp) duelInp.focus({preventScroll:true});
+  }
+  on('#duelSubmitBtn',()=>{ const i=$('#duelInput'); if(!i||!i.value.trim()) return;
+    sfx.voteTap(); act('duelAnswer',{value:i.value.trim()}); duelDraft={key:'',text:''}; });
   bindParaCanvas();
   document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
