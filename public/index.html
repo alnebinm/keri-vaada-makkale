@@ -1827,7 +1827,7 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
   .wrap.phase-lobby .lobbygrid .gamecard.imposter .gc-art .av:nth-child(2){width:28px;height:28px}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:13.5px}
-  .wrap.phase-lobby .seg{grid-auto-rows:minmax(28px,auto)!important;padding:3px;gap:3px}
+  .wrap.phase-lobby .seg{grid-auto-rows:minmax(28px,auto)!important;padding:3px;gap:3px;flex:none}
   .wrap.phase-lobby .chip{min-height:28px!important;font-size:13px;padding:3px 5px}
   .wrap.phase-lobby .lobbygrid .card>p.muted{display:none}
   .wrap.phase-lobby .shufflehint{display:none}
@@ -3505,6 +3505,44 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   .wrap.phase-lobby .lobbyactions .btn{min-height:54px!important;font-size:17px!important}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-art{height:64px}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+}
+
+/* ===== Lobby fit v2 (NEBIN TV photo ZSP2: Start still invisible) =====
+   Fixed bottom bar can sit in TV overscan / old WebView quirks, so on
+   TV the whole lobby now fits ONE screen in normal flow: compact cards
+   + settings, Start bar static at the bottom of the settings card. */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby{height:100dvh;overflow:hidden;display:flex;flex-direction:column;
+    padding:8px 18px 12px!important;max-width:min(1400px,100%)}
+  .wrap.phase-lobby .topbar{flex:none;margin:0 0 8px;padding:4px 10px}
+  .wrap.phase-lobby .lobbygrid{flex:1;min-height:0;gap:14px;align-items:stretch}
+  .wrap.phase-lobby .lobbygrid>div:first-child{display:flex;flex-direction:column;
+    gap:10px;min-height:0;overflow:hidden!important}
+  .wrap.phase-lobby .codecard{flex:none;padding:10px 16px}
+  .wrap.phase-lobby .code{font-size:clamp(30px,6vh,46px)!important;line-height:1}
+  .wrap.phase-lobby .qrbox svg{width:clamp(64px,11vh,92px)!important;height:auto}
+  .wrap.phase-lobby .teams{flex:1;min-height:0;margin:0}
+  .wrap.phase-lobby .team{min-height:0;padding:10px 14px;overflow:hidden}
+  .wrap.phase-lobby .team .score{font-size:clamp(20px,3.6vh,30px)}
+  .wrap.phase-lobby .lobbygrid>.card{height:100%;min-height:0;overflow:hidden!important;
+    display:flex;flex-direction:column;padding:10px 16px}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:14.5px;margin:6px 0 3px}
+  .wrap.phase-lobby .lobbygrid .card h3:first-child{margin-top:0}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(32px,5.2vh,44px)!important;
+    gap:6px;margin:3px 0;flex:none;align-content:start}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-body{padding:3px 8px}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:13.5px;line-height:1.05}
+  .wrap.phase-lobby .lobbygrid .gamecard .gc-sub{display:none}
+  .wrap.phase-lobby .seg{grid-auto-rows:minmax(28px,auto)!important;padding:3px;gap:3px;flex:none}
+  .wrap.phase-lobby .chip{min-height:28px!important;font-size:13px;padding:3px 6px}
+  .wrap.phase-lobby .shufflehint{display:none}
+  .wrap.phase-lobby .lobbygrid .card>p.muted{font-size:12.5px;line-height:1.3;margin:5px 0;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .wrap.phase-lobby .lobbyactions{position:static!important;transform:none;
+    width:auto;margin-top:auto!important;padding:8px 0 0;background:none;
+    border:none;box-shadow:none}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:52px!important;
+    font-size:clamp(16px,2.6vh,21px)!important;padding:10px 12px!important}
 }
 </style>
 
