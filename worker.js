@@ -34,6 +34,7 @@ import GAME_ICON_WRONG from './public/game-icons/wrong.webp';
 import GAME_ICON_PROVE from './public/game-icons/prove.webp';
 import GAME_ICON_PARA from './public/game-icons/para.webp';
 import GAME_ICON_TOURNAMENT from './public/game-icons/tournament.webp';
+import GAME_ICON_DUEL from './public/game-icons/duel.webp';
 
 const FILMS = FILMS_CJS.default || FILMS_CJS;
 
@@ -4780,6 +4781,7 @@ const STATIC = {
   '/game-icons/prove.webp': [GAME_ICON_PROVE, 'image/webp'],
   '/game-icons/para.webp': [GAME_ICON_PARA, 'image/webp'],
   '/game-icons/tournament.webp': [GAME_ICON_TOURNAMENT, 'image/webp'],
+  '/game-icons/duel.webp': [GAME_ICON_DUEL, 'image/webp'],
 };
 
 export default {
