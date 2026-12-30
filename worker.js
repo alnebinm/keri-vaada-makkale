@@ -14,9 +14,12 @@ const MINI_DATA = MINI_DATA_CJS.default || MINI_DATA_CJS;
 const IMPOSTER_WORDS = IMPOSTER_WORDS_CJS.default || IMPOSTER_WORDS_CJS;
 import INDEX_HTML from './public/index.html';
 import MANIFEST from './public/manifest.webmanifest';
+import ADMIN_MANIFEST from './public/admin.webmanifest';
 import ICON_SVG from './public/icon.svg';
 import ICON_180 from './public/icon-180.png';
 import ICON_512 from './public/icon-512.png';
+import ADMIN_ICON_180 from './public/admin-icon-180.png';
+import ADMIN_ICON_512 from './public/admin-icon-512.png';
 import OPEN_MP3 from './public/keri-vaada-open.mp3';
 import START_MP3 from './public/keri-vaada-start.mp3';
 import WINNER_MP3 from './public/keri-vaada-winner.mp3';
@@ -591,6 +594,14 @@ function nextPunishment(room) {
 }
 const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
+// Cloudflare request geo (country/city/region) for owner dashboard only.
+// Never in publicState: players/hosts do not see each other's location.
+const cleanGeo = g => { if (!g || typeof g !== 'object') return null;
+  const s = v => String(v || '').trim().slice(0, 60);
+  const geo = { country: s(g.country), city: s(g.city), region: s(g.region) };
+  return (geo.country || geo.city) ? geo : null; };
+const geoLabel = g => g ? [g.city, g.region, g.country].filter(Boolean).join(', ') : '';
+
 /* New character set uploaded by NEBIN: whitelist id->name pairs
    (same ids as CHARACTERS in public/index.html). Old set deleted. */
 const CHARACTER_NAMES = {
@@ -4584,6 +4595,7 @@ export class GameDO {
     const url = new URL(request.url);
     let body = {};
     try { body = await request.json(); } catch { body = {}; }
+    body._geo = cleanGeo(request.cf); // Cloudflare geo, not client-supplied
     this.touchFromBody(url.pathname, body);
     this.processDeadlines();
     let res;
@@ -4643,16 +4655,25 @@ export class GameDO {
         this.bugs = this.bugs.filter(b => b.id !== body.id);
       if (body.action === 'clearBugs') this.bugs = [];
       const now = Date.now();
+      // Active live games mathram: lobby/finished/stale rooms dashboard-il illa.
       const rooms = Object.values(this.rooms).map(r => ({
         code: r.code, gameType: r.gameType || 'keri', phase: r.phase,
         players: r.players.map(p => p.name),
         connected: r.players.filter(p => this.isConnected(p, now)).length,
         hostConnected: !!(r.hostLastSeen && now - r.hostLastSeen <= PRESENCE.connectedMs),
-        created: r.created, lastActivity: this.roomLastActivity(r),
-      })).sort((a, b) => b.lastActivity - a.lastActivity);
+        created: r.created, durationMs: Math.max(0, now - (r.created || now)), lastActivity: this.roomLastActivity(r),
+        hostLocation: geoLabel(r.hostGeo),
+        playerLocations: r.players.filter(p => p.geo)
+          .map(p => ({ name: p.name, location: geoLabel(p.geo) })),
+        locations: [...new Set([geoLabel(r.hostGeo),
+          ...r.players.map(p => geoLabel(p.geo))].filter(Boolean))],
+      })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
+          && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
+        .sort((a, b) => b.lastActivity - a.lastActivity);
       return json({ visits: this.visits, rooms,
-        liveGames: rooms.filter(r => r.phase !== 'lobby').length,
+        liveGames: rooms.length,
         totalPlayers: rooms.reduce((n, r) => n + r.players.length, 0),
+        connectedPlayers: rooms.reduce((n, r) => n + r.connected, 0),
         bugs: this.bugs });
     }
 
@@ -4671,6 +4692,7 @@ export class GameDO {
         actorCursor: [0, 0], punishment: null, gameType: 'keri', imposter: { category:'mixed', rounds:3, imposterCount:1, scores:{}, usedWords:[], order:[], imposterIds:[], votes:{}, round:0, clueIndex:0 }, mini: { rounds:5, scores:{}, used:[], deckByGame:{}, currentSetByGame:{}, lastSetByGame:{}, votes:{}, round:0, actorIndex:0 }, whispers: { drawSec:60, scores:{}, chains:[], order:[], usedPrompts:[], submissions:{}, step:0, totalSteps:0, revealChain:0, revealStep:0 }, peru: { rounds:5, timerSec:60, scores:{}, answers:{}, submitted:{}, letterDeck:[], round:0, letter:null, reveal:null, review:null },
       };
       if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
+      room.hostGeo = cleanGeo(body._geo);
       this.rooms[code] = room;
       return json({ code: room.code, hostToken: room.hostToken });
     }
@@ -4695,6 +4717,7 @@ export class GameDO {
         if (existing) {
           const av = sanitizeAvatar(body.avatar);
           if (av) existing.avatar = av;
+          if (cleanGeo(body._geo)) existing.geo = cleanGeo(body._geo);
           this.touchPlayer(room, existing.id);
           return json({ code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
         }
@@ -4702,6 +4725,7 @@ export class GameDO {
         if (snap && !snap.kicked && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
           if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
           const player = restoreSnapshotPlayer(room, body.playerId, snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
           return json({ code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
         }
         if (snap) delete room.reconnect[body.playerId];
@@ -4714,6 +4738,7 @@ export class GameDO {
         if (match) {
           if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
           const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
           return json({ code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
         }
         // In-room peru+character vechu vere aalkku kayaran pattilla.
@@ -4724,13 +4749,14 @@ export class GameDO {
       if (match) {
         if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
         const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
         return json({ code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
       }
       if (room.players.length >= 20) return json({ error: 'Room full aanu!' }, 409);
       const avatar = sanitizeAvatar(body.avatar);
       const player = {
         id: rand(8), name: joinPlayerName(room, body, avatar), team: this.smallestTeam(room),
-        avatar, lastSeen: Date.now(),
+        avatar, lastSeen: Date.now(), geo: cleanGeo(body._geo),
         stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 },
       };
       room.players.push(player); room.lastActivity = Date.now();
@@ -5048,6 +5074,9 @@ const STATIC = {
   '/': [INDEX_HTML, 'text/html; charset=utf-8'],
   '/index.html': [INDEX_HTML, 'text/html; charset=utf-8'],
   '/manifest.webmanifest': [MANIFEST, 'application/manifest+json'],
+  '/admin.webmanifest': [ADMIN_MANIFEST, 'application/manifest+json'],
+  '/admin-icon-180.png': [ADMIN_ICON_180, 'image/png'],
+  '/admin-icon-512.png': [ADMIN_ICON_512, 'image/png'],
   '/icon.svg': [ICON_SVG, 'image/svg+xml'],
   '/icon-180.png': [ICON_180, 'image/png'],
   '/icon-512.png': [ICON_512, 'image/png'],
@@ -5078,7 +5107,20 @@ export default {
       const id = env.GAME.idFromName('global');
       return env.GAME.get(id).fetch(request);
     }
-    const asset = STATIC[url.pathname] || STATIC['/']; // SPA fallback, as before
+    const isAdmin = url.pathname === '/admin' || url.searchParams.has('owner');
+    let asset = STATIC[url.pathname] || STATIC['/']; // SPA fallback, as before
+    if (isAdmin) {
+      // Admin shortcut gets its own manifest (start_url /admin), icon and
+      // title, so home-screen share opens the dashboard, not game login.
+      const html = INDEX_HTML
+        .replace('<title>Keri Vaada Makkale</title>', '<title>Keri Vaada Admin</title>')
+        .replace('href="/manifest.webmanifest"', 'href="/admin.webmanifest"')
+        .replace('href="/icon-512.png"', 'href="/admin-icon-512.png"')
+        .replace('href="/icon-180.png"', 'href="/admin-icon-180.png"')
+        .replace('content="Keri Vaada">', 'content="KVM Admin">')
+        .replace('content="Keri Vaada Makkale">', 'content="Keri Vaada Admin">');
+      asset = [html, 'text/html; charset=utf-8'];
+    }
     // HTML must never be cached: a stale phone client does not know new
     // game phases (e.g. imp-clue) and renders a blank topbar-only screen.
     const isHtml = asset[1].startsWith('text/html');

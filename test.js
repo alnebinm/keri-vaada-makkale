@@ -1465,10 +1465,10 @@ async function api(path, body) {
   }
   ok(home.includes("get('test')==='punishment'")
      && home.includes('function renderTestPunishment()')
-     && home.includes('href="/?test=punishment"')
+     && !home.includes('href="/?test=punishment"')
      && home.includes('if(testPunishment || !me || deepJoinPending) return;')
      && home.includes("if(testPunishment){ location.replace('/'); return; }"),
-     'punishment test screen URL, home link, no server polling, safe leave');
+     'punishment test screen URL, no home link, no server polling, safe leave');
   // Run the dummy punishment flow locally with render/effects stubbed.
   const testSrc = home.slice(home.indexOf('// ---- Punishment test screen'),
                              home.indexOf('async function hostAction'));
@@ -3896,8 +3896,26 @@ async function api(path, body) {
          buf.subarray(1, 4).toString() === 'PNG', p + ' serves PNG');
     }
     const man = await (await fetch(BASE + '/manifest.webmanifest')).json();
-    ok(man.short_name === 'Keri Vaada' && man.display === 'standalone' &&
+    ok(man.short_name === 'Keri Vaada' && man.display === 'standalone' && man.start_url === '/' &&
        man.icons.every(i => i.type === 'image/png'), 'manifest serves with PNG icons');
+    // Admin home-screen shortcut: distinct manifest/start_url/icon/title so
+    // sharing the dashboard does not open the game login.
+    const aman = await (await fetch(BASE + '/admin.webmanifest')).json();
+    ok(aman.short_name === 'KVM Admin' && aman.start_url === '/admin' && aman.id === '/admin' &&
+       aman.icons.every(i => i.src.startsWith('/admin-icon-')), 'admin manifest distinct start_url + icons');
+    for (const p of ['/admin-icon-180.png', '/admin-icon-512.png']) {
+      const res = await fetch(BASE + p);
+      const buf = Buffer.from(await res.arrayBuffer());
+      ok(res.status === 200 && buf.subarray(1, 4).toString() === 'PNG', p + ' serves PNG');
+    }
+    for (const p of ['/admin', '/?owner']) {
+      const ahtml = await (await fetch(BASE + p)).text();
+      ok(ahtml.includes('href="/admin.webmanifest"') && ahtml.includes('/admin-icon-180.png') &&
+         ahtml.includes('content="KVM Admin"') && ahtml.includes('<title>Keri Vaada Admin</title>') &&
+         !ahtml.includes('href="/manifest.webmanifest"'), p + ' serves admin manifest/icon/title');
+    }
+    ok(html.includes('href="/manifest.webmanifest"') && html.includes("location.pathname==='/admin'"),
+       'game page keeps game manifest, client knows /admin owner mode');
   }
 
   // Visit counter: unique-ish per browser per day, bottom of home.
@@ -3930,11 +3948,42 @@ async function api(path, body) {
     const bugId = own.json.bugs.find(b => b.text.includes('Test bug')).id;
     const del = await api('/api/owner', { pin: 'testpin123', action: 'deleteBug', id: bugId });
     ok(!del.json.bugs.some(b => b.id === bugId), 'owner dashboard: bug delete works');
+    // Active live games mathram + Cloudflare geo location dashboard-il.
+    const geoApi = async (path, body, city) => {
+      const r = await fetch(BASE + path, { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'cf-ipcountry': 'GB',
+          'cf-ipcity': city, 'cf-region': 'Norfolk' },
+        body: JSON.stringify(body || {}) });
+      return { status: r.status, json: await r.json() }; };
+    const gc = await geoApi('/api/create', { gameType: 'dialogue' }, 'Norwich');
+    let own2 = await api('/api/owner', { pin: 'testpin123' });
+    ok(!own2.json.rooms.some(r => r.code === gc.json.code),
+       'owner dashboard: lobby room not shown (active live games mathram)');
+    for (const n of ['GeoA', 'GeoB', 'GeoC'])
+      await geoApi('/api/join', { code: gc.json.code, name: n }, 'London');
+    await api('/api/host', { code: gc.json.code, hostToken: gc.json.hostToken, action: 'start' });
+    own2 = await api('/api/owner', { pin: 'testpin123' });
+    const grow = own2.json.rooms.find(r => r.code === gc.json.code);
+    ok(!!grow && grow.hostLocation.includes('Norwich') && grow.hostLocation.includes('GB')
+       && grow.locations.some(l => l.includes('London'))
+       && grow.playerLocations.length === 3,
+       'owner dashboard: active game + host/player country-city location');
+    ok(typeof grow.created === 'number' && typeof grow.durationMs === 'number' && grow.durationMs >= 0,
+       'owner dashboard: session date/start/duration data');
+    const pub = await api('/api/state', { code: gc.json.code, hostToken: gc.json.hostToken });
+    ok(!JSON.stringify(pub.json).includes('Norwich') && !JSON.stringify(pub.json).includes('London'),
+       'geo location public state-il leak illa');
     const html = await (await fetch(BASE + '/')).text();
     ok(html.includes('bugBoxHtml') && html.includes("api('/api/bug'")
        && html.includes('renderOwner') && html.includes('OWNER')
        && html.includes("has('owner')"),
        'client bug box + owner dashboard present');
+    ok(html.includes('installBoxHtml') && html.includes('Add to Home Screen')
+       && html.includes('Install app / Add to Home screen') && html.includes('Safari')
+       && html.includes('Chrome'), 'home install steps iPhone Safari + Android Chrome');
+    ok(!html.includes('😈 Punishment test</a>'), 'main page punishment test link removed');
+    ok(html.includes('fmtDuration') && html.includes('Duration') && html.includes('Start '),
+       'dashboard session date + start time + duration hrs/minutes');
   }
 
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');

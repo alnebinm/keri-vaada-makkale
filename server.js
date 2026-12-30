@@ -580,6 +580,14 @@ function nextPunishment(room) {
 }
 const rand = n => crypto.randomBytes(n).toString('hex');
 const code4 = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for (let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; };
+// Cloudflare request geo (country/city/region) for owner dashboard only.
+// Never in publicState: players/hosts do not see each other's location.
+const cleanGeo = g => { if (!g || typeof g !== 'object') return null;
+  const s = v => String(v || '').trim().slice(0, 60);
+  const geo = { country: s(g.country), city: s(g.city), region: s(g.region) };
+  return (geo.country || geo.city) ? geo : null; };
+const geoLabel = g => g ? [g.city, g.region, g.country].filter(Boolean).join(', ') : '';
+
 
 
 // Presence: clients poll/heartbeat every 1s. A player is "connected"
@@ -4562,19 +4570,31 @@ const api = {
     if (body.action === 'deleteBug') bugs = bugs.filter(b => b.id !== body.id);
     if (body.action === 'clearBugs') bugs = [];
     const now = Date.now();
+    // Active live games mathram: lobby/finished/stale rooms dashboard-il illa.
     const roomList = [...rooms.values()].map(r => ({
       code: r.code, gameType: r.gameType || 'keri', phase: r.phase,
       players: r.players.map(p => p.name),
       connected: r.players.filter(p => isConnected(p, now)).length,
       hostConnected: !!(r.hostLastSeen && now - r.hostLastSeen <= PRESENCE.connectedMs),
-      created: r.created, lastActivity: roomLastActivity(r),
-    })).sort((a, b) => b.lastActivity - a.lastActivity);
+      created: r.created, durationMs: Math.max(0, now - (r.created || now)), lastActivity: roomLastActivity(r),
+      hostLocation: geoLabel(r.hostGeo),
+      playerLocations: r.players.filter(p => p.geo)
+        .map(p => ({ name: p.name, location: geoLabel(p.geo) })),
+      locations: [...new Set([geoLabel(r.hostGeo),
+        ...r.players.map(p => geoLabel(p.geo))].filter(Boolean))],
+    })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
+        && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
+      .sort((a, b) => b.lastActivity - a.lastActivity);
     send(res, 200, { visits, rooms: roomList,
-      liveGames: roomList.filter(r => r.phase !== 'lobby').length,
-      totalPlayers: roomList.reduce((n, r) => n + r.players.length, 0), bugs });
+      liveGames: roomList.length,
+      totalPlayers: roomList.reduce((n, r) => n + r.players.length, 0),
+      connectedPlayers: roomList.reduce((n, r) => n + r.connected, 0), bugs });
   },
   'POST /api/create': (req, res, body) => {
     const room = newRoom();
+    room.hostGeo = cleanGeo({ country: req.headers['cf-ipcountry'],
+      city: req.headers['cf-ipcity'] || req.headers['x-city'],
+      region: req.headers['cf-region'] || req.headers['x-region'] });
     if (body && ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
     send(res, 200, { code: room.code, hostToken: room.hostToken });
   },
@@ -4585,6 +4605,9 @@ const api = {
     send(res, 200, rejoinLookup(room));
   },
   'POST /api/join': (req, res, body) => {
+    body._geo = cleanGeo({ country: req.headers['cf-ipcountry'],
+      city: req.headers['cf-ipcity'] || req.headers['x-city'],
+      region: req.headers['cf-region'] || req.headers['x-region'] });
     const room = rooms.get((body.code || '').toUpperCase().trim());
     if (!room) return send(res, 404, { error: 'Room kittiyilla. Code check cheyyu!' });
     normalizeRoom(room);
@@ -4597,6 +4620,7 @@ const api = {
       if (existing) {
         const av = sanitizeAvatar(body.avatar);
         if (av) existing.avatar = av;
+        if (cleanGeo(body._geo)) existing.geo = cleanGeo(body._geo);
         touchPlayer(room, existing.id);
         return send(res, 200, { code: room.code, playerId: existing.id, name: existing.name, team: existing.team, reconnected: true });
       }
@@ -4604,6 +4628,7 @@ const api = {
       if (snap && !snap.kicked && Date.now() - snap.removedAt <= PRESENCE.reconnectMs) {
         if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
         const player = restoreSnapshotPlayer(room, body.playerId, snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
         return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
       }
       if (snap) delete room.reconnect[body.playerId];
@@ -4616,6 +4641,7 @@ const api = {
       if (match) {
         if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
         const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
         return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
       }
         // In-room peru+character vechu vere aalkku kayaran pattilla.
@@ -4626,12 +4652,13 @@ const api = {
     if (match) {
       if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
       const player = restoreSnapshotPlayer(room, match.pid, match.snap);
+          if (cleanGeo(body._geo)) player.geo = cleanGeo(body._geo);
       return send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team, reconnected: true, restored: true });
     }
     if (room.players.length >= 20) return send(res, 409, { error: 'Room full aanu!' });
     const avatar = sanitizeAvatar(body.avatar);
     const player = { id: rand(8), name: joinPlayerName(room, body, avatar), team: smallestTeam(room),
-      avatar, lastSeen: Date.now(),
+      avatar, lastSeen: Date.now(), geo: cleanGeo(body._geo),
       stats: { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 } };
     room.players.push(player); room.lastActivity = Date.now();
     send(res, 200, { code: room.code, playerId: player.id, name: player.name, team: player.team });
@@ -4956,7 +4983,8 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/health') return send(res, 200, { ok: true, rooms: rooms.size });
-  let file = url.pathname === '/' ? '/index.html' : url.pathname;
+  const isAdmin = url.pathname === '/admin' || url.searchParams.has('owner');
+  let file = (url.pathname === '/' || isAdmin) ? '/index.html' : url.pathname;
   const fp = path.join(PUBLIC, path.normalize(file));
   if (!fp.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(fp, (err, buf) => {
@@ -4969,6 +4997,16 @@ const server = http.createServer((req, res) => {
     const isHtml = path.extname(fp) === '.html';
     res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream',
       'Cache-Control': isHtml ? 'no-cache, no-store, must-revalidate' : 'public, max-age=3600' });
+    if (isAdmin && isHtml) {
+      // Admin shortcut: own manifest (start_url /admin) + icon + title.
+      return res.end(buf.toString()
+        .replace('<title>Keri Vaada Makkale</title>', '<title>Keri Vaada Admin</title>')
+        .replace('href="/manifest.webmanifest"', 'href="/admin.webmanifest"')
+        .replace('href="/icon-512.png"', 'href="/admin-icon-512.png"')
+        .replace('href="/icon-180.png"', 'href="/admin-icon-180.png"')
+        .replace('content="Keri Vaada">', 'content="KVM Admin">')
+        .replace('content="Keri Vaada Makkale">', 'content="Keri Vaada Admin">'));
+    }
     res.end(buf);
   });
 });
