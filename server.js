@@ -4058,6 +4058,7 @@ function publicImposter(room, viewer){
 const rooms = new Map(); // code -> room
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 let visits = 0; const visitSeen = {}; // unique-ish: per browser per day
+const VISITS_BASE = 975; // Cloudflare visits Dec 29 2026, counter-inu munpu
 let bugs = []; let ownerPin = null, ownerFails = 0, ownerLockUntil = 0;
 
 function newRoom() {
@@ -4539,7 +4540,7 @@ const api = {
         if (!k.endsWith(':' + day)) delete visitSeen[k];
       if (!visitSeen[key]) { visitSeen[key] = 1; visits++; }
     }
-    send(res, 200, { visits });
+    send(res, 200, { visits: VISITS_BASE + visits });
   },
   'POST /api/bug': (req, res, body) => {
     const text = String((body && body.text) || '').trim().slice(0, 500);
@@ -4585,7 +4586,7 @@ const api = {
     })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
         && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
       .sort((a, b) => b.lastActivity - a.lastActivity);
-    send(res, 200, { visits, rooms: roomList,
+    send(res, 200, { visits: VISITS_BASE + visits, rooms: roomList,
       liveGames: roomList.length,
       totalPlayers: roomList.reduce((n, r) => n + r.players.length, 0),
       connectedPlayers: roomList.reduce((n, r) => n + r.connected, 0), bugs });

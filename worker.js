@@ -4218,7 +4218,8 @@ export class GameDO {
     this.rooms = {};          // code -> room
     this.usedDay = todayKey();
     this.usedToday = [];      // lower-case titles used today
-    this.visits = 0;          // unique-ish visits (per browser per day)
+    this.visits = 0;          // unique-ish visits since counter deploy (per browser per day)
+    this.visitsBase = 975;    // Cloudflare visits Dec 29 2026, counter-inu munpu
     this.visitSeen = {};      // visitorId:day -> 1
     this.bugs = [];           // bug complaints {id,at,text,name,code,gameType}
     this.ownerPin = null;     // {salt,hash} first-set owner PIN
@@ -4619,7 +4620,7 @@ export class GameDO {
           if (!k.endsWith(':' + day)) delete this.visitSeen[k]; // prune old days
         if (!this.visitSeen[key]) { this.visitSeen[key] = 1; this.visits++; }
       }
-      return json({ visits: this.visits });
+      return json({ visits: this.visitsBase + this.visits });
     }
 
     if (path === '/api/bug') {
@@ -4670,7 +4671,7 @@ export class GameDO {
       })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
           && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
         .sort((a, b) => b.lastActivity - a.lastActivity);
-      return json({ visits: this.visits, rooms,
+      return json({ visits: this.visitsBase + this.visits, rooms,
         liveGames: rooms.length,
         totalPlayers: rooms.reduce((n, r) => n + r.players.length, 0),
         connectedPlayers: rooms.reduce((n, r) => n + r.connected, 0),

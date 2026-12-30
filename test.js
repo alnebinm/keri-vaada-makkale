@@ -3918,18 +3918,19 @@ async function api(path, body) {
        'game page keeps game manifest, client knows /admin owner mode');
   }
 
-  // Visit counter: unique-ish per browser per day, bottom of home.
+  // Visit counting: unique-ish per browser per day, admin dashboard mathram (public pill illa).
   {
     const v1 = await api('/api/visit', { visitorId: 'testvisitor1' });
     const v2 = await api('/api/visit', { visitorId: 'testvisitor1' });
     const v3 = await api('/api/visit', { visitorId: 'testvisitor2' });
-    ok(typeof v1.json.visits === 'number' && v2.json.visits === v1.json.visits
+    ok(typeof v1.json.visits === 'number' && v1.json.visits >= 976 && v2.json.visits === v1.json.visits
        && v3.json.visits === v1.json.visits + 1,
-       'visit counter: same browser same day counts once, new browser +1');
+       'visit counter: Cloudflare 975 base + same browser once, new browser +1');
     const html = await (await fetch(BASE + '/')).text();
-    ok(html.includes('visitCounter') && html.includes('👀') && html.includes('visits')
-       && html.includes("api('/api/visit'") && html.includes('kvmVisitorId'),
-       'client visit counter bottom home present');
+    ok(!html.includes('visitCounter') && !html.includes('visitcounter')
+       && html.includes("api('/api/visit'") && html.includes('kvmVisitorId')
+       && html.includes('ownerstat') && html.includes('visits'),
+       'client: no public visit pill, counting ping + admin visits stat present');
   }
 
   // Bug box + owner dashboard (first-set PIN).
@@ -3939,7 +3940,7 @@ async function api(path, body) {
     const bug = await api('/api/bug', { text: 'Test bug: screen blank', name: 'Tester', code: 'ABCD', gameType: 'keri' });
     ok(bug.json.ok === true, 'bug box: complaint stored');
     const own = await api('/api/owner', { pin: 'testpin123' });
-    ok(typeof own.json.visits === 'number' && Array.isArray(own.json.rooms)
+    ok(typeof own.json.visits === 'number' && own.json.visits >= 975 && Array.isArray(own.json.rooms)
        && typeof own.json.liveGames === 'number' && typeof own.json.totalPlayers === 'number'
        && own.json.bugs.some(b => b.text.includes('Test bug')),
        'owner dashboard: visits/live games/players/bugs listed');
