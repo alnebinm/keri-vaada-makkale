@@ -6,15 +6,29 @@
 <title>Keri Vaada Makkale</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
-<meta name="application-name" content="Keri Vaada Makkale">
+<meta name="application-name" id="appName" content="Keri Vaada Makkale">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Keri Vaada">
+<meta name="apple-mobile-web-app-title" id="appleTitle" content="Keri Vaada">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" as="image" href="/kerala-bg.webp" type="image/webp">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="manifest" id="manifestLink" href="/manifest.webmanifest">
+<link rel="icon" id="faviconLink" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="apple-touch-icon" id="appleIcon" sizes="180x180" href="/icon-180.png">
+<script>
+// Owner dashboard home-screen shortcut must NOT reuse the game manifest
+// (start_url "/"), or Add to Home Screen opens the game login. Swap to the
+// admin manifest/icon/title before install metadata is read. The server
+// also rewrites these for /admin and ?owner; this covers cached HTML.
+if(location.pathname==='/admin'||new URLSearchParams(location.search).has('owner')){
+  document.title='Keri Vaada Admin';
+  document.getElementById('manifestLink').href='/admin.webmanifest';
+  document.getElementById('faviconLink').href='/admin-icon-512.png';
+  document.getElementById('appleIcon').href='/admin-icon-180.png';
+  document.getElementById('appleTitle').content='KVM Admin';
+  document.getElementById('appName').content='Keri Vaada Admin';
+}
+</script>
 <style>
 /* ===== Keri Vaada Makkale — clean white party-game UI ===== */
 :root{
@@ -109,6 +123,10 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .ownerstats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}
 .ownerstat{background:#fff;border-radius:16px;padding:14px 20px;box-shadow:0 4px 16px rgba(109,15,29,.12);text-align:center}
 .ownerstat b{font-size:28px;display:block}
+.installbox{max-width:640px;margin:18px auto 0;text-align:center;background:#fff8ec;border:2px solid #f0dfba;border-radius:18px;padding:16px 18px}
+.installbox h3{margin:0 0 8px}
+.installbox p{margin:6px 0;color:#5c4632;font-weight:600;line-height:1.55}
+.installbox .on{background:#ffe9b8;border-radius:12px;padding:8px}
 .visitcounter{position:fixed;right:12px;bottom:10px;z-index:40;background:rgba(255,255,255,.88);color:#5c4632;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 16px rgba(109,15,29,.18);pointer-events:none}
 /* QR deep-link join: straight to player details, no host card */
 .hero.compact{padding-top:2vh}
@@ -4386,6 +4404,16 @@ function pingVisit(){
       if(el) el.textContent = '👀 ' + visitCount.toLocaleString('en-GB') + ' visits'; }
   }).catch(()=>{});
 }
+function installBoxHtml(){
+  // Already installed (standalone) aanel steps venda.
+  try{ if(matchMedia('(display-mode: standalone)').matches || navigator.standalone) return ''; }catch(e){}
+  const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/.test(ua), android=/Android/.test(ua);
+  return `<div class="installbox" id="installBox"><h3>📱 Home screen-il add cheyyu</h3>
+  <p class="${ios?'on':''}">🍎 <b>iPhone (Safari):</b> Share button (⬆️) adikku → <b>Add to Home Screen</b> → Add</p>
+  <p class="${android?'on':''}">🤖 <b>Android (Chrome):</b> Menu (⋮) adikku → <b>Install app / Add to Home screen</b> → Install</p>
+  <p><small>App pole open aavum, link adikkanda! 🎉</small></p></div>`;
+}
 function bugBoxHtml(where){
   return `<div class="bugbox"><button type="button" class="modelink" id="bugToggle-${where}">🐞 Bug undo? Parayu bhai</button>
   <div id="bugForm-${where}" hidden>
@@ -4409,6 +4437,11 @@ function bindBugBox(where){
     }catch(e){ msg.textContent='Ayikkan pattiyilla, veendum try cheyyu.'; }
   };
 }
+function fmtDuration(ms){
+  const mins=Math.max(0,Math.floor((ms||0)/60000));
+  const h=Math.floor(mins/60), m=mins%60;
+  return h?`${h} hr ${m} min`:`${m} min`;
+}
 function renderOwner(data, err){
   app.className='wrap phase-home'; document.body.dataset.phase='home';
   const pin=sessionStorage.getItem('kvmOwnerPin')||'';
@@ -4417,11 +4450,10 @@ function renderOwner(data, err){
     <div class="choice" style="max-width:760px;margin:0 auto">
     ${data?`<div class="ownerstats">
       <div class="ownerstat"><b>👀 ${data.visits.toLocaleString('en-GB')}</b>visits</div>
-      <div class="ownerstat"><b>🎮 ${data.liveGames}</b>live games</div>
-      <div class="ownerstat"><b>🏠 ${data.rooms.length}</b>rooms</div>
-      <div class="ownerstat"><b>🧑 ${data.totalPlayers}</b>players</div></div>
-      <h3>Live rooms</h3>
-      ${data.rooms.length?data.rooms.map(r=>`<p><b>${esc(r.code)}</b> · ${esc((GAME_META[r.gameType]||[r.gameType])[0])} · ${esc(r.phase)} · ${r.players.length} players (${r.connected} connected${r.hostConnected?', host online':''})<br><small>${r.players.map(esc).join(', ')||'aalu illa'}</small></p>`).join(''):'<p>Rooms onnum illa.</p>'}
+      <div class="ownerstat"><b>🎮 ${data.liveGames}</b>active live games</div>
+      <div class="ownerstat"><b>🧑 ${data.connectedPlayers ?? data.totalPlayers}</b>players online</div></div>
+      <h3>🎮 Active live games</h3>
+      ${data.rooms.length?data.rooms.map(r=>`<p><b>${esc(r.code)}</b> · ${esc((GAME_META[r.gameType]||[r.gameType])[0])} · ${esc(r.phase)} · ${r.players.length} players (${r.connected} connected${r.hostConnected?', host online':''})<br><small>🗓️ ${new Date(r.created).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · 🕐 Start ${new Date(r.created).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'})} · ⏱️ Duration ${fmtDuration(r.durationMs ?? (Date.now()-r.created))}</small><br><small>${r.players.map(esc).join(', ')||'aalu illa'}</small>${(r.locations&&r.locations.length)?`<br><small>📍 ${r.locations.map(esc).join(' · ')}</small>`:''}${r.hostLocation?`<br><small>🖥️ Host: ${esc(r.hostLocation)}</small>`:''}${(r.playerLocations&&r.playerLocations.length)?`<br><small>${r.playerLocations.map(x=>esc(x.name)+': '+esc(x.location)).join(' · ')}</small>`:''}</p>`).join(''):'<p>Active live games onnum illa.</p>'}
       <h3>🐞 Bug complaints (${data.bugs.length})</h3>
       ${data.bugs.length?data.bugs.map(b=>`<p>${esc(b.text)}<br><small>${new Date(b.at).toLocaleString('en-GB')}${b.name?' · '+esc(b.name):''}${b.code?' · room '+esc(b.code):''}${b.gameType?' · '+esc(b.gameType):''}</small>
         <button type="button" class="modelink" data-delbug="${esc(b.id)}">Delete</button></p>`).join(''):'<p>Bug onnum illa 🎉</p>'}
@@ -4766,7 +4798,8 @@ function renderHome(err, unlockCode=false){
     </div>
     <div class="foot">${deep && codeLocked
       ? 'TV-yile room code manually adikku bhai!'
-      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda &nbsp;·&nbsp; <a href="/?test=punishment">😈 Punishment test</a>'}</div>
+      : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>
+    ${installBoxHtml()}
     ${bugBoxHtml('home')}
     <div class="visitcounter" id="visitCounter">👀 ${visitCount == null ? '…' : visitCount.toLocaleString('en-GB')} visits</div>`;
   pingVisit(); bindBugBox('home');
@@ -7737,7 +7770,7 @@ setInterval(()=>{
   }
 },250);
 
-const ownerMode = new URLSearchParams(location.search).has('owner');
+const ownerMode = location.pathname==='/admin' || new URLSearchParams(location.search).has('owner');
 if(ownerMode) renderOwner();
 else if(testPunishment) renderTestPunishment();
 else if(deepJoinPending) renderHome();
