@@ -127,7 +127,6 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .installbox h3{margin:0 0 8px}
 .installbox p{margin:6px 0;color:#5c4632;font-weight:600;line-height:1.55}
 .installbox .on{background:#ffe9b8;border-radius:12px;padding:8px}
-.visitcounter{position:fixed;right:12px;bottom:10px;z-index:40;background:rgba(255,255,255,.88);color:#5c4632;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 16px rgba(109,15,29,.18);pointer-events:none}
 /* QR deep-link join: straight to player details, no host card */
 .hero.compact{padding-top:2vh}
 .hero.compact h1{font-size:clamp(30px,6vw,54px)}
@@ -4391,18 +4390,14 @@ async function api(path, body, timeoutMs){
     return j;
   }finally{ if(timer) clearTimeout(timer); }
 }
-let visitCount = null, visitPinged = false;
+let visitPinged = false; // visits count admin dashboard mathram, public pill illa
 function pingVisit(){
   if(visitPinged) return; visitPinged = true;
   let vid = null;
   try{ vid = localStorage.getItem('kvmVisitorId');
     if(!vid){ vid = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
       localStorage.setItem('kvmVisitorId', vid); } }catch(e){}
-  api('/api/visit', { visitorId: vid || '' }, 4000).then(r => {
-    if(r && typeof r.visits === 'number'){ visitCount = r.visits;
-      const el = document.getElementById('visitCounter');
-      if(el) el.textContent = '👀 ' + visitCount.toLocaleString('en-GB') + ' visits'; }
-  }).catch(()=>{});
+  api('/api/visit', { visitorId: vid || '' }, 4000).catch(()=>{});
 }
 function installBoxHtml(){
   // Already installed (standalone) aanel steps venda.
@@ -4449,7 +4444,7 @@ function renderOwner(data, err){
     <p class="tagline">Keri Vaada Makkale</p></div>
     <div class="choice" style="max-width:760px;margin:0 auto">
     ${data?`<div class="ownerstats">
-      <div class="ownerstat"><b>👀 ${data.visits.toLocaleString('en-GB')}</b>visits</div>
+      <div class="ownerstat"><b>👀 ${data.visits.toLocaleString('en-GB')}</b>total visits</div>
       <div class="ownerstat"><b>🎮 ${data.liveGames}</b>active live games</div>
       <div class="ownerstat"><b>🧑 ${data.connectedPlayers ?? data.totalPlayers}</b>players online</div></div>
       <h3>🎮 Active live games</h3>
@@ -4800,8 +4795,7 @@ function renderHome(err, unlockCode=false){
       ? 'TV-yile room code manually adikku bhai!'
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>
     ${installBoxHtml()}
-    ${bugBoxHtml('home')}
-    <div class="visitcounter" id="visitCounter">👀 ${visitCount == null ? '…' : visitCount.toLocaleString('en-GB')} visits</div>`;
+    ${bugBoxHtml('home')}`;
   pingVisit(); bindBugBox('home');
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
