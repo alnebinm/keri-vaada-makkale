@@ -127,6 +127,14 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .installbox h3{margin:0 0 8px}
 .installbox p{margin:6px 0;color:#5c4632;font-weight:600;line-height:1.55}
 .installbox .on{background:#ffe9b8;border-radius:12px;padding:8px}
+.demobox{max-width:640px;margin:14px auto 0;text-align:center;background:#fff;border:2px solid #f0dfba;border-radius:18px;padding:12px 14px}
+.demobox h3{margin:0 0 4px;font-size:16px}.demobox p{margin:2px 0 8px;color:#5c4632;font-weight:600;font-size:13px}
+.demorow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.demochip{border:2px solid #e5d5b8;background:#fff8ec;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.demochip.on{background:#7a1224;color:#fff;border-color:#7a1224}
+.graphrow{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:10px;align-items:center;margin:6px 0;text-align:left}
+.graphbar{height:16px;background:#f3e7cf;border-radius:999px;overflow:hidden}
+.graphbar i{display:block;height:100%;background:linear-gradient(90deg,#b8860b,#7a1224);border-radius:999px}
 /* QR deep-link join: straight to player details, no host card */
 .hero.compact{padding-top:2vh}
 .hero.compact h1{font-size:clamp(30px,6vw,54px)}
@@ -4390,14 +4398,79 @@ async function api(path, body, timeoutMs){
     return j;
   }finally{ if(timer) clearTimeout(timer); }
 }
-let visitPinged = false; // visits count admin dashboard mathram, public pill illa
-function pingVisit(){
-  if(visitPinged) return; visitPinged = true;
+let visitPinged = false; // every page visit counts once; admin dashboard mathram kanikkum
+function visitorId(){
   let vid = null;
   try{ vid = localStorage.getItem('kvmVisitorId');
     if(!vid){ vid = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
       localStorage.setItem('kvmVisitorId', vid); } }catch(e){}
-  api('/api/visit', { visitorId: vid || '' }, 4000).catch(()=>{});
+  return vid || '';
+}
+function savedDemographics(){
+  try{ return JSON.parse(localStorage.getItem('kvmDemographics')||'{}'); }
+  catch(e){ return {}; }
+}
+function pingVisit(){
+  if(visitPinged) return; visitPinged = true;
+  const d = savedDemographics();
+  api('/api/visit', { visitorId: visitorId(), age:d.age||'', gender:d.gender||'' }, 4000)
+    .catch(()=>{});
+}
+const AGE_GROUPS=[['under18','Under 18'],['18-24','18–24'],['25-34','25–34'],
+  ['35-44','35–44'],['45+','45+']];
+const GENDERS=[['female','Female'],['male','Male'],['other','Other']];
+function demographicsBoxHtml(){
+  const d=savedDemographics();
+  const chip=(kind,val,label)=>
+    `<button type="button" class="demochip ${d[kind]===val?'on':''}" data-demo="${kind}:${val}" aria-pressed="${d[kind]===val}">${label}</button>`;
+  return `<div class="demobox" id="demographicsBox"><h3>📊 Aara kalikkunnathu?</h3>
+  <p>Optional aanu bhai, venda enkil skip cheyyu. Graph-inu mathram.</p>
+  <div class="demorow" aria-label="Age group (optional)">${AGE_GROUPS.map(([v,l])=>chip('age',v,l)).join('')}</div>
+  <div class="demorow" aria-label="Gender (optional)">${GENDERS.map(([v,l])=>chip('gender',v,l)).join('')}</div></div>`;
+}
+function bindDemographicsBox(){
+  document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{
+    const [kind,val]=b.dataset.demo.split(':');
+    const d=savedDemographics();
+    d[kind] = d[kind]===val ? '' : val; // tap again = clear / not shared
+    try{ localStorage.setItem('kvmDemographics', JSON.stringify(d)); }catch(e){}
+    document.querySelectorAll(`[data-demo^="${kind}:"]`).forEach(x=>{
+      const on=x.dataset.demo===kind+':'+d[kind];
+      x.classList.toggle('on',on); x.setAttribute('aria-pressed',String(on)); });
+    api('/api/demographics',{visitorId:visitorId(),age:d.age||'',gender:d.gender||''},4000)
+      .catch(()=>{});
+  });
+}
+function graphHtml(title, entries){
+  const total=entries.reduce((n,[,v])=>n+v,0);
+  return `<h3>${title}</h3>` + (total ? entries.map(([label,n])=>{
+    const pct=Math.round(n/total*100);
+    return `<div class="graphrow"><span>${esc(label)}</span>
+      <span class="graphbar"><i style="width:${pct}%"></i></span>
+      <b>${n.toLocaleString('en-GB')} · ${pct}%</b></div>`; }).join('')
+    : '<p>Data varunnathe ullu.</p>');
+}
+function countryLabel(code){
+  if(!code || code==='Unknown') return '🌍 Unknown';
+  let name=code;
+  try{ name=new Intl.DisplayNames(['en'],{type:'region'}).of(code)||code; }catch(e){}
+  const flag=/^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))) : '🌍';
+  return `${flag} ${name}`;
+}
+function demographicsGraphsHtml(data){
+  const d=data.demographics||{totalProfiles:0,countries:{},ageGroups:{},genders:{}};
+  const byCount=obj=>Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]);
+  const ageLabels={under18:'Under 18','18-24':'18–24','25-34':'25–34',
+    '35-44':'35–44','45+':'45+',unknown:'Unknown / not shared'};
+  const genderLabels={female:'Female',male:'Male',other:'Other',
+    unknown:'Unknown / not shared'};
+  return `<p><small>${(d.totalProfiles||0).toLocaleString('en-GB')} visitors · country auto, age/gender optional</small></p>`
+    + graphHtml('🌍 Countries', byCount(d.countries).map(([c,n])=>[countryLabel(c),n]))
+    + graphHtml('🎂 Age group', AGE_GROUPS.map(([v])=>[ageLabels[v],d.ageGroups?.[v]||0])
+        .concat([[ageLabels.unknown,d.ageGroups?.unknown||0]]))
+    + graphHtml('🧑 Male / Female', GENDERS.map(([v])=>[genderLabels[v],d.genders?.[v]||0])
+        .concat([[genderLabels.unknown,d.genders?.unknown||0]]));
 }
 function installBoxHtml(){
   // Already installed (standalone) aanel steps venda.
@@ -4437,6 +4510,7 @@ function fmtDuration(ms){
   const h=Math.floor(mins/60), m=mins%60;
   return h?`${h} hr ${m} min`:`${m} min`;
 }
+let ownerLiveTimer = null, ownerLiveBusy = false, ownerDataSig = '';
 function renderOwner(data, err){
   app.className='wrap phase-home'; document.body.dataset.phase='home';
   const pin=sessionStorage.getItem('kvmOwnerPin')||'';
@@ -4445,23 +4519,47 @@ function renderOwner(data, err){
     <div class="choice" style="max-width:760px;margin:0 auto">
     ${data?`<div class="ownerstats">
       <div class="ownerstat"><b>👀 ${data.visits.toLocaleString('en-GB')}</b>total visits</div>
+      <div class="ownerstat"><b>📅 ${(data.visitsToday ?? 0).toLocaleString('en-GB')}</b>today views</div>
       <div class="ownerstat"><b>🎮 ${data.liveGames}</b>active live games</div>
-      <div class="ownerstat"><b>🧑 ${data.connectedPlayers ?? data.totalPlayers}</b>players online</div></div>
+      <div class="ownerstat"><b>🧑 ${data.connectedPlayers ?? data.totalPlayers}</b>players online</div>
+      <div class="ownerstat"><b>🕹️ ${(data.gamesPlayed ?? 0).toLocaleString('en-GB')}</b>games played since 30 Dec</div></div>
+      <h3>🕹️ Games played since 30 Dec</h3>
+      ${(()=>{ const rows=Object.entries(data.gamesPlayedByType||{})
+          .filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+        return rows.length?rows.map(([type,n])=>
+          `<p>${esc((GAME_META[type]||[type])[0])} — <b>${n.toLocaleString('en-GB')}</b></p>`).join('')
+          :'<p>30 Dec muthal games onnum start aayittilla.</p>'; })()}
+      ${demographicsGraphsHtml(data)}
       <h3>🎮 Active live games</h3>
       ${data.rooms.length?data.rooms.map(r=>`<p><b>${esc(r.code)}</b> · ${esc((GAME_META[r.gameType]||[r.gameType])[0])} · ${esc(r.phase)} · ${r.players.length} players (${r.connected} connected${r.hostConnected?', host online':''})<br><small>🗓️ ${new Date(r.created).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · 🕐 Start ${new Date(r.created).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'})} · ⏱️ Duration ${fmtDuration(r.durationMs ?? (Date.now()-r.created))}</small><br><small>${r.players.map(esc).join(', ')||'aalu illa'}</small>${(r.locations&&r.locations.length)?`<br><small>📍 ${r.locations.map(esc).join(' · ')}</small>`:''}${r.hostLocation?`<br><small>🖥️ Host: ${esc(r.hostLocation)}</small>`:''}${(r.playerLocations&&r.playerLocations.length)?`<br><small>${r.playerLocations.map(x=>esc(x.name)+': '+esc(x.location)).join(' · ')}</small>`:''}</p>`).join(''):'<p>Active live games onnum illa.</p>'}
       <h3>🐞 Bug complaints (${data.bugs.length})</h3>
       ${data.bugs.length?data.bugs.map(b=>`<p>${esc(b.text)}<br><small>${new Date(b.at).toLocaleString('en-GB')}${b.name?' · '+esc(b.name):''}${b.code?' · room '+esc(b.code):''}${b.gameType?' · '+esc(b.gameType):''}</small>
         <button type="button" class="modelink" data-delbug="${esc(b.id)}">Delete</button></p>`).join(''):'<p>Bug onnum illa 🎉</p>'}
+      <p><small>🟢 Live · auto refresh every 3 seconds</small></p>
       <button type="button" class="btn" id="ownerRefresh">🔄 Refresh</button>`
     :`<p>Owner PIN adikku. Aadyam aanenkil puthiya PIN set aavum.</p>
       <input id="ownerPin" type="password" placeholder="Owner PIN" autocomplete="current-password" value="${esc(pin)}">
       <button type="button" class="btn" id="ownerGo">Dashboard kaanikku</button>
       <div class="err" role="alert">${esc(err||'')}</div>`}
     </div>`;
-  const load=async(action,id)=>{
+  const load=async(action,id,silent)=>{
     const p=sessionStorage.getItem('kvmOwnerPin')||'';
-    try{ renderOwner(await api('/api/owner',{pin:p,action,id},6000)); }
-    catch(e){ sessionStorage.removeItem('kvmOwnerPin'); renderOwner(null,e.message); } };
+    if(!p && silent) return;
+    if(ownerLiveBusy && silent) return;
+    ownerLiveBusy = true;
+    try{
+      const fresh = await api('/api/owner',{pin:p,action,id},6000);
+      const sig = JSON.stringify(fresh);
+      // Live refresh: re-render only when totals/games/bugs changed, and
+      // keep the owner's scroll position so the dashboard does not jump.
+      if(!silent || sig !== ownerDataSig){
+        const y = window.scrollY || 0;
+        renderOwner(fresh);
+        if(silent) window.scrollTo(0, y);
+      }
+    }catch(e){
+      if(!silent){ sessionStorage.removeItem('kvmOwnerPin'); renderOwner(null,e.message); }
+    }finally{ ownerLiveBusy = false; } };
   const go=document.getElementById('ownerGo');
   if(go) go.onclick=()=>{ sessionStorage.setItem('kvmOwnerPin',
     document.getElementById('ownerPin').value); load(); };
@@ -4469,6 +4567,16 @@ function renderOwner(data, err){
   if(ref) ref.onclick=()=>load();
   document.querySelectorAll('[data-delbug]').forEach(b=>
     b.onclick=()=>load('deleteBug',b.dataset.delbug));
+  if(data) ownerDataSig = JSON.stringify(data);
+  if(!ownerLiveTimer){
+    ownerLiveTimer = setInterval(()=>{
+      if(document.visibilityState === 'visible') load(undefined, undefined, true);
+    }, 3000);
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState === 'visible') load(undefined, undefined, true);
+    });
+    window.addEventListener('focus',()=>load(undefined, undefined, true));
+  }
   if(!data && pin) load();
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me));
@@ -4795,8 +4903,9 @@ function renderHome(err, unlockCode=false){
       ? 'TV-yile room code manually adikku bhai!'
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>
     ${installBoxHtml()}
+    ${demographicsBoxHtml()}
     ${bugBoxHtml('home')}`;
-  pingVisit(); bindBugBox('home');
+  pingVisit(); bindDemographicsBox(); bindBugBox('home');
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     // lofi keeps playing: lobby render lowers it to BGM volume
@@ -7765,6 +7874,7 @@ setInterval(()=>{
 },250);
 
 const ownerMode = location.pathname==='/admin' || new URLSearchParams(location.search).has('owner');
+if(!ownerMode && !testPunishment) pingVisit(); // every new visit: total + today +1
 if(ownerMode) renderOwner();
 else if(testPunishment) renderTestPunishment();
 else if(deepJoinPending) renderHome();
