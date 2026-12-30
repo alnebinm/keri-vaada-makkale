@@ -3918,19 +3918,35 @@ async function api(path, body) {
        'game page keeps game manifest, client knows /admin owner mode');
   }
 
-  // Visit counting: unique-ish per browser per day, admin dashboard mathram (public pill illa).
+  // Visit counting: every new page visit +1 total & today, admin mathram.
   {
     const v1 = await api('/api/visit', { visitorId: 'testvisitor1' });
     const v2 = await api('/api/visit', { visitorId: 'testvisitor1' });
     const v3 = await api('/api/visit', { visitorId: 'testvisitor2' });
-    ok(typeof v1.json.visits === 'number' && v1.json.visits >= 976 && v2.json.visits === v1.json.visits
-       && v3.json.visits === v1.json.visits + 1,
-       'visit counter: Cloudflare 975 base + same browser once, new browser +1');
+    ok(typeof v1.json.visits === 'number' && v1.json.visits >= 1061
+       && v2.json.visits === v1.json.visits + 1
+       && v3.json.visits === v2.json.visits + 1
+       && typeof v1.json.visitsToday === 'number'
+       && v2.json.visitsToday === v1.json.visitsToday + 1
+       && v3.json.visitsToday === v2.json.visitsToday + 1,
+       'visit counter: Cloudflare 1060 total base, every visit total+today +1 dynamic');
+    const demo = await fetch(BASE + '/api/demographics', { method:'POST',
+      headers:{'Content-Type':'application/json','cf-ipcountry':'GB'},
+      body:JSON.stringify({visitorId:'testvisitor1',age:'25-34',gender:'female'}) });
+    ok(demo.status === 200 && (await demo.json()).ok === true,
+       'demographics: optional age/gender self-select stored');
     const html = await (await fetch(BASE + '/')).text();
     ok(!html.includes('visitCounter') && !html.includes('visitcounter')
        && html.includes("api('/api/visit'") && html.includes('kvmVisitorId')
-       && html.includes('ownerstat') && html.includes('visits'),
-       'client: no public visit pill, counting ping + admin visits stat present');
+       && html.includes('ownerstat') && html.includes('total visits')
+       && html.includes('today views') && html.includes('visitsToday')
+       && html.includes('games played since 30 Dec') && html.includes('gamesPlayedByType')
+       && html.includes('demographicsBox') && html.includes('Optional aanu')
+       && html.includes('Countries') && html.includes('Age group')
+       && html.includes('Male / Female') && html.includes('Unknown / not shared')
+       && html.includes('ownerLiveTimer') && html.includes('auto refresh every 3 seconds')
+       && html.includes('pingVisit(); // every new visit'),
+       'client: no public pill, total+today stats, live auto-refresh dashboard');
   }
 
   // Bug box + owner dashboard (first-set PIN).
@@ -3940,10 +3956,21 @@ async function api(path, body) {
     const bug = await api('/api/bug', { text: 'Test bug: screen blank', name: 'Tester', code: 'ABCD', gameType: 'keri' });
     ok(bug.json.ok === true, 'bug box: complaint stored');
     const own = await api('/api/owner', { pin: 'testpin123' });
-    ok(typeof own.json.visits === 'number' && own.json.visits >= 975 && Array.isArray(own.json.rooms)
+    ok(typeof own.json.visits === 'number' && own.json.visits >= 1060
+       && typeof own.json.visitsToday === 'number' && own.json.visitsToday >= 1
+       && typeof own.json.gamesPlayed === 'number' && own.json.gamesPlayed >= 1
+       && own.json.gamesPlayedSince === '2026-12-30'
+       && Object.values(own.json.gamesPlayedByType||{}).reduce((a,b)=>a+b,0) === own.json.gamesPlayed
+       && own.json.demographics && own.json.demographics.totalProfiles >= 2
+       && own.json.demographics.countries.GB >= 1
+       && own.json.demographics.ageGroups['25-34'] >= 1
+       && own.json.demographics.genders.female >= 1
+       && own.json.demographics.ageGroups.unknown >= 1
+       && own.json.demographics.genders.unknown >= 1
+       && Array.isArray(own.json.rooms)
        && typeof own.json.liveGames === 'number' && typeof own.json.totalPlayers === 'number'
        && own.json.bugs.some(b => b.text.includes('Test bug')),
-       'owner dashboard: visits/live games/players/bugs listed');
+       'owner dashboard: visits/today/games played since 30 Dec + breakdown/live/bugs listed');
     const wrong = await api('/api/owner', { pin: 'wrongpin' });
     ok(wrong.status === 401, 'owner dashboard: wrong PIN blocked');
     const bugId = own.json.bugs.find(b => b.text.includes('Test bug')).id;

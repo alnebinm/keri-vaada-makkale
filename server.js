@@ -4057,8 +4057,71 @@ function publicImposter(room, viewer){
 
 const rooms = new Map(); // code -> room
 const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
-let visits = 0; const visitSeen = {}; // unique-ish: per browser per day
-const VISITS_BASE = 975; // Cloudflare visits Dec 29 2026, counter-inu munpu
+let visits = 0; const visitSeen = {}; // legacy; every page visit now counts
+// Cloudflare total 1,060 + today 35 at Dec 30 2026 01:08 GMT. The local twin
+// starts with empty stored counters, so its offsets are the full seed values;
+// worker.js derives offsets from persisted counters to avoid double-counting.
+let visitsBaseOffset = 1060;
+let visitsToday = 0, visitsTodayDate = todayKey();
+let visitsTodayOffset = visitsTodayDate === '2026-12-30' ? 35 : 0;
+function rollVisitDay() {
+  const day = todayKey();
+  if (visitsTodayDate !== day) {
+    visitsTodayDate = day; visitsToday = 0; visitsTodayOffset = 0;
+  }
+}
+function visitTotals() {
+  rollVisitDay();
+  return { visits: visitsBaseOffset + visits,
+           visitsToday: visitsTodayOffset + visitsToday };
+}
+let gamesPlayed = 0; const gamesPlayedByType = {}; // starts since 30 Dec 2026
+function countGamePlayed(room) {
+  if (todayKey() < '2026-12-30') return;
+  const type = ALL_GAME_TYPES.includes(room.gameType) ? room.gameType : 'keri';
+  gamesPlayed++;
+  gamesPlayedByType[type] = (gamesPlayedByType[type] || 0) + 1;
+}
+function gamesPlayedStats() {
+  return { gamesPlayed, gamesPlayedByType: { ...gamesPlayedByType },
+           gamesPlayedSince: '2026-12-30' };
+}
+const demographics = {}; // visitorId -> {country,age,gender,updated}
+function upsertDemographics(body, req) {
+  const vid = String((body && body.visitorId) || '');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(vid)) return false;
+  const ages = ['under18','18-24','25-34','35-44','45+'];
+  const genders = ['female','male','other'];
+  const prev = demographics[vid] || {};
+  const country = String((req && req.headers['cf-ipcountry']) || prev.country || '')
+    .toUpperCase().replace(/[^A-Z]/g,'').slice(0,2);
+  demographics[vid] = {
+    country: country || '',
+    age: ages.includes(body.age) ? body.age : (body.age === '' ? '' : (prev.age || '')),
+    gender: genders.includes(body.gender) ? body.gender
+      : (body.gender === '' ? '' : (prev.gender || '')),
+    updated: Date.now(),
+  };
+  const ids = Object.keys(demographics);
+  if (ids.length > 10000) {
+    ids.sort((a,b)=>(demographics[a].updated||0)-(demographics[b].updated||0));
+    for (const id of ids.slice(0, ids.length - 10000)) delete demographics[id];
+  }
+  return true;
+}
+function demographicStats() {
+  const countries = {}, ageGroups = {}, genders = {};
+  const profiles = Object.values(demographics);
+  for (const d of profiles) {
+    const c = d.country || 'Unknown';
+    countries[c] = (countries[c] || 0) + 1;
+    const a = d.age || 'unknown';
+    ageGroups[a] = (ageGroups[a] || 0) + 1;
+    const g = d.gender || 'unknown';
+    genders[g] = (genders[g] || 0) + 1;
+  }
+  return { totalProfiles: profiles.length, countries, ageGroups, genders };
+}
 let bugs = []; let ownerPin = null, ownerFails = 0, ownerLockUntil = 0;
 
 function newRoom() {
@@ -4534,13 +4597,14 @@ function restoreSnapshotPlayer(room, pid, snap) {
 const api = {
   'POST /api/visit': (req, res, body) => {
     const vid = String((body && body.visitorId) || '');
+    rollVisitDay();
     if (/^[A-Za-z0-9_-]{8,64}$/.test(vid)) {
-      const day = todayKey(), key = vid + ':' + day;
-      for (const k of Object.keys(visitSeen))
-        if (!k.endsWith(':' + day)) delete visitSeen[k];
-      if (!visitSeen[key]) { visitSeen[key] = 1; visits++; }
+      visits++; visitsToday++; upsertDemographics(body, req);
     }
-    send(res, 200, { visits: VISITS_BASE + visits });
+    send(res, 200, visitTotals());
+  },
+  'POST /api/demographics': (req, res, body) => {
+    send(res, 200, { ok: upsertDemographics(body, req) });
   },
   'POST /api/bug': (req, res, body) => {
     const text = String((body && body.text) || '').trim().slice(0, 500);
@@ -4586,7 +4650,7 @@ const api = {
     })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
         && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
       .sort((a, b) => b.lastActivity - a.lastActivity);
-    send(res, 200, { visits: VISITS_BASE + visits, rooms: roomList,
+    send(res, 200, { ...visitTotals(), ...gamesPlayedStats(), demographics: demographicStats(), rooms: roomList,
       liveGames: roomList.length,
       totalPlayers: roomList.reduce((n, r) => n + r.players.length, 0),
       connectedPlayers: roomList.reduce((n, r) => n + r.connected, 0), bugs });
@@ -4704,17 +4768,17 @@ const api = {
       balanceTeams(room); resetActorQueues(room);
     } else if (a === 'start' && room.phase === 'lobby') {
       normalizeRoom(room);
-      if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-      if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-      if (room.gameType === 'peru') { const err=startPeru(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'wink') { const err=startWink(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'prove') { const err=startProve(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'para') { const err=startPara(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'tournament') { const err=startTourney(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
-        if (room.gameType === 'duel') { const err=startDuel(room); if (err) return send(res, 400, { error: err }); return send(res, 200, publicState(room, { host: true })); }
+      if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+      if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+      if (room.gameType === 'peru') { const err=startPeru(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'wink') { const err=startWink(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'prove') { const err=startProve(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'para') { const err=startPara(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'tournament') { const err=startTourney(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
+        if (room.gameType === 'duel') { const err=startDuel(room); if (err) return send(res, 400, { error: err }); countGamePlayed(room); return send(res, 200, publicState(room, { host: true })); }
       const tc = teamCountOf(room);
       if (room.players.length < tc * 2) return send(res, 400, { error: `Minimum ${tc * 2} players venam (${tc} teams)!` });
       if ([...Array(tc).keys()].some(t => teamPlayers(room, t).length < 2)) balanceTeams(room);
@@ -4729,6 +4793,7 @@ const api = {
       for (let t = 0; t < tc; t++) room.scores[t] = Math.max(0, room.scores[t] + ((room.lobbyScoreAdjust || [])[t] || 0));
       room.lobbyScoreAdjust = Array(tc).fill(0);
       setupTurn(room);
+      countGamePlayed(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
     } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase)) {

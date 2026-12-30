@@ -4218,9 +4218,19 @@ export class GameDO {
     this.rooms = {};          // code -> room
     this.usedDay = todayKey();
     this.usedToday = [];      // lower-case titles used today
-    this.visits = 0;          // unique-ish visits since counter deploy (per browser per day)
-    this.visitsBase = 975;    // Cloudflare visits Dec 29 2026, counter-inu munpu
-    this.visitSeen = {};      // visitorId:day -> 1
+    this.visits = 0;          // stored visit pings since counter deploy (every page visit)
+    // Cloudflare total 1,060 + today 35 at Dec 30 2026 01:08 GMT. Offsets are
+    // calculated once from stored counters so already-counted visits are not
+    // double-counted; after that every new visit increases both totals live.
+    this.visitsBaseVersion = null;
+    this.visitsBaseOffset = 1060;
+    this.visitsToday = 0;
+    this.visitsTodayDate = todayKey();
+    this.visitsTodayOffset = 0;
+    this.visitSeen = {};      // legacy field, kept for saved-state compatibility
+    this.gamesPlayed = 0;     // successful game starts since 30 Dec 2026
+    this.gamesPlayedByType = {}; // gameType -> starts since 30 Dec 2026
+    this.demographics = {};   // visitorId -> {country,age,gender,updated} (admin graphs)
     this.bugs = [];           // bug complaints {id,at,text,name,code,gameType}
     this.ownerPin = null;     // {salt,hash} first-set owner PIN
     this.ownerFails = 0; this.ownerLockUntil = 0;
@@ -4231,7 +4241,17 @@ export class GameDO {
         this.usedDay = saved.usedDay || todayKey();
         this.usedToday = saved.usedToday || [];
         this.visits = saved.visits || 0;
+        this.visitsBaseVersion = saved.visitsBaseVersion || null;
+        this.visitsBaseOffset = Number.isFinite(saved.visitsBaseOffset)
+          ? saved.visitsBaseOffset : 1060;
+        this.visitsToday = saved.visitsToday || 0;
+        this.visitsTodayDate = saved.visitsTodayDate || todayKey();
+        this.visitsTodayOffset = Number.isFinite(saved.visitsTodayOffset)
+          ? saved.visitsTodayOffset : 0;
         this.visitSeen = saved.visitSeen || {};
+        this.gamesPlayed = saved.gamesPlayed || 0;
+        this.gamesPlayedByType = saved.gamesPlayedByType || {};
+        this.demographics = saved.demographics || {};
         this.bugs = saved.bugs || [];
         this.ownerPin = saved.ownerPin || null;
       }
@@ -4242,6 +4262,12 @@ export class GameDO {
     await this.state.storage.put('game', {
       rooms: this.rooms, usedDay: this.usedDay, usedToday: this.usedToday,
       visits: this.visits, visitSeen: this.visitSeen,
+      visitsBaseVersion: this.visitsBaseVersion,
+      visitsBaseOffset: this.visitsBaseOffset,
+      visitsToday: this.visitsToday, visitsTodayDate: this.visitsTodayDate,
+      visitsTodayOffset: this.visitsTodayOffset,
+      gamesPlayed: this.gamesPlayed, gamesPlayedByType: this.gamesPlayedByType,
+      demographics: this.demographics,
       bugs: this.bugs, ownerPin: this.ownerPin,
     });
     // Wake up at the next deadline / presence expiry even if nobody polls.
@@ -4261,6 +4287,84 @@ export class GameDO {
   async alarm() {
     this.processDeadlines();
     await this.save();
+  }
+
+  // ---- visit totals (admin dashboard mathram) ----
+  rollVisitDay() {
+    const day = todayKey();
+    if (this.visitsTodayDate !== day) {
+      this.visitsTodayDate = day;
+      this.visitsToday = 0;
+      this.visitsTodayOffset = 0;
+    }
+  }
+  syncVisitBases() {
+    const version = 'cloudflare-2026-12-30-total1060-today35';
+    if (this.visitsBaseVersion !== version) {
+      this.rollVisitDay();
+      this.visitsBaseOffset = 1060 - this.visits;
+      this.visitsTodayOffset = this.visitsTodayDate === '2026-12-30'
+        ? 35 - this.visitsToday : 0;
+      this.visitsBaseVersion = version;
+    }
+    this.rollVisitDay();
+  }
+  visitTotals() {
+    this.syncVisitBases();
+    return {
+      visits: this.visitsBaseOffset + this.visits,
+      visitsToday: this.visitsTodayOffset + this.visitsToday,
+    };
+  }
+
+  countGamePlayed(room) {
+    if (todayKey() < '2026-12-30') return; // counting starts 30 Dec 2026
+    const type = ALL_GAME_TYPES.includes(room.gameType) ? room.gameType : 'keri';
+    this.gamesPlayed++;
+    this.gamesPlayedByType[type] = (this.gamesPlayedByType[type] || 0) + 1;
+  }
+  gamesPlayedStats() {
+    return {
+      gamesPlayed: this.gamesPlayed,
+      gamesPlayedByType: { ...this.gamesPlayedByType },
+      gamesPlayedSince: '2026-12-30',
+    };
+  }
+
+  upsertDemographics(body) {
+    const vid = String(body.visitorId || '');
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(vid)) return false;
+    const ages = ['under18','18-24','25-34','35-44','45+'];
+    const genders = ['female','male','other'];
+    const prev = this.demographics[vid] || {};
+    const country = String((body._geo && body._geo.country) || prev.country || '')
+      .toUpperCase().replace(/[^A-Z]/g,'').slice(0,2);
+    this.demographics[vid] = {
+      country: country || '',
+      age: ages.includes(body.age) ? body.age : (body.age === '' ? '' : (prev.age || '')),
+      gender: genders.includes(body.gender) ? body.gender
+        : (body.gender === '' ? '' : (prev.gender || '')),
+      updated: Date.now(),
+    };
+    const ids = Object.keys(this.demographics);
+    if (ids.length > 10000) { // cap storage, drop oldest profiles
+      ids.sort((a,b)=>(this.demographics[a].updated||0)-(this.demographics[b].updated||0));
+      for (const id of ids.slice(0, ids.length - 10000)) delete this.demographics[id];
+    }
+    return true;
+  }
+  demographicStats() {
+    const countries = {}, ageGroups = {}, genders = {};
+    const profiles = Object.values(this.demographics);
+    for (const d of profiles) {
+      const c = d.country || 'Unknown';
+      countries[c] = (countries[c] || 0) + 1;
+      const a = d.age || 'unknown';
+      ageGroups[a] = (ageGroups[a] || 0) + 1;
+      const g = d.gender || 'unknown';
+      genders[g] = (genders[g] || 0) + 1;
+    }
+    return { totalProfiles: profiles.length, countries, ageGroups, genders };
   }
 
   // ---- film tracking (same-day no repeats) ----
@@ -4614,13 +4718,20 @@ export class GameDO {
 
     if (path === '/api/visit') {
       const vid = String(body.visitorId || '');
+      this.syncVisitBases();
+      // Every new page visit counts (client pings once per page load), so
+      // total + today both increase dynamically in the admin dashboard.
       if (/^[A-Za-z0-9_-]{8,64}$/.test(vid)) {
-        const day = todayKey(), key = vid + ':' + day;
-        for (const k of Object.keys(this.visitSeen))
-          if (!k.endsWith(':' + day)) delete this.visitSeen[k]; // prune old days
-        if (!this.visitSeen[key]) { this.visitSeen[key] = 1; this.visits++; }
+        this.visits++;
+        this.visitsToday++;
+        this.upsertDemographics(body);
       }
-      return json({ visits: this.visitsBase + this.visits });
+      return json(this.visitTotals());
+    }
+
+    if (path === '/api/demographics') {
+      // Optional age/gender self-select (home/join), never forced.
+      return json({ ok: this.upsertDemographics(body) });
     }
 
     if (path === '/api/bug') {
@@ -4671,7 +4782,7 @@ export class GameDO {
       })).filter(r => r.phase !== 'lobby' && !r.phase.includes('finished')
           && (r.hostConnected || r.connected > 0 || now - r.lastActivity < 120000))
         .sort((a, b) => b.lastActivity - a.lastActivity);
-      return json({ visits: this.visitsBase + this.visits, rooms,
+      return json({ ...this.visitTotals(), ...this.gamesPlayedStats(), demographics: this.demographicStats(), rooms,
         liveGames: rooms.length,
         totalPlayers: rooms.reduce((n, r) => n + r.players.length, 0),
         connectedPlayers: rooms.reduce((n, r) => n + r.connected, 0),
@@ -4806,17 +4917,17 @@ export class GameDO {
         this.balanceTeams(room); resetActorQueues(room);
       } else if (a === 'start' && room.phase === 'lobby') {
         this.normalizeRoom(room);
-        if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'peru') { const err=startPeru(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'wink') { const err=startWink(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'prove') { const err=startProve(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'para') { const err=startPara(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'tournament') { const err=startTourney(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
-        if (room.gameType === 'duel') { const err=startDuel(room); if (err) return json({ error: err }, 400); return json(this.publicState(room, { host: true })); }
+        if (MINI_GAMES.includes(room.gameType)) { const err=startMini(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'imposter') { const err=startImposter(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'whispers') { const err=startWhispers(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'peru') { const err=startPeru(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'wink') { const err=startWink(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'higher') { const err=startHigher(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'wrong') { const err=startWrong(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'prove') { const err=startProve(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'para') { const err=startPara(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'tournament') { const err=startTourney(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
+        if (room.gameType === 'duel') { const err=startDuel(room); if (err) return json({ error: err }, 400); this.countGamePlayed(room); return json(this.publicState(room, { host: true })); }
         const tc = this.teamCountOf(room);
         if (room.players.length < tc * 2) return json({ error: `Minimum ${tc * 2} players venam (${tc} teams)!` }, 400);
         if ([...Array(tc).keys()].some(t => this.teamPlayers(room, t).length < 2)) this.balanceTeams(room);
@@ -4831,6 +4942,7 @@ export class GameDO {
         for (let t = 0; t < tc; t++) room.scores[t] = Math.max(0, room.scores[t] + ((room.lobbyScoreAdjust || [])[t] || 0));
         room.lobbyScoreAdjust = Array(tc).fill(0);
         this.setupTurn(room);
+        this.countGamePlayed(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
       } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase)) {
