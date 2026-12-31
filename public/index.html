@@ -2977,6 +2977,110 @@ body[data-phase^="wh-"] .bgart{display:none!important}
   padding:10px 14px;margin:8px auto;width:min(760px,100%);font-weight:700}
 .whwinnerline{font-size:clamp(26px,5vh,44px);font-weight:900;color:#3b1d8f;
   line-height:1.2;margin:.6vh 0;text-align:center}
+/* ===== Malayali Whispers REVEAL redesign (NEBIN reference style):
+   bright bold TV, big stacked flipping cards prompt->drawing->
+   description->guess, drawings HUGE, easel-style suspense winner.
+   Original styling, no copied assets. ===== */
+body[data-phase^="wh-"]{
+  background:
+    radial-gradient(circle,rgba(255,255,255,.55) 3px,transparent 4px) 0 0/46px 46px,
+    radial-gradient(circle at 50% -12%,#fff7cc 0,transparent 52%),
+    linear-gradient(160deg,#ffe66d,#ffd6e8 52%,#bde0fe)!important}
+.wrap.phase-wh-reveal .turnline,.wrap.phase-wh-finished .turnline{
+  font-size:clamp(20px,3.6vh,32px)!important;font-weight:900;color:#3b1d8f;
+  text-shadow:2px 2px 0 #fff}
+.whchainbar{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;
+  align-items:center;margin:.7vh auto;width:fit-content;max-width:96%}
+.whchainbar .whlink{font-weight:900;color:#3b1d8f;font-size:18px}
+.whchainchip{display:inline-flex;align-items:center;gap:5px;background:#fff;
+  border:3px solid #2b2118;border-radius:999px;padding:5px 13px;font-weight:900;
+  font-size:clamp(13px,2.2vh,17px);color:#75665a;box-shadow:3px 3px 0 rgba(43,33,24,.85)}
+.whchainchip.done{background:#ccfbf1;color:#0d7a5f}
+.whchainchip.now{background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;
+  transform:scale(1.14) rotate(-2deg)}
+.wheasel{position:relative;width:min(840px,100%);margin:1.2vh auto .4vh;
+  perspective:1100px;padding-bottom:34px}
+/* stacked cards peeking behind the flipping card */
+.wheasel::before,.wheasel::after{content:"";position:absolute;inset:0 14px 34px;
+  background:#fff;border:5px solid #2b2118;border-radius:30px;z-index:0}
+.wheasel::before{transform:rotate(2.6deg) translateY(8px);background:#ffe4ef}
+.wheasel::after{transform:rotate(-2.2deg) translateY(4px);background:#e0f2fe}
+/* easel legs */
+.wheasel .whlegs{position:absolute;left:50%;bottom:0;width:min(560px,80%);
+  height:40px;transform:translateX(-50%);z-index:0;pointer-events:none}
+.wheasel .whlegs i{position:absolute;bottom:0;width:16px;height:52px;
+  background:linear-gradient(#b07a45,#8a5a2b);border:3px solid #2b2118;border-radius:8px}
+.wheasel .whlegs i:first-child{left:6%;transform:rotate(14deg)}
+.wheasel .whlegs i:last-child{right:6%;transform:rotate(-14deg)}
+.whstage{position:relative;z-index:1;width:100%;margin:0 auto;background:#ffffff;
+  border:6px solid #2b2118;border-radius:30px;padding:2vh 3vw 2.2vh;
+  box-shadow:10px 12px 0 rgba(43,33,24,.85);transform:rotate(-1deg);
+  animation:whFlipIn .65s cubic-bezier(.2,1.4,.4,1) both;transform-origin:50% 0}
+@keyframes whFlipIn{
+  0%{transform:rotateX(88deg) rotate(-1deg) scale(.92);opacity:0}
+  60%{transform:rotateX(-9deg) rotate(-1deg) scale(1.02);opacity:1}
+  100%{transform:rotateX(0) rotate(-1deg) scale(1);opacity:1}}
+.whstage::before{content:"";position:absolute;top:-17px;left:50%;
+  transform:translateX(-50%) rotate(-2deg);width:150px;height:30px;
+  background:rgba(255,210,63,.9);border:3px solid #2b2118;border-radius:8px}
+.whsteplabel{display:inline-block;font-weight:900;color:#fff;
+  font-size:clamp(19px,3.4vh,30px);line-height:1.15;border:4px solid #2b2118;
+  border-radius:999px;padding:7px 24px;margin:.4vh auto 1vh;transform:rotate(-1.6deg);
+  box-shadow:5px 5px 0 rgba(43,33,24,.85)}
+.whsteplabel.prompt{background:linear-gradient(135deg,#7c3aed,#3b1d8f)}
+.whsteplabel.draw{background:linear-gradient(135deg,#e91e63,#f97316)}
+.whsteplabel.describe{background:linear-gradient(135deg,#0284c7,#0d9488)}
+.whsteplabel.guess{background:linear-gradient(135deg,#16a34a,#65a30d)}
+.whstage .whwho{font-size:clamp(18px,3.2vh,27px);color:#3b1d8f;margin:.3vh 0}
+.whstage .whbig{font-size:clamp(38px,7.5vh,72px);letter-spacing:.01em;
+  text-shadow:3px 3px 0 #ffe66d;margin:1vh 0}
+.whstage .whcanvasbox{width:min(660px,60vh,94vw);border:6px solid #2b2118;
+  border-radius:24px;box-shadow:8px 8px 0 rgba(233,30,99,.55);margin:.8vh auto}
+.whstage .whpromptline{font-size:clamp(18px,3vh,26px);color:#3b1d8f}
+.whstage .whmatch{display:inline-block;font-size:clamp(40px,8vh,76px);color:#fff;
+  background:linear-gradient(135deg,#16a34a,#0d9488);border:5px solid #2b2118;
+  border-radius:999px;padding:2px 34px;transform:rotate(-2deg);
+  box-shadow:7px 7px 0 rgba(43,33,24,.85);animation:whPop .55s .25s cubic-bezier(.2,1.6,.4,1) both}
+.whstage .whmatch.low{background:linear-gradient(135deg,#e91e63,#f97316)}
+@keyframes whPop{0%{transform:scale(.3) rotate(8deg);opacity:0}
+  100%{transform:scale(1) rotate(-2deg);opacity:1}}
+.whstage .whmatched{font-size:clamp(15px,2.6vh,21px);margin-top:1vh}
+.whstage .whpoints{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:1.2vh}
+.whstage .whpoints span{background:#fff3c4;border:3px solid #2b2118;border-radius:999px;
+  padding:6px 18px;font-size:clamp(16px,2.8vh,23px);box-shadow:4px 4px 0 rgba(43,33,24,.8)}
+.whfunny{font-size:clamp(19px,3.4vh,30px);border:4px solid #2b2118;
+  box-shadow:5px 5px 0 rgba(43,33,24,.85);transform:rotate(1.2deg);
+  background:linear-gradient(135deg,#fff3c4,#ffd6e8)}
+#whNextBtn{font-size:clamp(20px,3.6vh,30px)!important;padding:1.4vh 34px!important;
+  border:4px solid #2b2118!important;border-radius:999px!important;
+  box-shadow:6px 6px 0 rgba(43,33,24,.85);animation:whBounce 1.1s ease-in-out infinite}
+@keyframes whBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.whsimplescores h3{font-size:clamp(20px,3.4vh,29px)}
+.whsimplescore{border:3px solid #2b2118;border-radius:18px;padding:8px 16px;
+  font-size:clamp(17px,3vh,24px);box-shadow:4px 4px 0 rgba(43,33,24,.75)}
+.whsimplescore.whwin{background:linear-gradient(135deg,#fff3c4,#ffe66d);
+  transform:rotate(-.7deg) scale(1.03)}
+.whsimplescore .whmedal{font-size:1.25em}
+/* Suspense winner easel (finished) */
+.whwinnerstage{text-align:center}
+.whwinnerstage .whsuspense{font-weight:900;color:#9d174d;
+  font-size:clamp(18px,3.2vh,27px);letter-spacing:.06em}
+.whwinnerstage .whtrophy{font-size:clamp(56px,11vh,104px);line-height:1.05;
+  animation:whPop .7s cubic-bezier(.2,1.6,.4,1) both}
+.whwinnerline{font-size:clamp(34px,7vh,64px);color:#3b1d8f;
+  text-shadow:3px 3px 0 #ffe66d;line-height:1.15}
+.whsummary{border:3px solid #2b2118;border-radius:18px;
+  box-shadow:4px 4px 0 rgba(43,33,24,.7);font-size:clamp(15px,2.6vh,20px)}
+.whsummary:nth-child(odd){transform:rotate(-.6deg);background:#fff7e6}
+.whsummary:nth-child(even){transform:rotate(.6deg);background:#eef7ff}
+@media (min-width:900px) and (orientation:landscape){
+  .whstage .whcanvasbox{width:min(600px,56vh,92vw)}
+  .whscored .whstage .whcanvasbox{width:min(520px,50vh,92vw)}
+  .wheasel{margin-top:.8vh}
+}
+@media (prefers-reduced-motion:reduce){
+  .whstage,.whstage .whmatch,.whwinnerstage .whtrophy,#whNextBtn{animation:none!important}
+}
 @media (min-width:900px) and (orientation:landscape){
   .whscored{flex-direction:row;justify-content:center;align-items:center;gap:2vw}
   .whscored .whstage{flex:1 1 auto;max-width:640px}
@@ -3369,7 +3473,7 @@ body[data-phase^="wrong-"] .bgart{display:none!important}
   .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
 }
 
-/* ===== Prove Cheyyu! + Para, Kaanikku, Varaykku, Moolu! ===== */
+/* ===== Theliyikkadaa Theliyikku + Nna Thaan Enthelum Cheyy ===== */
 body[data-phase^="prove-"]{background:linear-gradient(160deg,#ffffff,#e0f2fe)}
 body[data-phase^="para-"]{background:linear-gradient(160deg,#ffffff,#ede9fe)}
 body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!important}
@@ -3962,8 +4066,8 @@ const GAME_META={
  wink:['Kannu Chimmi Kollam','5+ kalikkar · kannu chimmi kollu, detective pidikku!'],
  higher:['Kooduthal Aano Kuravaano?','3+ kalikkar · card guess, 3 life ❤️❤️❤️'],
  wrong:['Thettaya Utharam Mathram','3+ kalikkar · thettaya utharam mathram parayu! 🤪'],
- prove:['Prove Cheyyu!','3+ kalikkar · bid cheyyu, prove cheyyu! 💪'],
- para:['Para, Kaanikku, Varaykku, Moolu!','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
+ prove:['Theliyikkadaa Theliyikku','3+ kalikkar · bid cheyyu, theliyikku! 💪'],
+ para:['Nna Thaan Enthelum Cheyy','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
  tournament:['🏆 Tournament','4+ kalikkar · knockout bracket · 1v1 best of 3 ⚔️'],
  duel:['🐍 Keeriyum Paambum','4+ kalikkar · 1v1 duel · bet cheyyu, chips edukku 🪙'],
 };
@@ -3979,7 +4083,7 @@ const GAME_HOWTO={
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
  higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
  wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
- prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Prove Cheyyu!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
+ prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Theliyikkadaa Theliyikku!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
  duel:{min:'4+ kalikkar',steps:['Oro round-um 2 duelists random challenge-il muttum.','Bakki ellavarum phone-il bet cheyyu: 5 / 10 / ALL-IN chips.','Start 100 chips — ettavum chips ullavan champion!'],'score':'Duel win +15 · Correct bet wager kittum · Thappiya bet chips pokum + funny penalty 😈'},
@@ -5350,11 +5454,11 @@ function render(){
         ` : state.gameType==='prove' ? `
         <h3>Ethra round?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.prove&&state.prove.rounds)===n?'on':''}" data-proverounds="${n}">${n} round</button>`).join('')}</div>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Prove Cheyyu thudangu 💪'}</button></div>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Theliyikkadaa Theliyikku thudangu 💪'}</button></div>
         ` : state.gameType==='para' ? `
         <h3>Oro team-inum ethra turn?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.para&&state.para.turnsPerTeam)===n?'on':''}" data-paraturns="${n}">${n} turn</button>`).join('')}</div>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Para, Kaanikku, Varaykku, Moolu thudangu 🎭'}</button></div>
+        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Nna Thaan Enthelum Cheyy thudangu 🎭'}</button></div>
         ` : state.gameType==='tournament' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Tournament thudangu 🏆'}</button></div>
         ` : state.gameType==='duel' ? `
@@ -5908,7 +6012,7 @@ function wrongHtml(isHost){
 }
 
 
-// ---- Prove Cheyyu! client ----
+// ---- Theliyikkadaa Theliyikku client ----
 let proveDraft={key:'',text:''};
 function proveDraftKey(){ const p=state&&state.prove;
   return p?(state.code+'|'+p.round+'|'+(p.category||'')+'|'+p.bidderId):''; }
@@ -5933,7 +6037,7 @@ function proveHtml(isHost){
   const bidder=state.players.find(pl=>pl.id===p.bidderId);
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">💪 Prove Cheyyu! · Round ${p.round||1}/${p.rounds||5}${remain!==null&&state.phase==='prove-list'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+    <div class="turnline">💪 Theliyikkadaa Theliyikku · Round ${p.round||1}/${p.rounds||5}${remain!==null&&state.phase==='prove-list'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
   if(p.lastResult && state.phase!=='prove-finished')
     s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`;
   if(['prove-bid','prove-list','prove-review'].includes(state.phase))
@@ -5944,7 +6048,7 @@ function proveHtml(isHost){
       s+=`<p class="bigline">Ninte turn! Ethra ennam parayam? 💪</p>
         <div class="provebidrow">${[1,2,3,5].map(n=>`<button type="button" class="btn soft provebidbtn" data-provebid="${p.bid+n}">Bid ${p.bid+n}</button>`).join('')}</div>`;
       if(p.bid>0)
-        s+=`<div class="lobbyactions"><button type="button" class="btn provechallengebtn" id="proveChallengeBtn">💪 Prove Cheyyu! Challenge!</button></div>
+        s+=`<div class="lobbyactions"><button type="button" class="btn provechallengebtn" id="proveChallengeBtn">💪 Theliyikkadaa Theliyikku!</button></div>
           <p class="muted" style="font-weight:700">Challenge cheythaal ${esc(bidder?bidder.name:'')} ${p.bid} ennam list cheyyanam. Pattiyilla enkil ninakku +5!</p>`;
     } else {
       s+=`<p class="bigline">${turn?esc(turn.name):''} bid cheyyunnu... 🤔</p>`;
@@ -5974,9 +6078,9 @@ function proveHtml(isHost){
   }
   if(state.phase==='prove-finished'){
     s+=`<div class="card punishscreen ${punishScreenClass()}">
-      <p class="bigline">💪 Prove Cheyyu kazhinju! 🏆</p>
+      <p class="bigline">💪 Theliyikkadaa Theliyikku kazhinju! 🏆</p>
       ${p.lastResult?`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`:''}
-      ${endFunHtml(p.scores||[],'Prove Cheyyu kazhinju!')}${proveScoreList(true)}${punishmentHtml(isHost)}
+      ${endFunHtml(p.scores||[],'Theliyikkadaa Theliyikku kazhinju!')}${proveScoreList(true)}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
   }
@@ -5984,7 +6088,7 @@ function proveHtml(isHost){
   return s+'</div>';
 }
 
-// ---- Para, Kaanikku, Varaykku, Moolu! client ----
+// ---- Nna Thaan Enthelum Cheyy client ----
 let paraDraft={key:'',strokes:[]};
 let paraDrawLastSend=0;
 function paraDraftKey(){ const p=state&&state.para;
@@ -6011,7 +6115,7 @@ function paraHtml(isHost){
   const isActor=!isHost && state.you && state.you.id===p.actorId;
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🎭 Para, Kaanikku, Varaykku, Moolu! · Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10}${remain!==null&&state.phase==='para-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+    <div class="turnline">🎭 Nna Thaan Enthelum Cheyy · Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10}${remain!==null&&state.phase==='para-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
   if(p.lastResult && state.phase!=='para-finished')
     s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`;
   if(['para-ready','para-play'].includes(state.phase)){
@@ -6499,7 +6603,7 @@ function whScoreList(final=false,deltas=null,listOverride=null,title=null){
   // Simple score list (NEBIN): rank, peru, ee-chain points, total. Clutter illa.
   const list=rankedClientRows(((listOverride||(state.whispers&&state.whispers.scores)||[])).map(x=>({...x})));
   return `<section class="whsimplescores"><h3>${esc(title||(final?'🏁 Final scoreboard':'📊 Scoreboard'))}</h3>
-    ${list.map(x=>`<div class="whsimplescore"><span>#${x.rank}</span>
+    ${list.map(x=>`<div class="whsimplescore${final&&x.rank===1?' whwin':''}"><span class="whmedal">${x.rank===1?'👑':x.rank===2?'🥈':x.rank===3?'🥉':'#'+x.rank}</span>
       ${avatarHtml({name:x.name,avatar:x.avatar})}<span class="pname">${esc(x.name)}</span>
       ${deltas&&deltas[x.playerId]?`<span class="whdelta">+${deltas[x.playerId]}</span>`:''}
       <span class="whscoreval">${x.score||0} point</span></div>`).join('')}</section>`;
@@ -6549,37 +6653,55 @@ function whispersHtml(isHost){
   if(state.phase==='wh-reveal'&&w.reveal){
     const r=w.reveal;
     const latest=r.steps[r.steps.length-1]||null;
-    h+=`<div class="turnline">🤫 Chain ${r.chainIndex+1}/${r.chainCount}</div>
+    // Chain progress: prompt -> draw/describe steps -> final guess cards.
+    const totalCards=(r.totalSteps||r.steps.length)+2;
+    const nowCard=r.scored?totalCards-1:(r.revealStep||0);
+    const cardIcon=i=>i===0?'🤫 Prompt':i===totalCards-1?'🎯 Guess':((i-1)%2===0?'🎨 Drawing':'💬 Description');
+    const chainBar=`<div class="whchainbar">${Array.from({length:totalCards},(_,i)=>
+      `${i?'<span class="whlink">➜</span>':''}<span class="whchainchip ${i<nowCard?'done':i===nowCard?'now':''}">${i<nowCard?'✅ ':''}${cardIcon(i)}</span>`).join('')}</div>`;
+    h+=`<div class="turnline">🤫 Malayali Whispers · Chain ${r.chainIndex+1}/${r.chainCount}</div>
+      ${chainBar}
       ${r.funnyComment?`<div class="whfunny">${esc(r.funnyComment)}</div>`:''}`;
+    const easel=inner=>`<div class="wheasel"><div class="whstage">${inner}</div><div class="whlegs" aria-hidden="true"><i></i><i></i></div></div>`;
     if(r.scored){
-      h+=`<div class="whscored"><div class="whstage">
-        <div class="whpromptline">🤫 Prompt: ${esc(r.prompt)}</div>
-        <div class="whwho">${avatarHtml({name:r.guesserName})} ${esc(r.guesserName)}-inte final guess 🎯</div>
+      h+=`<div class="whscored">${easel(`
+        <div><span class="whsteplabel guess">🎯 Final guess vannu!</span></div>
+        <div class="whpromptline">🤫 Sherikkulla prompt: <b>${esc(r.prompt)}</b></div>
+        <div class="whwho">${avatarHtml({name:r.guesserName})} ${esc(r.guesserName)} paranjathu 🎯</div>
         <div class="whbig">“${esc(r.finalGuess||'(blank)')}”</div>
-        <div class="whmatch">${r.similarity}% match</div>
+        <div><span class="whmatch${(r.similarity||0)<50?' low':''}">${r.similarity}% match</span></div>
         ${r.matched&&r.matched.length?`<div class="whmatched">Match aaya words: ${r.matched.map(esc).join(', ')}</div>`:''}
-        <div class="whpoints">${esc(r.guesserName)} +${r.guesserPoints} point · ${esc(r.ownerName)} +${r.ownerPoints} point</div>
-        </div>
+        <div class="whpoints"><span>${esc(r.guesserName)} +${r.guesserPoints} point 🎯</span><span>${esc(r.ownerName)} +${r.ownerPoints} point 🤫</span></div>`)}
         ${whScoreList(false,r.points||{},r.scores||null,
           '📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard')}</div>`;
     } else if(!latest){
-      h+=`<div class="whstage">
-        <div class="whwho">${avatarHtml({name:r.ownerName,avatar:r.ownerAvatar})} ${esc(r.ownerName)}-inte secret prompt 🤫</div>
-        <div class="whbig">${esc(r.prompt)}</div></div>`;
+      h+=easel(`
+        <div><span class="whsteplabel prompt">🤫 Secret prompt!</span></div>
+        <div class="whwho">${avatarHtml({name:r.ownerName,avatar:r.ownerAvatar})} ${esc(r.ownerName)}-inte prompt aanu ithu 👀</div>
+        <div class="whbig">${esc(r.prompt)}</div>
+        <div class="whpromptline">Ithu engane aavum ennu nokkaam... 😄</div>`);
     } else if(latest.type==='draw'){
-      h+=`<div class="whstage">
-        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)} varachu 🎨</div>
-        ${whStrokesSvg(latest.strokes)}</div>`;
+      h+=easel(`
+        <div><span class="whsteplabel draw">🎨 Drawing vannu!</span></div>
+        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)} varachathu nokku 👀</div>
+        ${whStrokesSvg(latest.strokes)}`);
     } else {
-      h+=`<div class="whstage">
-        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)} paranjhu 💬</div>
-        <div class="whbig">“${esc(latest.text||'(blank)')}”</div></div>`;
+      h+=easel(`
+        <div><span class="whsteplabel describe">💬 Avan paranjathu...</span></div>
+        <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)}-inte description 🤔</div>
+        <div class="whbig">“${esc(latest.text||'(blank)')}”</div>`);
     }
-    h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'Final result 🏆':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
+    h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'🏆 Final result kaanikku!':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
   }
   if(state.phase==='wh-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
-      ${winnerNamesHtml(w.scores||[])&&`<div class="whwinnerline">${winnerNamesHtml(w.scores||[])}</div>`}${whScoreList(true)}
+      <div class="wheasel"><div class="whstage whwinnerstage">
+        <div class="whsuspense">🥁🥁🥁 Aaraa jayichathu...?</div>
+        <div class="whtrophy">🏆</div>
+        ${winnerNamesHtml(w.scores||[])&&`<div class="whwinnerline">${winnerNamesHtml(w.scores||[])}</div>`}
+        <div class="whpromptline">Malayali Whispers champion! 🎉</div>
+      </div><div class="whlegs" aria-hidden="true"><i></i><i></i></div></div>
+      ${whScoreList(true)}
       ${w.funnyLine?`<div class="whfunny">${esc(w.funnyLine)}</div>`:''}
         ${punishmentDone()?(w.summaries||[]).map(s=>`<div class="whsummary">🤫 <b>${esc(s.prompt)}</b> → 🎯 “${esc(s.finalGuess||'(blank)')}” · ${s.similarity}%</div>`).join(''):''}
       ${punishmentHtml(isHost)}
