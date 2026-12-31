@@ -1966,7 +1966,7 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Thettaya Utharam Mathram','Prove Cheyyu!','Para, Kaanikku, Varaykku, Moolu!','🏆 Tournament','🐍 Keeriyum Paambum']
+      'Thettaya Utharam Mathram','Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament','🐍 Keeriyum Paambum']
      .every(n=>home.includes(n)), 'home/lobby game cards: 12 games total');
   ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
      'Oru Vakkil deleted from home/lobby (NEBIN)');
@@ -2199,10 +2199,17 @@ async function api(path, body) {
       'Kathakali dancing','Theyyam jumping','Villain laughing','Hero riding bike'];
     ok(!miniData.whispers.some(x=>whTough.includes(x.p)),
        'Whispers prompts: tough/abstract prompts removed');
-    ok(home.includes('whstage') && home.includes('whsimplescores') && !home.includes('whchain')
+    ok(home.includes('whstage') && home.includes('whsimplescores')
        && home.includes('const latest=r.steps[r.steps.length-1]||null;')
-       && home.includes('whmatch') && home.includes('whwinnerline'),
-       'Whispers reveal simple: one step at a time, big stage, simple score list, no side-by-side');
+       && home.includes('whmatch') && home.includes('whwinnerline')
+       && home.includes('wheasel') && home.includes('whFlipIn')
+       && home.includes('whchainbar') && home.includes('whsteplabel')
+       && home.includes('whwinnerstage') && home.includes('Aaraa jayichathu'),
+       'Whispers reveal redesign: easel flipping card, chain bar, huge drawing, suspense winner');
+    ok(!home.includes('Prove Cheyyu') && !home.includes('Para, Kaanikku, Varaykku, Moolu')
+       && home.includes('Theliyikkadaa Theliyikku')
+       && home.includes('Nna Thaan Enthelum Cheyy'),
+       'renames: Theliyikkadaa Theliyikku + Nna Thaan Enthelum Cheyy, old names gone');
     // NEBIN: full English, even simpler to draw (max 3 words, NEBIN: 'Varakkan ichiri koodi simple aaya prompt'), no Manglish.
     const whManglish=['chaaya','chaya','aana','poocha','kozhi','aadu','meen','mazha','kuda',
       'kallan','veedu','veettil','kuttikal','ammachi','appoppan','chettan','amma','sadhya',
@@ -3275,7 +3282,7 @@ async function api(path, body) {
        'oruvakkil icon removed (no webp served)');
   }
 
-  // Prove Cheyyu!: bid in turn order, challenge, list in 30s, host/
+  // Theliyikkadaa Theliyikku: bid in turn order, challenge, list in 30s, host/
   // others accept/reject, success +bid, fail challenger +5 bidder -3.
   {
     const CATS = require('./prove-categories');
@@ -3384,7 +3391,7 @@ async function api(path, body) {
     ok(st.punishment && st.punishment.queue.length >= 1,
        'prove: punishment queue for lowest scorers');
     const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('Prove Cheyyu!') && home.includes('proveChallengeBtn')
+    ok(home.includes('Theliyikkadaa Theliyikku') && home.includes('proveChallengeBtn')
        && home.includes('data-provebid') && home.includes('proveResultsBtn'),
        'prove client: card + bid/challenge/review UI present');
     const icon = await fetch(BASE + '/game-icons/prove.webp');
@@ -3392,7 +3399,7 @@ async function api(path, body) {
        'prove icon: /game-icons/prove.webp serves webp');
   }
 
-  // Para, Kaanikku, Varaykku, Moolu!: 2 teams, secret word actor-only,
+  // Nna Thaan Enthelum Cheyy: 2 teams, secret word actor-only,
   // mode each turn, 60s, correct +10 / pass -2 / skip, actor rotation.
   {
     const WORDS = require('./para-words');
@@ -3477,7 +3484,7 @@ async function api(path, body) {
           (st.para.teamOf.find(x => x.playerId === q.playerId) || {}).team === team2),
        'para: punishment queue is losing team');
     const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('Para, Kaanikku, Varaykku, Moolu!')
+    ok(home.includes('Nna Thaan Enthelum Cheyy')
        && home.includes('paraBeginBtn') && home.includes('paraCanvas')
        && home.includes('paraCorrectBtn'),
        'para client: card + begin/canvas/correct UI present');

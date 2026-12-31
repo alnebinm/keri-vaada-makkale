@@ -1,4 +1,4 @@
-// Para, Kaanikku, Varaykku, Moolu! — secret word pool.
+// Nna Thaan Enthelum Cheyy — secret word pool.
 // Malayali + GK easy words. Entries: [word] = Para (explain, word
 // parayaathe) / Kaanikku (act) / Varaykku (draw) random mode.
 // [word, 'hum'] = Moolu (hum the song, lyrics parayaathe).

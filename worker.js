@@ -2336,9 +2336,9 @@ function publicWrong(room, viewer){
 }
 
 
-// ---- Prove Cheyyu!: bid how many you can name, then prove it ----
+// ---- Theliyikkadaa Theliyikku: bid how many you can name, then prove it ----
 // Category prompt (Malayali + GK). Players bid in turn order: raise
-// the bid, or challenge ("Prove cheyyu!") the current bidder. Highest
+// the bid, or challenge ("Theliyikkadaa theliyikku!") the current bidder. Highest
 // bidder lists that many items on their phone in 30 sec (no repeats,
 // fuzzy). Host/others accept or reject each item in review. Success:
 // bidder +bid points. Fail: challenger +5, bidder -3. Starter rotates
@@ -2383,13 +2383,13 @@ function proveSetupRound(room){
   p.category=proveDrawCategory(room);
   room.phase='prove-bid'; room.deadline=null;
   const starter=room.players.find(x=>x.id===p.starterId);
-  room.commentary='💪 Prove Cheyyu! Category: '+p.category+'. '
+  room.commentary='💪 Theliyikkadaa Theliyikku Category: '+p.category+'. '
     +(starter?starter.name:'')+', ethra ennam parayam? Bid cheyyu!';
   room.lastActivity=Date.now();
 }
 function startProve(room){
   const p=normalizeProve(room);
-  if(room.players.length<3) return 'Minimum 3 kalikkar venam Prove Cheyyu-inu!';
+  if(room.players.length<3) return 'Minimum 3 kalikkar venam Theliyikkadaa Theliyikku-inu!';
   p.scores={}; room.players.forEach(x=>p.scores[x.id]=0);
   p.round=1; p.lastResult=null;
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -2405,7 +2405,7 @@ function proveBid(room, player, count){
   p.turnId=proveNextTurnId(room, player.id);
   const next=room.players.find(x=>x.id===p.turnId);
   room.commentary='💪 '+player.name+' bid: '+n+'! '+(next?next.name:'')
-    +', kooduthal bid cheyyamo, allenkil Prove Cheyyu ennu challenge cheyyamo?';
+    +', kooduthal bid cheyyamo, allenkil Theliyikkadaa Theliyikku ennu challenge cheyyamo?';
   room.lastActivity=Date.now();
 }
 function proveChallenge(room, player){
@@ -2458,7 +2458,7 @@ function proveToggle(room, player, index, isHost){
 function proveFinish(room){
   const p=normalizeProve(room);
   room.phase='prove-finished'; room.deadline=null;
-  room.commentary='💪 Prove Cheyyu kazhinju! Final scoreboard!';
+  room.commentary='💪 Theliyikkadaa Theliyikku kazhinju! Final scoreboard!';
   room.punishment=freshPunishment(room);
   room.punishmentOpen=true; room.punishmentReady=true;
   room.lastActivity=Date.now();
@@ -2517,7 +2517,7 @@ function publicProve(room, viewer){
   const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
   const finished=room.phase==='prove-finished';
   return {
-    label:'Prove Cheyyu!',
+    label:'Theliyikkadaa Theliyikku',
     category:['prove-bid','prove-list','prove-review'].includes(room.phase)?(p.category||null):null,
     round:p.round||0, rounds:p.rounds,
     bid:p.bid||0, bidderId:p.bidderId||null, challengerId:p.challengerId||null,
@@ -2531,7 +2531,7 @@ function publicProve(room, viewer){
   };
 }
 
-// ---- Para, Kaanikku, Varaykku, Moolu!: explain / act / draw / hum ----
+// ---- Nna Thaan Enthelum Cheyy: explain / act / draw / hum ----
 // 2 teams, min 4. Each turn the actor's phone shows a secret word
 // (Malayali + GK easy pool) and a mode: Para (explain, word itself
 // parayaathe), Kaanikku (act, samsaaram illa), Varaykku (draw on phone
@@ -2600,7 +2600,7 @@ function paraSetupTurn(room){
 }
 function startPara(room){
   const p=normalizePara(room);
-  if(room.players.length<4) return 'Minimum 4 kalikkar venam Para, Kaanikku, Varaykku, Moolu-inu!';
+  if(room.players.length<4) return 'Minimum 4 kalikkar venam Nna Thaan Enthelum Cheyy-inu!';
   // Balanced 2 teams: shuffled alternate assignment.
   const shuffled=impShuffle(room.players.map(x=>x.id));
   p.teamOf=shuffled.map((id,i)=>({playerId:id, team:i%2}));
@@ -2629,8 +2629,8 @@ function paraFinish(room){
   room.phase='para-finished'; room.deadline=null;
   p.winnerTeam=p.teamScores[0]===p.teamScores[1]?null:(p.teamScores[0]>p.teamScores[1]?0:1);
   room.commentary=p.winnerTeam==null
-    ?'🎭 Para, Kaanikku, Varaykku, Moolu kazhinju! Randu team-um tie!'
-    :('🎭 Team '+(p.winnerTeam+1)+' jayichu! Para, Kaanikku, Varaykku, Moolu champions! 🏆');
+    ?'🎭 Nna Thaan Enthelum Cheyy kazhinju! Randu team-um tie!'
+    :('🎭 Team '+(p.winnerTeam+1)+' jayichu! Nna Thaan Enthelum Cheyy champions! 🏆');
   room.punishment=freshPunishment(room);
   room.punishmentOpen=true; room.punishmentReady=true;
   room.lastActivity=Date.now();
@@ -2690,7 +2690,7 @@ function publicPara(room, viewer){
   const isActor=!!(meId && meId===p.actorId);
   const finished=room.phase==='para-finished';
   return {
-    label:'Para, Kaanikku, Varaykku, Moolu!',
+    label:'Nna Thaan Enthelum Cheyy',
     mode:p.mode||null,
     modeLabel:p.mode?PARA_MODES[p.mode].label:null,
     modeIcon:p.mode?PARA_MODES[p.mode].icon:null,
@@ -2726,7 +2726,7 @@ const TOURNEY_TYPES=['dialogue','wrong','higher','peru','prove','para'];
 const TOURNEY_LABELS={
   dialogue:'💬 Dialogue Master', wrong:'🤪 Thettaya Utharam',
   higher:'🃏 Kooduthal Aano Kuravaano?', peru:'🔤 Peru Sthalam Sadhanam',
-  prove:'💪 Prove Cheyyu!', para:'🎭 Para / Kaanikku',
+  prove:'💪 Theliyikkadaa Theliyikku', para:'🎭 Nna Thaan Enthelum Cheyy',
 };
 const TOURNEY_SEC={dialogue:15, wrong:12, higher:10, peru:20, prove:25, para:45};
 function normalizeTourney(room){
@@ -3116,7 +3116,7 @@ const DUEL_LABELS={
   reflex:'⚡ Reflex Tap Race', dialogue:'💬 Dialogue Master',
   wrong:'🤪 Thettaya Utharam', higher:'🃏 Kooduthal Aano Kuravaano?',
   bluff:'🃏 Bluff Makkale', peru:'🔤 Peru Sthalam Sadhanam',
-  prove:'💪 Prove Cheyyu!', para:'🎭 Para / Kaanikku',
+  prove:'💪 Theliyikkadaa Theliyikku', para:'🎭 Nna Thaan Enthelum Cheyy',
 };
 const DUEL_SEC={reflex:12, dialogue:15, wrong:12, higher:10, bluff:20,
   peru:20, prove:25, para:45};

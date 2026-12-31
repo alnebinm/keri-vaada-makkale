@@ -1,4 +1,4 @@
-// Prove Cheyyu! — category prompts. Malayali categories + general
+// Theliyikkadaa Theliyikku — category prompts. Malayali categories + general
 // knowledge categories, Manglish wording. Bidder names that many
 // items; host/others accept or reject each one (no repeats).
 module.exports = [
