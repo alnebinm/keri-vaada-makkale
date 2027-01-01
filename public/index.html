@@ -3480,6 +3480,9 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
 .phase-para-finished .commentary,.phase-para-finished .turnline{display:none!important}
 .provebidrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1vh auto;width:min(760px,100%)}
 .provebidbtn{flex:1 1 120px;min-height:60px;font-size:clamp(18px,3vh,25px)!important}
+.provebidpicker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+  justify-content:center;margin:1vh auto;width:min(560px,100%)}
+.provebidpicker .provebidbtn{flex:none;min-height:52px;padding:8px 4px}
 .provechallengebtn{max-width:560px;margin:.8vh auto;font-size:clamp(19px,3.4vh,28px)!important}
 .proveitems{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:1vh auto;width:min(860px,100%)}
 .proveitem{font:inherit;font-weight:900;font-size:clamp(16px,2.8vh,23px);padding:10px 16px;
@@ -4241,7 +4244,7 @@ const GAME_HOWTO={
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
  higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
  wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
- prove:{min:'3+ kalikkar',steps:['Category varum — ethra ennam parayam ennu bid cheyyu.','Kooduthal bid, allenkil "Theliyikkadaa Theliyikku!" challenge.','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
+ prove:{min:'3+ kalikkar',steps:['Category varum — 0 muthal 25 vare ishtamulla number bid cheyyu, default bid illa.','Kooduthal bid, allenkil phone-il ninnu aale choose cheythu challenge — udane prove!','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
  duel:{min:'4+ kalikkar',steps:['Oro round-um 2 duelists random challenge-il muttum.','Bakki ellavarum phone-il bet cheyyu: 5 / 10 / ALL-IN chips.','Start 100 chips — ettavum chips ullavan champion!'],'score':'Duel win +15 · Correct bet wager kittum · Thappiya bet chips pokum + funny penalty 😈'},
@@ -6183,15 +6186,23 @@ function proveHtml(isHost){
   if(['prove-bid','prove-list','prove-review'].includes(state.phase))
     s+=`<div class="wrongq">💪 ${esc(p.category||'')}</div>`;
   if(state.phase==='prove-bid'){
-    s+=`<p class="bigline">${p.bid?esc(bidder?bidder.name:'')+' bid: <b>'+p.bid+' ennam</b>':'Aarum bid cheythilla — first bid cheyyu!'}</p>`;
+    s+=`<p class="bigline">${p.bidderId?esc(bidder?bidder.name:'')+' bid: <b>'+p.bid+' ennam</b>':'Aarum bid cheythilla — ishtamulla number choose cheyyu!'}</p>`;
     if(!isHost && state.you && state.you.id===p.turnId){
+      const proveBidMin=p.bidderId?p.bid+1:0;
+      const proveBidOptions=Array.from({length:Math.max(0,26-proveBidMin)},(_,i)=>proveBidMin+i);
       s+=`<p class="bigline">Ninte turn! Ethra ennam parayam? 💪</p>
-        <div class="provebidrow">${[1,2,3,5].map(n=>`<button type="button" class="btn soft provebidbtn" data-provebid="${p.bid+n}">Bid ${p.bid+n}</button>`).join('')}</div>`;
-      if(p.bid>0)
-        s+=`<div class="lobbyactions"><button type="button" class="btn provechallengebtn" id="proveChallengeBtn">💪 Theliyikkadaa Theliyikku!</button></div>
-          <p class="muted" style="font-weight:700">Challenge cheythaal ${esc(bidder?bidder.name:'')} ${p.bid} ennam list cheyyanam. Pattiyilla enkil ninakku +5!</p>`;
+        <p class="muted" style="font-weight:800">${p.bidderId?esc(p.bid)+' ennam-inu mukalil ishtamulla number choose cheyyu':'0 muthal 25 vare ishtamulla number choose cheyyu — default bid illa!'}</p>
+        ${proveBidOptions.length?`<div class="provebidpicker">${proveBidOptions.map(n=>`<button type="button" class="btn soft provebidbtn" data-provebid="${n}">${n}</button>`).join('')}</div>`:'<p class="bigline">25 aanu max bid — ini challenge mathram! 💪</p>'}`;
     } else {
       s+=`<p class="bigline">${turn?esc(turn.name):''} bid cheyyunnu... 🤔</p>`;
+    }
+    // Player-side challenge: choose aale, udane prove — turn/game
+    // theerunnathu vare kathirikanda.
+    const proveBidders=state.players.filter(pl=>p.bids&&Number.isInteger(p.bids[pl.id]));
+    if(proveBidders.length){
+      s+=`<p class="bigline">💪 Aale challenge cheyyu?</p><div class="provebidpicker">`+
+        proveBidders.map(pl=>`<button type="button" class="btn provechallengebtn" data-provechallenge="${esc(pl.id)}" ${(!isHost&&state.you&&state.you.id!==pl.id)?'':'disabled'}>${esc(pl.name)} · ${p.bids[pl.id]} ennam</button>`).join('')+
+        `</div><p class="muted" style="font-weight:700">${isHost?'Players phone-il ninnu aale choose cheythu challenge cheyyam — udane prove thudangum!':'Aale choose cheythaal avar udane avarude bid list cheyyanam. Pattiyilla enkil ninakku +5!'}</p>`;
     }
     s+=proveScoreList(false);
   }
@@ -7782,7 +7793,7 @@ function bind(){
   document.querySelectorAll('[data-proverounds]').forEach(b=>b.onclick=()=>hostAction('settings',{proveRounds:+b.dataset.proverounds}));
   document.querySelectorAll('[data-paraturns]').forEach(b=>b.onclick=()=>hostAction('settings',{paraTurns:+b.dataset.paraturns}));
   document.querySelectorAll('[data-provebid]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('proveBid',{count:+b.dataset.provebid}); });
-  on('#proveChallengeBtn',()=>{ sfx.buzzer(); act('proveChallenge'); });
+  document.querySelectorAll('[data-provechallenge]').forEach(b=>b.onclick=()=>{ sfx.buzzer(); act('proveChallenge',{targetId:b.dataset.provechallenge}); });
   const proveInp=$('#proveInput');
   if(proveInp){
     proveInp.addEventListener('input',()=>{ proveDraft={key:proveDraftKey(),text:proveInp.value}; });
