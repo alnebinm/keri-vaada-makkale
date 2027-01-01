@@ -1191,7 +1191,7 @@ async function api(path, body) {
   ok(home.includes('showAwardPops') && home.includes('awardpop') && home.includes('markedAwards'),
      'award popup banner for TV + phones, marked awards in winner section');
   ok(home.includes('kvmReconnect') && home.includes('storedReconnect(code)')
-     && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined})"),
+     && home.includes("api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined},4000)"),
      'client stores playerId+code and reconnects to same team');
   ok(home.includes('setInterval(()=>{ if(!testPunishment && me && !deepJoinPending) poll(); }, 1000)'),
      'client heartbeat poll every 1s');
@@ -1381,6 +1381,15 @@ async function api(path, body) {
      && deepHome.includes('function switchToQrJoin()')
      && deepHome.includes('if(switchToQrJoin()) return;'),
      'QR load: head canonical redirect+migration, no blank, stale session -> scanned join');
+  // Boot stuck (Party-yil kerunnu infinite): independent 7s watchdog +
+  // reconnect join timeout + poll boot recovery, no infinite loading.
+  ok(deepHome.includes('id="bootRetry"') && deepHome.includes('id="bootJoin"')
+     && deepHome.includes('},7000);')
+     && deepHome.includes('function showBootRecovery()')
+     && deepHome.includes('noteBootFailure();')
+     && deepHome.includes("avatar:uploadedAvatar||savedCharAvatar||undefined},4000)")
+     && deepHome.includes('renderedOnce=true;'),
+     'boot: 7s watchdog recovery, join timeout, no infinite Party-yil kerunnu');
   ok(home.includes('friendlyJoinError') && home.includes('Ee room kittiyilla bhai'),
      'invalid/expired code shows Manglish error and unlocks code');
 
