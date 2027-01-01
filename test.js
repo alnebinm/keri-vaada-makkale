@@ -1023,9 +1023,8 @@ async function api(path, body) {
   ok(home.includes('body[data-phase="lobby"]')
      && home.includes('.phase-lobby .card,.phase-lobby .codecard{background:#ffffff!important')
      && home.includes('.phase-lobby .chip{min-height:48px!important')
-     && home.includes('.wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}')
-     && home.includes('.awardfab{left:4vw;right:auto'),
-     'TV lobby: white cards, readable chips, Point mark reserved clear of Start');
+     && home.includes('.wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}'),
+     'TV lobby: white cards, readable chips');
   ok(home.includes('TV lobby root fix v2')
      && home.includes('grid-auto-rows:minmax(48px,auto)!important')
      && home.includes('.phase-lobby .lobbygrid .card{flex:none!important;overflow:visible!important}')
@@ -1174,15 +1173,10 @@ async function api(path, body) {
   ok(home.includes('livedot') && !home.includes('offline') && !home.includes('connection illa')
      && !home.includes('livedot off') && home.includes('<span class="livedot"></span>'),
      'always green active dot, no offline/grey UI until Kadakk Purathu');
-  ok(home.includes('🏆 Award kodukku') && home.includes('awardPanelHtml') && home.includes('awardFabBtn')
-     && home.includes("hostAction('awardMark'") && home.includes('data-awardplayer')
-     && home.includes('data-awardname') && home.includes('data-awardpoints')
-     && ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'].every(a => home.includes(a)),
-     'host award panel: player + preset + bonus points, host-only floating');
-  ok(home.includes('✏️ Point mark cheyyu') && home.includes('data-scoreteam')
-     && home.includes('data-scoredelta') && home.includes('[10,5,2,-2,-5,-10]')
-     && home.includes("hostAction('scoreAdjust'"),
-     'host point mark panel: team choose + +/- point buttons');
+  ok(!home.includes('Point mark cheyyu') && !home.includes('awardFabBtn')
+     && !home.includes('awardPanelHtml') && !home.includes('data-scoreteam')
+     && !home.includes('data-scoredelta') && !home.includes('data-awardplayer'),
+     'point mark button/panel UI removed (NEBIN)');
   ok(home.includes('punishnextbtn') && home.includes('Adutha aal 👉') && home.includes('Kazhinju ✅')
      && home.includes('isCurrentPlayer') && home.includes("act('punishmentNext')")
      && home.includes('punishrespinbtn') && home.includes('Double risk, optional')
@@ -1668,7 +1662,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===12
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===11
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -2006,10 +2000,13 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament','🐍 Keeriyum Paambum']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 11 games total');
+      'Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 10 games total');
   ok(!home.includes('Thettaya Utharam') && !home.includes("wrong:['") && !home.includes("'higher','wrong'"),
      'Thettaya Utharam Mathram deleted from home/lobby (NEBIN)');
+  ok(!home.includes('Keeriyum Paambum') && !home.includes("'duel'")
+     && !home.includes('data-duelbet') && !home.includes('duelHtml'),
+     'Keeriyum Paambum deleted from home/lobby (NEBIN)');
   ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
      'Oru Vakkil deleted from home/lobby (NEBIN)');
   ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
@@ -3215,7 +3212,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-01-lobbyfull',
+    ok(kept.build === '2027-01-01-ten-games',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3247,7 +3244,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-01-lobbyfull'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-01-ten-games'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -3564,7 +3561,7 @@ async function api(path, body) {
 
   // Thettaya Utharam Mathram removed completely (NEBIN: kollilla):
   // legacy create/settings/choose fall back safely, no public state,
-  // no icon, Tournament/Duel never deal the removed challenge type.
+  // no icon, Tournament never deals the removed challenge type.
   {
     const created = await api('/api/create', { gameType: 'wrong' });
     const code = created.json.code, host = created.json.hostToken;
@@ -3585,9 +3582,8 @@ async function api(path, body) {
     for (const f of ['worker.js', 'server.js']) {
       const src = fs.readFileSync(__dirname + '/' + f, 'utf8');
       ok(!src.includes('Thettaya') && !src.includes('wrong-questions')
-         && src.includes("const TOURNEY_TYPES=['dialogue','higher','peru','prove','para']")
-         && src.includes("const DUEL_TYPES=['reflex','dialogue','higher','bluff','peru','prove','para']"),
-         f + ': thettaya game + tourney/duel challenge type removed');
+         && src.includes("const TOURNEY_TYPES=['dialogue','higher','peru','prove','para']"),
+         f + ': thettaya game + tourney challenge type removed');
     }
   }
 
@@ -4005,192 +4001,45 @@ async function api(path, body) {
        'tourney icon: /game-icons/tournament.webp serves webp');
   }
 
-  // ---- Keeriyum Paambum: 1v1 duel + crowd betting, chips, champion ----
+  // Keeriyum Paambum removed completely (NEBIN: delete): legacy
+  // create/settings/choose fall back to Abhinaya lobby, no public
+  // duel state, no icon, no client/server implementation.
   {
-    const small = await api('/api/create', { gameType: 'duel' });
-    const sc = small.json.code, sh = small.json.hostToken;
-    for (const name of ['D1','D2','D3'])
-      await api('/api/join', { code: sc, name });
-    const smallStart = await api('/api/host', { code: sc, hostToken: sh, action: 'start' });
-    ok(smallStart.status === 400, 'duel: minimum 4 players enforced');
-
     const created = await api('/api/create', { gameType: 'duel' });
     const code = created.json.code, host = created.json.hostToken;
-    const ps = [];
-    for (const name of ['Faisal','Girish','Hari','Irfan','Jomon']) {
-      const j = await api('/api/join', { code, name });
-      ps.push({ name, id: j.json.playerId });
-    }
-    let st = (await api('/api/host', { code, hostToken: host,
-      action: 'settings', duelRounds: 10 })).json;
-    ok(st.duel.roundsSetting === 10, 'duel: rounds setting 10 synced');
-    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    ok(st.phase === 'duel-bet' && st.duel.round === 1
-       && st.duel.aId && st.duel.bId && st.duel.aId !== st.duel.bId,
-       'duel: starts in bet phase with 2 duelists');
-    ok(st.duel.balances.length === 5
-       && st.duel.balances.every(x => x.score === 100),
-       'duel: everyone starts with 100 chips');
-
-    const seenTypes = new Set();
-    let guard = 0, betMathChecked = false, bluffSecretChecked = false,
-        paraSecretChecked = false, duelistBetChecked = false;
-    while (st.phase !== 'duel-finished' && guard++ < 400) {
-      if (st.phase === 'duel-result') {
-        st = (await api('/api/host', { code, hostToken: host,
-          action: 'duelNext' })).json;
-        continue;
-      }
-      if (st.phase === 'duel-bet') {
-        const A = st.duel.aId, B = st.duel.bId;
-        const bettors = ps.filter(p => p.id !== A && p.id !== B);
-        if (!duelistBetChecked) {
-          const before = st.duel.betCount;
-          const ds = (await api('/api/act', { code, playerId: A,
-            action: 'duelBet', targetId: A, amount: 10 })).json;
-          ok(ds.duel.betCount === before, 'duel: duelist cannot bet');
-          duelistBetChecked = true;
-        }
-        const balBefore = Object.fromEntries(
-          st.duel.balances.map(x => [x.playerId, x.score]));
-        // Bettor 1: 5 on A, bettor 2: 5 on B, bettor 3: all-in on A.
-        st = (await api('/api/act', { code, playerId: bettors[0].id,
-          action: 'duelBet', targetId: A, amount: 5 })).json;
-        if (st.phase === 'duel-bet') {
-          const splitA = st.duel.betSplit.find(x => x.playerId === A);
-          ok(splitA.bettors === 1 && splitA.chips === 5,
-             'duel: bet split shows 1 bettor / 5 chips on A');
-        }
-        st = (await api('/api/act', { code, playerId: bettors[1].id,
-          action: 'duelBet', targetId: B, amount: 5 })).json;
-        st = (await api('/api/act', { code, playerId: bettors[2].id,
-          action: 'duelBet', targetId: A, amount: 'all' })).json;
-        if (st.phase === 'duel-bet') // a bet was invalid (low balance)
-          st = (await api('/api/host', { code, hostToken: host,
-            action: 'duelStart' })).json;
-        ok(st.phase === 'duel-play',
-           'duel: all bets in -> duel starts (round ' + st.duel.round + ')');
-        st._balBefore = balBefore; st._bettors = bettors.map(p => p.id);
-        continue;
-      }
-      if (st.phase !== 'duel-play') break;
-      const A = st.duel.aId, B = st.duel.bId, c = st.duel.challenge;
-      seenTypes.add(c.type);
-      const balBefore = st._balBefore, bettorIds = st._bettors;
-      if (c.type === 'reflex') {
-        // Immediate tap = false start, opponent wins.
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: 'tap' })).json;
-      } else if (c.type === 'bluff') {
-        const bluffer = c.blufferId;
-        const caller = bluffer === A ? B : A;
-        const bSt = (await api('/api/state', { code, playerId: bluffer })).json;
-        const cSt = (await api('/api/state', { code, playerId: caller })).json;
-        const secret = bSt.duel.challenge.mySecret;
-        if (!bluffSecretChecked) {
-          ok(Number.isInteger(secret) && secret >= 1 && secret <= 10
-             && cSt.duel.challenge.mySecret === null
-             && st.duel.challenge.mySecret === null,
-             'duel bluff: secret number only on bluffer phone');
-          bluffSecretChecked = true;
-        }
-        st = (await api('/api/act', { code, playerId: bluffer,
-          action: 'duelAnswer', value: secret })).json;
-        ok(st.phase === 'duel-play' && st.duel.challenge.stage === 'call'
-           && st.duel.challenge.claim === secret,
-           'duel bluff: claim public, call stage');
-        // Caller wrongly calls bluff on a truthful claim -> bluffer wins.
-        st = (await api('/api/act', { code, playerId: caller,
-          action: 'duelAnswer', value: 'bluff' })).json;
-        ok(st.phase === 'duel-result'
-           && st.duel.lastResult.winnerId === bluffer,
-           'duel bluff: wrong call, bluffer wins');
-      } else if (c.type === 'para') {
-        const aSt = (await api('/api/state', { code, playerId: A })).json;
-        const spec = ps.find(p => p.id !== A && p.id !== B);
-        const specSt = (await api('/api/state', { code, playerId: spec.id })).json;
-        const word = aSt.duel.challenge.myWord;
-        if (!paraSecretChecked) {
-          ok(!!word && specSt.duel.challenge.myWord === null
-             && !JSON.stringify(specSt).includes(word)
-             && !JSON.stringify(st).includes(word),
-             'duel para: secret word only on duelist phones');
-          paraSecretChecked = true;
-        }
-        st = (await api('/api/host', { code, hostToken: host,
-          action: 'duelJudge', winnerId: A })).json;
-      } else if (c.type === 'dialogue') {
-        ok(!('correctIndex' in c) && c.options.length === 4,
-           'duel dialogue: correct index hidden');
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: 0 })).json;
-        if (st.phase === 'duel-play')
-          st = (await api('/api/act', { code, playerId: B,
-            action: 'duelAnswer', value: 1 })).json;
-      } else if (c.type === 'higher') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: 'higher' })).json;
-        if (st.phase === 'duel-play')
-          st = (await api('/api/act', { code, playerId: B,
-            action: 'duelAnswer', value: 'lower' })).json;
-      } else if (c.type === 'peru') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: c.letter + 'aaa' })).json;
-        if (st.phase === 'duel-play')
-          st = (await api('/api/act', { code, playerId: B,
-            action: 'duelAnswer', value: 'Zzzzz' })).json;
-      } else if (c.type === 'prove') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: 'Kochi, Kollam, Kannur' })).json;
-        if (st.phase === 'duel-play')
-          st = (await api('/api/act', { code, playerId: B,
-            action: 'duelAnswer', value: 'Kochi' })).json;
-      }
-      if (st.phase === 'duel-result' && !betMathChecked && balBefore) {
-        const r = st.duel.lastResult;
-        const balAfter = Object.fromEntries(
-          st.duel.balances.map(x => [x.playerId, x.score]));
-        ok(balAfter[r.winnerId] === balBefore[r.winnerId] + 15
-           && balAfter[r.loserId] === Math.max(0, balBefore[r.loserId] - 5),
-           'duel: winner +15 chips, loser -5');
-        ok(r.betResults.length === 3
-           && r.betResults.every(x => x.correct
-              ? balAfter[x.playerId] === balBefore[x.playerId] + x.amount
-              : balAfter[x.playerId] === Math.max(0, balBefore[x.playerId] - x.amount)),
-           'duel: correct bettors win wager, wrong lose wager');
-        ok(r.penaltyQueue.length === r.betResults.filter(x => !x.correct).length
-           && r.penaltyQueue.every(x => typeof x.penalty === 'string'
-              && x.penalty.length > 5),
-           'duel: wrong bettors get funny penalty queue');
-        betMathChecked = true;
-      }
-      if (st.phase === 'duel-play') { // tie replay: keep bet snapshot
-        st._balBefore = balBefore; st._bettors = bettorIds;
-      }
-    }
-    ok(st.phase === 'duel-finished', 'duel: played 10 rounds to finished in ' + guard + ' steps');
-    console.log('duel challenge types seen:', [...seenTypes].join(','));
-    ok(seenTypes.size === 7 && !seenTypes.has('wrong'), 'duel: all 7 challenge types exercised, thettaya removed');
-    const counts = Object.values(st.duel.counts);
-    ok(counts.reduce((a, b) => a + b, 0) === 20
-       && Math.max(...counts) - Math.min(...counts) <= 1,
-       'duel: equal chance rotation, counts ' + counts.join('/'));
-    ok(!!st.duel.championId
-       && st.duel.balances[0].playerId === st.duel.championId,
-       'duel: champion is top of chips leaderboard');
-    ok(st.punishment && st.punishment.queue.length >= 1
-       && st.punishment.queue.every(q =>
-          !st.duel.championIds.includes(q.playerId)
-          || st.duel.balances.every(x => x.score === st.duel.balances[0].score)),
-       'duel: punishment queue is lowest chips, not champion');
-    const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('🐍 Keeriyum Paambum') && home.includes('data-duelbet') && home.includes('duelStartBtn')
-       && home.includes('data-dueljudge') && home.includes("'duel'"),
-       'duel client: card + bet/duel/judge UI present');
+    let st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby' && !('duel' in st),
+       'keeriyum removed: legacy create falls back to keri lobby, no duel state');
+    st = (await api('/api/host', { code, hostToken: host,
+      action: 'settings', gameType: 'duel', duelRounds: 10 })).json;
+    ok(st.gameType === 'keri' && !('duel' in st),
+       'keeriyum removed: legacy settings ignored');
+    const j = await api('/api/join', { code, name: 'LegacyDuelTester' });
+    st = (await api('/api/act', { code, playerId: j.json.playerId,
+      action: 'chooseGame', gameType: 'duel' })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby',
+       'keeriyum removed: legacy chooseGame ignored');
+    st = (await api('/api/act', { code, playerId: j.json.playerId,
+      action: 'duelBet', targetId: j.json.playerId, amount: 5 })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby' && !('duel' in st),
+       'keeriyum removed: legacy duel action is a no-op');
     const icon = await fetch(BASE + '/game-icons/duel.webp');
-    ok(icon.status === 200
-       && (icon.headers.get('content-type') || '').includes('image/webp'),
-       'duel icon: /game-icons/duel.webp serves webp');
+    ok(!(icon.headers.get('content-type') || '').includes('image/webp'),
+       'keeriyum icon removed (no webp served)');
+    const fs = require('fs');
+    ok(!fs.existsSync(__dirname + '/public/game-icons/duel.webp'),
+       'keeriyum icon file deleted');
+    for (const f of ['worker.js', 'server.js', 'public/index.html']) {
+      const src = fs.readFileSync(__dirname + '/' + f, 'utf8');
+      const refs = src.split('\n').filter(line =>
+        /duel|Keeriyum|Paambum/i.test(line)
+        && !line.includes("delete room.duel")
+        && !line.includes("startsWith('duel-')")
+        && !line.includes('Keeriyum Paambum deleted'));
+      ok(refs.length === 0,
+         f + ': keeriyum implementation/UI removed (legacy fallback mathram) '
+         + refs.join(' | '));
+    }
   }
 
 
@@ -4326,8 +4175,8 @@ async function api(path, body) {
        && html.includes('Male / Female') && html.includes('Unknown / not shared')
        && html.includes('ownerLiveTimer') && html.includes('auto refresh every 3 seconds')
        && html.includes('pingVisit(); // every new visit')
-       && html.includes('TV home 11 games 6+5')
-       && html.includes('grid-template-columns:repeat(12,minmax(0,1fr))')
+       && html.includes('TV home 10 games 5+5')
+       && html.includes('grid-template-columns:repeat(10,minmax(0,1fr))')
        && html.includes('.wrap.phase-home .installbox'),
        'client: no public pill, total+today stats, live auto-refresh dashboard');
   }
@@ -4486,7 +4335,7 @@ async function api(path, body) {
        'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
     const c=await api('/api/create',{gameType:'keri'});
     const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
-    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-lobbyfull',
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-ten-games',
        'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
