@@ -2242,7 +2242,7 @@ async function api(path, body) {
     ok(!miniData.whispers.some(x=>whTough.includes(x.p)),
        'Whispers prompts: tough/abstract prompts removed');
     ok(home.includes('whstage') && home.includes('whsimplescores')
-       && home.includes('const latest=r.steps[r.steps.length-1]||null;')
+       && home.includes('whRevealView') && home.includes('whpeoplebar')
        && home.includes('whmatch') && home.includes('whwinnerline')
        && home.includes('wheasel') && home.includes('whFlipIn')
        && home.includes('whchainbar') && home.includes('whsteplabel')
@@ -2439,10 +2439,39 @@ async function api(path, body) {
       if (r.steps.some(x=>x.type==='describe'&&x.text)) sawText=true;
       if (r.scored) {
         if (!sawScored) {
-          whRunningExpected=(r.guesserPoints||0)+(r.ownerPoints||0);
+          whRunningExpected=Object.values(r.points||{}).reduce((a,x)=>a+x,0);
           ok(r.scores.reduce((a,x)=>a+x.score,0)===whRunningExpected
              && Object.values(r.points||{}).reduce((a,x)=>a+x,0)===whRunningExpected,
              'Whispers chain 1 scoreboard: running total + ee-chain points mathram');
+        }
+        if (!sawScored) {
+          // Previous/next reveal navigation (NEBIN): final guess-il ninnu
+          // munpathe drawing/description kaanan ella steps-um payload-il
+          // peru sahitham undaavanam, client-il prev/next buttons-um.
+          ok(r.steps.length===r.totalSteps
+             && r.steps.some(x=>x.type==='draw'&&x.strokes&&x.strokes.length&&x.name)
+             && r.steps.some(x=>x.type==='describe'&&x.text&&x.name),
+             'Whispers reveal previous: ella drawing/description steps-um peru sahitham');
+          const whHtml=require('fs').readFileSync(__dirname+'/public/index.html','utf8');
+          ok(whHtml.includes('id="whPrevBtn"') && whHtml.includes('Munpathethu')
+             && whHtml.includes('data-whcard') && whHtml.includes('whRevealView'),
+             'Whispers reveal previous/next buttons + chain chips client-il');
+          // Intermediate match marks: ella description-um 'elephant
+          // drinking tea' aayathu kond describe-describe match +5 veetham.
+          ok(Array.isArray(r.matches) && r.matches.length>=1
+             && r.matches.every(m=>m.aName&&m.bName&&m.aName!==m.bName),
+             'Whispers intermediate match: randu per match aayaal marks');
+          ok(Object.values(r.points||{}).reduce((a,x)=>a+x,0)
+               >= (r.guesserPoints||0)+(r.ownerPoints||0)+10,
+             'Whispers intermediate match points scoreboard points-il');
+          // Ella chain cards/people-um, aarum missing illa.
+          ok(Array.isArray(r.people) && r.people.length===r.totalSteps+2
+             && r.people.every(pp=>pp.name&&pp.name!=='?')
+             && r.people[0].kind==='prompt'
+             && r.people[r.people.length-1].kind==='guess',
+             'Whispers reveal ella chain cards/people-um und');
+          ok(r.scores.length===4 && r.scores.every(x=>x.name&&x.name!=='?'),
+             'Whispers scoreboard ella kalikkarum, missing illa');
         }
         sawScored=true;
         if (r.anyMatch)

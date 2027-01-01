@@ -3987,6 +3987,8 @@ function startWhispers(room){
   const chosen=impShuffle(avail).slice(0,room.players.length);
   w.usedPrompts.push(...chosen);
   w.order=impShuffle(room.players.map(p=>p.id));
+  // Name/avatar snapshot: exited player reveal/scoreboard-il missing aavaruthu.
+  w.names={}; room.players.forEach(p=>{ w.names[p.id]={name:p.name,avatar:p.avatar||null}; });
   w.scores={}; room.players.forEach(p=>w.scores[p.id]=0);
   w.step=0; w.totalSteps=whTotalSteps(room.players.length);
   w.revealChain=0; w.revealStep=0; w.finishedAt=null;
@@ -3994,7 +3996,8 @@ function startWhispers(room){
     const item=pool[pi];
     return { id:ci, ownerId:w.order[ci], prompt:item.p, keywords:item.k||[],
       steps:[], finalGuess:null, similarity:null, matched:[], anyMatch:false,
-      guesserPoints:0, ownerPoints:0, guesserId:null };
+      guesserPoints:0, ownerPoints:0, guesserId:null,
+      matchPoints:{}, matches:[] };
   });
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   whBeginStep(room);
@@ -4034,11 +4037,14 @@ function whAdvanceStep(room){
     const sub=w.submissions[assigneeId]
       || (draft&&draft.chainIdx===ci&&draft.step===w.step?draft:null);
     const type=whStepType(w.step);
+    const snap=(w.names&&w.names[assigneeId])||{};
     if(type==='draw')
       chain.steps[w.step]={ type, playerId:assigneeId,
+        name:snap.name||null, avatar:snap.avatar||null,
         strokes:sub&&sub.chainIdx===ci?sub.strokes||[]:[] };
     else
       chain.steps[w.step]={ type, playerId:assigneeId,
+        name:snap.name||null, avatar:snap.avatar||null,
         text:sub&&sub.chainIdx===ci?String(sub.text||'').slice(0,240):'' };
   });
   w.step++;
@@ -4064,6 +4070,31 @@ function whFinishChains(room){
       w.scores[chain.guesserId]+=chain.guesserPoints;
     if(w.scores[chain.ownerId]!=null)
       w.scores[chain.ownerId]+=chain.ownerPoints;
+    // Intermediate match marks (NEBIN): randu perude text thammil match
+    // aayaal (prompt vs intermediate description, description vs
+    // description) randu perkkum +5 veetham, chain-il oralikku max +10.
+    // Prompt vs final guess already guesser/owner points-il und, double illa.
+    chain.matchPoints={}; chain.matches=[];
+    const entries=[{playerId:chain.ownerId,text:chain.prompt,prompt:true},
+      ...chain.steps.map((st,i)=>({playerId:st.playerId,text:st.text||'',
+        type:st.type,step:i})).filter(e=>e.type==='describe'&&e.text.trim())];
+    for(let i=0;i<entries.length;i++) for(let j=i+1;j<entries.length;j++){
+      const a=entries[i], b=entries[j];
+      if(a.playerId===b.playerId) continue;
+      if(a.prompt&&b.step===chain.steps.length-1) continue;
+      const m=a.prompt?whSimilarity(a.text,chain.keywords,b.text)
+        :whSimilarity(a.text,[],b.text);
+      if(!m.anyMatch) continue;
+      const awarded=[];
+      for(const e of [a,b]){
+        const cur=chain.matchPoints[e.playerId]||0;
+        const add=Math.min(5,10-cur);
+        if(add>0){ chain.matchPoints[e.playerId]=cur+add; awarded.push(e.playerId);
+          if(w.scores[e.playerId]!=null) w.scores[e.playerId]+=add; }
+      }
+      if(awarded.length) chain.matches.push({ aId:a.playerId, bId:b.playerId,
+        words:m.matched.slice(0,3), points:5 });
+    }
   }
   w.submissions={}; w.drafts={};
   room.phase='wh-reveal'; room.deadline=null;
@@ -4142,10 +4173,15 @@ function publicWhispers(room, viewer){
   // Whispers points ella chain-inum reveal-inu munpe calculate cheyyum,
   // pakshe scoreboard chain-by-chain running total mathram kaanikkanam:
   // reveal cheytha chain vareyulla points, final totals leak aavaruthu.
+  const whIds=(w.order&&w.order.length?w.order:room.players.map(p=>p.id));
+  const whNameOf=id=>{ const p=room.players.find(x=>x.id===id);
+    return p?p.name:((w.names&&w.names[id]&&w.names[id].name)||'?'); };
+  const whAvatarOf=id=>{ const p=room.players.find(x=>x.id===id);
+    return p?p.avatar||null:((w.names&&w.names[id]&&w.names[id].avatar)||null); };
   const whRunningScores=()=>{
-    const totals={}; room.players.forEach(p=>totals[p.id]=0);
+    const totals={}; whIds.forEach(id=>totals[id]=0);
     if(room.phase==='wh-finished'){
-      room.players.forEach(p=>totals[p.id]=w.scores[p.id]||0);
+      whIds.forEach(id=>totals[id]=w.scores[id]||0);
     } else if(room.phase==='wh-reveal'){
       const chain=w.chains[w.revealChain];
       const scored=!!chain && w.revealStep>=chain.steps.length;
@@ -4153,16 +4189,19 @@ function publicWhispers(room, viewer){
       w.chains.slice(0,upto).forEach(c=>{
         if(c.guesserId&&totals[c.guesserId]!=null) totals[c.guesserId]+=c.guesserPoints||0;
         if(totals[c.ownerId]!=null) totals[c.ownerId]+=c.ownerPoints||0;
+        Object.entries(c.matchPoints||{}).forEach(([id,pts])=>{
+          if(totals[id]!=null) totals[id]+=pts||0; });
       });
     }
-    return rankedScoreList(room.players.map(p=>({playerId:p.id,name:p.name,
-      avatar:p.avatar||null,score:totals[p.id]||0})));
+    // Ella kalikkarum scoreboard-il, exited aalum missing aavilla.
+    return rankedScoreList(whIds.map(id=>({playerId:id,name:whNameOf(id),
+      avatar:whAvatarOf(id),score:totals[id]||0})));
   };
   const scoreList=whRunningScores();
   const inPlay=room.phase==='wh-play';
   const mine=inPlay?whMyAssignment(room,meId):null;
-  const nameOf=id=>{ const p=room.players.find(x=>x.id===id); return p?p.name:'?'; };
-  const avatarOf=id=>{ const p=room.players.find(x=>x.id===id); return p?p.avatar||null:null; };
+  const nameOf=whNameOf;
+  const avatarOf=whAvatarOf;
   let reveal=null;
   if(room.phase==='wh-reveal'||room.phase==='wh-finished'){
     const chain=w.chains[w.revealChain];
@@ -4173,10 +4212,22 @@ function publicWhispers(room, viewer){
         prompt:chain.prompt, revealStep:w.revealStep,
         totalSteps:chain.steps.length,
         steps:chain.steps.slice(0,w.revealStep).map(s=>({
-          type:s.type, playerId:s.playerId, name:nameOf(s.playerId),
-          avatar:avatarOf(s.playerId),
+          type:s.type, playerId:s.playerId, name:s.name||nameOf(s.playerId),
+          avatar:s.avatar||avatarOf(s.playerId),
           text:s.type==='describe'?(s.text||''):null,
           strokes:s.type==='draw'?(s.strokes||[]):null })),
+        // Ella chain cards/people-um (content leak illa, peru mathram):
+        // prompt owner, oro step aalum, final guesser — aarum missing illa.
+        people:[{card:0,kind:'prompt',playerId:chain.ownerId,
+            name:nameOf(chain.ownerId),avatar:avatarOf(chain.ownerId)},
+          ...chain.steps.map((s,i)=>({card:i+1,kind:s.type,playerId:s.playerId,
+            name:s.name||nameOf(s.playerId),avatar:s.avatar||avatarOf(s.playerId)})),
+          {card:chain.steps.length+1,kind:'guess',playerId:chain.guesserId,
+            name:nameOf(chain.guesserId),avatar:avatarOf(chain.guesserId)}],
+        matches:w.revealStep>=chain.steps.length
+          ?(chain.matches||[]).map(m=>({aId:m.aId,bId:m.bId,
+              aName:nameOf(m.aId),bName:nameOf(m.bId),
+              words:m.words||[],points:m.points||5})):[],
         scored:w.revealStep>=chain.steps.length,
         funnyComment:whFunnyComment(chain,w.revealStep,w.revealChain),
         finalGuess:w.revealStep>=chain.steps.length?chain.finalGuess:null,
@@ -4189,6 +4240,8 @@ function publicWhispers(room, viewer){
           if(w.revealStep>=chain.steps.length){
             if(chain.guesserId) pts[chain.guesserId]=(pts[chain.guesserId]||0)+(chain.guesserPoints||0);
             pts[chain.ownerId]=(pts[chain.ownerId]||0)+(chain.ownerPoints||0);
+            Object.entries(chain.matchPoints||{}).forEach(([id,p])=>{
+              pts[id]=(pts[id]||0)+(p||0); });
           } return pts; })(),
         scores:scoreList };
     }
@@ -4199,7 +4252,10 @@ function publicWhispers(room, viewer){
     finalGuess:chain.finalGuess, similarity:chain.similarity,
     matched:chain.matched, anyMatch:chain.anyMatch,
     guesserName:nameOf(chain.guesserId),
-    guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints })) : null;
+    guesserPoints:chain.guesserPoints, ownerPoints:chain.ownerPoints,
+    matchPoints:chain.matchPoints||{},
+    matches:(chain.matches||[]).map(m=>({aName:nameOf(m.aId),
+      bName:nameOf(m.bId),words:m.words||[],points:m.points||5})) })) : null;
   return {
     label:'Malayali Whispers', drawSec:w.drawSec,
     describeSec:Math.max(30,Math.round(w.drawSec*0.75)),
