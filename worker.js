@@ -2140,11 +2140,15 @@ function publicHigher(room, viewer){
 // Easy question, current player must give a WRONG (funny) answer fast.
 // Correct answer (fuzzy Manglish match) / blank / timeout / repeating
 // the previous answer = lose 1 of 3 lives. Wrong answer = +2, survive.
-// Timer gets faster every round: 10s down to 4s. Last alive wins +10.
+// Every chance gets 30 seconds. Lobby rounds setting 3/5/10 (default
+// 5); game ends at chosen rounds or last alive, whichever first.
+// Climax: ALL answers shown, host accepts/rejects each, THEN final
+// scoring is recomputed (accepted = +2 no life loss, rejected = 0
+// and -1 life) and champion (+10) decided.
 // Correct answers live ONLY in wrong-questions.js on the server; the
 // public state carries the question text alone. Host can mark a
 // spoken correct answer ("Correct answer paranjhu!") as an override.
-function wrongTimerSec(round){ return Math.max(4, 10 - ((round || 1) - 1)); }
+function wrongTimerSec(round){ return 30; }
 function normalizeWrong(room){
   if(!room.wrong || typeof room.wrong!=='object') room.wrong={};
   const w=room.wrong;
@@ -2155,6 +2159,12 @@ function normalizeWrong(room){
   if(!Array.isArray(w.roundQueue)) w.roundQueue=[];
   if(!w.startQueue || typeof w.startQueue!=='object') w.startQueue={queue:[],acted:[]};
   if(!Number.isInteger(w.round) || w.round<1) w.round=1;
+  if(![3,5,10].includes(w.roundsSetting)) w.roundsSetting=5;
+  if(!Array.isArray(w.history)) w.history=[];
+  // Live-room compat: a game already past the setting finishes its
+  // current round, then goes to climax review.
+  if(room.phase==='wrong-play' && (!Number.isInteger(w.roundsTotal) || w.roundsTotal<1))
+    w.roundsTotal=Math.max(w.roundsSetting, w.round);
   return w;
 }
 function wrongAlive(room){
@@ -2205,19 +2215,47 @@ function wrongSetupTurn(room){
   room.commentary='🤪 '+(turn?turn.name:'')+', thettaya utharam mathram! '+w.timerSec+' second!';
   room.lastActivity=Date.now();
 }
-function wrongFinish(room, winnerId){
+function wrongEnterReview(room){
   const w=normalizeWrong(room);
-  if(room.phase==='wrong-finished') return;
-  w.winnerId=winnerId||null;
-  room.players.forEach(p=>{ if(w.scores[p.id]==null) w.scores[p.id]=0; });
-  if(winnerId) w.scores[winnerId]=(w.scores[winnerId]||0)+10;
-  const win=room.players.find(p=>p.id===winnerId);
-  room.commentary=win?('🤪 '+win.name+' jayichu! Thettaya utharam champion! 🏆'):'🤪 Game kazhinju!';
+  if(room.phase==='wrong-review' || room.phase==='wrong-finished') return;
+  room.phase='wrong-review'; room.deadline=null;
+  room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
+  room.commentary='🎬 Climax! Ella utharamgalum kaanu — host oro utharam-um accept/reject cheyyu, final score athinu shesham!';
+  room.lastActivity=Date.now();
+}
+function wrongReviewToggle(room, index, accepted){
+  const w=normalizeWrong(room);
+  if(room.phase!=='wrong-review') return;
+  const e=w.history[index]; if(!e) return;
+  e.accepted = accepted==null ? !e.accepted : !!accepted;
+  room.lastActivity=Date.now();
+}
+function wrongReviewDone(room){
+  const w=normalizeWrong(room);
+  if(room.phase!=='wrong-review') return;
+  // Final scoring recomputed from host-accepted answers only.
+  room.players.forEach(p=>{ w.scores[p.id]=0; w.lives[p.id]=3; });
+  for(const e of w.history){
+    if(w.scores[e.playerId]==null) continue;
+    if(e.accepted) w.scores[e.playerId]+=2;
+    else w.lives[e.playerId]=Math.max(0,w.lives[e.playerId]-1);
+  }
+  w.outIds=room.players.filter(p=>w.lives[p.id]<=0).map(p=>p.id);
+  const alive=room.players.filter(p=>w.lives[p.id]>0);
+  const pool=alive.length?alive:room.players;
+  const top=Math.max(...pool.map(p=>w.scores[p.id]||0));
+  const champs=pool.filter(p=>(w.scores[p.id]||0)===top);
+  champs.forEach(p=>{ w.scores[p.id]+=10; });
+  w.winnerId=champs.length===1?champs[0].id:null;
+  room.commentary=champs.length===1
+    ?('🤪 '+champs[0].name+' jayichu! Thettaya utharam champion! 🏆')
+    :('🤪 Tie! '+champs.map(p=>p.name).join(', ')+' championmaar! 🏆');
   room.phase='wrong-finished'; room.deadline=null;
   room.punishment=freshPunishment(room);
   room.punishmentOpen=true; room.punishmentReady=true;
   room.lastActivity=Date.now();
 }
+function wrongFinish(room, winnerId){ wrongEnterReview(room); }
 function startWrong(room){
   const w=normalizeWrong(room);
   if(room.players.length<3) return 'Minimum 3 kalikkar venam Thettaya Utharam Mathram-inu!';
@@ -2225,7 +2263,7 @@ function startWrong(room){
   w.startQueue=pickRes.state;
   w.scores={}; w.lives={}; w.outIds=[]; w.winnerId=null;
   w.lastResult=null; w.prevAnswer=null; w.prevAnswerRaw=null;
-  w.round=1; w.lastTurnId=null;
+  w.round=1; w.lastTurnId=null; w.history=[]; w.roundsTotal=w.roundsSetting;
   room.players.forEach(p=>{ w.scores[p.id]=0; w.lives[p.id]=3; });
   w.roundQueue=wrongRotation(room, pickRes.picked[0], true);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
@@ -2260,6 +2298,9 @@ function wrongResolve(room, player, rawAnswer, outcome){
   w.lastResult={playerId:player.id, name:player.name, question:q[0],
     answer:answer||null, outcome, correctAnswer:(q[1]||[])[0]||null,
     label:WRONG_OUTCOME_LABELS[outcome]||outcome};
+  w.history.push({playerId:player.id, name:player.name, round:w.round,
+    question:q[0], answer:answer||null, outcome,
+    correctAnswer:(q[1]||[])[0]||null, accepted:outcome==='wrong'});
   w.lastTurnId=player.id;
   w.roundQueue=w.roundQueue.filter(id=>id!==player.id);
   if(answer){ w.prevAnswer=answer; w.prevAnswerRaw=answer; }
@@ -2274,7 +2315,9 @@ function wrongResolve(room, player, rawAnswer, outcome){
       +(w.lives[player.id]<=0?' out aayi! 😵':'-inu '+w.lives[player.id]+' life baakki ❤️');
   }
   const alive=wrongAlive(room);
-  if(alive.length<=1){ wrongFinish(room, alive.length?alive[0].id:null); return; }
+  if(alive.length<=1){ wrongEnterReview(room); return; }
+  w.roundQueue=w.roundQueue.filter(id=>alive.some(p=>p.id===id));
+  if(!w.roundQueue.length && w.round>=(w.roundsTotal||w.roundsSetting)){ wrongEnterReview(room); return; }
   wrongSetupTurn(room);
 }
 function wrongAnswer(room, player, rawAnswer){
@@ -2311,8 +2354,13 @@ function wrongRemovePlayer(room, playerId){
   if(w.lives[playerId]!=null) w.lives[playerId]=0;
   w.roundQueue=w.roundQueue.filter(id=>id!==playerId);
   const alive=wrongAlive(room);
-  if(alive.length<=1){ wrongFinish(room, alive.length?alive[0].id:null); return; }
-  if(w.turnId===playerId){ w.lastTurnId=playerId; wrongSetupTurn(room); }
+  if(alive.length<=1){ wrongEnterReview(room); return; }
+  if(w.turnId===playerId){
+    w.lastTurnId=playerId;
+    w.roundQueue=w.roundQueue.filter(id=>alive.some(p=>p.id===id));
+    if(!w.roundQueue.length && w.round>=(w.roundsTotal||w.roundsSetting)){ wrongEnterReview(room); return; }
+    wrongSetupTurn(room);
+  }
 }
 function publicWrong(room, viewer){
   const w=normalizeWrong(room);
@@ -2323,7 +2371,10 @@ function publicWrong(room, viewer){
     question:room.phase==='wrong-play'?(w.question||null):null,
     turnId:w.turnId||null,
     round:w.round||1,
-    timerSec:w.timerSec||wrongTimerSec(w.round),
+    roundsSetting:w.roundsSetting,
+    roundsTotal:w.roundsTotal||w.roundsSetting,
+    timerSec:30,
+    history:(room.phase==='wrong-review'||finished)?w.history:[],
     lives:Object.fromEntries(room.players.map(pl=>[pl.id, w.lives[pl.id]==null?3:w.lives[pl.id]])),
     outIds:[...w.outIds],
     prevAnswer:w.prevAnswerRaw||null,
@@ -4933,7 +4984,7 @@ export class GameDO {
         if ([60, 90, 120].includes(body.timerSec)) room.timerSec = body.timerSec;
         if ([5, 10, 15, 20].includes(body.moviesPerTeam)) room.moviesPerTeam = body.moviesPerTeam;
         if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType=body.gameType;
-        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; if (['clue','draw'].includes(body.impVariant)) im.variant=body.impVariant; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; } { const pv=normalizeProve(room); if ([5,10].includes(body.proveRounds)) pv.rounds=body.proveRounds; } { const pa=normalizePara(room); if ([5,10].includes(body.paraTurns)) pa.turnsPerTeam=body.paraTurns; } { const du=normalizeDuel(room); if ([5,10].includes(body.duelRounds)) du.roundsSetting=body.duelRounds; }
+        { const im=normalizeImposter(room); if (IMP_CATEGORIES.includes(body.impCategory)) im.category=body.impCategory; if ([3,5].includes(body.impRounds)) im.rounds=body.impRounds; if ([1,2].includes(body.impCount)) im.imposterCount=body.impCount; if (['clue','draw'].includes(body.impVariant)) im.variant=body.impVariant; } { const mn=normalizeMini(room); if ([3,5,10].includes(body.miniRounds)) mn.rounds=body.miniRounds; } { const wh=normalizeWhispers(room); if ([45,60,90].includes(body.whDrawSec)) wh.drawSec=body.whDrawSec; } { const pr=normalizePeru(room); if ([3,5,10].includes(body.peruRounds)) pr.rounds=body.peruRounds; if ([45,60,90].includes(body.peruTimerSec)) pr.timerSec=body.peruTimerSec; } { const pv=normalizeProve(room); if ([5,10].includes(body.proveRounds)) pv.rounds=body.proveRounds; } { const pa=normalizePara(room); if ([5,10].includes(body.paraTurns)) pa.turnsPerTeam=body.paraTurns; } { const du=normalizeDuel(room); if ([5,10].includes(body.duelRounds)) du.roundsSetting=body.duelRounds; } { const wr=normalizeWrong(room); if ([3,5,10].includes(body.wrongRounds)) wr.roundsSetting=body.wrongRounds; }
         room.totalTurns = abhinayaTotalTurns(room);
         if ([2, 3, 4].includes(body.teamCount) && body.teamCount !== room.teamCount) {
           room.teamCount = body.teamCount;
@@ -5011,6 +5062,10 @@ export class GameDO {
         peruCancel(room, body.playerId, body.cat);
       } else if (a === 'wrongCorrect' && room.phase === 'wrong-play') {
         wrongHostCorrect(room);
+      } else if (a === 'wrongReviewToggle' && room.phase === 'wrong-review') {
+        wrongReviewToggle(room, body.index, body.accepted);
+      } else if (a === 'wrongReviewDone' && room.phase === 'wrong-review') {
+        wrongReviewDone(room);
       } else if (a === 'proveToggle' && room.phase === 'prove-review') {
         proveToggle(room, null, body.index, true);
       } else if (a === 'proveResults' && room.phase === 'prove-review') {

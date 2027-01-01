@@ -1226,10 +1226,10 @@ async function api(path, body) {
      && home.includes('manualCode !== code')
      && home.includes('lookupPending')
      && home.includes('peru fill illa, manually type cheyyanam')
-     && !home.includes('joinDraft.code = deepJoinCode')
+     && home.includes('joinDraft.code = deepJoinCode')
      && !home.includes('r.exited[0].name')
      && !home.includes("me=validStoredSession({role:'player',code:r.code"),
-     'rejoin strict: code/peru prefill-auto illa, manual code mathram lookup, pending lock');
+     'rejoin strict: peru prefill illa, QR code auto-enter, pending lock');
   ok(home.includes("api('/api/rejoin-lookup', {code}, 4000)")
      && home.includes('rejoinLookupError')
      && home.includes('lookupError')
@@ -1352,8 +1352,11 @@ async function api(path, body) {
   ok(deepHome === home, 'deep-link URL serves the game page');
   ok(home.includes("new URLSearchParams(location.search)") && home.includes("deepParams.has('code')"),
      'client parses ?code= deep link');
-  ok(home.includes('deepJoinPending') && home.includes('codeLocked') && home.includes('readonly'),
-     'deep link: join-only form with locked room code');
+  ok(home.includes('deepJoinPending') && home.includes('codeLocked') && home.includes('readonly')
+     && home.includes('joinDraft.code = deepJoinCode')
+     && home.includes('Room code auto aayi keri')
+     && home.includes('lookupRejoin(joinDraft.code)'),
+     'QR scan: TV room code auto-entered+locked, peru/avatar mathram, auto lookup');
   ok(home.includes('roomlock"><input id="joinCode"') && home.includes('Party-yil keru!')
      && home.includes('Join cheyyu — TV-yil keru'),
      'deep link: Room display + avatar details + Join');
@@ -2045,7 +2048,10 @@ async function api(path, body) {
       pls.push({ name: nm, id: j.json.playerId });
     }
     await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
-    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    let st = (await api('/api/host', { code, hostToken: host, action: 'settings', wrongRounds: 3 })).json;
+    ok(st.wrong.roundsSetting === 3, 'wrong: lobby rounds choose 3');
+    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    ok(st.wrong.roundsTotal === 3, 'wrong: roundsTotal from setting');
     ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
     const totalRounds = st.mini.rounds;
     const prompts = [];
@@ -3195,7 +3201,8 @@ async function api(path, body) {
 
   // Thettaya Utharam Mathram (Wrong Answers Only): wrong survives +2,
   // correct/blank/repeat/host-override lose a life, timer speeds up
-  // each round (10s -> 4s), last alive wins.
+  // each chance 30s, lobby rounds 3/5/10, climax host accept/reject
+  // every answer before final scoring.
   {
     const WRONG_Q = require('./wrong-questions');
     ok(WRONG_Q.length >= 80 && new Set(WRONG_Q.map(x => x[0])).size === WRONG_Q.length,
@@ -3219,7 +3226,7 @@ async function api(path, body) {
     ok(!!correctFor(st.wrong.question), 'wrong: question from pool: ' + st.wrong.question);
     ok(!JSON.stringify(st.wrong).includes('"answers"') && !('correctAnswer' in (st.wrong.lastResult || {})),
        'wrong: correct answers hidden from public state');
-    ok(st.wrong.round === 1 && st.wrong.timerSec === 10, 'wrong: round 1 timer 10s');
+    ok(st.wrong.round === 1 && st.wrong.timerSec === 30, 'wrong: each chance 30s');
     ok(ps.every(pl => st.wrong.lives[pl.id] === 3), 'wrong: everyone starts 3 lives');
     const turnPlayer = () => ps.find(pl => pl.id === st.wrong.turnId);
     // Non-turn answer ignored.
@@ -3250,8 +3257,8 @@ async function api(path, body) {
     ok(st.wrong.lastResult.outcome === 'correct' && st.wrong.lives[p4.id] === 2,
        'wrong: correct answer loses life (was: ' + corr + ')');
     // Round 2 after everyone had a turn: timer faster.
-    ok(st.wrong.round === 2 && st.wrong.timerSec === 9,
-       'wrong: round 2 timer 9s (faster each round)');
+    ok(st.wrong.round === 2 && st.wrong.timerSec === 30,
+       'wrong: round 2 timer still 30s');
     // Host override: spoken correct answer.
     const p5 = turnPlayer();
     const livesBefore = st.wrong.lives[p5.id];
@@ -3268,7 +3275,23 @@ async function api(path, body) {
       turns++;
       if (!ps.every(pl => st.wrong.lives[pl.id] >= 0 && st.wrong.lives[pl.id] <= 3)) livesOk = false;
     }
-    ok(turns > 0 && st.phase === 'wrong-finished', 'wrong: game finishes, last alive (' + turns + ' turns)');
+    ok(turns > 0 && st.phase === 'wrong-review', 'wrong: climax review before final (' + turns + ' turns)');
+    ok(Array.isArray(st.wrong.history) && st.wrong.history.length >= 5
+       && st.wrong.history[0].accepted === true
+       && st.wrong.history.some(e => e.outcome === 'correct' && e.accepted === false),
+       'wrong climax: all answers shown, wrong pre-accepted, correct pre-rejected');
+    ok(!st.punishment, 'wrong climax: no punishment/final before host review');
+    // Host flips: reject the funny answer, accept one correct answer.
+    const corrIdx = st.wrong.history.findIndex(e => e.outcome === 'correct');
+    const corrPlayer = st.wrong.history[corrIdx].playerId;
+    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewToggle', index: 0 })).json;
+    ok(st.wrong.history[0].accepted === false, 'wrong climax: host can reject an answer');
+    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewToggle', index: corrIdx, accepted: true })).json;
+    ok(st.wrong.history[corrIdx].accepted === true, 'wrong climax: host can accept an answer');
+    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewDone' })).json;
+    ok(st.phase === 'wrong-finished', 'wrong: final after host review done');
+    ok((st.wrong.scores.find(x => x.playerId === corrPlayer) || {}).score >= 2,
+       'wrong final: accepted answer scored +2 (recomputed)');
     ok(livesOk, 'wrong: lives stay 0-3, turn never an out player');
     ok(!!st.wrong.winnerId && !st.wrong.outIds.includes(st.wrong.winnerId),
        'wrong: winner is last alive');
@@ -3279,6 +3302,8 @@ async function api(path, body) {
     const home = await (await fetch(BASE + '/')).text();
     ok(home.includes('Thettaya Utharam Mathram') && home.includes('Kooduthal Aano Kuravaano')
        && home.includes('wrongInput') && home.includes('wrongCorrectBtn')
+       && home.includes('data-wrongrounds') && home.includes('wrongReviewDoneBtn')
+       && home.includes('Climax! Ella utharamgalum')
        && home.includes('Correct answer paranjhu'),
        'wrong client: 9th card + answer/host-override UI present');
     const icon = await fetch(BASE + '/game-icons/wrong.webp');
