@@ -3329,24 +3329,29 @@ async function api(path, body) {
       gameType: 'prove', proveRounds: 5 });
     let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
     ok(st.phase === 'prove-bid' && st.prove.round === 1 && st.prove.rounds === 5
-       && CATS.includes(st.prove.category),
-       'prove: started round 1/5, category from pool: ' + st.prove.category);
+       && CATS.includes(st.prove.category) && st.prove.bid === 0
+       && st.prove.bidderId === null,
+       'prove: started round 1/5, no default opening bid: ' + st.prove.category);
     const starters = [st.prove.starterId];
     const scoreOf = id => (st.prove.scores.find(x => x.playerId === id) || {}).score;
-    // Non-turn bid ignored; turn bid works; lower/equal bid ignored.
+    // Non-turn bid ignored. First bidder freely chooses any number
+    // from 0 (no default opening bid); raises are any higher number.
     const turn1 = ps.find(pl => pl.id === st.prove.turnId);
     const notTurn = ps.find(pl => pl.id !== st.prove.turnId);
     st = (await api('/api/act', { code, playerId: notTurn.id, action: 'proveBid', count: 3 })).json;
-    ok(st.prove.bid === 0, 'prove: non-turn bid ignored');
-    st = (await api('/api/act', { code, playerId: turn1.id, action: 'proveBid', count: 3 })).json;
-    ok(st.prove.bid === 3 && st.prove.bidderId === turn1.id && st.prove.turnId !== turn1.id,
-       'prove: bid 3 accepted, turn rotates');
+    ok(st.prove.bid === 0 && st.prove.bidderId === null, 'prove: non-turn bid ignored');
+    st = (await api('/api/act', { code, playerId: turn1.id, action: 'proveBid', count: 26 })).json;
+    ok(st.prove.bid === 0 && st.prove.bidderId === null, 'prove: opening bid over 25 ignored');
+    st = (await api('/api/act', { code, playerId: turn1.id, action: 'proveBid', count: 0 })).json;
+    ok(st.prove.bid === 0 && st.prove.bidderId === turn1.id && st.prove.turnId !== turn1.id,
+       'prove: first bidder can freely choose 0, turn rotates');
     const turn2 = ps.find(pl => pl.id === st.prove.turnId);
-    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveBid', count: 3 })).json;
-    ok(st.prove.bid === 3 && st.prove.bidderId === turn1.id,
-       'prove: equal bid ignored (must raise)');
+    st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveBid', count: 0 })).json;
+    ok(st.prove.bid === 0 && st.prove.bidderId === turn1.id,
+       'prove: equal 0 bid ignored (must raise)');
     st = (await api('/api/act', { code, playerId: turn2.id, action: 'proveBid', count: 4 })).json;
-    ok(st.prove.bid === 4 && st.prove.bidderId === turn2.id, 'prove: raise to 4');
+    ok(st.prove.bid === 4 && st.prove.bidderId === turn2.id,
+       'prove: raise straight to any higher number (4)');
     // Next player challenges: bidder lists 4 in 30s.
     const challenger = ps.find(pl => pl.id === st.prove.turnId);
     st = (await api('/api/act', { code, playerId: challenger.id, action: 'proveChallenge' })).json;
@@ -3410,11 +3415,40 @@ async function api(path, body) {
        'prove: punishment queue for lowest scorers');
     const home = await (await fetch(BASE + '/')).text();
     ok(home.includes('Theliyikkadaa Theliyikku') && home.includes('proveChallengeBtn')
-       && home.includes('data-provebid') && home.includes('proveResultsBtn'),
-       'prove client: card + bid/challenge/review UI present');
+       && home.includes('data-provebid') && home.includes('proveResultsBtn')
+       && home.includes('provebidpicker')
+       && home.includes('const proveBidMin=p.bidderId?p.bid+1:0')
+       && home.includes('0 muthal 25 vare ishtamulla number choose cheyyu')
+       && !home.includes('[1,2,3,5].map(n=>`<button type="button" class="btn soft provebidbtn" data-provebid='),
+       'prove client: free 0-25 number picker, no default bid increments');
     const icon = await fetch(BASE + '/game-icons/prove.webp');
     ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
        'prove icon: /game-icons/prove.webp serves webp');
+  }
+
+  // Theliyikkadaa: a chosen 0 bid can be challenged and proved (+0).
+  {
+    const created = await api('/api/create', { gameType: 'prove' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['Z1','Z2','Z3']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const opener = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: opener.id, action: 'proveBid', count: 0 })).json;
+    const challenger = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: challenger.id, action: 'proveChallenge' })).json;
+    ok(st.phase === 'prove-list' && st.prove.bid === 0
+       && st.prove.bidderId === opener.id && st.prove.challengerId === challenger.id,
+       'prove: chosen 0 bid can be challenged');
+    st = (await api('/api/act', { code, playerId: opener.id, action: 'proveDone' })).json;
+    st = (await api('/api/host', { code, hostToken: host, action: 'proveResults' })).json;
+    ok(st.phase === 'prove-bid' && st.prove.round === 2
+       && st.prove.lastResult.success === true && st.prove.lastResult.bid === 0
+       && st.prove.bidderId === null,
+       'prove: 0 bid proved for +0, next round has no default bid');
   }
 
   // Nna Thaan Enthelum Cheyy: 2 teams, secret word actor-only,

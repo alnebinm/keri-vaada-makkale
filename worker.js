@@ -2400,7 +2400,10 @@ function proveBid(room, player, count){
   const p=normalizeProve(room);
   if(room.phase!=='prove-bid' || !player || player.id!==p.turnId) return;
   const n=Math.floor(Number(count));
-  if(!Number.isInteger(n) || n<=p.bid || n>25) return;
+  // No default opening bid: first bidder freely chooses 0-25.
+  // After that, a raise must be any higher number up to 25.
+  if(!Number.isInteger(n) || n<0 || n>25) return;
+  if(p.bidderId && n<=p.bid) return;
   p.bid=n; p.bidderId=player.id;
   p.turnId=proveNextTurnId(room, player.id);
   const next=room.players.find(x=>x.id===p.turnId);
@@ -2411,7 +2414,7 @@ function proveBid(room, player, count){
 function proveChallenge(room, player){
   const p=normalizeProve(room);
   if(room.phase!=='prove-bid' || !player || player.id!==p.turnId) return;
-  if(!p.bidderId || p.bid<1 || p.bidderId===player.id) return;
+  if(!p.bidderId || p.bid<0 || p.bidderId===player.id) return;
   p.challengerId=player.id;
   p.items=[];
   room.phase='prove-list';
