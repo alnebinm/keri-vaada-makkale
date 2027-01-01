@@ -4157,6 +4157,19 @@ function newRoom() {
 
 function teamPlayers(room, t) { return room.players.filter(p => p.team === t); }
 function teamCountOf(room) { return [2,3,4].includes(room.teamCount) ? room.teamCount : 2; }
+function restartToLobby(room, gameType) {
+  normalizeRoom(room);
+  if (ALL_GAME_TYPES.includes(gameType)) room.gameType = gameType;
+  const tc = teamCountOf(room);
+  room.phase = 'lobby'; room.deadline = null;
+  room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
+  room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
+  room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room); room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
+  room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
+  room.actorId = null; room.film = null;
+  room.players.forEach(pl => pl.stats = { actedCorrect: 0, passes: 0, steals: 0, stickers: 0 });
+  prunePresence(room);
+}
 function normalizeRoom(room) {
   // Rooms created before multi-team support (or by older clients) get defaults.
   room.teamCount = teamCountOf(room);
@@ -4810,15 +4823,7 @@ const api = {
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
     } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase)) {
-      normalizeRoom(room);
-      const tc = teamCountOf(room);
-      room.phase = 'lobby'; room.scores = Array(tc).fill(0); room.swapsLeft = Array(tc).fill(1);
-      room.actorCursor = Array(tc).fill(0); resetActorQueues(room);
-      room.turnIndex = 0; room.totalTurns = abhinayaTotalTurns(room); room.history = []; room.winner = null; room.awards = null; room.markedAwards = []; room.lobbyScoreAdjust = Array(tc).fill(0); room.punishment = null; room.punishmentOpen = false; room.punishmentReady = false;
-      room.suddenDeath = false; room.sdTeams = []; room.sdIndex = 0; room.currentTeamIdx = 0;
-      room.actorId = null; room.film = null;
-      room.players.forEach(p => p.stats = { actedCorrect:0, passes:0, steals:0, stickers:0 });
-      prunePresence(room);
+      restartToLobby(room);
     } else if (a === 'winnerNext' && room.phase === 'finished') {
       room.punishmentOpen = true;
     } else if (a === 'punishmentReady' && room.phase === 'finished' && room.punishmentOpen) {
@@ -4910,7 +4915,15 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if (a === 'impVariant' && room.phase === 'lobby' && room.gameType === 'imposter'
+    if ((a === 'chooseGame' || a === 'vereGame' || a === 'restartGame')
+          && (room.phase === 'lobby' || ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase))) {
+        // Phone-il ninnu thanne game maattam: same room, same player,
+        // code/peru/avatar veendum venda. Lobby-il direct switch,
+        // finished-il lobbyilekku restart + switch.
+        if (room.phase === 'lobby') {
+          if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType = body.gameType;
+        } else restartToLobby(room, body.gameType);
+      } else if (a === 'impVariant' && room.phase === 'lobby' && room.gameType === 'imposter'
         && ['clue','draw'].includes(body.variant)) {
       // Player waiting screen-il ninnu variant choose cheyyam (NEBIN):
       // tap cheythaal room variant ellarkkum (TV + ella phones) maarum.

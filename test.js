@@ -1363,7 +1363,7 @@ async function api(path, body) {
      'nickname input present and required');
   ok(!home.includes('id="selfieName"') && home.includes('Photo optional'),
      'selfie/photo upload optional, no separate selfie name');
-  ok(home.includes("JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/'")
+  ok(home.includes("JOIN_URL_BASE = 'https://kerivaadamakkale.com/'")
      && home.includes("qrSvg(JOIN_URL_BASE+'?code='+encodeURIComponent(code))")
      && home.includes('qrSvgForCode(state.code)'),
      'lobby QR encodes per-room ?code= deep link');
@@ -1665,7 +1665,7 @@ async function api(path, body) {
   ok(home.includes('GAME_HOWTO') && home.includes('howtoHtml') && home.includes('Engane kalikkam?')
      && home.includes("let lobbyView='game'") && home.includes('shelfHtml(state)')
      && home.includes('lobbyHeadHtml(state)') && home.includes('🎮 Vere Game Kalikkam')
-     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'") && home.includes('endActionsHtml(isHost)') && home.includes("on('#vereGameBtn'") && home.includes("lobbyView='shelf'; hostAction('restart')")
+     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'") && home.includes('endActionsHtml(isHost)') && home.includes("on('#vereGameBtn'") && home.includes("lobbyView='shelf'; if(me&&me.role==='host') hostAction('restart'); else act('vereGame')")
      && home.includes('Same room, same kalikkar') && home.includes('TV code veendum adikkanda')
      && !home.includes('<h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType'),
      'lobby: selected game How to Play (min/steps/scoring), Vere Game Kalikkam shelf separate, same room');
@@ -4107,9 +4107,38 @@ async function api(path, body) {
     const html = await (await fetch(BASE + '/')).text();
     ok(html.includes('paraDrawSending') && html.includes("action:'paraDraw'")
        && !html.includes("act('paraDraw'"), 'para draw silent send, render illa');
-    ok(html.includes('punishment kazhiyaan') && html.includes('same room, code veendum adikkanda'), 'vere game finished screen always, no code re-entry');
+    ok(html.includes('punishment kazhiyaan') && html.includes('same room/players, code veendum adikkanda'), 'vere game finished screen always, no code re-entry');
     ok(html.includes('paraDrawSegment') && html.includes('syncParaDrawing')
        && html.includes("k==='strokes'"), 'para incremental draw + viewer in-place sync');
+  }
+
+  { // Persistent party session: phone game switch, no code/peru/avatar veendum
+    const c=await api('/api/create',{gameType:'keri'});
+    const ps=[];
+    for(const n of ['PartyA','PartyB','PartyC']){
+      const j=await api('/api/join',{code:c.json.code,name:n,avatar:{type:'character',id:'ramanan'}});
+      ps.push(j.json.playerId);
+    }
+    let pst=(await api('/api/act',{code:c.json.code,playerId:ps[0],action:'chooseGame',gameType:'dialogue'})).json;
+    ok(pst.phase==='lobby'&&pst.gameType==='dialogue'&&pst.players.length===3&&pst.you.id===ps[0],
+       'persistent party: player lobby game switch same room/player');
+    await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'settings',miniRounds:3});
+    pst=(await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'start'})).json;
+    for(let r=0;r<3;r++){
+      for(const id of ps) await api('/api/act',{code:c.json.code,playerId:id,action:'miniAnswer',choice:0});
+      pst=(await api('/api/act',{code:c.json.code,playerId:ps[1],action:'miniNext'})).json;
+    }
+    ok(pst.phase==='mini-finished','persistent party: dialogue finished');
+    pst=(await api('/api/act',{code:c.json.code,playerId:ps[2],action:'chooseGame',gameType:'peru'})).json;
+    ok(pst.phase==='lobby'&&pst.gameType==='peru'&&pst.code===c.json.code&&pst.players.length===3&&pst.you.id===ps[2],
+       'persistent party: finished phone Vere Game same room/players, no rejoin');
+    const html=await (await fetch(BASE+'/')).text();
+    ok(html.includes('Persistent party session')&&html.includes("let deepJoinPending = deepJoin && !testPunishment && !me")
+       &&html.includes("const JOIN_URL_BASE = 'https://kerivaadamakkale.com/'")
+       &&html.includes('kvmSession')&&html.includes('phone-ilum Vere Game shelf')
+       &&html.includes("act('chooseGame'")&&html.includes("act('vereGame')")
+       &&!html.includes("if(forceHome){ try{ localStorage.removeItem('kvm');"),
+       'client persistent session: refresh/QR/home session clear illa, canonical domain, phone shelf');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
