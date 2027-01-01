@@ -3566,54 +3566,7 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
   .parateams{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ===== Tournament: bracket + 1v1 match + champion ===== */
-body[data-phase^="tourney-"]{background:linear-gradient(160deg,#ffffff,#fef3c7)}
-body[data-phase^="tourney-"] .bgart{display:none!important}
-.wrap[class*="phase-tourney-"] .card{background:#ffffff!important;color:#2b2118!important}
-.wrap[class*="phase-tourney-"] .topbar .name{color:#92400e!important}
-.phase-tourney-finished .commentary,.phase-tourney-finished .turnline{display:none!important}
-.tourneybracket{display:flex;gap:12px;justify-content:center;align-items:stretch;
-  width:min(1100px,100%);margin:1vh auto;overflow-x:auto;padding:4px}
-.tourneyround{flex:1 1 0;min-width:190px;display:flex;flex-direction:column;gap:10px;justify-content:center}
-.tourneyroundname{font-weight:900;text-align:center;color:#92400e;
-  font-size:clamp(14px,2.4vh,20px);text-transform:uppercase;letter-spacing:.06em}
-.tourneymatch{background:#fff;border:3px solid #e7e0d4;border-radius:18px;padding:8px 10px}
-.tourneymatch.now{border-color:#d97706;box-shadow:0 0 0 3px #fde68a}
-.tourneymrow{display:flex;align-items:center;gap:8px;padding:4px 2px;font-weight:800;
-  font-size:clamp(14px,2.4vh,19px)}
-.tourneymrow .pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-.tourneymrow.won{color:#15803d}
-.tourneymrow.lost{opacity:.5;text-decoration:line-through}
-.tourneyvs{text-align:center;font-weight:900;color:#d97706;font-size:12px;line-height:1}
-.tourneybye{text-align:center;font-size:12px;font-weight:800;color:#92400e}
-.tourneyvsrow{display:flex;align-items:center;justify-content:center;gap:18px;
-  width:min(760px,100%);margin:1vh auto}
-.tourneyside{text-align:center;flex:1;min-width:0}
-.tourneyname{font-weight:900;font-size:clamp(18px,3.4vh,28px);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-.tourneydots{color:#d97706;font-size:clamp(18px,3vh,26px);letter-spacing:.2em}
-.tourneybigvs{font-weight:900;font-size:clamp(26px,5vh,44px);color:#b45309;text-align:center;line-height:1.05}
-.tourneybigvs small{font-size:13px;color:#92400e}
-.tourneyscore{font-size:clamp(20px,3.6vh,32px)}
-@media(min-width:900px) and (orientation:landscape){
-  .wrap[class*="phase-tourney-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .wrap[class*="phase-tourney-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  /* 10 game cards: TV home 5 + 5, lobby 3/row compact, last card wide */
-  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(48px,9.5vh,84px)}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 6}
-  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(40px,6vh,54px)!important}
-}
-@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
-  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:38px!important}
-}
-@media(max-width:899px){
-  .tourneybracket{justify-content:flex-start}
-  .tourneyround{min-width:160px}
-}
-
-/* ===== 10 game cards layout ===== */
+/* ===== 9 game cards layout ===== */
 @media(min-width:900px) and (orientation:landscape){
   .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
@@ -3899,7 +3852,7 @@ input:focus{border-color:var(--gold)}
   .jointop-fields{grid-template-columns:190px minmax(0,1fr)}
 }
 
-/* ===== TV home 10 games 5+5 (NEBIN TV photo: cards cropped behind
+/* ===== TV home 9 games 5+4 (NEBIN TV photo: cards cropped behind
    Host button, install/demographic boxes pushing home off-screen) ===== */
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-home:not(.phase-deepjoin){height:100dvh;max-height:100dvh;overflow:hidden;
@@ -4089,17 +4042,21 @@ html,body{height:100%}
     font-size:13px!important;letter-spacing:.04em!important}
 }
 
-/* ===== 10 games layout ===== */
+/* ===== 9 games layout ===== */
 @media(min-width:900px) and (orientation:landscape){
+  /* TV home 5 + 4, second row centred */
   .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(10,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-home .hostcard .gamecard:nth-child(6){grid-column:2/span 2}
+  /* lobby shelf 3 + 3 + 3 */
   .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(6,minmax(0,1fr));
-    grid-template-rows:repeat(4,minmax(0,1fr))!important}
+    grid-template-rows:repeat(3,minmax(0,1fr))!important}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 6}
 }
 @media(max-width:899px){
-  /* phone: 10 cards, 2 per row, no wide last card */
+  /* phone: 9 cards, 2 per row, last card wide */
+  .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(9){grid-column:span 2}
 }
 
 /* ===== Abhinaya lobby TV FULL SCREEN (NEBIN photo MNEB: lobby
@@ -4451,7 +4408,6 @@ const GAME_META={
  higher:['Kooduthal Aano Kuravaano?','3+ kalikkar · card guess, 3 life ❤️❤️❤️'],
  prove:['Theliyikkadaa Theliyikku','3+ kalikkar · bid cheyyu, theliyikku! 💪'],
  para:['Nna Thaan Enthelum Cheyy','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
- tournament:['🏆 Tournament','4+ kalikkar · knockout bracket · 1v1 best of 3 ⚔️'],
 };
 const MINI_GAME_TYPES=['dialogue'];
 /* How to Play per game (Manglish): lobby-il selected game-inte space-il
@@ -4466,7 +4422,6 @@ const GAME_HOWTO={
  higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
  prove:{min:'3+ kalikkar',steps:['Category varum — 0 muthal 25 vare ishtamulla number bid cheyyu, default bid illa.','Kooduthal bid, allenkil phone-il ninnu aale choose cheythu challenge — udane prove!','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
- tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
 };
 /* Card priority strip: 2<3<...<10<J<Q<K<A, Ace ettavum valuthu.
    nowRank undenkil current card highlight cheyyum. */
@@ -4502,7 +4457,7 @@ function shelfHtml(st){
 }
 
 function gameCardsHtml(selected, attr){
-  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','prove','para','tournament'];
+  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','prove','para'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="eager" decoding="async"></span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span></span></button>`;
@@ -5841,8 +5796,6 @@ function render(){
         <h3>Oro team-inum ethra turn?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.para&&state.para.turnsPerTeam)===n?'on':''}" data-paraturns="${n}">${n} turn</button>`).join('')}</div>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Nna Thaan Enthelum Cheyy thudangu 🎭'}</button></div>
-        ` : state.gameType==='tournament' ? `
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Tournament thudangu 🏆'}</button></div>
         ` : state.gameType==='higher' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
         ` : state.gameType==='wink' ? `
@@ -5902,7 +5855,6 @@ function render(){
   if(state.phase && state.phase.startsWith('higher-')) h += higherHtml(isHost);
   if(state.phase && state.phase.startsWith('prove-')) h += proveHtml(isHost);
   if(state.phase && state.phase.startsWith('para-')) h += paraHtml(isHost);
-  if(state.phase && state.phase.startsWith('tourney-')) h += tourneyHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -6064,7 +6016,6 @@ function render(){
     'higher-play','higher-finished',
     'prove-bid','prove-list','prove-review','prove-finished',
     'para-ready','para-play','para-finished',
-    'tourney-bracket','tourney-match','tourney-point','tourney-finished',
 ];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
@@ -6087,15 +6038,15 @@ function render(){
   const focusSelEnd=ae && ae.selectionEnd!=null ? ae.selectionEnd : focusSelStart;
   const focusVal=ae && 'value' in ae ? ae.value : null;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#proveInput')||$('#whTextInput')||$('#tourneyInput');
+  const clueEl=$('#proveInput')||$('#whTextInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#proveInput')||$('#whTextInput')||$('#tourneyInput');
+  const nclue=$('#proveInput')||$('#whTextInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='tourneyInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='proveInput'||focusId==='whTextInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='tourneyInput' ){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' ){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true});
     if(el && /^peruInput\d$/.test(focusId)){
       if(focusVal!=null && el.value!==focusVal) el.value=focusVal;
@@ -6152,7 +6103,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-01-ten-games';
+const CLIENT_BUILD='2027-01-01-nine-games';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -6661,151 +6612,6 @@ function bindParaCanvas(){
   canvas.addEventListener('lostpointercapture',end);
 }
 
-
-// ---- Tournament client: bracket, 1v1 match, champion ----
-let tourneyDraft={key:'',text:''};
-function tourneyDraftKey(){ const t=state&&state.tourney;
-  return t?(state.code+'|'+t.roundIndex+'|'+t.matchIndex+'|'
-    +((t.challenge||{}).type||'')+'|'+((t.currentMatch||{}).scoreA||0)
-    +'-'+((t.currentMatch||{}).scoreB||0)):''; }
-function tourneyPlayer(id){ return state.players.find(pl=>pl.id===id)||null; }
-function tourneyBracketHtml(){
-  const t=state.tourney||{};
-  if(!(t.rounds||[]).length) return '';
-  return `<div class="tourneybracket">${t.rounds.map((round,ri)=>`
-    <div class="tourneyround"><div class="tourneyroundname">${esc(round.name)}</div>
-    ${round.matches.map((m,mi)=>{
-      const a=tourneyPlayer(m.aId), b=tourneyPlayer(m.bId);
-      const row=(pl,id,score)=>`<div class="tourneymrow ${m.winnerId&&m.winnerId===id?'won':''} ${m.winnerId&&id&&m.winnerId!==id?'lost':''}">
-        ${pl?avatarHtml(pl):'<span class="av"></span>'}
-        <span class="pname">${pl?esc(pl.name):(id?'—':'Kaathirikkunnu…')}</span>
-        <b>${m.winnerId||m.scoreA||m.scoreB?score:''}</b>${m.winnerId===id?' 🏆':''}</div>`;
-      return `<div class="tourneymatch ${ri===t.roundIndex&&mi===t.matchIndex&&state.phase!=='tourney-finished'?'now':''}">
-        ${row(a,m.aId,m.scoreA)}<div class="tourneyvs">vs</div>${row(b,m.bId,m.scoreB)}
-        ${m.bye&&!m.winnerId?'<div class="tourneybye">Bye kitti — next round direct! 🎟️</div>':''}
-      </div>`;}).join('')}
-    </div>`).join('')}</div>`;
-}
-function tourneyVsHtml(){
-  const t=state.tourney||{}, m=t.currentMatch||{};
-  const a=tourneyPlayer(m.aId), b=tourneyPlayer(m.bId);
-  const dots=n=>'●'.repeat(n||0)+'○'.repeat(Math.max(0,2-(n||0)));
-  const side=(pl,score)=>`<div class="tourneyside">${pl?avatarHtml(pl,'av-lg'):''}
-    <div class="tourneyname">${pl?esc(pl.name):''}</div>
-    <div class="tourneydots">${dots(score)}</div></div>`;
-  return `<div class="tourneyvsrow">${side(a,m.scoreA)}
-    <div class="tourneybigvs">VS<div class="tourneyscore">${m.scoreA||0} - ${m.scoreB||0}</div>
-    <small>Best of 3</small></div>${side(b,m.scoreB)}</div>`;
-}
-function tourneyHtml(isHost){
-  const t=state.tourney||{};
-  const m=t.currentMatch||{};
-  const c=t.challenge||{};
-  const meId=state.you?state.you.id:null;
-  const inMatch=!!(meId && (meId===m.aId || meId===m.bId));
-  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
-  const roundName=(t.rounds&&t.rounds[t.roundIndex])?t.rounds[t.roundIndex].name:'Tournament';
-  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🏆 Tournament · ${esc(roundName)}${remain!==null&&state.phase==='tourney-match'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
-  if(state.phase==='tourney-bracket'){
-    s+=tourneyBracketHtml()+tourneyVsHtml();
-    if(isHost)
-      s+=`<div class="lobbyactions"><button type="button" class="btn" id="tourneyStartMatchBtn">⚔️ Match thudangu!</button></div>`;
-    else
-      s+=`<p class="bigline">${inMatch?'Ninte match aanu — ready aayikko! ⚔️':'Host match thudangum, bracket nokku! 🏆'}</p>`;
-    s+=playerScoreCardHtml(t.scores||[],'📊 Tournament scoreboard',false,null);
-  }
-  if(state.phase==='tourney-match'){
-    s+=tourneyVsHtml();
-    s+=`<div class="promptq">${esc(c.label||'')}</div>`;
-    if(c.type==='dialogue'){
-      s+=`<p class="bigline">💬 Ee dialogue ethu movie? Vegam answer cheyyu!</p>
-        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
-      if(inMatch && !c.myAnswered)
-        s+=`<div class="minioptions">${(c.options||[]).map((o,i)=>
-          `<button type="button" class="miniopt" data-tourneyanswer="${i}">${esc(o)}</button>`).join('')}</div>`;
-      else
-        s+=`<div class="minioptions">${(c.options||[]).map(o=>
-          `<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
-    } else if(c.type==='higher'){
-      s+=`<p class="bigline">🃏 Card: <b>${esc((c.card||{}).label||'')}</b> — adutha card kooduthal aano kuravaano?</p>`;
-      if(inMatch && !c.myAnswered)
-        s+=`<div class="provebidrow">
-          <button type="button" class="btn provebidbtn" data-tourneyanswer="higher">⬆️ Kooduthal</button>
-          <button type="button" class="btn soft provebidbtn" data-tourneyanswer="lower">⬇️ Kuravu</button></div>`;
-    } else if(c.type==='peru'){
-      s+=`<p class="bigline">${esc(c.categoryIcon||'')} <b>${esc(c.letter||'')}</b> letter-il thudangunna ${esc(c.category||'')} ezhuthu — vegam!</p>`;
-    } else if(c.type==='prove'){
-      s+=`<p class="bigline">💪 Category: <b>${esc(c.category||'')}</b><br>
-        Ethra ennam list cheyyam? Comma ittu ezhuthu, kooduthal list cheythavan point!</p>`;
-    } else if(c.type==='para'){
-      s+=`<p class="bigline">${c.mode==='kaanikku'?'🎭 Kaanikku — abhinayichu kaanikku, samsaaram illa!':'🗣️ Para — word parayaathe explain cheyyu!'}</p>`;
-      if(inMatch)
-        s+=`<div class="impword"><div class="lbl">Ningal randu perkkum ulla secret word 🤫</div>
-          <div class="secret">${esc(c.myWord||'')}</div></div>
-          <p class="muted" style="font-weight:800">Randu perum perform cheyyu — host judge cheyyum! 🎭</p>`;
-      else if(isHost)
-        s+=`<p class="muted" style="font-weight:800">Randu perum perform cheyyatte, pinne nalla aale judge cheyyu 👇</p>
-          <div class="provebidrow">${[m.aId,m.bId].map(id=>{const pl=tourneyPlayer(id);
-            return `<button type="button" class="btn provebidbtn" data-tourneyjudge="${id}">🏆 ${esc(pl?pl.name:'')} jayichu</button>`;}).join('')}</div>`;
-      else
-        s+=`<p class="bigline">Randu perum perform cheyyunnu — guess cheyyu, host judge cheyyum! 🎭</p>`;
-    }
-    if(['peru','prove'].includes(c.type)){
-      if(inMatch && !c.myAnswered){
-        const key=tourneyDraftKey();
-        const val=tourneyDraft.key===key?tourneyDraft.text:'';
-        s+=`<input class="answerinput" id="tourneyInput" maxlength="200" autocomplete="off"
-            placeholder="${c.type==='prove'?'Item1, Item2, Item3…':'Utharam type cheyyu'}" value="${esc(val)}">
-          <div class="lobbyactions"><button type="button" class="btn" id="tourneySubmitBtn">Submit cheyyu ⚡</button></div>`;
-      }
-    }
-    if(inMatch && c.myAnswered)
-      s+=`<p class="bigline">Answer ayachu ✅ Opponent-inu kaathirikku…</p>`;
-    else if(!inMatch && !isHost)
-      s+=`<p class="muted" style="font-weight:800">👀 Nee spectate cheyyunnu — aaru point edukkkum?</p>`;
-    s+=`<p class="muted" style="font-weight:800">${(c.answeredIds||[]).length}/2 answer cheythu</p>`;
-  }
-  if(state.phase==='tourney-point'){
-    s+=tourneyVsHtml();
-    if(t.lastResult){
-      s+=`<div class="revealbox">${esc(t.lastResult.label||'')}</div>
-        <p class="muted" style="font-weight:800">${esc(t.lastResult.detail||'')}</p>`;
-      const ans=(t.lastResult.answers||[]).filter(x=>x.value&&x.value!=='host-judged');
-      if(ans.length)
-        s+=`<div class="proveitems">${ans.map(x=>{const pl=tourneyPlayer(x.playerId);
-          return `<span class="proveitem ${t.lastResult.winnerId===x.playerId?'ok':''}">${esc(pl?pl.name:'')}: ${esc(x.value)}</span>`;}).join('')}</div>`;
-    }
-    if(isHost)
-      s+=`<div class="lobbyactions"><button type="button" class="btn" id="tourneyNextBtn">${(m.scoreA>=2||m.scoreB>=2)?'🏆 Match result':'⚔️ Adutha challenge'}</button></div>`;
-    else
-      s+=`<p class="bigline">Host adutha challenge thudangum…</p>`;
-  }
-  if(state.phase==='tourney-finished'){
-    const champ=tourneyPlayer(t.championId);
-    const medals=['🥇','🥈','🥉'];
-    s+=`<div class="card punishscreen ${punishScreenClass()}">
-      <div class="endhero"><div class="winner-confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>{
-        const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
-        return `<i style="left:${(i*53)%100}%;background:${colors[i%colors.length]};animation-duration:${2.6+(i%5)*.55}s;animation-delay:${(i%7)*.38}s"></i>`;}).join('')}</div>
-      <div><span class="winner-eyebrow">🏆 Tournament Champion</span></div>
-      <div><span class="endtrophy">🏆</span>
-      <span class="endwinner">${esc(champ?champ.name:'')} champion!</span></div>
-      <div class="endavatars">${champ?`<div class="endperson">${avatarHtml(champ,'av-lg')}<span>${esc(champ.name)}</span></div>`:''}</div>
-      <div class="endfunny">Bracket motham jayichu vannu — mass champion! 🔥</div></div>
-      ${tourneyBracketHtml()}
-      <div class="card"><h3>🏁 Final standings</h3>
-      ${(t.standings||[]).map((x,i)=>`<div class="tourneymrow ${x.champion?'won':''}">
-        <span>${medals[i]||'🎖️'}</span>${avatarHtml({name:x.name,avatar:x.avatar})}
-        <span class="pname">${esc(x.name)}${x.champion?' 🏆 Champion':x.out?' · out':''}</span>
-        <b>${x.score} point</b></div>`).join('')}</div>
-      ${punishmentHtml(isHost)}
-      ${punishRestartHtml(isHost)}
-      </div>`;
-  }
-  if(!isHost && state.phase!=='tourney-finished') s+=stickerCard();
-  return s+'</div>';
-}
 
 // ---- Malayali Whispers client: finger canvas + describe + reveal ----
 const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7c3aed','#ec4899','#92400e','#0d9488','#65a30d','#f8fafc'];
@@ -7926,23 +7732,6 @@ function bind(){
     if(c) whDrawStrokesOnCanvas(c,paraDraft.strokes); paraSendDraw(true,!paraDraft.strokes.length); });
   document.querySelectorAll('[data-paracolor]').forEach(b=>b.onclick=()=>{ paraDraft.color=+b.dataset.paracolor; render(); });
   document.querySelectorAll('[data-parawidth]').forEach(b=>b.onclick=()=>{ paraDraft.width=+b.dataset.parawidth; render(); });
-  on('#tourneyStartMatchBtn',()=>{ sfx.drumroll(); hostAction('tourneyStartMatch'); });
-  on('#tourneyNextBtn',()=>{ sfx.pop(); hostAction('tourneyNext'); });
-  document.querySelectorAll('[data-tourneyanswer]').forEach(b=>b.onclick=()=>{
-    sfx.voteTap();
-    const v=b.dataset.tourneyanswer;
-    act('tourneyAnswer',{value:/^\d+$/.test(v)?+v:v}); });
-  document.querySelectorAll('[data-tourneyjudge]').forEach(b=>b.onclick=()=>{
-    sfx.cheer(); hostAction('tourneyJudge',{winnerId:b.dataset.tourneyjudge}); });
-  const tourneyInp=$('#tourneyInput');
-  if(tourneyInp){
-    tourneyInp.addEventListener('input',()=>{ tourneyDraft={key:tourneyDraftKey(),text:tourneyInp.value}; });
-    tourneyInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
-      const b=$('#tourneySubmitBtn'); if(b) b.click(); } });
-    if(document.activeElement!==tourneyInp) tourneyInp.focus({preventScroll:true});
-  }
-  on('#tourneySubmitBtn',()=>{ const i=$('#tourneyInput'); if(!i||!i.value.trim()) return;
-    sfx.voteTap(); act('tourneyAnswer',{value:i.value.trim()}); tourneyDraft={key:'',text:''}; });
   bindParaCanvas();
   document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
