@@ -16,6 +16,43 @@
 <link rel="icon" id="faviconLink" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="apple-touch-icon" id="appleIcon" sizes="180x180" href="/icon-180.png">
 <script>
+// QR scan fast load: canonical redirect + session migration run in <head>,
+// before CSS/body parse. Old-domain (workers.dev/www) page full load cheythu
+// pinne redirect aayirunnu — scan blank/slow aayi thonni. Ippo session
+// fragment vazhi canonical-ilekku immediate replace, current load stop.
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('test')==='punishment') return;
+    var frag=new URLSearchParams(location.hash.replace(/^#/,''));
+    var mig=frag.get('kvmSession');
+    if(mig){
+      try{
+        var s=JSON.parse(mig);
+        if(s&&/^[A-Z0-9]{4}$/i.test(s.code||'')&&
+           ((s.role==='host'&&s.hostToken)||(s.role==='player'&&s.playerId))){
+          s.code=String(s.code).toUpperCase();
+          localStorage.setItem('kvm',JSON.stringify(s));
+          if(s.role==='player') localStorage.setItem('kvmReconnect',
+            JSON.stringify({code:s.code,playerId:s.playerId}));
+        }
+      }catch(e){}
+      try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+      return; // canonical page thanne, ini load continue
+    }
+    if(/^(keri-vaada-makkale\.alnebin-4f2\.workers\.dev|www\.kerivaadamakkale\.com)$/.test(location.hostname)){
+      var dest=new URL(location.pathname+location.search,'https://kerivaadamakkale.com');
+      try{
+        var cur=JSON.parse(localStorage.getItem('kvm')||'null');
+        if(cur&&/^[A-Z0-9]{4}$/i.test(cur.code||'')&&
+           ((cur.role==='host'&&cur.hostToken)||(cur.role==='player'&&cur.playerId)))
+          dest.hash='kvmSession='+encodeURIComponent(JSON.stringify(cur));
+      }catch(e){}
+      location.replace(dest.href);
+      if(window.stop) window.stop(); // old page parse/render nirthu, loop/blank illa
+    }
+  }catch(e){}
+})();
 // Owner dashboard home-screen shortcut must NOT reuse the game manifest
 // (start_url "/"), or Add to Home Screen opens the game login. Swap to the
 // admin manifest/icon/title before install metadata is read. The server
@@ -3433,42 +3470,16 @@ body[data-phase^="higher-"] .bgart{display:none!important}
 @media(max-width:899px) and (orientation:landscape) and (max-height:560px){
   .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:auto}
 }
-/* ===== Thettaya Utharam Mathram (Wrong Answers Only) ===== */
-body[data-phase^="wrong-"]{background:linear-gradient(160deg,#ffffff,#ffe4ef)}
-body[data-phase^="wrong-"] .bgart{display:none!important}
-.wrap[class*="phase-wrong-"] .card{background:#ffffff!important;color:#2b2118!important}
-.wrap[class*="phase-wrong-"] .topbar .name{color:#3b1d8f!important}
-.phase-wrong-finished .peruwrap{display:flex;flex-direction:column;min-height:0}
-.phase-wrong-finished .commentary,.phase-wrong-finished .turnline{display:none!important}
-.wrongq{font-size:clamp(26px,5.5vh,48px);font-weight:900;color:#3b1d8f;line-height:1.2;
+/* ===== Shared prompt / answer UI ===== */
+.promptq{font-size:clamp(26px,5.5vh,48px);font-weight:900;color:#3b1d8f;line-height:1.2;
   background:#fff;border:4px solid #ffd6e7;border-radius:28px;padding:2vh 3vw;margin:1vh auto;
   width:min(820px,100%);box-shadow:0 10px 30px rgba(233,30,99,.16)}
-.wrongreveal{font-weight:900;font-size:clamp(16px,2.8vh,24px);background:#fff7e6;
+.revealbox{font-weight:900;font-size:clamp(16px,2.8vh,24px);background:#fff7e6;
   border:3px solid #e7e0d4;border-radius:20px;padding:1vh 2vw;margin:.6vh auto;width:min(820px,100%)}
-.wronginput{width:min(560px,94%);box-sizing:border-box;font:inherit;font-size:clamp(20px,3.4vh,28px);
+.answerinput{width:min(560px,94%);box-sizing:border-box;font:inherit;font-size:clamp(20px,3.4vh,28px);
   font-weight:900;text-align:center;padding:14px;border-radius:18px;border:3px solid #e7e0d4;
   background:#fff;color:#2b2118;margin:.6vh auto;display:block}
-.wronginput:focus{outline:none;border-color:#e91e63}
-.wronghostbtn{max-width:560px;margin:.8vh auto;font-size:clamp(17px,3vh,24px)!important}
-@media(min-width:900px) and (orientation:landscape){
-  .wrap[class*="phase-wrong-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .wrap[class*="phase-wrong-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  /* 9 game cards: 3 x 3 on TV home + lobby */
-  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:span 2}
-  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:clamp(15px,2.4vh,20px)}
-  .wrap.phase-home .hostcard .gamecard .gc-sub{font-size:12px}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(52px,8vh,72px)!important}
-}
-@media(min-width:900px) and (orientation:landscape) and (max-height:620px){
-  .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:48px!important}
-}
-@media(max-width:899px){
-  .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
-}
-@media(max-width:899px) and (orientation:landscape) and (max-height:560px){
-  .wrap.phase-home .hostcard .gamecard:nth-child(9){grid-column:span 2}
-}
+.answerinput:focus{outline:none;border-color:#e91e63}
 
 /* ===== Theliyikkadaa Theliyikku + Nna Thaan Enthelum Cheyy ===== */
 body[data-phase^="prove-"]{background:linear-gradient(160deg,#ffffff,#e0f2fe)}
@@ -3489,10 +3500,6 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
   border-radius:999px;border:3px solid #e7e0d4;background:#fff;color:#2b2118;cursor:pointer}
 .proveitem.ok{border-color:#16a34a;background:#dcfce7}
 .proveitem.no{border-color:#e11d48;background:#ffe4e6;opacity:.75;text-decoration:line-through}
-.wrongreviewlist{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-height:52dvh;overflow-y:auto}
-.wrongreviewlist .proveitem{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;font-size:clamp(13px,2.2vh,18px);padding:6px 12px}
-.wrongreviewlist .piword{flex:1}
-.wrongreviewlist .proveitem.no{text-decoration:none}
 .proveitem:disabled{cursor:default}
 .parateams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   width:min(900px,100%);margin:1vh auto}
@@ -3537,7 +3544,7 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
   .parateams{grid-template-columns:minmax(0,1fr)}
 }
 
-/* ===== Tournament: bracket + 1v1 match + champion (11th game) ===== */
+/* ===== Tournament: bracket + 1v1 match + champion ===== */
 body[data-phase^="tourney-"]{background:linear-gradient(160deg,#ffffff,#fef3c7)}
 body[data-phase^="tourney-"] .bgart{display:none!important}
 .wrap[class*="phase-tourney-"] .card{background:#ffffff!important;color:#2b2118!important}
@@ -3585,7 +3592,7 @@ body[data-phase^="tourney-"] .bgart{display:none!important}
   .tourneyround{min-width:160px}
 }
 
-/* ===== Keeriyum Paambum: bet + 1v1 duel + chips (12th game) ===== */
+/* ===== Keeriyum Paambum: bet + 1v1 duel + chips ===== */
 body[data-phase^="duel-"]{background:linear-gradient(160deg,#ffffff,#ffe4e6 55%,#fef3c7)}
 body[data-phase^="duel-"] .bgart{display:none!important}
 .wrap[class*="phase-duel-"] .card{background:#ffffff!important;color:#2b2118!important}
@@ -3612,7 +3619,7 @@ body[data-phase^="duel-"] .bgart{display:none!important}
 @media(min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-duel-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .wrap[class*="phase-duel-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  /* 12 game cards: TV home 6 x 2, lobby 3/row x 4 compact */
+  /* 11 game cards: TV home 6 + 5, lobby compact */
   .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
   .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(44px,8.5vh,76px)}
@@ -3623,16 +3630,16 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:36px!important}
 }
 @media(max-width:899px){
-  /* phone: 12 cards, 2 per row (even count, no wide card) */
+  /* phone: 11 cards, 2 per row, last card wide */
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
   .duelbetname{min-width:0;justify-content:center;width:100%}
 }
 
-/* ===== URGENT lobby Start always visible (room 9CYH, 12 cards) =====
+/* ===== URGENT lobby Start always visible (room 9CYH, 11 cards) =====
    Start (and Shuffle for Abhinaya) live in a fixed bottom bar on TV +
    phone; lobby cards/settings scroll in the area above it, so the
-   button can never be pushed off-screen by the 12 game cards. */
+   button can never be pushed off-screen by the 11 game cards. */
 .wrap.phase-lobby{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 .wrap.phase-lobby .lobbyactions{
   position:fixed!important;left:50%;transform:translateX(-50%);
@@ -3899,7 +3906,7 @@ input:focus{border-color:var(--gold)}
   .jointop-fields{grid-template-columns:190px minmax(0,1fr)}
 }
 
-/* ===== TV home 12 games 6x2 (NEBIN TV photo: cards cropped behind
+/* ===== TV home 11 games 6+5 (NEBIN TV photo: cards cropped behind
    Host button, install/demographic boxes pushing home off-screen) ===== */
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-home:not(.phase-deepjoin){height:100dvh;max-height:100dvh;overflow:hidden;
@@ -4088,6 +4095,22 @@ html,body{height:100%}
   .topbar .roomcode{display:block!important;margin-left:auto!important;
     font-size:13px!important;letter-spacing:.04em!important}
 }
+
+/* ===== 11 games layout ===== */
+@media(min-width:900px) and (orientation:landscape){
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:2/span 2}
+  .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:repeat(4,minmax(0,1fr))!important}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10),
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 3}
+}
+@media(max-width:899px){
+  .wrap.phase-home .hostcard .gamecard:nth-child(11){grid-column:span 2}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 2}
+}
 </style>
 
 </head>
@@ -4105,7 +4128,16 @@ html,body{height:100%}
 <button class="mute" id="muteBtn" title="Sound on/off" aria-label="Sound on/off" aria-pressed="false">🔊</button>
 <div id="popups"></div>
 <div id="dialogueSplash" aria-hidden="true"><div class="line"></div></div>
-<div class="wrap" id="app"></div>
+<div class="wrap" id="app"><div id="bootLoad" role="status" style="text-align:center;padding:18vh 16px;font-family:system-ui,-apple-system,sans-serif;color:#2b2118">
+  <div style="font-size:26px;font-weight:900">🥤 Keri Vaada Makkale</div>
+  <div id="bootLoadTxt" style="margin-top:12px;font-size:17px;font-weight:700;color:#75665a">Party-yil kerunnu… ⏳</div>
+</div></div>
+<script>
+// Big app script parse aavum munpe thanne QR room kanikku: blank page illa.
+try{ var bc=(new URLSearchParams(location.search).get('code')||'').toUpperCase().trim();
+  if(/^[A-Z0-9]{4}$/.test(bc)) document.getElementById('bootLoadTxt').textContent=
+    'Room '+bc+'-ilekku kerunnu… ⏳'; }catch(e){}
+</script>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -4131,28 +4163,20 @@ const testPunishment = new URLSearchParams(location.search).get('test')==='punis
 // Canonical domain migration: workers.dev/www localStorage vere aanu,
 // athaanu veendum code adikkendi vannathu. Session fragment vazhi
 // canonical kerivaadamakkale.com-ilekku kondu pokum, pinne clean.
-try{
-  const frag=new URLSearchParams(location.hash.replace(/^#/,''));
-  const migrated=validStoredSession(JSON.parse(frag.get('kvmSession')||'null'));
-  if(migrated && !testPunishment){
-    localStorage.setItem('kvm',JSON.stringify(migrated));
-    if(migrated.role==='player') localStorage.setItem('kvmReconnect',
-      JSON.stringify({code:migrated.code,playerId:migrated.playerId}));
-    history.replaceState(null,'',location.pathname+location.search);
-  }
-}catch(e){}
 let me = null;
 if(!testPunishment) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
-if(!testPunishment && /^(keri-vaada-makkale\.alnebin-4f2\.workers\.dev|www\.kerivaadamakkale\.com)$/.test(location.hostname)){
-  const dest=new URL(location.pathname+location.search,'https://kerivaadamakkale.com');
-  if(me) dest.hash='kvmSession='+encodeURIComponent(JSON.stringify(me));
-  location.replace(dest.href);
-}
+// QR scan vere room-ilekku + pazhaya session: pazhaya room live aanenkil
+// persistent party thanne; room poyenkil QR join screen-ilekku immediate
+// (10 sec blank/old room-il kidakkilla). Code strip cheyyunnathu verify
+// kazhinju mathram, illenkil scanned code nashtam aavum.
+const qrScanCode = (new URLSearchParams(location.search).get('code')||'').toUpperCase().trim();
+let qrVerifyCode = (!testPunishment && me && /^[A-Z0-9]{4}$/.test(qrScanCode)
+  && me.code !== qrScanCode) ? qrScanCode : '';
 if(me){ try{ localStorage.setItem('kvm',JSON.stringify(me));
   if(me.role==='player') localStorage.setItem('kvmReconnect',
     JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){}
-  // Joined aal home/deep-link-il vannalum same roomilekku thanne.
-  if(forceHome || new URLSearchParams(location.search).has('code'))
+  // Joined aal home/same-room QR-il vannalum same roomilekku thanne.
+  if(forceHome || (new URLSearchParams(location.search).has('code') && !qrVerifyCode))
     try{ history.replaceState(null,'','/'); }catch(e){}
 }
 let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = localStorage.getItem('kvmMute')==='1';
@@ -4293,7 +4317,6 @@ const GAME_META={
  peru:['Peru Sthalam Sadhanam','Letter kandu peru, sthalam, sadhanam, animal, paattu ezhuthu!'],
  wink:['Kannu Chimmi Kollam','5+ kalikkar · kannu chimmi kollu, detective pidikku!'],
  higher:['Kooduthal Aano Kuravaano?','3+ kalikkar · card guess, 3 life ❤️❤️❤️'],
- wrong:['Thettaya Utharam Mathram','3+ kalikkar · thettaya utharam mathram parayu! 🤪'],
  prove:['Theliyikkadaa Theliyikku','3+ kalikkar · bid cheyyu, theliyikku! 💪'],
  para:['Nna Thaan Enthelum Cheyy','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
  tournament:['🏆 Tournament','4+ kalikkar · knockout bracket · 1v1 best of 3 ⚔️'],
@@ -4310,7 +4333,6 @@ const GAME_HOWTO={
  peru:{min:'3+ kalikkar',steps:['Oro round-um oru letter varum.','Aa letter-il thudangunna Peru · Sthalam · Sadhanam · Animal/Bird · Paattu phone-il ezhuthu.','Host oro word-um accept/reject cheyyum.'],'score':'Unique answer 10 point · Same answer vere aalkkum undenkil point split 😂'},
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
  higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
- wrong:{min:'3+ kalikkar',steps:['Easy question varum, oro chance-inum 30 second.','Thettaya utharam mathram parayu!','Climax-il ella utharamgalum kaanikkum — host accept/reject cheyyum, final score athinu shesham!'],'score':'Accept cheytha thettu +2 · Reject = 1 life pokum ❤️❤️❤️ · Oro chance 30 sec'},
  prove:{min:'3+ kalikkar',steps:['Category varum — 0 muthal 25 vare ishtamulla number bid cheyyu, default bid illa.','Kooduthal bid, allenkil phone-il ninnu aale choose cheythu challenge — udane prove!','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
@@ -4350,7 +4372,7 @@ function shelfHtml(st){
 }
 
 function gameCardsHtml(selected, attr){
-  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','wrong','prove','para','tournament','duel'];
+  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','prove','para','tournament','duel'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="eager" decoding="async"></span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span></span></button>`;
@@ -4834,7 +4856,7 @@ function renderOwner(data, err){
       <div class="ownerstat"><b>🕹️ ${(data.gamesPlayed ?? 0).toLocaleString('en-GB')}</b>games played since 30 Dec</div></div>
       <h3>🕹️ Games played since 30 Dec</h3>
       ${(()=>{ const rows=Object.entries(data.gamesPlayedByType||{})
-          .filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+          .filter(([type,n])=>n>0&&GAME_META[type]).sort((a,b)=>b[1]-a[1]);
         return rows.length?rows.map(([type,n])=>
           `<p>${esc((GAME_META[type]||[type])[0])} — <b>${n.toLocaleString('en-GB')}</b></p>`).join('')
           :'<p>30 Dec muthal games onnum start aayittilla.</p>'; })()}
@@ -4962,7 +4984,7 @@ function leave(notifyServer=true){
       localStorage.setItem('kvmReconnect', JSON.stringify({code:sess.code,playerId:sess.playerId}));
     else localStorage.removeItem('kvmReconnect');
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
-  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
+  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false; qrVerifyCode='';
   hideOverlays();
   // Instant optimistic home (NEBIN: Kadakk Purathu delay): render home
   // in place right now, no page reload, no server/poll wait. The leave
@@ -5004,7 +5026,7 @@ function resetToHomeInPlace(){
   sessionGen++; pollQueued=false; releaseWakeLock();
   me=null; state=null; lastSig=''; prevPhase=''; lastPunishSpins=0;
   wheelDeg=0; lastTdRevealKey='';
-  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
+  deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false; qrVerifyCode='';
   hideOverlays();
   try{ history.replaceState({kvmBackGuard:true},'','/?home=1'); }catch(e){}
   renderHome(); syncLofi();
@@ -5101,9 +5123,9 @@ async function lookupRejoin(code, force=false){
         if(focusEl) focusEl.focus({preventScroll:true});
       }
     }
-  }, 5000);
+  }, 3000);
   try{
-    const r = await api('/api/rejoin-lookup', {code}, 4000);
+    const r = await api('/api/rejoin-lookup', {code}, 2500);
     if(seq !== rejoinLookupSeq || joinDraft.code.toUpperCase().trim() !== code) return;
     if(r.started){
       // Auto-fill illa: exited peru reveal illa, character user thanne
@@ -5684,11 +5706,6 @@ function render(){
         <h3>Ethra round?</h3><div class="seg">
         ${[5,10].map(n=>`<button class="chip ${(state.duel&&state.duel.roundsSetting)===n?'on':''}" data-duelrounds="${n}">${n} round</button>`).join('')}</div>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Keeriyum Paambum thudangu 🐍'}</button></div>
-        ` : state.gameType==='wrong' ? `
-        <h3>Ethra round?</h3><div class="seg">
-        ${[3,5,10].map(n=>`<button class="chip ${(state.wrong&&state.wrong.roundsSetting)===n?'on':''}" data-wrongrounds="${n}">${n} round</button>`).join('')}</div>
-        <p class="muted" style="font-weight:700;margin:2px 0 8px">Oro chance-inum 30 second ⏱️</p>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Thettaya Utharam Mathram thudangu 🤪'}</button></div>
         ` : state.gameType==='higher' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
         ` : state.gameType==='wink' ? `
@@ -5746,7 +5763,6 @@ function render(){
   if(state.phase && state.phase.startsWith('peru-')) h += peruHtml(isHost);
   if(state.phase && state.phase.startsWith('wink-')) h += winkHtml(isHost);
   if(state.phase && state.phase.startsWith('higher-')) h += higherHtml(isHost);
-  if(state.phase && state.phase.startsWith('wrong-')) h += wrongHtml(isHost);
   if(state.phase && state.phase.startsWith('prove-')) h += proveHtml(isHost);
   if(state.phase && state.phase.startsWith('para-')) h += paraHtml(isHost);
   if(state.phase && state.phase.startsWith('tourney-')) h += tourneyHtml(isHost);
@@ -5910,7 +5926,6 @@ function render(){
     'peru-play','peru-review','peru-reveal','peru-finished',
     'wink-play','wink-finished',
     'higher-play','higher-finished',
-    'wrong-play','wrong-finished',
     'prove-bid','prove-list','prove-review','prove-finished',
     'para-ready','para-play','para-finished',
     'tourney-bracket','tourney-match','tourney-point','tourney-finished',
@@ -5934,15 +5949,15 @@ function render(){
   const ae=document.activeElement;
   const focusId=ae && ae.id;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput')||$('#duelInput');
+  const clueEl=$('#proveInput')||$('#whTextInput')||$('#tourneyInput')||$('#duelInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#proveInput')||$('#whTextInput')||$('#wrongInput')||$('#tourneyInput')||$('#duelInput');
+  const nclue=$('#proveInput')||$('#whTextInput')||$('#tourneyInput')||$('#duelInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='wrongInput'||focusId==='tourneyInput'||focusId==='duelInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='tourneyInput'||focusId==='duelInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='wrongInput' && focusId!=='tourneyInput' && focusId!=='duelInput'){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='tourneyInput' && focusId!=='duelInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true}); }
   else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
     if(el) el.focus({preventScroll:true}); }
@@ -6181,75 +6196,6 @@ function higherHtml(isHost){
   return s+'</div>';
 }
 
-// ---- Thettaya Utharam Mathram client ----
-let wrongDraft={key:'',text:''};
-function wrongDraftKey(){ const w=state&&state.wrong;
-  return w?(state.code+'|'+w.round+'|'+w.turnId+'|'+(w.question||'')):''; }
-function wrongScoreList(final=false){
-  const w=state.wrong||{};
-  return playerScoreCardHtml(w.scores||[],
-    final?'🏁 Final scoreboard':'📊 Scoreboard', final, null);
-}
-function wrongHtml(isHost){
-  const w=state.wrong||{};
-  const out=new Set(w.outIds||[]);
-  const turn=state.players.find(pl=>pl.id===w.turnId);
-  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
-  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🤪 Thettaya Utharam Mathram · Round ${w.round||1}/${w.roundsTotal||w.roundsSetting||5}${state.phase==='wrong-play'&&turn?' · '+esc(turn.name)+'-inte turn':''}${remain!==null&&state.phase==='wrong-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
-  if(state.phase==='wrong-play'){
-    s+=`<div class="wrongq">${esc(w.question||'')}</div>
-      <div class="winkplayers">${state.players.map(pl=>{
-        const lives=(w.lives||{})[pl.id]==null?3:w.lives[pl.id];
-        return `<span class="winkplayer ${out.has(pl.id)?'dead':''} ${pl.id===w.turnId?'detective':''}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${out.has(pl.id)?'😵 out':'❤️'.repeat(lives)||'💔'}</span>`;
-      }).join('')}</div>`;
-    if(w.lastResult)
-      s+=`<div class="wrongreveal">${esc(w.lastResult.name)}: ${w.lastResult.answer?'"'+esc(w.lastResult.answer)+'"':'—'} · ${esc(w.lastResult.label||'')} <span class="muted">(Sheri utharam: ${esc(w.lastResult.correctAnswer||'')})</span></div>`;
-    if(w.prevAnswer)
-      s+=`<p class="muted" style="font-weight:800">🔁 Repeat cheyyan paadilla: "${esc(w.prevAnswer)}"</p>`;
-    if(!isHost && state.you && state.you.id===w.turnId){
-      const key=wrongDraftKey();
-      const val=wrongDraft.key===key?wrongDraft.text:'';
-      s+=`<p class="bigline">Thettaya utharam vegam parayu! 🤪</p>
-        <input class="wronginput" id="wrongInput" maxlength="80" autocomplete="off"
-          placeholder="Thettaya utharam type cheyyu" value="${esc(val)}">
-        <div class="lobbyactions"><button type="button" class="btn" id="wrongSubmitBtn">Utharam ayikku 🤪</button></div>
-        <p class="muted" style="font-weight:700">Paranjalum mathi — host mark cheyyum. Sheri utharam paranjaal life pokum!</p>`;
-    } else if(!isHost && state.you && out.has(state.you.id)){
-      s+=`<p class="bigline">😵 Nee out aayi! Baakki ullavar kalikkunnathu kaanu 👀</p>`;
-    } else {
-      s+=`<p class="bigline">${turn?esc(turn.name):''} thettaya utharam parayunnu... 🤪</p>`;
-    }
-    if(isHost)
-      s+=`<div class="lobbyactions"><button type="button" class="btn wronghostbtn" id="wrongCorrectBtn">🚨 Correct answer paranjhu!</button></div>`;
-  }
-  if(state.phase==='wrong-review'){
-    const hist=w.history||[];
-    s+=`<div class="card"><p class="bigline">🎬 Climax! Ella utharamgalum</p>
-      <p class="muted" style="font-weight:800">${isHost?'Oro utharam-um accept/reject cheyyu — final score athinu shesham! ✅❌':'Host oro utharam-um accept/reject cheyyunnu... kaathirikku 👀'}</p>
-      <div class="proveitems wrongreviewlist">${hist.length?hist.map((e,i)=>`
-        <div class="proveitem ${e.accepted?'ok':'no'}">
-          <span class="piname">${esc(e.name)} · R${e.round||''}</span>
-          <span class="piword">${esc(e.question||'')} → ${e.answer?'"'+esc(e.answer)+'"':'—'} <span class="muted">(Sheri: ${esc(e.correctAnswer||'')})</span></span>
-          ${isHost?`<button type="button" class="chip ${e.accepted?'on':''}" data-wrongreview="${i}">${e.accepted?'✅ Accept':'❌ Reject'}</button>`
-            :`<span class="vbadge">${e.accepted?'✅ Accept':'❌ Reject'}</span>`}
-        </div>`).join(''):'<p class="muted" style="font-weight:800">Utharamgal onnum illa 😶</p>'}</div>
-      ${isHost?`<div class="lobbyactions"><button type="button" class="btn" id="wrongReviewDoneBtn">Final results kaanikku 🏆</button></div>`:''}
-    </div>`;
-  }
-  if(state.phase==='wrong-finished'){
-    const win=state.players.find(pl=>pl.id===w.winnerId);
-    s+=`<div class="card punishscreen ${punishScreenClass()}">
-      <p class="bigline">🤪 ${win?esc(win.name):''} jayichu! Thettaya utharam champion 🏆</p>
-      ${endFunHtml(w.scores||[],'Thettaya Utharam Mathram kazhinju!')}${wrongScoreList(true)}${punishmentHtml(isHost)}
-      ${punishRestartHtml(isHost)}
-      </div>`;
-  }
-  if(!isHost && state.phase==='wrong-play') s+=stickerCard();
-  return s+'</div>';
-}
-
-
 // ---- Theliyikkadaa Theliyikku client ----
 let proveDraft={key:'',text:''};
 function proveDraftKey(){ const p=state&&state.prove;
@@ -6277,9 +6223,9 @@ function proveHtml(isHost){
   let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
     <div class="turnline">💪 Theliyikkadaa Theliyikku · Round ${p.round||1}/${p.rounds||5}${remain!==null&&state.phase==='prove-list'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
   if(p.lastResult && state.phase!=='prove-finished')
-    s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`;
+    s+=`<div class="revealbox">${esc(p.lastResult.label||'')}</div>`;
   if(['prove-bid','prove-list','prove-review'].includes(state.phase))
-    s+=`<div class="wrongq">💪 ${esc(p.category||'')}</div>`;
+    s+=`<div class="promptq">💪 ${esc(p.category||'')}</div>`;
   if(state.phase==='prove-bid'){
     s+=`<p class="bigline">${p.bidderId?esc(bidder?bidder.name:'')+' bid: <b>'+p.bid+' ennam</b>':'Aarum bid cheythilla — ishtamulla number choose cheyyu!'}</p>`;
     if(!isHost && state.you && state.you.id===p.turnId){
@@ -6307,7 +6253,7 @@ function proveHtml(isHost){
     if(!isHost && state.you && state.you.id===p.bidderId){
       const key=proveDraftKey();
       const val=proveDraft.key===key?proveDraft.text:'';
-      s+=`<input class="wronginput" id="proveInput" maxlength="60" autocomplete="off"
+      s+=`<input class="answerinput" id="proveInput" maxlength="60" autocomplete="off"
           placeholder="Oru item type cheyyu" value="${esc(val)}">
         <div class="lobbyactions"><button type="button" class="btn" id="proveAddBtn">Add cheyyu ➕</button>
         <button type="button" class="btn soft" id="proveDoneBtn">Kazhinju ✅</button></div>
@@ -6325,7 +6271,7 @@ function proveHtml(isHost){
   if(state.phase==='prove-finished'){
     s+=`<div class="card punishscreen ${punishScreenClass()}">
       <p class="bigline">💪 Theliyikkadaa Theliyikku kazhinju! 🏆</p>
-      ${p.lastResult?`<div class="wrongreveal">${esc(p.lastResult.label||'')}</div>`:''}
+      ${p.lastResult?`<div class="revealbox">${esc(p.lastResult.label||'')}</div>`:''}
       ${endFunHtml(p.scores||[],'Theliyikkadaa Theliyikku kazhinju!')}${proveScoreList(true)}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
@@ -6375,9 +6321,9 @@ function paraHtml(isHost){
   let s=`<div class="peruwrap">${isHost?`<div class="commentary">${esc(state.commentary)}</div>`:''}
     <div class="turnline">🎭 Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10} · Team ${(p.currentTeam||0)+1}</div>`;
   if(isHost && p.lastResult && state.phase!=='para-finished')
-    s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`;
+    s+=`<div class="revealbox">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`;
   if(['para-ready','para-play'].includes(state.phase)){
-    s+=`<div class="wrongq">${esc(p.modeIcon||'')} ${esc(p.modeLabel||'')}!</div>
+    s+=`<div class="promptq">${esc(p.modeIcon||'')} ${esc(p.modeLabel||'')}!</div>
       <div class="paratimer"><div class="timernum${tRemain<=5&&state.phase==='para-play'?' urgent':''}" id="timerNum">${tRemain}</div>
       <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${Math.max(0,Math.min(100,tRemain/60*100))}%"></div></div>
       <div class="muted" style="font-weight:800">${state.phase==='para-ready'?'Ready aayaal Start amarthu':'second baakki'}</div></div>
@@ -6413,7 +6359,7 @@ function paraHtml(isHost){
   if(state.phase==='para-finished'){
     s+=`<div class="card punishscreen ${punishScreenClass()}">
       <p class="bigline">🎭 ${p.winnerTeam==null?'Randu team-um tie!':'Team '+(p.winnerTeam+1)+' jayichu! 🏆'}</p>
-      ${p.lastResult?`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`:''}
+      ${p.lastResult?`<div class="revealbox">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`:''}
       ${paraTeamHtml()}${punishmentHtml(isHost)}
       ${punishRestartHtml(isHost)}
       </div>`;
@@ -6543,7 +6489,7 @@ function tourneyHtml(isHost){
   }
   if(state.phase==='tourney-match'){
     s+=tourneyVsHtml();
-    s+=`<div class="wrongq">${esc(c.label||'')}</div>`;
+    s+=`<div class="promptq">${esc(c.label||'')}</div>`;
     if(c.type==='dialogue'){
       s+=`<p class="bigline">💬 Ee dialogue ethu movie? Vegam answer cheyyu!</p>
         <div class="miniprompt">${esc(c.prompt||'')}</div>`;
@@ -6553,9 +6499,6 @@ function tourneyHtml(isHost){
       else
         s+=`<div class="minioptions">${(c.options||[]).map(o=>
           `<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
-    } else if(c.type==='wrong'){
-      s+=`<p class="bigline">🤪 Thettaya utharam mathram! Sheri paranjaal point pokum!</p>
-        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
     } else if(c.type==='higher'){
       s+=`<p class="bigline">🃏 Card: <b>${esc((c.card||{}).label||'')}</b> — adutha card kooduthal aano kuravaano?</p>`;
       if(inMatch && !c.myAnswered)
@@ -6580,11 +6523,11 @@ function tourneyHtml(isHost){
       else
         s+=`<p class="bigline">Randu perum perform cheyyunnu — guess cheyyu, host judge cheyyum! 🎭</p>`;
     }
-    if(['wrong','peru','prove'].includes(c.type)){
+    if(['peru','prove'].includes(c.type)){
       if(inMatch && !c.myAnswered){
         const key=tourneyDraftKey();
         const val=tourneyDraft.key===key?tourneyDraft.text:'';
-        s+=`<input class="wronginput" id="tourneyInput" maxlength="200" autocomplete="off"
+        s+=`<input class="answerinput" id="tourneyInput" maxlength="200" autocomplete="off"
             placeholder="${c.type==='prove'?'Item1, Item2, Item3…':'Utharam type cheyyu'}" value="${esc(val)}">
           <div class="lobbyactions"><button type="button" class="btn" id="tourneySubmitBtn">Submit cheyyu ⚡</button></div>`;
       }
@@ -6598,7 +6541,7 @@ function tourneyHtml(isHost){
   if(state.phase==='tourney-point'){
     s+=tourneyVsHtml();
     if(t.lastResult){
-      s+=`<div class="wrongreveal">${esc(t.lastResult.label||'')}</div>
+      s+=`<div class="revealbox">${esc(t.lastResult.label||'')}</div>
         <p class="muted" style="font-weight:800">${esc(t.lastResult.detail||'')}</p>`;
       const ans=(t.lastResult.answers||[]).filter(x=>x.value&&x.value!=='host-judged');
       if(ans.length)
@@ -6688,7 +6631,7 @@ function duelHtml(isHost){
   }
   if(state.phase==='duel-play'){
     s+=duelVsHtml();
-    s+=`<div class="wrongq">${esc(c.label||'')}</div>`;
+    s+=`<div class="promptq">${esc(c.label||'')}</div>`;
     if(c.type==='reflex'){
       if(inDuel)
         s+=c.go
@@ -6705,9 +6648,6 @@ function duelHtml(isHost){
       else
         s+=`<div class="minioptions">${(c.options||[]).map(o=>
           `<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
-    } else if(c.type==='wrong'){
-      s+=`<p class="bigline">🤪 Thettaya utharam mathram! Sheri paranjaal duel pokum!</p>
-        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
     } else if(c.type==='higher'){
       s+=`<p class="bigline">🃏 Card: <b>${esc((c.card||{}).label||'')}</b> — adutha card kooduthal aano kuravaano?</p>`;
       if(inDuel && !c.myAnswered)
@@ -6752,10 +6692,10 @@ function duelHtml(isHost){
       else
         s+=`<p class="bigline">Randu perum perform cheyyunnu — guess cheyyu, host judge cheyyum! 🎭</p>`;
     }
-    if(['wrong','peru','prove'].includes(c.type) && inDuel && !c.myAnswered){
+    if(['peru','prove'].includes(c.type) && inDuel && !c.myAnswered){
       const key=duelDraftKey();
       const val=duelDraft.key===key?duelDraft.text:'';
-      s+=`<input class="wronginput" id="duelInput" maxlength="200" autocomplete="off"
+      s+=`<input class="answerinput" id="duelInput" maxlength="200" autocomplete="off"
           placeholder="${c.type==='prove'?'Item1, Item2, Item3…':'Utharam type cheyyu'}" value="${esc(val)}">
         <div class="lobbyactions"><button type="button" class="btn" id="duelSubmitBtn">Submit cheyyu ⚡</button></div>`;
     }
@@ -6769,7 +6709,7 @@ function duelHtml(isHost){
   if(state.phase==='duel-result'){
     s+=duelVsHtml();
     const r=d.lastResult||{};
-    s+=`<div class="wrongreveal">${esc(r.label||'')}</div>
+    s+=`<div class="revealbox">${esc(r.label||'')}</div>
       <p class="muted" style="font-weight:800">${esc(r.detail||'')}</p>`;
     const ans=(r.answers||[]).filter(x=>x.value&&x.value!=='host-judged'&&x.value!=='tap');
     if(ans.length)
@@ -7899,19 +7839,6 @@ function bind(){
   on('#peruRevealBtn',()=>hostAction('peruReview'));
   on('#winkDieBtn',()=>{ sfx.passSad(); act('winkDie'); });
   document.querySelectorAll('[data-higherguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('higherGuess',{choice:b.dataset.higherguess}); });
-  const wrongInp=$('#wrongInput');
-  if(wrongInp){
-    wrongInp.addEventListener('input',()=>{ wrongDraft={key:wrongDraftKey(),text:wrongInp.value}; });
-    wrongInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
-      const b=$('#wrongSubmitBtn'); if(b) b.click(); } });
-    if(document.activeElement!==wrongInp) wrongInp.focus({preventScroll:true});
-  }
-  on('#wrongSubmitBtn',()=>{ const i=$('#wrongInput'); sfx.voteTap();
-    act('wrongAnswer',{answer:i?i.value.trim():''}); wrongDraft={key:'',text:''}; });
-  on('#wrongCorrectBtn',()=>{ sfx.buzzer(); hostAction('wrongCorrect'); });
-  document.querySelectorAll('[data-wrongrounds]').forEach(b=>b.onclick=()=>hostAction('settings',{wrongRounds:+b.dataset.wrongrounds}));
-  document.querySelectorAll('[data-wrongreview]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); hostAction('wrongReviewToggle',{index:+b.dataset.wrongreview}); });
-  on('#wrongReviewDoneBtn',()=>{ sfx.fanfare(); hostAction('wrongReviewDone'); });
   document.querySelectorAll('[data-proverounds]').forEach(b=>b.onclick=()=>hostAction('settings',{proveRounds:+b.dataset.proverounds}));
   document.querySelectorAll('[data-paraturns]').forEach(b=>b.onclick=()=>hostAction('settings',{paraTurns:+b.dataset.paraturns}));
   document.querySelectorAll('[data-provebid]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('proveBid',{count:+b.dataset.provebid}); });
@@ -8144,7 +8071,6 @@ function effects(){
     if(state.phase==='peru-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wink-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='higher-finished'){ sfx.fanfare(); confetti(120); }
-    if(state.phase==='wrong-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='prove-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='para-finished'){ sfx.fanfare(); confetti(120); }
     if(state.phase==='wh-reveal'){ sfx.guessGood(); confetti(40); }
@@ -8219,11 +8145,25 @@ function syncParaDrawing(){
   box.innerHTML=whStrokesSvg(state.para.strokes||[]);
 }
 let reconnecting=false, pollInFlight=false, pollQueued=false, roomMissingSince=0;
+// Pazhaya session room poyi/kicked + puthiya QR scan: scanned room-inte
+// join screen immediate, code auto-entered+locked, lookup auto.
+function switchToQrJoin(){
+  if(!qrVerifyCode) return false;
+  const code=qrVerifyCode; qrVerifyCode='';
+  sessionGen++; pollQueued=false; releaseWakeLock();
+  me=null; state=null; lastSig=''; prevPhase='';
+  try{ localStorage.removeItem('kvm'); }catch(e){}
+  joinDraft.code=code; manualCode=code; codeLocked=true;
+  deepJoinPending=true; deepLookupStarted=false; deepFocusDone=false;
+  rejoinInfo=null; rejoinLookupCode=''; rejoinLookupError=''; joinError='';
+  hideOverlays(); renderHome(); armBackGuard();
+  return true;
+}
 async function pollOnce(){
   if(testPunishment || !me || deepJoinPending) return;
   const gen=sessionGen, sess=me;
   try{
-    const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId});
+    const fresh = await api('/api/state',{code:sess.code,hostToken:sess.hostToken,playerId:sess.playerId},4000);
     if(gen!==sessionGen || me!==sess) return; // left while polling: stay home
     if(sess.playerId && !fresh.you && !reconnecting){
       // Session restore (screen off / app switch never exits a player):
@@ -8232,12 +8172,15 @@ async function pollOnce(){
       try{ await api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined});
         reconnecting=false; return pollOnce(); }
       catch(e){ reconnecting=false;
+        if(switchToQrJoin()) return; // puthiya QR room join screen
         // Kicked/truly exited: 10 sec retry kazhinjaal strict rejoin screen.
         if(!roomMissingSince) roomMissingSince=Date.now();
         if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
         return; }
     }
     roomMissingSince=0;
+    if(qrVerifyCode){ qrVerifyCode=''; // pazhaya party live: athil thanne
+      try{ history.replaceState(null,'','/'); }catch(e){} }
     const prevPhase=state&&state.phase;
     state = fresh;
     state._fetchedAt=Date.now();
@@ -8255,6 +8198,7 @@ async function pollOnce(){
     // Room error transient aavam (deploy/network): session clear cheyyanda.
     // Host room close cheythathaanenkil 10 sec kazhinju home pokum.
     if(gen===sessionGen && me===sess && String(e.message).includes('Room')){
+      if(switchToQrJoin()) return; // scanned room join, 10s wait venda
       if(!roomMissingSince) roomMissingSince=Date.now();
       if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
     }
@@ -8312,10 +8256,10 @@ window.addEventListener('pageshow',ev=>{
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
-  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-draw','imp-guess','mini-question','wh-play','peru-play','higher-play','wrong-play','prove-list','para-play'].includes(state.phase)){
+  if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-draw','imp-guess','mini-question','wh-play','peru-play','higher-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='wrong-play'?30:state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
