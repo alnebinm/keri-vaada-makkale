@@ -1662,7 +1662,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===11
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===10
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -2000,8 +2000,11 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 10 games total');
+      'Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 9 games total');
+  ok(!home.includes('Tournament') && !home.includes("'tournament'")
+     && !home.includes('tourneyHtml') && !home.includes('data-tourneyjudge'),
+     'Tournament deleted from home/lobby (NEBIN)');
   ok(!home.includes('Thettaya Utharam') && !home.includes("wrong:['") && !home.includes("'higher','wrong'"),
      'Thettaya Utharam Mathram deleted from home/lobby (NEBIN)');
   ok(!home.includes('Keeriyum Paambum') && !home.includes("'duel'")
@@ -3212,7 +3215,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-01-ten-games',
+    ok(kept.build === '2027-01-01-nine-games',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3244,7 +3247,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-01-ten-games'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-01-nine-games'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -3561,7 +3564,7 @@ async function api(path, body) {
 
   // Thettaya Utharam Mathram removed completely (NEBIN: kollilla):
   // legacy create/settings/choose fall back safely, no public state,
-  // no icon, Tournament never deals the removed challenge type.
+  // no icon.
   {
     const created = await api('/api/create', { gameType: 'wrong' });
     const code = created.json.code, host = created.json.hostToken;
@@ -3581,9 +3584,8 @@ async function api(path, body) {
     const fs = require('fs');
     for (const f of ['worker.js', 'server.js']) {
       const src = fs.readFileSync(__dirname + '/' + f, 'utf8');
-      ok(!src.includes('Thettaya') && !src.includes('wrong-questions')
-         && src.includes("const TOURNEY_TYPES=['dialogue','higher','peru','prove','para']"),
-         f + ': thettaya game + tourney challenge type removed');
+      ok(!src.includes('Thettaya') && !src.includes('wrong-questions'),
+         f + ': thettaya game removed');
     }
   }
 
@@ -3872,133 +3874,45 @@ async function api(path, body) {
        'para icon: /game-icons/para.webp serves webp');
   }
 
-  // ---- Tournament: knockout bracket, 1v1 best-of-3, byes, champion ----
+  // Tournament removed completely (NEBIN: delete): legacy
+  // create/settings/choose fall back to Abhinaya lobby, no public
+  // tourney state, no icon, no client/server implementation.
   {
-    const small = await api('/api/create', { gameType: 'tournament' });
-    const sc = small.json.code, sh = small.json.hostToken;
-    for (const name of ['T1','T2','T3'])
-      await api('/api/join', { code: sc, name });
-    const smallStart = await api('/api/host', { code: sc, hostToken: sh, action: 'start' });
-    ok(smallStart.status === 400, 'tourney: minimum 4 players enforced');
-
     const created = await api('/api/create', { gameType: 'tournament' });
     const code = created.json.code, host = created.json.hostToken;
-    const ps = [];
-    for (const name of ['Arun','Biju','Cijo','Deepu','Ebin']) {
-      const j = await api('/api/join', { code, name });
-      ps.push({ name, id: j.json.playerId });
-    }
-    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    ok(st.phase === 'tourney-bracket' && st.tourney.rounds.length === 3,
-       'tourney: 5 players -> bracket with 3 rounds (bye round)');
-    ok(st.tourney.rounds[0].matches.length === 1
-       && st.tourney.rounds[1].matches.length === 2
-       && st.tourney.rounds[2].matches.length === 1,
-       'tourney: 5 players -> QF 1 match, SF 2, Final 1');
-    ok(st.tourney.rounds.map(r => r.name).join(',')
-       === 'Quarter Final,Semi Final,Final',
-       'tourney: round names QF/SF/Final');
-    const seated = st.tourney.rounds[1].matches
-      .flatMap(m => [m.aId, m.bId]).filter(Boolean);
-    ok(seated.length === 3, 'tourney: 3 bye players seated in Semi Final');
-    const firstMatch = st.tourney.currentMatch;
-    ok(firstMatch && firstMatch.aId && firstMatch.bId
-       && !seated.includes(firstMatch.aId) && !seated.includes(firstMatch.bId),
-       'tourney: first match is the 2 non-bye players');
-
-    // Play the whole tournament: answer every challenge type.
-    const seenTypes = new Set();
-    let guard = 0, paraSecretChecked = false, dialogueSecretChecked = false;
-    while (st.phase !== 'tourney-finished' && guard++ < 300) {
-      if (st.phase === 'tourney-bracket') {
-        st = (await api('/api/host', { code, hostToken: host,
-          action: 'tourneyStartMatch' })).json;
-        continue;
-      }
-      if (st.phase === 'tourney-point') {
-        st = (await api('/api/host', { code, hostToken: host,
-          action: 'tourneyNext' })).json;
-        continue;
-      }
-      if (st.phase !== 'tourney-match') break;
-      const m = st.tourney.currentMatch, c = st.tourney.challenge;
-      seenTypes.add(c.type);
-      const A = m.aId, B = m.bId;
-      if (c.type === 'para') {
-        const aSt = (await api('/api/state', { code, playerId: A })).json;
-        const spec = ps.find(p => p.id !== A && p.id !== B);
-        const specSt = (await api('/api/state', { code, playerId: spec.id })).json;
-        const word = aSt.tourney.challenge.myWord;
-        if (!paraSecretChecked) {
-          ok(!!word && specSt.tourney.challenge.myWord === null
-             && !JSON.stringify(specSt).includes(word)
-             && !JSON.stringify(st).includes(word),
-             'tourney para: secret word only on match phones, not TV/spectator');
-          paraSecretChecked = true;
-        }
-        st = (await api('/api/host', { code, hostToken: host,
-          action: 'tourneyJudge', winnerId: A })).json;
-      } else if (c.type === 'dialogue') {
-        if (!dialogueSecretChecked) {
-          ok(!('correctIndex' in c) && c.options.length === 4,
-             'tourney dialogue: correct index hidden, 4 options');
-          dialogueSecretChecked = true;
-        }
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'tourneyAnswer', value: 0 })).json;
-        st = (await api('/api/act', { code, playerId: B,
-          action: 'tourneyAnswer', value: 1 })).json;
-      } else if (c.type === 'higher') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'tourneyAnswer', value: 'higher' })).json;
-        st = (await api('/api/act', { code, playerId: B,
-          action: 'tourneyAnswer', value: 'lower' })).json;
-      } else if (c.type === 'peru') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'tourneyAnswer', value: c.letter + 'aaa' })).json;
-        st = (await api('/api/act', { code, playerId: B,
-          action: 'tourneyAnswer', value: 'Zzzzz' })).json;
-      } else if (c.type === 'prove') {
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'tourneyAnswer', value: 'Kochi, Kollam, Kannur' })).json;
-        st = (await api('/api/act', { code, playerId: B,
-          action: 'tourneyAnswer', value: 'Kochi' })).json;
-      }
-      // Spectator answer must be ignored (checked implicitly: phase
-      // only advances on the two match answers above).
-    }
-    ok(st.phase === 'tourney-finished', 'tourney: played to finished in ' + guard + ' steps');
-    ok(!!st.tourney.championId, 'tourney: champion crowned');
-    ok(st.tourney.standings.length === 5
-       && st.tourney.standings[0].playerId === st.tourney.championId
-       && st.tourney.standings[0].champion,
-       'tourney: standings champion first, all 5 listed');
-    ok(st.tourney.eliminated.length === 4
-       && !st.tourney.eliminated.includes(st.tourney.championId),
-       'tourney: 4 eliminated, champion never out');
-    const champScore = st.tourney.scores
-      .find(x => x.playerId === st.tourney.championId).score;
-    ok(champScore >= 20, 'tourney: champion score persisted (' + champScore + ')');
-    ok(st.punishment && st.punishment.queue.length >= 1
-       && st.punishment.queue.every(q => q.playerId !== st.tourney.championId),
-       'tourney: punishment queue is first-out/lowest, never champion');
-    const finalMatch = st.tourney.rounds[2].matches[0];
-    ok(finalMatch.winnerId === st.tourney.championId
-       && (finalMatch.scoreA >= 2 || finalMatch.scoreB >= 2),
-       'tourney: final winner is champion, best-of-3 score');
-    console.log('tourney challenge types seen:', [...seenTypes].join(','));
-    ok(!seenTypes.has('wrong')
-       && [...seenTypes].every(t => ['dialogue','higher','peru','prove','para'].includes(t)),
-       'tourney: removed thettaya challenge never dealt');
-    const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('🏆 Tournament') && home.includes('tourneyStartMatchBtn')
-       && home.includes('tourneyBracketHtml') && home.includes('data-tourneyjudge')
-       && home.includes("'tournament'"),
-       'tourney client: card + bracket/match/judge UI present');
+    let st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby' && !('tourney' in st),
+       'tournament removed: legacy create falls back to keri lobby, no tourney state');
+    st = (await api('/api/host', { code, hostToken: host,
+      action: 'settings', gameType: 'tournament' })).json;
+    ok(st.gameType === 'keri' && !('tourney' in st),
+       'tournament removed: legacy settings ignored');
+    const j = await api('/api/join', { code, name: 'LegacyTourneyTester' });
+    st = (await api('/api/act', { code, playerId: j.json.playerId,
+      action: 'chooseGame', gameType: 'tournament' })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby',
+       'tournament removed: legacy chooseGame ignored');
+    st = (await api('/api/act', { code, playerId: j.json.playerId,
+      action: 'tourneyAnswer', value: 'higher' })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby' && !('tourney' in st),
+       'tournament removed: legacy tourney action is a no-op');
     const icon = await fetch(BASE + '/game-icons/tournament.webp');
-    ok(icon.status === 200
-       && (icon.headers.get('content-type') || '').includes('image/webp'),
-       'tourney icon: /game-icons/tournament.webp serves webp');
+    ok(!(icon.headers.get('content-type') || '').includes('image/webp'),
+       'tournament icon removed (no webp served)');
+    const fs = require('fs');
+    ok(!fs.existsSync(__dirname + '/public/game-icons/tournament.webp'),
+       'tournament icon file deleted');
+    for (const f of ['worker.js', 'server.js', 'public/index.html']) {
+      const src = fs.readFileSync(__dirname + '/' + f, 'utf8');
+      const refs = src.split('\n').filter(line =>
+        /tourn/i.test(line)
+        && !line.includes("delete room.tourney")
+        && !line.includes("startsWith('tourney-')")
+        && !line.includes('Tournament deleted'));
+      ok(refs.length === 0,
+         f + ': tournament implementation/UI removed (legacy fallback mathram) '
+         + refs.join(' | '));
+    }
   }
 
   // Keeriyum Paambum removed completely (NEBIN: delete): legacy
@@ -4175,7 +4089,7 @@ async function api(path, body) {
        && html.includes('Male / Female') && html.includes('Unknown / not shared')
        && html.includes('ownerLiveTimer') && html.includes('auto refresh every 3 seconds')
        && html.includes('pingVisit(); // every new visit')
-       && html.includes('TV home 10 games 5+5')
+       && html.includes('TV home 9 games 5+4')
        && html.includes('grid-template-columns:repeat(10,minmax(0,1fr))')
        && html.includes('.wrap.phase-home .installbox'),
        'client: no public pill, total+today stats, live auto-refresh dashboard');
@@ -4335,7 +4249,7 @@ async function api(path, body) {
        'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
     const c=await api('/api/create',{gameType:'keri'});
     const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
-    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-ten-games',
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-nine-games',
        'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
