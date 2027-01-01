@@ -129,9 +129,6 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .installbox .on{background:#ffe9b8;border-radius:12px;padding:8px}
 .demobox{max-width:640px;margin:14px auto 0;text-align:center;background:#fff;border:2px solid #f0dfba;border-radius:18px;padding:12px 14px}
 .demobox h3{margin:0 0 4px;font-size:16px}.demobox p{margin:2px 0 8px;color:#5c4632;font-weight:600;font-size:13px}
-.demorow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
-.demochip{border:2px solid #e5d5b8;background:#fff8ec;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
-.demochip.on{background:#7a1224;color:#fff;border-color:#7a1224}
 .graphrow{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:10px;align-items:center;margin:6px 0;text-align:left}
 .graphbar{height:16px;background:#f3e7cf;border-radius:999px;overflow:hidden}
 .graphbar i{display:block;height:100%;background:linear-gradient(90deg,#b8860b,#7a1224);border-radius:999px}
@@ -3888,6 +3885,37 @@ input:focus{border-color:var(--gold)}
 @media(min-width:900px) and (orientation:landscape){
   .jointop-fields{grid-template-columns:190px minmax(0,1fr)}
 }
+
+/* ===== TV home 12 games 6x2 (NEBIN TV photo: cards cropped behind
+   Host button, install/demographic boxes pushing home off-screen) ===== */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-home:not(.phase-deepjoin){height:100dvh;max-height:100dvh;overflow:hidden;
+    display:flex;flex-direction:column;padding:1vh 1.5vw}
+  .wrap.phase-home .installbox,.wrap.phase-home .bugbox,.wrap.phase-home .foot{display:none!important}
+  .wrap.phase-home .hero{flex:none;padding-top:0}
+  .wrap.phase-home .hero h1{font-size:clamp(32px,5.5vh,52px);line-height:1.02}
+  .wrap.phase-home .hero .tagline{display:none}
+  .wrap.phase-home .choices:not(.alt):not(.deepjoin){flex:1;min-height:0;width:100%;
+    max-width:min(1500px,97vw);margin:.6vh auto 0;align-content:stretch}
+  .wrap.phase-home .hostcard{display:flex;flex-direction:column;height:100%;min-height:0;
+    overflow:hidden;padding:1.2vh 1.2vw}
+  .wrap.phase-home .hostcard h2{flex:none;font-size:clamp(20px,3.2vh,30px);margin:0 0 2px}
+  .wrap.phase-home .hostcard p{display:none}
+  .wrap.phase-home .hostcard .gamecards{flex:1;min-height:0;width:100%;max-width:none;
+    grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+    grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.4vh,14px);margin:6px 0 10px}
+  .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
+  .wrap.phase-home .hostcard .gamecard{height:100%;min-height:0;border-radius:18px}
+  .wrap.phase-home .hostcard .gamecard .gc-art{flex:1;min-height:0;height:auto}
+  .wrap.phase-home .hostcard .gamecard .gc-body{flex:none;padding:.8vh 10px .9vh;
+    min-height:clamp(44px,7vh,62px);display:flex;align-items:center;justify-content:center;text-align:center}
+  .wrap.phase-home .hostcard .gamecard .gc-title{font-size:clamp(14px,2.2vh,20px);line-height:1.12}
+  .wrap.phase-home .hostcard .gamecard .gc-sub{display:none}
+  .wrap.phase-home .hostcard .gamecard.keri .gc-mltitle{font-size:clamp(18px,3vh,28px);padding:4px 30px}
+  .wrap.phase-home #hostBtn{position:static;flex:none;margin-top:0;
+    min-height:clamp(48px,7.5vh,64px);font-size:clamp(20px,3.4vh,28px)}
+  .wrap.phase-home .modelink{flex:none;font-size:14px;padding:4px}
+}
 </style>
 
 </head>
@@ -4523,28 +4551,6 @@ function pingVisit(){
 const AGE_GROUPS=[['under18','Under 18'],['18-24','18–24'],['25-34','25–34'],
   ['35-44','35–44'],['45+','45+']];
 const GENDERS=[['female','Female'],['male','Male'],['other','Other']];
-function demographicsBoxHtml(){
-  const d=savedDemographics();
-  const chip=(kind,val,label)=>
-    `<button type="button" class="demochip ${d[kind]===val?'on':''}" data-demo="${kind}:${val}" aria-pressed="${d[kind]===val}">${label}</button>`;
-  return `<div class="demobox" id="demographicsBox"><h3>📊 Aara kalikkunnathu?</h3>
-  <p>Optional aanu bhai, venda enkil skip cheyyu. Graph-inu mathram.</p>
-  <div class="demorow" aria-label="Age group (optional)">${AGE_GROUPS.map(([v,l])=>chip('age',v,l)).join('')}</div>
-  <div class="demorow" aria-label="Gender (optional)">${GENDERS.map(([v,l])=>chip('gender',v,l)).join('')}</div></div>`;
-}
-function bindDemographicsBox(){
-  document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{
-    const [kind,val]=b.dataset.demo.split(':');
-    const d=savedDemographics();
-    d[kind] = d[kind]===val ? '' : val; // tap again = clear / not shared
-    try{ localStorage.setItem('kvmDemographics', JSON.stringify(d)); }catch(e){}
-    document.querySelectorAll(`[data-demo^="${kind}:"]`).forEach(x=>{
-      const on=x.dataset.demo===kind+':'+d[kind];
-      x.classList.toggle('on',on); x.setAttribute('aria-pressed',String(on)); });
-    api('/api/demographics',{visitorId:visitorId(),age:d.age||'',gender:d.gender||''},4000)
-      .catch(()=>{});
-  });
-}
 function graphHtml(title, entries){
   const total=entries.reduce((n,[,v])=>n+v,0);
   return `<h3>${title}</h3>` + (total ? entries.map(([label,n])=>{
@@ -5007,9 +5013,8 @@ function renderHome(err, unlockCode=false){
       ? 'TV-yile room code manually adikku bhai!'
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>
     ${installBoxHtml()}
-    ${demographicsBoxHtml()}
     ${bugBoxHtml('home')}`;
-  pingVisit(); bindDemographicsBox(); bindBugBox('home');
+  pingVisit(); bindBugBox('home');
   const hostBtn = $('#hostBtn');
   if(hostBtn) hostBtn.onclick = async () => {
     // lofi keeps playing: lobby render lowers it to BGM volume
