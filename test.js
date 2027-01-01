@@ -3184,13 +3184,78 @@ async function api(path, body) {
     // Client wiring: debounce peruDraft + submit venda wording.
     const home3 = await (await fetch(BASE + '/')).text();
     ok(home3.includes("action:'peruDraft'") && home3.includes('peruQueueSave')
-       && home3.includes('Submit venda') && home3.includes('peruSaveStatus'),
-       'peru client: per-field debounce autosave + submit venda');
+       && home3.includes('peruCollectDom') && home3.includes('peruRescueFlush')
+       && !home3.includes('peruSaveStatus') && !home3.includes('Save cheyyunnu')
+       && !home3.includes('Save aayi'),
+       'peru client: silent full-array autosave, save status kanikkilla');
+    ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
+       && home3.includes('sfx.countTick'),
+       'peru client: last 10 sec timer sound TV + phones');
     const srvSrc = require('fs').readFileSync(__dirname + '/server.js', 'utf8');
     const wrkSrc = require('fs').readFileSync(__dirname + '/worker.js', 'utf8');
     ok(srvSrc.includes('function peruDraft') && wrkSrc.includes('function peruDraft')
        && srvSrc.includes('peruDeadline') && srvSrc.includes('peruStartReview(room); return true'),
        'peru autosave: worker/server synced, timer deadline review same answers');
+  }
+
+  // Peru blank rescue + Earattupetta split (NEBIN live report):
+  // review thudangiya shesham varunna late autosave/submit blank
+  // cells fill cheyyum; Earattu petta variants split aavum.
+  {
+    const fs2 = require('fs');
+    const wrk2 = fs2.readFileSync(__dirname + '/worker.js', 'utf8');
+    const seg = wrk2.slice(wrk2.indexOf('function peruNormAnswer'),
+      wrk2.indexOf('// AI auto-apply prefill'));
+    const peruFuzzyDuplicate = new Function(seg + '; return peruFuzzyDuplicate;')();
+    ok(peruFuzzyDuplicate('Earattupetta','Eerattupetta')
+       && peruFuzzyDuplicate('Earattu petta','Eerattupetta')
+       && peruFuzzyDuplicate('Earattupetta','Irattupetta')
+       && peruFuzzyDuplicate('Earattupetta','Earattu petta')
+       && peruFuzzyDuplicate('Haripad','Haripaad'),
+       'peru fuzzy: Earattupetta/Eerattupetta/Earattu petta same, split');
+    ok(!peruFuzzyDuplicate('Eaman','Iman')
+       && !peruFuzzyDuplicate('Earattupetta','Eerattupally')
+       && !peruFuzzyDuplicate('Giraafinte uppupa','Giraafe nte mon'),
+       'peru fuzzy: cheriya/different words merge cheyyilla');
+
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Angel','Joppan','Jeembuumba']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const L = st.peru.letter, round = st.peru.round;
+    // Angel full autosave, Joppan onnum save aayilla (blank),
+    // Jeembuumba partial mathram.
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruDraft',
+      answers: [L+'angel', L+'place', L+'thing', L+'aan', L+'song'], round, letter: L });
+    await api('/api/act', { code, playerId: ps[2].id, action: 'peruDraft',
+      answers: [L+'jeem', '', '', '', ''], round, letter: L });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
+    const rowOf = i => st.peru.review.rows.find(r => r.playerId === ps[i].id);
+    ok(rowOf(1).cells.every(cell => cell.text === ''),
+       'peru late: review-il Joppan blank aayi thudangum');
+    // Host Angel-inte peru reject cheythu; late send athu maattaruthu.
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+      playerId: ps[0].id, cat: 0, accepted: false })).json;
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruDraft',
+      answers: [L+'changed', L+'place', L+'thing', L+'aan', L+'song'], round, letter: L });
+    // Joppan late autosave (same sthalam Angel-inte pole -> split),
+    // Jeembuumba late submit blank cells fill, peru overwrite illa.
+    await api('/api/act', { code, playerId: ps[1].id, action: 'peruDraft',
+      answers: [L+'joppan', L+'place', L+'item', L+'eli', L+'paattu'], round, letter: L });
+    st = (await api('/api/act', { code, playerId: ps[2].id, action: 'peruSubmit',
+      answers: [L+'overwrite', L+'sthalam', L+'sadhanam', L+'animal', L+'song2'] })).json;
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(rowOf(1).cells[0].text === L+'joppan' && rowOf(1).cells[4].text === L+'paattu'
+       && rowOf(2).cells[0].text === L+'jeem' && rowOf(2).cells[1].text === L+'sthalam'
+       && rowOf(0).cells[0].text === L+'angel' && rowOf(0).cells[0].accepted === false,
+       'peru late: blank cells fill, host check cheytha cell maattilla');
+    ok(rowOf(0).cells[1].duplicate && rowOf(1).cells[1].duplicate
+       && rowOf(0).cells[1].previewPoints === 5 && rowOf(1).cells[1].previewPoints === 5,
+       'peru late: late-filled same word SPLITED 5 point veetham');
   }
 
   // Kannu Chimmi Kollam (Wink Murder): detective public, murderer

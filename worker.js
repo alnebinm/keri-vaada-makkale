@@ -1654,8 +1654,17 @@ function peruTokenFuzzy(a,b){
   const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
   if(!na || !nb) return false;
   if(na===nb) return true;
-  if(na[0]!==nb[0]) return false;
   const minLen=Math.min(na.length,nb.length);
+  if(na[0]!==nb[0]){
+    // Long word-inte first vowel variant same word aanu:
+    // Earattupetta = Eerattupetta = Irattupetta (ea/ee/i thudakkam).
+    // Cheriya words (Eaman/Iman pole) merge cheyyilla: minLen>=7.
+    if(minLen>=7 && /^[aeiou]/.test(na) && /^[aeiou]/.test(nb)){
+      const sa=na.replace(/^[aeiou]+/,''), sb=nb.replace(/^[aeiou]+/,'');
+      return sa===sb || peruEditDistance(sa,sb)<=1;
+    }
+    return false;
+  }
   if(minLen>=8) return peruEditDistance(na,nb)<=2;
   if(minLen>=5) return peruEditDistance(na,nb)<=1;
   return false;
@@ -1668,6 +1677,9 @@ function peruFuzzyDuplicate(a,b){
   if((da||db) && (!da || !db || da.join(',')!==db.join(','))) return false;
   // Identical after spelling/spacing normalisation = same word/phrase.
   if(na===nb) return true;
+  // Joined vs spaced spelling-um same: "Earattu petta" =
+  // "Eerattupetta". Full-string fuzzy (spaces fuzzyNorm kalayum).
+  if(peruTokenFuzzy(a,b)) return true;
   const ta=peruNormAnswer(a).split(' ').filter(Boolean);
   const tb=peruNormAnswer(b).split(' ').filter(Boolean);
   // Multi-word answers with different meanings are NOT duplicates just
@@ -1851,9 +1863,49 @@ function peruResults(room){
 // server-il save aavum, submit venda. Timer theernnaalum host
 // review-ilekku poyaalum latest typed answers thanne review-il varum
 // (peruBuildReview p.answers-il ninnu aanu edukunnathu).
+// Timer/host review thudangiya shesham varunna late autosave/submit:
+// blank cells mathram fill cheyyum, host already check cheytha
+// cells maattilla. Last-second type / pazhaya page submit blank
+// aavilla (NEBIN: randu players blank vannu).
+function peruLateFill(room, player, arr){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review || !Array.isArray(arr)) return;
+  const row=p.review.rows.find(r=>r.playerId===player.id);
+  if(!row) return;
+  const cur=PERU_CATEGORIES.map((cat,i)=>{
+    const old=Array.isArray(p.answers[player.id])?p.answers[player.id][i]:'';
+    return String(old==null?'':old).trim().slice(0,40);
+  });
+  let changed=false;
+  PERU_CATEGORIES.forEach((cat,i)=>{
+    const text=String(arr[i]==null?'':arr[i]).trim().slice(0,40);
+    const cell=row.cells[i];
+    if(text && cell && !cell.text.trim()){
+      cell.text=text; cell.valid=peruValidAnswer(text,p.letter);
+      cell.ai=peruAiVerdict(text,p.letter,cat.key);
+      cell.accepted=cell.ai.accepted;
+      cur[i]=text; changed=true;
+    }
+  });
+  if(changed){
+    p.answers[player.id]=cur;
+    peruAnnotateReview(p.review);
+    room.lastActivity=Date.now();
+  }
+}
 function peruDraft(room, player, body){
   const p=normalizePeru(room);
-  if(room.phase!=='peru-play' || !body || typeof body!=='object') return;
+  if(!body || typeof body!=='object') return;
+  if(room.phase==='peru-review'){
+    if(body.round!=null && +body.round!==p.round) return;
+    if(body.letter && body.letter!==p.letter) return;
+    if(Array.isArray(body.answers)) peruLateFill(room,player,body.answers);
+    else if(Number.isInteger(body.cat)){
+      const arr=[]; arr[body.cat]=body.value; peruLateFill(room,player,arr);
+    }
+    return;
+  }
+  if(room.phase!=='peru-play') return;
   // Debounced send pazhaya round-inte aanel puthiya round overwrite
   // cheyyaruthu: round/letter mismatch ignore.
   if(body.round!=null && +body.round!==p.round) return;
@@ -1875,6 +1927,7 @@ function peruDraft(room, player, body){
 }
 function peruSubmit(room, player, answers){
   const p=normalizePeru(room);
+  if(room.phase==='peru-review'){ peruLateFill(room,player,answers); return; }
   if(room.phase!=='peru-play') return;
   const arr=Array.isArray(answers)?answers:[];
   p.answers[player.id]=PERU_CATEGORIES.map((cat,i)=>
