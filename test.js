@@ -1668,7 +1668,7 @@ async function api(path, body) {
   ok(home.includes('GAME_HOWTO') && home.includes('howtoHtml') && home.includes('Engane kalikkam?')
      && home.includes("let lobbyView='game'") && home.includes('shelfHtml(state)')
      && home.includes('lobbyHeadHtml(state)') && home.includes('🎮 Vere Game Kalikkam')
-     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'") && home.includes('endActionsHtml(isHost)') && home.includes("on('#vereGameBtn'") && home.includes("lobbyView='shelf'; if(me&&me.role==='host') hostAction('restart'); else act('vereGame')")
+     && home.includes("on('#gamesShelfBtn'") && home.includes("on('#backToGameBtn'") && home.includes('endActionsHtml(isHost)') && !home.includes('vereGameBtn') && home.includes("if(me&&me.role==='host') hostAction('restart'); else act('vereGame')")
      && home.includes('Same room, same kalikkar') && home.includes('TV code veendum adikkanda')
      && !home.includes('<h3>Ethu game kalikkam?</h3>${gameCardsHtml(state.gameType'),
      'lobby: selected game How to Play (min/steps/scoring), Vere Game Kalikkam shelf separate, same room');
@@ -4171,6 +4171,35 @@ async function api(path, body) {
        &&html.includes("act('chooseGame'")&&html.includes("act('vereGame')")
        &&!html.includes("if(forceHome){ try{ localStorage.removeItem('kvm');"),
        'client persistent session: refresh/QR/home session clear illa, canonical domain, phone shelf');
+  }
+  { // Topbar: room code full + Vere Game Kadakk Purathu-inte aduthu
+    const html=await (await fetch(BASE+'/')).text();
+    const topbar=html.slice(html.indexOf('<div class="topbar">'),html.indexOf('<div class="topbar">')+700);
+    ok(topbar.indexOf('id="leaveBtn"')>-1
+       && topbar.indexOf('id="leaveBtn"')<topbar.indexOf('id="gamesShelfBtn"')
+       && topbar.indexOf('id="gamesShelfBtn"')<topbar.indexOf('class="name"')
+       && topbar.indexOf('class="name"')<topbar.indexOf('roomcode')
+       && (html.match(/id="gamesShelfBtn"/g)||[]).length===1
+       && html.includes('.topbar .roomcode{flex:none!important;width:auto!important')
+       && html.includes('min-width:max-content!important;white-space:nowrap!important')
+       && html.includes('.topbar{gap:8px!important;padding-right:58px!important')
+       && html.includes("confirm('Ippo nadakkunna kali nirthi vere game choose cheyyamo?"),
+       'topbar: Kadakk Purathu + Vere Game top-left, room code auto-width mute clear');
+    const c=await api('/api/create',{gameType:'dialogue'});
+    const ps=[];
+    for(const n of ['TopA','TopB','TopC']){
+      const j=await api('/api/join',{code:c.json.code,name:n,avatar:{type:'character',id:'ramanan'}});
+      ps.push(j.json.playerId);
+    }
+    let pst=(await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'start'})).json;
+    ok(pst.phase==='mini-question','topbar Vere Game: dialogue mid-game ready');
+    pst=(await api('/api/act',{code:c.json.code,playerId:ps[0],action:'vereGame'})).json;
+    ok(pst.phase==='lobby'&&pst.code===c.json.code&&pst.players.length===3,
+       'topbar Vere Game: player mid-game same room/players lobby shelf');
+    pst=(await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'start'})).json;
+    pst=(await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'restart'})).json;
+    ok(pst.phase==='lobby'&&pst.code===c.json.code&&pst.players.length===3,
+       'topbar Vere Game: host mid-game same room/players lobby shelf');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);

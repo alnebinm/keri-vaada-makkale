@@ -4883,7 +4883,8 @@ const api = {
       countGamePlayed(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
-    } else if (a === 'restart' && ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase)) {
+    } else if (a === 'restart' && room.phase !== 'lobby') {
+        // Topbar Vere Game: game nadakkumbozhum same room/players lobby shelf.
       restartToLobby(room);
     } else if (a === 'winnerNext' && room.phase === 'finished') {
       room.punishmentOpen = true;
@@ -4980,11 +4981,10 @@ const api = {
     const mult = isSuperRound(room) ? 2 : 1;
     const a = body.action;
 
-    if ((a === 'chooseGame' || a === 'vereGame' || a === 'restartGame')
-          && (room.phase === 'lobby' || ['finished','imp-finished','mini-finished','wh-finished','peru-finished','wink-finished','higher-finished','wrong-finished','prove-finished','para-finished','tourney-finished','duel-finished'].includes(room.phase))) {
+    if (a === 'chooseGame' || a === 'vereGame' || a === 'restartGame') {
         // Phone-il ninnu thanne game maattam: same room, same player,
         // code/peru/avatar veendum venda. Lobby-il direct switch,
-        // finished-il lobbyilekku restart + switch.
+        // game nadakkumbo/finished-il lobbyilekku restart + switch (topbar Vere Game).
         if (room.phase === 'lobby') {
           if (ALL_GAME_TYPES.includes(body.gameType)) room.gameType = body.gameType;
         } else restartToLobby(room, body.gameType);
