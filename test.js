@@ -1072,8 +1072,8 @@ async function api(path, body) {
   ok(home.includes("addEventListener('touchend'") && home.includes('if(isLeaveTarget(ev)) leave()')
      && !home.includes('isLeaveTarget(ev) && me')
      && home.includes('.wrap[class*="phase-mini-"] .leavebtn')
-     && home.includes("location.replace('/?home=1')"),
-     'Kadakk Purathu works in mini games (Dialogue Master): no me guard, touch+remote, topbar above mini card, hard home');
+     && home.includes('Instant optimistic home') && home.includes('renderHome(); syncLofi(); armBackGuard();'),
+     'Kadakk Purathu works in mini games: no me guard, touch+remote, instant in-place home no reload');
   ok(!home.includes('Padam maattam baakki'),
      'lobby team cards clean: no Padam maattam baakki line');
   ok(home.includes('keri-vaada-winner.mp3') && home.includes('ensurePunishmentClip') && home.includes('winnerNextBtn')
@@ -1252,12 +1252,12 @@ async function api(path, body) {
      && home.includes('Koottukar entha vilikkunne?')
      && home.includes('required aria-required="true"'),
      'join order: sticky top bar title/Playing as/code/name/selfie/Join, characters below, name required');
-  ok(home.includes("location.replace('/?home=1')")
+  ok(home.includes('Instant optimistic home') && home.includes('renderHome(); syncLofi(); armBackGuard();')
      && home.includes("new URLSearchParams(location.search).get('home')==='1'")
      && home.includes("localStorage.removeItem('kvmReconnect')")
      && home.includes("sessionStorage.removeItem('kvmAvatarSession')")
      && home.includes('pollQueued=false'),
-     'TV Kadakk Purathu: clear session/local/reconnect, stop polling, hard navigate /?home=1');
+     'TV Kadakk Purathu: clear session, stop polling, instant optimistic home, no reload/server wait');
   ok(home.includes('function armBackGuard()')
      && home.includes("history.pushState({kvmBackGuard:true},'',location.href)")
      && home.includes("window.addEventListener('popstate'")
@@ -1393,6 +1393,18 @@ async function api(path, body) {
      && home.includes('.qrbox svg path{fill:#000000!important;forced-color-adjust:none}')
      && home.includes('.wrap.phase-lobby .qrbox svg{width:clamp(104px,17vh,150px)}'),
      'QR container light-pinned with scannable TV size');
+  ok(home.includes('QR always visible in lobby')
+     && home.includes('.wrap.phase-lobby .codecard{display:block!important')
+     && home.includes('.wrap.phase-lobby .qrjoin{display:flex!important')
+     && home.includes('.wrap.phase-lobby .qrbox svg{display:block!important')
+     && !home.includes("${isHost?`<div class=\"qrjoin\">"),
+     'QR renders for host and player lobby, pinned visible, never clipped');
+  ok(home.includes('Lobby TV one-screen full height')
+     && home.includes('.wrap.phase-lobby{height:100vh!important;height:100dvh!important')
+     && home.includes('.wrap.phase-lobby .lobbyactions{position:static!important')
+     && home.includes('aspect-ratio:1/1!important')
+     && home.includes('width="176" height="176"'),
+     'lobby full-height TV, Start in flow visible, QR explicit size not blank');
   ok(home.includes('Punishment separate screen')
      && home.includes("state.phase==='finished' && state.punishmentOpen")
      && home.includes('class="card punishscreen ${punishScreenClass()}"')
@@ -1596,7 +1608,7 @@ async function api(path, body) {
      && home.includes("document.addEventListener('pointerup'")
      && home.includes("document.activeElement.id==='leaveBtn'")
      && home.includes('.topbar{z-index:80}') && home.includes('focusId')
-     && home.includes("location.replace('/?home=1')") && home.includes('forceHome')
+     && home.includes('Instant optimistic home') && home.includes('renderHome(); syncLofi(); armBackGuard();') && home.includes('forceHome')
      && home.includes('syncSpyMusic') && home.includes('original light spy groove')
      && home.includes("me.role==='host'") && home.includes('lastClueKey'),
      'SFX + spy loop + TV Kadakk Purathu leave/focus guards');
