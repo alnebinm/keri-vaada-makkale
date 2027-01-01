@@ -3489,6 +3489,10 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
   border-radius:999px;border:3px solid #e7e0d4;background:#fff;color:#2b2118;cursor:pointer}
 .proveitem.ok{border-color:#16a34a;background:#dcfce7}
 .proveitem.no{border-color:#e11d48;background:#ffe4e6;opacity:.75;text-decoration:line-through}
+.wrongreviewlist{flex-direction:column;flex-wrap:nowrap;align-items:stretch;max-height:52dvh;overflow-y:auto}
+.wrongreviewlist .proveitem{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;font-size:clamp(13px,2.2vh,18px);padding:6px 12px}
+.wrongreviewlist .piword{flex:1}
+.wrongreviewlist .proveitem.no{text-decoration:none}
 .proveitem:disabled{cursor:default}
 .parateams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   width:min(900px,100%);margin:1vh auto}
@@ -4190,15 +4194,23 @@ try{ const savedChar = localStorage.getItem('kvmAvatar');
   if(savedChar && charById(savedChar)) savedCharAvatar = {type:'character',id:savedChar};
 }catch(e){} // character | selfie/upload | null (initial)
 let joinScroll = {page:0, grid:0};
-let joinDraft = {code:'',name:''}; // prefill illa: code+peru manually adikkanam
+let joinDraft = {code:'',name:''}; // peru manually; QR code auto-enter aavum
 // QR deep link (?code=XXXX): straight to player details, no host card,
 // no manual code typing. A saved player session for the same room resumes
 // into the waiting screen instead of joining twice.
 const deepParams = new URLSearchParams(location.search);
 const deepJoin = deepParams.has('code');
 const deepJoinCode = (deepParams.get('code')||'').toUpperCase().trim();
-let codeLocked = false; // QR/deep code prefill illa, manually adikkanam
+let codeLocked = false;
 let deepJoinPending = deepJoin && !testPunishment && !me; // joined aal QR scan cheythaalum same party
+// QR scan: TV room code automatically entered + locked, player peru/
+// avatar mathram choose cheythaal mathi. Started game-il exited aal
+// aanenkil same peru + same character rule lookup vazhi nilkkum.
+let deepLookupStarted = false;
+if(deepJoinPending && /^[A-Z0-9]{4}$/.test(deepJoinCode)){
+  joinDraft.code = deepJoinCode;
+  codeLocked = true;
+}
 let joinError = '';
 let deepFocusDone = false;
 let rejoinInfo = null; // {code,started,exited:[{avatar}]}
@@ -4207,7 +4219,7 @@ let rejoinLookupError = ''; // code whose lookup failed/timed out: unlock UI, se
 let rejoinLookupSeq = 0; // stale lookup responses ignore cheyyan
 // Unique room code user thanne manually enter cheyyanam: QR/deep link
 // code prefill cheyyilla, lookup manual entry-ku shesham mathram.
-let manualCode = ''; // user type cheytha exact code
+let manualCode = codeLocked ? deepJoinCode : ''; // type cheytha code, allenkil QR code
 let manualName = false; // peru type cheythathano (auto-fill alla)
 
 /* Sprite style for a future character set (see CHARACTER_SHEETS). */
@@ -4263,7 +4275,7 @@ const GAME_HOWTO={
  peru:{min:'3+ kalikkar',steps:['Oro round-um oru letter varum.','Aa letter-il thudangunna Peru · Sthalam · Sadhanam · Animal/Bird · Paattu phone-il ezhuthu.','Host oro word-um accept/reject cheyyum.'],'score':'Unique answer 10 point · Same answer vere aalkkum undenkil point split 😂'},
  wink:{min:'5+ kalikkar',steps:['Oru detective ellarkkum ariyam, oru secret kollakaaran.','Kollakaaran real life-il kannu chimmi kollum.','Wink kittiya aal dramatic aayi chathu phone-il "Njan chathu 😵" amarthu.'],'score':'Detective pidichaal +10 · Kollakaaran jayichaal +10'},
  higher:{min:'3+ kalikkar',steps:['Card TV-yil kaanikkum.','Ninte turn-il adutha card kooduthal aano kuravaano guess cheyyu.','Card order: 2 ettavum cheruthu, Ace (A) ettavum valuthu — thazhe nokku 👇'],'score':'Correct +2 · 15 second-il guess cheyyanam · Thappiyaalo equal (same card) vannalum/timeout aayaalo 1 life pokum ❤️❤️❤️ · Last alive jayikkum'},
- wrong:{min:'3+ kalikkar',steps:['Easy question varum.','Thettaya utharam mathram parayu — vegam!','Sheri utharam, blank, repeat, time out — ellam danger!'],'score':'Funny thettu +2 · Sheri paranjaal 1 life pokum ❤️❤️❤️ · Timer 10 sec → 4 sec'},
+ wrong:{min:'3+ kalikkar',steps:['Easy question varum, oro chance-inum 30 second.','Thettaya utharam mathram parayu!','Climax-il ella utharamgalum kaanikkum — host accept/reject cheyyum, final score athinu shesham!'],'score':'Accept cheytha thettu +2 · Reject = 1 life pokum ❤️❤️❤️ · Oro chance 30 sec'},
  prove:{min:'3+ kalikkar',steps:['Category varum — 0 muthal 25 vare ishtamulla number bid cheyyu, default bid illa.','Kooduthal bid, allenkil phone-il ninnu aale choose cheythu challenge — udane prove!','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
@@ -5169,7 +5181,7 @@ function renderHome(err, unlockCode=false){
       ${deep ? joinCard : hostCard + joinCard}
     </div>
     <div class="foot">${deep && codeLocked
-      ? 'TV-yile room code manually adikku bhai!'
+      ? '✅ Room code auto aayi keri! Peru + avatar choose cheythu Join adikku.'
       : '4+ kalikkar &nbsp;·&nbsp; 2-4 team &nbsp;·&nbsp; Ore WiFi venda'}</div>
     ${installBoxHtml()}
     ${bugBoxHtml('home')}`;
@@ -5321,7 +5333,12 @@ function renderHome(err, unlockCode=false){
     requestAnimationFrame(()=>{ const b=joinDraft.name.trim() ? $('#joinBtn') : $('#joinName');
       if(b) b.focus({preventScroll:true}); });
   }
-  // Auto lookup illa: code manually adichaal mathram lookup.
+  // QR code auto-enter aayathu kondu lookup-um auto: lobby aanenkil
+  // ella character-um, started aanenkil exited character mathram.
+  if(deep && codeLocked && !deepLookupStarted){
+    deepLookupStarted = true;
+    lookupRejoin(joinDraft.code);
+  }
   syncLofi(); // back on main page: lofi loop resumes
   syncWakeLock(); // no session on home: screen may sleep
 }
@@ -5634,6 +5651,9 @@ function render(){
         ${[5,10].map(n=>`<button class="chip ${(state.duel&&state.duel.roundsSetting)===n?'on':''}" data-duelrounds="${n}">${n} round</button>`).join('')}</div>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Keeriyum Paambum thudangu 🐍'}</button></div>
         ` : state.gameType==='wrong' ? `
+        <h3>Ethra round?</h3><div class="seg">
+        ${[3,5,10].map(n=>`<button class="chip ${(state.wrong&&state.wrong.roundsSetting)===n?'on':''}" data-wrongrounds="${n}">${n} round</button>`).join('')}</div>
+        <p class="muted" style="font-weight:700;margin:2px 0 8px">Oro chance-inum 30 second ⏱️</p>
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Thettaya Utharam Mathram thudangu 🤪'}</button></div>
         ` : state.gameType==='higher' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
@@ -6143,7 +6163,7 @@ function wrongHtml(isHost){
   const turn=state.players.find(pl=>pl.id===w.turnId);
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
   let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🤪 Thettaya Utharam Mathram · Round ${w.round||1}${state.phase==='wrong-play'&&turn?' · '+esc(turn.name)+'-inte turn':''}${remain!==null&&state.phase==='wrong-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
+    <div class="turnline">🤪 Thettaya Utharam Mathram · Round ${w.round||1}/${w.roundsTotal||w.roundsSetting||5}${state.phase==='wrong-play'&&turn?' · '+esc(turn.name)+'-inte turn':''}${remain!==null&&state.phase==='wrong-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
   if(state.phase==='wrong-play'){
     s+=`<div class="wrongq">${esc(w.question||'')}</div>
       <div class="winkplayers">${state.players.map(pl=>{
@@ -6170,6 +6190,20 @@ function wrongHtml(isHost){
     if(isHost)
       s+=`<div class="lobbyactions"><button type="button" class="btn wronghostbtn" id="wrongCorrectBtn">🚨 Correct answer paranjhu!</button></div>`;
   }
+  if(state.phase==='wrong-review'){
+    const hist=w.history||[];
+    s+=`<div class="card"><p class="bigline">🎬 Climax! Ella utharamgalum</p>
+      <p class="muted" style="font-weight:800">${isHost?'Oro utharam-um accept/reject cheyyu — final score athinu shesham! ✅❌':'Host oro utharam-um accept/reject cheyyunnu... kaathirikku 👀'}</p>
+      <div class="proveitems wrongreviewlist">${hist.length?hist.map((e,i)=>`
+        <div class="proveitem ${e.accepted?'ok':'no'}">
+          <span class="piname">${esc(e.name)} · R${e.round||''}</span>
+          <span class="piword">${esc(e.question||'')} → ${e.answer?'"'+esc(e.answer)+'"':'—'} <span class="muted">(Sheri: ${esc(e.correctAnswer||'')})</span></span>
+          ${isHost?`<button type="button" class="chip ${e.accepted?'on':''}" data-wrongreview="${i}">${e.accepted?'✅ Accept':'❌ Reject'}</button>`
+            :`<span class="vbadge">${e.accepted?'✅ Accept':'❌ Reject'}</span>`}
+        </div>`).join(''):'<p class="muted" style="font-weight:800">Utharamgal onnum illa 😶</p>'}</div>
+      ${isHost?`<div class="lobbyactions"><button type="button" class="btn" id="wrongReviewDoneBtn">Final results kaanikku 🏆</button></div>`:''}
+    </div>`;
+  }
   if(state.phase==='wrong-finished'){
     const win=state.players.find(pl=>pl.id===w.winnerId);
     s+=`<div class="card punishscreen ${punishScreenClass()}">
@@ -6178,7 +6212,7 @@ function wrongHtml(isHost){
       ${punishRestartHtml(isHost)}
       </div>`;
   }
-  if(!isHost && state.phase!=='wrong-finished') s+=stickerCard();
+  if(!isHost && state.phase==='wrong-play') s+=stickerCard();
   return s+'</div>';
 }
 
@@ -7818,6 +7852,9 @@ function bind(){
   on('#wrongSubmitBtn',()=>{ const i=$('#wrongInput'); sfx.voteTap();
     act('wrongAnswer',{answer:i?i.value.trim():''}); wrongDraft={key:'',text:''}; });
   on('#wrongCorrectBtn',()=>{ sfx.buzzer(); hostAction('wrongCorrect'); });
+  document.querySelectorAll('[data-wrongrounds]').forEach(b=>b.onclick=()=>hostAction('settings',{wrongRounds:+b.dataset.wrongrounds}));
+  document.querySelectorAll('[data-wrongreview]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); hostAction('wrongReviewToggle',{index:+b.dataset.wrongreview}); });
+  on('#wrongReviewDoneBtn',()=>{ sfx.fanfare(); hostAction('wrongReviewDone'); });
   document.querySelectorAll('[data-proverounds]').forEach(b=>b.onclick=()=>hostAction('settings',{proveRounds:+b.dataset.proverounds}));
   document.querySelectorAll('[data-paraturns]').forEach(b=>b.onclick=()=>hostAction('settings',{paraTurns:+b.dataset.paraturns}));
   document.querySelectorAll('[data-provebid]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('proveBid',{count:+b.dataset.provebid}); });
@@ -8211,7 +8248,7 @@ setInterval(()=>{
   if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-draw','imp-guess','mini-question','wh-play','peru-play','higher-play','wrong-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
     const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
-    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='wrong-play'?((state.wrong&&state.wrong.timerSec)||10):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
+    const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='wrong-play'?30:state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
