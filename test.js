@@ -3215,7 +3215,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-01-peru2',
+    ok(kept.build === '2027-01-01-lobbyfull',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3247,7 +3247,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-01-peru2'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-01-lobbyfull'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -4469,6 +4469,25 @@ async function api(path, body) {
     pst=(await api('/api/host',{code:c.json.code,hostToken:c.json.hostToken,action:'restart'})).json;
     ok(pst.phase==='lobby'&&pst.code===c.json.code&&pst.players.length===3,
        'topbar Vere Game: host mid-game same room/players lobby shelf');
+  }
+  { // Abhinaya lobby TV full screen: wrap 1240px cap illa, QR/players/settings/Start one screen
+    const html=await (await fetch(BASE+'/')).text();
+    const css=html.slice(html.indexOf('Abhinaya lobby TV FULL SCREEN'));
+    ok(css.includes('.wrap.phase-lobby{width:100vw!important;max-width:none!important')
+       && css.includes('height:100dvh!important')
+       && css.includes('grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important')
+       && css.includes('.wrap.phase-lobby .qrbox svg{width:clamp(140px,21vh,224px)!important')
+       && css.includes('.wrap.phase-lobby .teams{flex:1 1 auto!important')
+       && css.includes('.wrap.phase-lobby .lobbygrid .seg{flex:1 1 auto!important')
+       && css.includes('.wrap.phase-lobby .lobbyactions{flex:none!important;position:static!important')
+       && css.includes('margin-top:auto!important')
+       && css.includes('overflow:hidden!important')
+       && css.includes('@media (min-width:900px) and (orientation:landscape) and (max-height:700px)'),
+       'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
+    const c=await api('/api/create',{gameType:'keri'});
+    const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-lobbyfull',
+       'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);

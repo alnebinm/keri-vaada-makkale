@@ -4583,7 +4583,7 @@ function publicState(room, viewer) {
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
     superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
     actorId: room.actorId, actorName: actor?.name || null,
-    deadline: room.deadline, serverNow: Date.now(), build: '2027-01-01-peru2',
+    deadline: room.deadline, serverNow: Date.now(), build: '2027-01-01-lobbyfull',
     commentary: room.commentary, lastReveal: room.lastReveal,
     hintUsed: room.hintUsed,
     // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
