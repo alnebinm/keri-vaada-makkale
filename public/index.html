@@ -4416,17 +4416,23 @@ function audio(){
 }
 // TV/host = main volume; phones subtle so the room hears one clear set.
 function sfxVol(v){ return (me && me.role==='host') ? v : v*0.35; }
-function beep(freq, dur=0.15, type='sine', vol=0.18, delay=0, slideTo=null){
+function beep(freq, dur=0.15, type='sine', vol=0.18, delay=0, slideTo=null, fullVol=false){
   const ctx=audio(); if(!ctx) return;
-  try{
-    const t=ctx.currentTime+delay;
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.type=type; o.frequency.setValueAtTime(freq,t);
-    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
-    g.gain.setValueAtTime(Math.max(0.001,sfxVol(vol)),t);
-    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
-  }catch(e){}
+  const play=()=>{
+    try{
+      const t=ctx.currentTime+delay;
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type; o.frequency.setValueAtTime(freq,t);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+      g.gain.setValueAtTime(Math.max(0.001,fullVol?vol:sfxVol(vol)),t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
+    }catch(e){}
+  };
+  // Suspended context-il schedule cheythaal sound kelkkilla: resume
+  // kazhinju mathram play (last-10 timer tick phone-ilum kelkkanam).
+  if(ctx.state==='suspended' && ctx.resume) ctx.resume().then(play).catch(play);
+  else play();
 }
 function noiseHit(dur=0.12, vol=0.15, delay=0, freq=1200){
   const ctx=audio(); if(!ctx) return;
@@ -4452,7 +4458,7 @@ const sfx = {
   },
   buzzer(){ beep(160,.7,'sawtooth',.25); },
   tick(vol=.08){ beep(880,.07,'square',vol); },
-  countTick(last){ beep(last?1320:990,.12,'square',.28); },
+  countTick(last){ beep(last?1320:990,.18,'square',.5,0,null,true); if(last) beep(1760,.22,'square',.5,.09,null,true); },
   pop(){ beep(660,.09,'sine',.12); },
   win(){ seq([523,659,784,1047,784,1047,1319],'triangle',.22,.15,.32); },
   fanfare(){ seq([392,523,659,784,1047,784,1047,1319,1568],'triangle',.26,.14,.38);
@@ -5682,6 +5688,10 @@ function endFunHtml(list,label){
 // ---- end score card ----
 function render(){
   if(!state || !me) return;
+  // Peru typing: DOM-il ulla latest value draft-ilekku munpu edukku
+  // (input event miss/composition aayaalum value pinnotu pokilla).
+  if(state.phase==='peru-play' && me.role==='player'
+     && typeof peruDraft!=='undefined' && peruDraft.key===peruDraftKey()) peruCollectDom();
   syncBackgroundMusic(); // host TV BGM ella game-ilum; phones silent
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
@@ -5973,6 +5983,9 @@ function render(){
   document.body.dataset.phase = state.phase;
   const ae=document.activeElement;
   const focusId=ae && ae.id;
+  const focusSelStart=ae && ae.selectionStart!=null ? ae.selectionStart : null;
+  const focusSelEnd=ae && ae.selectionEnd!=null ? ae.selectionEnd : focusSelStart;
+  const focusVal=ae && 'value' in ae ? ae.value : null;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
   const clueEl=$('#proveInput')||$('#whTextInput')||$('#tourneyInput')||$('#duelInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
@@ -5984,8 +5997,12 @@ function render(){
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
   if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='tourneyInput' && focusId!=='duelInput'){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true});
-    if(el && /^peruInput\d$/.test(focusId) && ae && ae.selectionStart!=null){
-      try{ el.setSelectionRange(ae.selectionStart,ae.selectionEnd); }catch(e){} } }
+    if(el && /^peruInput\d$/.test(focusId)){
+      if(focusVal!=null && el.value!==focusVal) el.value=focusVal;
+      if(focusSelStart!=null){
+        const a=Math.min(focusSelStart,el.value.length);
+        const b=Math.min(focusSelEnd!=null?focusSelEnd:a,el.value.length);
+        try{ el.setSelectionRange(a,b); }catch(e){} } } }
   else if(focusKey){ const el=document.querySelector('[data-impvote="'+CSS.escape(focusKey)+'"],[data-impguess="'+CSS.escape(focusKey)+'"],[data-minianswer="'+CSS.escape(focusKey)+'"],[data-sticker="'+CSS.escape(focusKey)+'"],[data-pmode="'+CSS.escape(focusKey)+'"],[data-pgenre="'+CSS.escape(focusKey)+'"],[data-pkind="'+CSS.escape(focusKey)+'"]');
     if(el) el.focus({preventScroll:true}); }
 }
@@ -6097,6 +6114,19 @@ function peruRescueFlush(oldPeru){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden') peruFlushAll(); });
 window.addEventListener('pagehide',()=>peruFlushAll());
+function peruStatusHtml(p){
+  return state.players.map(pl=>{const n=(p.savedCounts||{})[pl.id]||0;
+    return `<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${(p.submittedIds||[]).includes(pl.id)?'✅ ready':n?'✍️ '+n+'/5':'⏳'}</span>`;}).join('');
+}
+// Typing samayathu full render illa: status + ready button mathram
+// in-place update, focused input/cursor/keyboard disturb aavilla.
+function syncPeruStatusInPlace(){
+  const p=(state&&state.peru)||{};
+  const st=document.querySelector('.perustatus');
+  if(st) st.innerHTML=peruStatusHtml(p);
+  const btn=$('#peruSubmitBtn');
+  if(btn) btn.textContent=p.mySubmitted?'Ready aayi ✅ Edit cheyyam ✏️':'Njan ready ✅';
+}
 function peruScoreList(final=false,deltas=null){
   const p=state.peru||{};
   return playerScoreCardHtml(p.scores||[],
@@ -6112,7 +6142,7 @@ function peruHtml(isHost){
   if(state.phase==='peru-play'){
     h+=`<div class="peruletter">${esc(p.letter||'?')}</div>
       <div class="perucats">${cats.map(c=>`<span class="perucat">${c.icon} ${esc(c.label)}</span>`).join('')}</div>
-      <div class="perustatus">${state.players.map(pl=>{const n=(p.savedCounts||{})[pl.id]||0;return `<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${(p.submittedIds||[]).includes(pl.id)?'✅ ready':n?'✍️ '+n+'/5':'⏳'}</span>`;}).join('')}</div>`;
+      <div class="perustatus">${peruStatusHtml(p)}</div>`;
     if(!isHost && state.you){
       const key=peruDraftKey();
       const vals=peruDraft.key===key?peruDraft.answers:(p.myAnswers||cats.map(()=>''));
@@ -8344,7 +8374,16 @@ async function pollOnce(){
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
     const sig = stateSig(state);
-    if(drawingActive && state.phase===prevPhase){
+    const peruTyping = sess.role==='player' && prevPhase==='peru-play'
+      && state.phase==='peru-play' && prevPeru && state.peru
+      && prevPeru.round===state.peru.round && prevPeru.letter===state.peru.letter
+      && document.activeElement && /^peruInput\d$/.test(document.activeElement.id||'');
+    if(peruTyping){
+      // Focused input rerender cheythaal cursor munnilekku chaadum.
+      // lastSig update cheyyilla: blur kazhinju next poll full render.
+      syncPeruStatusInPlace();
+    }
+    else if(drawingActive && state.phase===prevPhase){
       // Mid-stroke render canvas recreate cheyyum, stroke pottum/dots aavum.
       // Phase maarumbol mathram render; allenkil next poll-il.
       syncParaDrawing();
