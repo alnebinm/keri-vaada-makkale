@@ -2982,6 +2982,21 @@ async function api(path, body) {
     ok(dinuRow.cells[2].accepted === false && dinuRow.cells[4].accepted === false
        && dinuRow.cells[0].accepted === true,
        'peru review: blank + wrong-letter pre-rejected');
+    // AI auto-apply + duplicate split preview in review (Maan x2 style):
+    // Achu/Cinu peru duplicate -> preview split shown before results.
+    const achuReview0 = hostView.peru.review.rows.find(r => r.playerId === ps[0].id);
+    const cinuReview0 = hostView.peru.review.rows.find(r => r.playerId === ps[2].id);
+    ok(achuReview0.cells[0].duplicate === true && achuReview0.cells[0].dupSize === 3
+       && achuReview0.cells[0].previewPoints === 3
+       && cinuReview0.cells[0].previewPoints === 3
+       && achuReview0.previewTotal > 0,
+       'peru review: duplicate auto-split preview 3 each + row total');
+    ok(Array.isArray(achuReview0.cells[0].dupNames)
+       && achuReview0.cells[0].dupNames.length === 3,
+       'peru review: SPLITED card lists players who wrote same word');
+    ok(achuReview0.cells[0].ai && achuReview0.cells[0].ai.accepted === true
+       && dinuRow.cells[2].ai.accepted === false,
+       'peru review: AI verdict pre-applied with reason');
     // Host override: accept wrong-letter paattu.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruAccept',
       playerId: ps[3].id, cat: 4, accepted: true })).json;
@@ -3052,6 +3067,45 @@ async function api(path, body) {
        && home.includes('Host check cheyyunnu') && home.includes('point split')
        && home.includes('Ellam accept cheyyu'),
        'peru client: review UI + split wording present');
+    ok(home.includes('peruaccbtn') && home.includes('data-perupid')
+       && home.includes('ArrowRight') && home.includes('peruFocusKey')
+       && home.includes('AI accept/reject auto apply') && home.includes('SPLITED'),
+       'peru client: TV accept/reject focus + arrow nav + AI wording');
+  }
+
+  // Peru: exited/no-submit player still in results, Maan split 5.
+  {
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Nabz','Thankamma','Joppan']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const L = st.peru.letter;
+    const ans = [L+'name', L+'place', L+'thing', L+'aan', L+'song'];
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruSubmit', answers: ans });
+    await api('/api/act', { code, playerId: ps[1].id, action: 'peruSubmit',
+      answers: [L+'name2', L+'place2', L+'thing2', L+'aan', L+'song2'] });
+    // Joppan no submit, exits; host forces review.
+    await api('/api/leave', { code, playerId: ps[2].id });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
+    ok(st.peru.review.rows.length === 3
+       && st.peru.review.rows.some(r => r.name === 'Joppan'),
+       'peru: exited/no-submit player still in review rows');
+    const nabz = st.peru.review.rows.find(r => r.name === 'Nabz');
+    ok(nabz.cells[3].duplicate && nabz.cells[3].previewPoints === 5
+       && nabz.cells[3].dupNames.includes('Thankamma'),
+       'peru: Maan same word SPLITED 5 point, not +10');
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+    ok(st.peru.reveal.rows.length === 3
+       && st.peru.scores.length === 3
+       && st.peru.reveal.points[ps[0].id] === 45
+       && st.peru.reveal.points[ps[2].id] === 0,
+       'peru: results all players, totals correct (45/45/0)');
+    const home2 = await (await fetch(BASE + '/')).text();
+    ok(home2.includes('REJECTED'), 'peru client: rejected answers marked clearly');
   }
 
   // Kannu Chimmi Kollam (Wink Murder): detective public, murderer

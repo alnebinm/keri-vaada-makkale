@@ -1541,6 +1541,7 @@ function normalizePeru(room){
   if(!p.answers || typeof p.answers!=='object') p.answers={};
   if(!p.submitted || typeof p.submitted!=='object') p.submitted={};
   if(!Array.isArray(p.letterDeck)) p.letterDeck=[];
+  if(!Array.isArray(p.roster)) p.roster=[];
   p.letterDeck=[...new Set(p.letterDeck.filter(l=>PERU_LETTERS.includes(l)))];
   if(p.round==null) p.round=0;
   if(p.letter!=null && !PERU_LETTERS.includes(p.letter)) p.letter=null;
@@ -1562,8 +1563,24 @@ function normalizePeru(room){
   // rebuild defaults from the submitted answers, never stuck.
   if(room.phase==='peru-review' && (!p.review || !Array.isArray(p.review.rows))){
     p.review=peruBuildReview(room);
+  } else if(room.phase==='peru-review' && p.review){
+    peruAnnotateReview(p.review); // live room: split preview + totals
   }
   return p;
+}
+// Ella kalikkarum results-il kananam — exited / no-submit aalum.
+// Roster snapshot start-il edukkkum, puthiya aal vannal add cheyyum.
+function peruRoster(room){
+  const p=room.peru||{};
+  const byId=new Map();
+  for(const r of (Array.isArray(p.roster)?p.roster:[]))
+    if(r && r.id) byId.set(r.id,{id:r.id,name:r.name,avatar:r.avatar||null});
+  for(const pl of (room.players||[]))
+    byId.set(pl.id,{id:pl.id,name:pl.name,avatar:pl.avatar||null});
+  // Answers submit cheytha aal roster-il illenkilum (legacy) keep.
+  for(const id of Object.keys(p.answers||{}))
+    if(!byId.has(id)) byId.set(id,{id,name:'Kalikaran',avatar:null});
+  return [...byId.values()];
 }
 function peruDrawLetter(room){
   const p=normalizePeru(room);
@@ -1589,6 +1606,7 @@ function startPeru(room){
   const p=normalizePeru(room);
   if(room.players.length<3) return 'Minimum 3 kalikkar venam Peru Sthalam Sadhanam-inu!';
   p.round=1; p.scores={};
+  p.roster=room.players.map(pl=>({id:pl.id,name:pl.name,avatar:pl.avatar||null}));
   room.players.forEach(pl=>p.scores[pl.id]=0);
   room.winner=null; room.punishment=null; room.punishmentOpen=false; room.punishmentReady=false;
   setupPeruRound(room);
@@ -1660,19 +1678,84 @@ function peruFuzzyDuplicate(a,b){
   if(ta.length!==tb.length) return false;
   return ta.every((word,i)=>peruTokenFuzzy(word,tb[i]));
 }
-// Review rows with host accept/reject defaults: valid letter-starting
-// answers pre-accepted, blank/wrong-letter pre-rejected.
+// AI auto-apply prefill: sensible local heuristics (no external AI
+// call). Valid letter + pronounceable word = accept; blank, wrong
+// letter, gibberish (triple letters, trailing dots, no vowel, heavy
+// consonant clusters, keyboard mash) = reject. Host can override
+// every cell; the AI verdict + reason shows on the TV review.
+function peruAiVerdict(text, letter, catKey){
+  const clean=String(text||'').trim();
+  if(clean.length<2) return {accepted:false, reason:'blank / cheruthu'};
+  if(!peruValidAnswer(clean,letter)) return {accepted:false, reason:'letter thettu'};
+  const lower=clean.toLowerCase();
+  if(/\.{2,}$/.test(clean) || /(.)\1\1/.test(lower))
+    return {accepted:false, reason:'gibberish pole'};
+  const words=lower.replace(/[^a-z ]/g,' ').split(' ').filter(Boolean);
+  if(!words.length) return {accepted:false, reason:'word illa'};
+  for(const w of words){
+    if(w.length>=3 && !/[aeiouy]/.test(w))
+      return {accepted:false, reason:'gibberish pole'};
+    if(/[^aeiou]{5,}/.test(w))
+      return {accepted:false, reason:'gibberish pole'};
+    if(/(asdf|qwer|zxcv|hjkl|aaaa|xxxx|zzzz)/.test(w))
+      return {accepted:false, reason:'keyboard mash'};
+  }
+  if(clean.length>32) return {accepted:false, reason:'valare neelam'};
+  // Known category mismatches the AI catches outright.
+  const knownAnimal=['maan','aana','puli','simham','kuthira','patti','poocha','kozhi','thaaravu','meen','paambu','kurangu','mouse','cat','dog','lion','tiger','elephant','monkey','rabbit','deer','horse','cow','goat','pig','hen','duck','fish','snake','frog','bear','wolf','fox','zebra','giraffe'];
+  if(catKey==='animal' && words.length===1 && knownAnimal.includes(words[0]))
+    return {accepted:true, reason:'animal aanu'};
+  return {accepted:true, reason:'sheri pole'};
+}
+// Duplicate split preview for the review screen: same fuzzy grouping
+// as results, so "Maan x2" shows split 5 point BEFORE host taps
+// Results, and toggling Accept/Reject re-splits instantly.
+function peruAnnotateReview(review){
+  if(!review || !Array.isArray(review.rows)) return review;
+  PERU_CATEGORIES.forEach((cat,i)=>{
+    const eligible=review.rows.filter(r=>r.cells[i] && r.cells[i].accepted
+      && r.cells[i].text.trim().length>=2);
+    const parent=eligible.map((_,k)=>k);
+    const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
+    for(let a=0;a<eligible.length;a++)
+      for(let b=a+1;b<eligible.length;b++)
+        if(peruFuzzyDuplicate(eligible[a].cells[i].text, eligible[b].cells[i].text)){
+          const ra=find(a), rb=find(b);
+          if(ra!==rb) parent[ra]=rb;
+        }
+    const groups={};
+    eligible.forEach((r,k)=>{ const root=find(k); (groups[root]=groups[root]||[]).push(r); });
+    for(const row of review.rows){
+      const cell=row.cells[i]; if(!cell) continue;
+      cell.duplicate=false; cell.dupSize=1; cell.previewPoints=0; cell.dupNames=[];
+    }
+    for(const root of Object.keys(groups)){
+      const members=groups[root], n=members.length;
+      const pts=n===1?10:Math.max(1,Math.round(10/n));
+      for(const r of members){
+        r.cells[i].duplicate=n>1; r.cells[i].dupSize=n;
+        r.cells[i].previewPoints=pts;
+        r.cells[i].dupNames=n>1?members.map(m=>m.name):[];
+      }
+    }
+  });
+  for(const row of review.rows)
+    row.previewTotal=row.cells.reduce((sum,c)=>sum+(c.previewPoints||0),0);
+  return review;
+}
+// Review rows: AI verdict pre-applied to every cell (host overrides).
 function peruBuildReview(room){
   const p=room.peru||{};
-  return {letter:p.letter, rows:(room.players||[]).map(pl=>{
+  return peruAnnotateReview({letter:p.letter, rows:peruRoster(room).map(pl=>{
     const ans=Array.isArray(p.answers&&p.answers[pl.id])?p.answers[pl.id]:[];
     return {playerId:pl.id, name:pl.name, avatar:pl.avatar||null,
       cells:PERU_CATEGORIES.map((cat,i)=>{
         const text=String(ans[i]==null?'':ans[i]).trim().slice(0,40);
         const valid=peruValidAnswer(text,p.letter);
-        return {text, valid, accepted:valid};
+        const ai=peruAiVerdict(text,p.letter,cat.key);
+        return {text, valid, accepted:ai.accepted, ai};
       })};
-  })};
+  })});
 }
 function peruStartReview(room){
   const p=normalizePeru(room);
@@ -1690,6 +1773,7 @@ function peruAccept(room, playerId, catIndex, accepted){
   if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
   const cell=row.cells[catIndex];
   cell.accepted=accepted==null?!cell.accepted:!!accepted;
+  peruAnnotateReview(p.review);
   room.lastActivity=Date.now();
 }
 function peruAcceptAll(room){
@@ -1698,6 +1782,7 @@ function peruAcceptAll(room){
   for(const row of p.review.rows)
     for(const cell of row.cells)
       if(cell.text.trim().length>=2) cell.accepted=true;
+  peruAnnotateReview(p.review);
   room.commentary='Ellam accept cheythu ✅ Results kaanikku!';
   room.lastActivity=Date.now();
 }
@@ -1711,7 +1796,7 @@ function peruBuildReveal(room, cancelledMap){
     playerId:row.playerId, name:row.name, avatar:row.avatar||null, total:0,
     cells:row.cells.map((cell,i)=>({
       text:cell.text, valid:!!cell.valid, accepted:!!cell.accepted,
-      duplicate:false, dupSize:1, dupGroup:null,
+      duplicate:false, dupSize:1, dupGroup:null, dupNames:[],
       points:0, awarded:0,
       cancelled:!!(cancelledMap && cancelledMap[row.playerId+'|'+i]),
     })),
@@ -1738,6 +1823,7 @@ function peruBuildReveal(room, cancelledMap){
       for(const r of members){
         const cell=r.cells[i];
         cell.duplicate=n>1; cell.dupSize=n;
+        cell.dupNames=n>1?members.map(m=>m.name):[];
         cell.dupGroup=n>1?groupNo:null;
         cell.points=pts; cell.awarded=pts;
       }
@@ -1812,16 +1898,15 @@ function peruDeadline(room, now){
 }
 function peruRemovePlayer(room, playerId){
   const p=normalizePeru(room);
-  delete p.answers[playerId]; delete p.submitted[playerId];
-  if(room.phase==='peru-review' && p.review)
-    p.review.rows=p.review.rows.filter(r=>r.playerId!==playerId);
+  // Exited aalum results-il kananam: answers/review row kalayilla.
+  // Roster-il peru nilkkum, submitted alla enkil blank cells.
   if(room.phase==='peru-play' && room.players.length
       && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
 }
 function publicPeru(room, viewer){
   const p=normalizePeru(room);
   const meId=viewer.playerId||null;
-  const scoreList=rankedScoreList(room.players.map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
+  const scoreList=rankedScoreList(peruRoster(room).map(pl=>({playerId:pl.id,name:pl.name,avatar:pl.avatar||null,score:p.scores[pl.id]||0})));
   const inGame=['peru-play','peru-review','peru-reveal','peru-finished','wink-finished','higher-finished'].includes(room.phase);
   return {
     label:'Peru Sthalam Sadhanam', categories:PERU_CATEGORIES,
