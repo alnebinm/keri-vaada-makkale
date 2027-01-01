@@ -3087,8 +3087,9 @@ async function api(path, body) {
        'peru client: review UI + split wording present');
     ok(home.includes('peruaccbtn') && home.includes('data-perupid')
        && home.includes('ArrowRight') && home.includes('peruFocusKey')
-       && home.includes('AI accept/reject auto apply') && home.includes('SPLITED'),
-       'peru client: TV accept/reject focus + arrow nav + AI wording');
+       && !home.includes('AI accept/reject') && !home.includes('peruai') && home.includes('SPLITED')
+       && home.includes('perureviewtitle') && home.includes('perumany'),
+       'peru client: TV accept/reject focus + arrow nav, AI text hidden, compact review');
   }
 
   // Peru: exited/no-submit player still in results, Maan split 5.
