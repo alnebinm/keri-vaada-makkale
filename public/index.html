@@ -4451,7 +4451,8 @@ const sfx = {
     [0,.18,.36,.55].forEach((d,i)=>noiseHit(.09,.12,d,1800+i*300));
   },
   buzzer(){ beep(160,.7,'sawtooth',.25); },
-  tick(){ beep(880,.07,'square',.08); },
+  tick(vol=.08){ beep(880,.07,'square',vol); },
+  countTick(last){ beep(last?1320:990,.12,'square',.28); },
   pop(){ beep(660,.09,'sine',.12); },
   win(){ seq([523,659,784,1047,784,1047,1319],'triangle',.22,.15,.32); },
   fanfare(){ seq([392,523,659,784,1047,784,1047,1319,1568],'triangle',.26,.14,.38);
@@ -6037,39 +6038,65 @@ function miniHtml(isHost){
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
-// Real-time autosave (NEBIN): oro field-um type cheyyumbo 400ms
-// debounce kazhinju silent aayi server-ilekku save aavum. Submit
-// venda — timer theernnaalum host review-ilekku poyaalum latest
-// typed answers server-il undaavum. Response render cheyyilla
-// (typing disturb aavilla), in-flight aanel latest value queue.
-let peruSaveTimers={}, peruSaveInFlight={}, peruSavePending={};
-function peruSaveStatus(txt){ const el=$('#peruSaveStatus'); if(el) el.textContent=txt; }
-function peruFlushField(cat){
-  if(!me||me.role!=='player'||!state||state.phase!=='peru-play') return;
-  const key=peruDraftKey();
-  if(peruDraft.key!==key) return;
-  if(peruSaveInFlight[cat]){ peruSavePending[cat]=true; return; }
-  peruSaveInFlight[cat]=true; peruSavePending[cat]=false;
-  const pp=state.peru||{};
+// Silent background autosave (NEBIN): status onnum kanikkanda.
+// Type cheyyumbo full answers array debounce-il server-ilekku
+// pokum; DOM-il ninnu direct edukkkum (input event miss aayaalum
+// autofill/dictation aayaalum), periodic safety flush-um undu,
+// review-ilekku maarumbol late rescue send-um. Oru send success
+// aayaal ella field-um save aavum, blank varilla.
+let peruSaveTimer=null, peruSaveInFlight=false, peruSavePending=false;
+let peruLastSentJson='';
+function peruCollectDom(){
+  const key=peruDraftKey(); if(!key) return null;
+  const inputs=document.querySelectorAll('[data-peruinput]');
+  if(inputs.length){
+    if(peruDraft.key!==key) peruDraft={key,answers:['','','','','']};
+    inputs.forEach(inp=>{ peruDraft.answers[+inp.dataset.peruinput]=inp.value; });
+  }
+  return peruDraft.key===key?peruDraft.answers.slice():null;
+}
+function peruSendDraft(answers,round,letter){
+  if(!me||me.role!=='player'||!answers) return;
+  const json=JSON.stringify(answers);
+  if(peruSaveInFlight){ peruSavePending=true; return; }
+  peruSaveInFlight=true; peruSavePending=false;
   fetch('/api/act',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
     body:JSON.stringify({code:me.code,playerId:me.playerId,action:'peruDraft',
-      cat,value:peruDraft.answers[cat]||'',round:pp.round,letter:pp.letter})})
-    .then(r=>{ if(!r.ok) throw new Error('save'); peruSaveStatus('Save aayi ✅ Type cheyyumbo thanne save aavum, submit venda!'); })
-    .catch(()=>{ peruSaveStatus('Save aayilla 😅 Veendum try cheyyunnu…');
-      setTimeout(()=>{ if(state&&state.phase==='peru-play'&&peruDraftKey()===key) peruFlushField(cat); },2000); })
-    .finally(()=>{ peruSaveInFlight[cat]=false;
-      if(peruSavePending[cat]) peruFlushField(cat); });
-}
-function peruQueueSave(cat){
-  peruSaveStatus('Save cheyyunnu… ✍️');
-  clearTimeout(peruSaveTimers[cat]);
-  peruSaveTimers[cat]=setTimeout(()=>peruFlushField(cat),400);
+      answers,round,letter})})
+    .then(r=>{ if(!r.ok) throw new Error('save'); peruLastSentJson=json; })
+    .catch(()=>{ peruLastSentJson='';
+      setTimeout(()=>{ if(state&&['peru-play','peru-review'].includes(state.phase)) peruFlushAll(); },1500); })
+    .finally(()=>{ peruSaveInFlight=false;
+      if(peruSavePending) peruFlushAll(); });
 }
 function peruFlushAll(){
-  Object.keys(peruSaveTimers).forEach(cat=>{ clearTimeout(peruSaveTimers[cat]); peruFlushField(+cat); });
+  const answers=peruCollectDom(); if(!answers) return;
+  const pp=(state&&state.peru)||{};
+  peruSendDraft(answers,pp.round,pp.letter);
+}
+function peruQueueSave(){
+  clearTimeout(peruSaveTimer);
+  peruSaveTimer=setTimeout(peruFlushAll,300);
+}
+// Safety net: input event miss aayaal / send fail aayaal, DOM value
+// last-sent-il ninnu vyathyasam undenkil 3 sec koodumbol silent flush.
+setInterval(()=>{
+  if(!me||me.role!=='player'||!state||state.phase!=='peru-play') return;
+  const answers=peruCollectDom(); if(!answers) return;
+  if(JSON.stringify(answers)!==peruLastSentJson && answers.some(v=>String(v||'').trim()))
+    peruFlushAll();
+},3000);
+// Phase review-ilekku maarumbol render-inu munpu DOM answers
+// rescue send (server blank cells fill cheyyum).
+function peruRescueFlush(oldPeru){
+  const answers=peruCollectDom(); if(!answers) return;
+  if(!answers.some(v=>String(v||'').trim())) return;
+  peruLastSentJson='';
+  peruSendDraft(answers,(oldPeru||{}).round,(oldPeru||{}).letter);
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden') peruFlushAll(); });
+window.addEventListener('pagehide',()=>peruFlushAll());
 function peruScoreList(final=false,deltas=null){
   const p=state.peru||{};
   return playerScoreCardHtml(p.scores||[],
@@ -6085,7 +6112,6 @@ function peruHtml(isHost){
   if(state.phase==='peru-play'){
     h+=`<div class="peruletter">${esc(p.letter||'?')}</div>
       <div class="perucats">${cats.map(c=>`<span class="perucat">${c.icon} ${esc(c.label)}</span>`).join('')}</div>
-      <p class="muted" style="font-weight:800">Type cheyyumbo thanne save aavum ✅ Submit venda!</p>
       <div class="perustatus">${state.players.map(pl=>{const n=(p.savedCounts||{})[pl.id]||0;return `<span class="impplayer">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span> ${(p.submittedIds||[]).includes(pl.id)?'✅ ready':n?'✍️ '+n+'/5':'⏳'}</span>`;}).join('')}</div>`;
     if(!isHost && state.you){
       const key=peruDraftKey();
@@ -6093,8 +6119,7 @@ function peruHtml(isHost){
       h+=`<div class="peruinputs">${cats.map((c,i)=>`<div><label for="peruInput${i}">${c.icon} ${esc(c.label)} (${esc(p.letter||'')}...)</label>
         <input class="peruinput" id="peruInput${i}" data-peruinput="${i}" maxlength="40" autocomplete="off"
           placeholder="${esc(p.letter||'')}..." value="${esc(vals[i]||'')}"></div>`).join('')}</div>
-        <p class="muted" id="peruSaveStatus" style="font-weight:800">${(p.mySavedCount||0)?'Save aayi ✅ Type cheyyumbo thanne save aavum, submit venda!':'Type cheyyu — oro word-um automatic save aavum ✅ Submit venda!'}</p>
-        <button class="btn soft" id="peruSubmitBtn" style="max-width:420px;margin:8px auto">${p.mySubmitted?'Ready aayi ✅ Edit cheyyam ✏️':'Njan ready ✅ (optional — ellarum ready aayaal vegam review)'}</button>`;
+        <button class="btn soft" id="peruSubmitBtn" style="max-width:420px;margin:8px auto">${p.mySubmitted?'Ready aayi ✅ Edit cheyyam ✏️':'Njan ready ✅'}</button>`;
     }
     if(isHost) h+=`<button class="btn soft" id="peruRevealBtn" style="max-width:420px;margin:8px auto">Check cheyyan poku 👀</button>`;
   }
@@ -7899,10 +7924,9 @@ function bind(){
       const key=peruDraftKey();
       if(peruDraft.key!==key) peruDraft={key,answers:((state.peru&&state.peru.categories)||[]).map((c,i)=>{const el=$('#peruInput'+i);return el?el.value:'';})};
       peruDraft.answers[+inp.dataset.peruinput]=inp.value;
-      peruQueueSave(+inp.dataset.peruinput);
+      peruQueueSave();
     });
-    inp.addEventListener('blur',()=>{ clearTimeout(peruSaveTimers[+inp.dataset.peruinput]);
-      peruFlushField(+inp.dataset.peruinput); });
+    inp.addEventListener('blur',()=>{ clearTimeout(peruSaveTimer); peruFlushAll(); });
   });
   on('#peruSubmitBtn',()=>{ sfx.voteTap(); peruFlushAll();
     act('peruSubmit',{answers:((state.peru&&state.peru.categories)||[]).map((c,i)=>{const el=$('#peruInput'+i);return el?el.value.trim():'';})}); });
@@ -8313,6 +8337,9 @@ async function pollOnce(){
     if(qrVerifyCode){ qrVerifyCode=''; // pazhaya party live: athil thanne
       try{ history.replaceState(null,'','/'); }catch(e){} }
     const prevPhase=state&&state.phase;
+    const prevPeru=state&&state.peru;
+    if(prevPhase==='peru-play' && fresh.phase==='peru-review'
+       && sess.role==='player') peruRescueFlush(prevPeru);
     state = fresh;
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
@@ -8384,19 +8411,21 @@ window.addEventListener('pageshow',ev=>{
 });
 // Some browsers only grant wake lock after a user gesture: retry on tap/key.
 ['pointerdown','keydown','touchstart'].forEach(ev=>
-  document.addEventListener(ev,()=>{ if(wakeLockWanted) requestWakeLock(); },{capture:true,passive:true}));
+  document.addEventListener(ev,()=>{ if(wakeLockWanted) requestWakeLock(); if(!muted) audio(); },{capture:true,passive:true}));
 // Local timer tick between polls
 let lastTickKey='';
 setInterval(()=>{
   if(state && state.deadline && ['ready','acting','steal','imp-clue','imp-draw','imp-guess','mini-question','wh-play','peru-play','higher-play','prove-list','para-play'].includes(state.phase)){
     const remain=Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000));
-    const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=5); }
+    const num=$('#timerNum'); if(num){ if(num.textContent!=remain) num.textContent=remain; num.classList.toggle('urgent',remain<=(state.phase==='peru-play'?10:5)); }
     const fill=$('#timerFill'); if(fill){ const denom=state.phase==='ready'?(state.thinkSec||20):state.phase==='imp-clue'?((state.imposter&&state.imposter.clueSec)||30):state.phase==='wh-play'?(((state.whispers&&state.whispers.stepType)==='draw')?((state.whispers&&state.whispers.drawSec)||60):((state.whispers&&state.whispers.describeSec)||45)):state.phase==='peru-play'?((state.peru&&state.peru.timerSec)||60):state.phase==='higher-play'?((state.higher&&state.higher.timerSec)||15):state.phase==='prove-list'?30:state.phase==='para-play'?60:state.timerSec; fill.style.width=Math.max(0,Math.min(100,remain/denom*100))+'%'; }
     const key=state.phase+':'+state.deadline+':'+remain;
     if(key!==lastTickKey){
       lastTickKey=key;
       const impPhase=state.phase.startsWith('imp-');
-      if(remain>0 && remain<=(impPhase?10:5)) sfx.tick();
+      // Peru last 10 sec timer sound TV + phones (NEBIN).
+      if(state.phase==='peru-play' && remain>0 && remain<=10) sfx.countTick(remain<=3);
+      else if(remain>0 && remain<=(impPhase?10:5)) sfx.tick();
     }
   }
 },250);
