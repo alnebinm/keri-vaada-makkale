@@ -3504,7 +3504,7 @@ async function api(path, body) {
     const home = await (await fetch(BASE + '/')).text();
     ok(home.includes('Nna Thaan Enthelum Cheyy')
        && home.includes('paraBeginBtn') && home.includes('paraCanvas')
-       && home.includes('paraCorrectBtn'),
+       && home.includes('paraCorrectBtn') && home.includes('paratimer') && home.includes('paraactions') && home.includes('parascore'),
        'para client: card + begin/canvas/correct UI present');
     const icon = await fetch(BASE + '/game-icons/para.webp');
     ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
