@@ -1233,6 +1233,25 @@ async function api(path, body) {
      && home.includes('Code check pattiyilla bhai, peru adichu Join adikku')
      && home.includes('rejoinLookupSeq'),
      'join lookup stuck fix: lobby success render, timeout/error unlock characters+Join');
+  ok(!home.includes('.miniopt,\n:focus-visible{outline:4px solid #7c3aed')
+     && home.includes('Normal borders only; purple outline focus-il mathram')
+     && home.includes(':focus-visible{outline:3px solid #7c3aed;outline-offset:2px}')
+     && home.includes('#startBtn:focus-visible{outline:3px solid #ffd23f'),
+     'UI outlines: normal borders everywhere, purple outline focus-visible mathram');
+  ok(home.includes('📱 Phone-il Host cheyyu') && home.includes('TV venda — ee phone thanne host')
+     && home.indexOf('📱 Phone-il Host cheyyu') < home.indexOf('Party-yil keru!')
+     && home.includes('id="hostToggle"') && home.includes('📱 Host cheyyu — TV venda')
+     && home.includes('id="joinToggle"') && home.includes('Party-yil keru')
+     && !home.includes('TV-il host cheyyano?'),
+     'phone home: Phone-il Host cheyyu button top, TV venda clear, join/host navigation');
+  ok(home.includes('hostjoinstrip') && home.includes('Njanum kalikkam')
+     && home.includes('id="hostSelfJoinBtn"') && home.includes('Ee phone-il join cheyyu')
+     && home.includes("me={...me,role:'player',playerId:r.playerId}")
+     && home.includes('id="viewToggleBtn"') && home.includes('Ente phone view')
+     && home.includes('Host controls')
+     && home.includes("...(s.playerId?{playerId:s.playerId}:{})")
+     && home.includes("...(s.hostToken?{hostToken:s.hostToken}:{})"),
+     'phone host+join same phone: self-join lobby, host/player view toggle, dual session saved');
   ok(home.includes('Party-yil keru!') && home.includes('Playing as')
      && home.includes('id="joinName"') && home.includes('NINTE PERU *')
      && home.includes('data-char') && home.includes('joinbar'),
@@ -3215,7 +3234,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-01-nine-games',
+    ok(kept.build === '2027-01-01-phone-host',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3247,7 +3266,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-01-nine-games'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-01-phone-host'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -4249,7 +4268,7 @@ async function api(path, body) {
        'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
     const c=await api('/api/create',{gameType:'keri'});
     const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
-    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-nine-games',
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-phone-host',
        'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
