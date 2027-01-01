@@ -3204,6 +3204,14 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
+    ok(home3.includes('const peruTyping') && home3.includes('syncPeruStatusInPlace()')
+       && home3.includes('const focusSelStart=ae && ae.selectionStart!=null')
+       && home3.indexOf('const focusSelStart') < home3.indexOf('app.innerHTML = h;')
+       && !home3.includes('el.setSelectionRange(ae.selectionStart'),
+       'peru client: typing render defer + cursor snapshot innerHTML-inu munpu, cursor munnil chaadilla');
+    ok(home3.includes("countTick(last){ beep(last?1320:990,.18,'square',.5,0,null,true)")
+       && home3.includes("ctx.resume().then(play)"),
+       'peru client: last 10 tick full volume TV+phone, suspended audio resume kazhinju play');
     const srvSrc = require('fs').readFileSync(__dirname + '/server.js', 'utf8');
     const wrkSrc = require('fs').readFileSync(__dirname + '/worker.js', 'utf8');
     ok(srvSrc.includes('function peruDraft') && wrkSrc.includes('function peruDraft')
