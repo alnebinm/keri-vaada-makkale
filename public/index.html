@@ -3495,6 +3495,12 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
 .paradrawtv{width:min(560px,92vw);margin:1vh auto}
 .paradrawtv svg{width:100%;height:auto;display:block;background:#fff;border-radius:20px;
   border:3px solid #e7e0d4}
+.paratimer{width:min(680px,96%);margin:.6vh auto;text-align:center}
+.paratimer .timernum{font-size:clamp(44px,9vh,84px);line-height:1}
+.parascore{font-weight:900;color:#3b1d8f;font-size:clamp(17px,3vh,24px);text-align:center;margin:.6vh auto}
+.paraactions{display:flex;gap:10px;justify-content:center;width:min(760px,100%);margin:1vh auto}
+.paraactions .btn{flex:1;min-height:68px;font-size:clamp(18px,3.4vh,27px)!important}
+.parabegin{min-height:76px;font-size:clamp(22px,4vh,32px)!important;width:min(560px,100%)}
 @media(min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-prove-"],.wrap[class*="phase-para-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .wrap[class*="phase-prove-"] .peruwrap,.wrap[class*="phase-para-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
@@ -6248,19 +6254,22 @@ function paraHtml(isHost){
   const actor=state.players.find(pl=>pl.id===p.actorId);
   const isActor=!isHost && state.you && state.you.id===p.actorId;
   const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
-  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🎭 Nna Thaan Enthelum Cheyy · Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10}${remain!==null&&state.phase==='para-play'?' · <span id="timerNum">'+remain+'</span> sec':''}</div>`;
-  if(p.lastResult && state.phase!=='para-finished')
+  const tRemain=state.phase==='para-play'?(remain===null?60:remain):60;
+  let s=`<div class="peruwrap">${isHost?`<div class="commentary">${esc(state.commentary)}</div>`:''}
+    <div class="turnline">🎭 Turn ${(p.turnIndex||0)+1}/${p.totalTurns||10} · Team ${(p.currentTeam||0)+1}</div>`;
+  if(isHost && p.lastResult && state.phase!=='para-finished')
     s+=`<div class="wrongreveal">${esc(p.lastResult.label||'')} Word: <b>${esc(p.lastResult.word||'')}</b></div>`;
   if(['para-ready','para-play'].includes(state.phase)){
     s+=`<div class="wrongq">${esc(p.modeIcon||'')} ${esc(p.modeLabel||'')}!</div>
-      <p class="muted" style="font-weight:800">${esc(p.modeHint||'')}</p>
-      ${paraTeamHtml()}`;
+      <div class="paratimer"><div class="timernum${tRemain<=5&&state.phase==='para-play'?' urgent':''}" id="timerNum">${tRemain}</div>
+      <div class="timerbar"><div class="timerfill" id="timerFill" style="width:${Math.max(0,Math.min(100,tRemain/60*100))}%"></div></div>
+      <div class="muted" style="font-weight:800">${state.phase==='para-ready'?'Ready aayaal Start amarthu':'second baakki'}</div></div>
+      ${isHost?paraTeamHtml():`<div class="parascore">Team 1 · ${(p.teamScores||[0,0])[0]} &nbsp;|&nbsp; Team 2 · ${(p.teamScores||[0,0])[1]}</div>`}`;
     if(isActor){
       s+=`<div class="impword"><div class="lbl">Ninte secret word · Ninakku mathram 🤫</div>
         <div class="secret">${esc(p.myWord||'')}</div></div>`;
       if(state.phase==='para-ready')
-        s+=`<div class="lobbyactions"><button type="button" class="btn" id="paraBeginBtn">🎬 Thudangu ▶️ (60 sec)</button></div>`;
+        s+=`<div class="lobbyactions"><button type="button" class="btn parabegin" id="paraBeginBtn">🎬 Thudangu ▶️ (60 sec)</button></div>`;
       if(state.phase==='para-play' && p.mode==='varaykku'){
         const key=paraDraftKey();
         if(paraDraft.key!==key) paraDraft={key,strokes:[]};
@@ -6274,7 +6283,7 @@ function paraHtml(isHost){
       s+=`<p class="bigline">${esc(actor?actor.name:'')} ${state.phase==='para-ready'?'ready aavunnu...':'kalikkunnu! Team guess cheyyu!'} 🎭</p>`;
     }
     if(state.phase==='para-play' && (isHost || isActor))
-      s+=`<div class="provebidrow">
+      s+=`<div class="paraactions">
         <button type="button" class="btn" id="paraCorrectBtn">✅ Correct! +10</button>
         <button type="button" class="btn soft" id="paraPassBtn">⏭️ Pass -2</button>
         <button type="button" class="btn soft" id="paraSkipBtn">⏩ Skip</button></div>`;
@@ -6289,7 +6298,6 @@ function paraHtml(isHost){
       ${punishRestartHtml(isHost)}
       </div>`;
   }
-  if(!isHost && state.phase!=='para-finished') s+=stickerCard();
   return s+'</div>';
 }
 function bindParaCanvas(){
