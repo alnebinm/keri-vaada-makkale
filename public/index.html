@@ -6302,13 +6302,14 @@ function proveHtml(isHost){
 }
 
 // ---- Nna Thaan Enthelum Cheyy client ----
-let paraDraft={key:'',strokes:[]};
+let paraDraft={key:'',strokes:[],color:0,width:8};
+let drawingActive=false; // mid-stroke: poll render defer, canvas recreate aayal stroke pottum
 let paraDrawLastSend=0, paraDrawSending=false, paraDrawPending=false, paraDrawTimer=null;
 function paraDraftKey(){ const p=state&&state.para;
   return p?(state.code+'|'+p.turnIndex+'|'+p.actorId):''; }
 // Silent send: act() re-renders the whole screen, recreating the canvas
 // mid-stroke (flicker/jump). Fire-and-forget, never render, coalesce.
-function paraSendDraw(force){
+function paraSendDraw(force,clear){
   const now=Date.now();
   if(!force && now-paraDrawLastSend<350){
     clearTimeout(paraDrawTimer);
@@ -6318,7 +6319,7 @@ function paraSendDraw(force){
   if(paraDrawSending){ paraDrawPending=true; return; }
   if(!me||me.role!=='player') return;
   paraDrawSending=true; paraDrawLastSend=now;
-  api('/api/act',{code:me.code,playerId:me.playerId,action:'paraDraw',strokes:paraDraft.strokes})
+  api('/api/act',{code:me.code,playerId:me.playerId,action:'paraDraw',strokes:paraDraft.strokes,clear:!!clear})
     .catch(()=>{}).finally(()=>{ paraDrawSending=false;
       if(paraDrawPending){ paraDrawPending=false; paraSendDraw(true); } });
 }
@@ -6355,9 +6356,12 @@ function paraHtml(isHost){
         s+=`<div class="lobbyactions"><button type="button" class="btn parabegin" id="paraBeginBtn">🎬 Thudangu ▶️ (60 sec)</button></div>`;
       if(state.phase==='para-play' && p.mode==='varaykku'){
         const key=paraDraftKey();
-        if(paraDraft.key!==key) paraDraft={key,strokes:[]};
+        if(paraDraft.key!==key) paraDraft={key,strokes:[],color:0,width:8};
         s+=`<div class="whcanvasbox"><canvas id="paraCanvas" width="1000" height="1000" aria-label="Varaykkanulla canvas"></canvas></div>
-          <div class="lobbyactions"><button type="button" class="btn soft" id="paraClearBtn">🗑️ Clear</button></div>`;
+          <div class="whtools" role="group" aria-label="Colours">${WH_COLORS.map((c,i)=>`<button type="button" class="whcolor ${paraDraft.color===i?'on':''}" data-paracolor="${i}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('')}</div>
+          <div class="whtools"><span style="font-weight:900">Pencil size 👇</span>${[2,4,6,8,10,16].map(n=>`<button type="button" class="whwidth ${paraDraft.width===n?'on':''}" data-parawidth="${n}" aria-label="Pencil size ${n}"><span style="display:inline-block;border-radius:50%;background:currentColor;width:${4+n}px;height:${4+n}px;vertical-align:middle"></span> ${n}</button>`).join('')}
+          <button type="button" class="whtoolbtn" id="paraUndoBtn">↩️ Undo</button>
+          <button type="button" class="whtoolbtn" id="paraClearBtn">🗑️ Clear</button></div>`;
       }
     } else if(state.phase==='para-play' && p.mode==='varaykku'){
       s+=`<div class="paradrawtv">${whStrokesSvg(p.strokes||[])}</div>
@@ -6385,8 +6389,8 @@ function paraHtml(isHost){
 }
 function paraDrawSegment(canvas,from,to){
   const ctx=canvas.getContext('2d');
-  ctx.strokeStyle=WH_COLORS[0]; ctx.fillStyle=WH_COLORS[0];
-  ctx.lineWidth=8*2.2; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle=WH_COLORS[paraDraft.color]||WH_COLORS[0]; ctx.fillStyle=ctx.strokeStyle;
+  ctx.lineWidth=(paraDraft.width||8)*2.2; ctx.lineCap='round'; ctx.lineJoin='round';
   if(!from){ ctx.beginPath(); ctx.arc(to[0],to[1],ctx.lineWidth/2,0,7); ctx.fill(); return; }
   ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]); ctx.stroke();
 }
@@ -6406,7 +6410,8 @@ function bindParaCanvas(){
     ev.preventDefault();
     activePointer=ev.pointerId;
     try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
-    drawing={c:0,w:8,pts:[pos(ev)]};
+    drawing={c:paraDraft.color,w:paraDraft.width,pts:[pos(ev)]};
+    drawingActive=true;
     paraDraft.strokes.push(drawing);
     paraDrawSegment(canvas,null,drawing.pts[0]);
     paraSendDraw(false);
@@ -6415,31 +6420,37 @@ function bindParaCanvas(){
     if(!drawing||ev.pointerId!==activePointer) return;
     if(ev.pointerType==='mouse'&&!(ev.buttons&1)){ drawing=null; activePointer=null; return; }
     ev.preventDefault();
-    const events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    let events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    if(!events||!events.length) events=[ev];
     for(const e of events){
       const pt=pos(e), last=drawing.pts[drawing.pts.length-1];
-      if(Math.abs(last[0]-pt[0])<4&&Math.abs(last[1]-pt[1])<4) continue;
-      if(Math.hypot(pt[0]-last[0],pt[1]-last[1])>WH_MAX_JUMP){
-        drawing={c:0,w:8,pts:[pt]};
+      const dist=Math.hypot(pt[0]-last[0],pt[1]-last[1]);
+      if(dist<3) continue;
+      if(dist>WH_MAX_JUMP){
+        drawing={c:paraDraft.color,w:paraDraft.width,pts:[pt]};
         paraDraft.strokes.push(drawing);
         paraDrawSegment(canvas,null,pt);
         continue;
       }
-      if(drawing.pts.length>=400) break;
-      drawing.pts.push(pt);
-      paraDrawSegment(canvas,last,pt);
+      // Interpolate: sparse pointer events aanelum solid continuous line.
+      const steps=Math.max(1,Math.ceil(dist/14)); let prev=last;
+      for(let i=1;i<=steps;i++){
+        const q=[Math.round(last[0]+(pt[0]-last[0])*i/steps),
+                 Math.round(last[1]+(pt[1]-last[1])*i/steps)];
+        if(drawing.pts.length>=1200) break;
+        drawing.pts.push(q); paraDrawSegment(canvas,prev,q); prev=q;
+      }
     }
     paraSendDraw(false);
   });
   const end=ev=>{
     if(ev.pointerId!==activePointer) return;
     ev.preventDefault();
-    activePointer=null;
+    activePointer=null; drawingActive=false;
     if(drawing){ drawing=null; paraSendDraw(true); }
   };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
-  canvas.addEventListener('pointerleave',end);
   canvas.addEventListener('lostpointercapture',end);
 }
 
@@ -6787,7 +6798,7 @@ function whSaveDraft(force){
     if(whDraftSending){ whDraftPending=true; return; }
     whDraftSending=true; whDraftLast=now;
     fetch('/api/act',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({code:me.code,playerId:me.playerId,action:'impDrawDraft',strokes:whDraft.strokes})})
+      body:JSON.stringify({code:me.code,playerId:me.playerId,action:'impDrawDraft',strokes:whDraft.strokes,clear:!whDraft.strokes.length})})
       .catch(()=>{}).finally(()=>{ whDraftSending=false;
         if(whDraftPending){ whDraftPending=false; whSaveDraft(true); } });
     return;
@@ -6996,6 +7007,7 @@ function bindWhCanvas(){
       whDraft.strokes.push({st:whDraft.sticker,pts:[pos(ev)]});
       whDrawStrokesOnCanvas(canvas,whDraft.strokes); whSaveDraft(false); return; }
     drawing={c:whDraft.color,w:whDraft.width,pts:[pos(ev)]};
+    drawingActive=true;
     whDraft.strokes.push(drawing);
     whDrawStrokesOnCanvas(canvas,whDraft.strokes);
   });
@@ -7003,30 +7015,34 @@ function bindWhCanvas(){
     if(!drawing||ev.pointerId!==activePointer) return;
     if(ev.pointerType==='mouse'&&!(ev.buttons&1)){ drawing=null; activePointer=null; return; }
     ev.preventDefault();
-    const events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    let events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+    if(!events||!events.length) events=[ev];
     for(const e of events){
       const p=pos(e), last=drawing.pts[drawing.pts.length-1];
-      if(Math.abs(last[0]-p[0])<6&&Math.abs(last[1]-p[1])<6) continue;
-      if(Math.hypot(p[0]-last[0],p[1]-last[1])>WH_MAX_JUMP){
-        // Implausible jump (lift/scroll/second finger): new stroke, no line.
+      const dist=Math.hypot(p[0]-last[0],p[1]-last[1]);
+      if(dist<3) continue;
+      if(dist>WH_MAX_JUMP){
         drawing={c:whDraft.color,w:whDraft.width,pts:[p]};
         whDraft.strokes.push(drawing);
         continue;
       }
-      if(drawing.pts.length>=400) break;
-      drawing.pts.push(p);
+      const steps=Math.max(1,Math.ceil(dist/14));
+      for(let i=1;i<=steps;i++){
+        if(drawing.pts.length>=1200) break;
+        drawing.pts.push([Math.round(last[0]+(p[0]-last[0])*i/steps),
+                          Math.round(last[1]+(p[1]-last[1])*i/steps)]);
+      }
     }
     whDrawStrokesOnCanvas(canvas,whDraft.strokes);
   });
   const end=ev=>{
     if(ev.pointerId!==activePointer) return;
     ev.preventDefault();
-    activePointer=null;
+    activePointer=null; drawingActive=false;
     if(drawing){ drawing=null; whSaveDraft(false); }
   };
   canvas.addEventListener('pointerup',end);
   canvas.addEventListener('pointercancel',end);
-  canvas.addEventListener('pointerleave',end);
   canvas.addEventListener('lostpointercapture',end);
 }
 
@@ -7882,7 +7898,11 @@ function bind(){
   on('#paraSkipBtn',()=>{ sfx.pop();
     if(me && me.role==='host') hostAction('paraSkip'); else act('paraSkip'); });
   on('#paraClearBtn',()=>{ paraDraft.strokes=[]; const c=$('#paraCanvas');
-    if(c) whDrawStrokesOnCanvas(c,paraDraft.strokes); paraSendDraw(true); });
+    if(c) whDrawStrokesOnCanvas(c,paraDraft.strokes); paraSendDraw(true,true); });
+  on('#paraUndoBtn',()=>{ paraDraft.strokes.pop(); const c=$('#paraCanvas');
+    if(c) whDrawStrokesOnCanvas(c,paraDraft.strokes); paraSendDraw(true,!paraDraft.strokes.length); });
+  document.querySelectorAll('[data-paracolor]').forEach(b=>b.onclick=()=>{ paraDraft.color=+b.dataset.paracolor; render(); });
+  document.querySelectorAll('[data-parawidth]').forEach(b=>b.onclick=()=>{ paraDraft.width=+b.dataset.parawidth; render(); });
   on('#tourneyStartMatchBtn',()=>{ sfx.drumroll(); hostAction('tourneyStartMatch'); });
   on('#tourneyNextBtn',()=>{ sfx.pop(); hostAction('tourneyNext'); });
   document.querySelectorAll('[data-tourneyanswer]').forEach(b=>b.onclick=()=>{
@@ -8177,11 +8197,17 @@ async function pollOnce(){
         return; }
     }
     roomMissingSince=0;
+    const prevPhase=state&&state.phase;
     state = fresh;
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
     const sig = stateSig(state);
-    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; lastParaStrokesSig=JSON.stringify((state.para&&state.para.strokes)||[]); }
+    if(drawingActive && state.phase===prevPhase){
+      // Mid-stroke render canvas recreate cheyyum, stroke pottum/dots aavum.
+      // Phase maarumbol mathram render; allenkil next poll-il.
+      syncParaDrawing();
+    }
+    else if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; lastParaStrokesSig=JSON.stringify((state.para&&state.para.strokes)||[]); }
     else syncParaDrawing();
     showReactions(); effects();
   }catch(e){
