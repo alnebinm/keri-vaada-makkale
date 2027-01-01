@@ -1230,7 +1230,7 @@ async function api(path, body) {
      && !home.includes('r.exited[0].name')
      && !home.includes("me=validStoredSession({role:'player',code:r.code"),
      'rejoin strict: peru prefill illa, QR code auto-enter, pending lock');
-  ok(home.includes("api('/api/rejoin-lookup', {code}, 4000)")
+  ok(home.includes("api('/api/rejoin-lookup', {code}, 2500)")
      && home.includes('rejoinLookupError')
      && home.includes('lookupError')
      && home.includes('const lookupPending = codeComplete && !lookupDone && !lookupError')
@@ -1371,6 +1371,16 @@ async function api(path, body) {
      && home.includes('qrSvgForCode(state.code)'),
      'lobby QR encodes per-room ?code= deep link');
   ok(!home.includes('QR_SVG'), 'static QR replaced by dynamic generator');
+  // QR scan load: head bootstrap redirect/migration before CSS, boot
+  // loading fallback (blank illa), stale vere-room session verify.
+  ok(deepHome.indexOf('QR scan fast load') < deepHome.indexOf('<style>')
+     && deepHome.includes('window.stop()')
+     && deepHome.includes("dest.hash='kvmSession='")
+     && deepHome.includes('id="bootLoad"') && deepHome.includes('bootLoadTxt')
+     && deepHome.includes('let qrVerifyCode')
+     && deepHome.includes('function switchToQrJoin()')
+     && deepHome.includes('if(switchToQrJoin()) return;'),
+     'QR load: head canonical redirect+migration, no blank, stale session -> scanned join');
   ok(home.includes('friendlyJoinError') && home.includes('Ee room kittiyilla bhai'),
      'invalid/expired code shows Manglish error and unlocks code');
 
@@ -1649,7 +1659,7 @@ async function api(path, body) {
      && home.includes('endFunHtml(m.scores||[]') && home.includes('${miniScoreList(true)}')
      && home.includes('whwinnerline') && home.includes('${whScoreList(true)}')
      && home.includes('Final scoreboard punishment kazhiyum vare hide cheyyaruthu')
-     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===13
+     && (home.match(/punishRestartHtml\(isHost\)/g)||[]).length===12
      && home.includes('.punishscreen .restartwrap{position:static!important;bottom:auto!important')
      && home.includes('.phase-imp-finished .turnline,.phase-mini-finished .turnline{display:none!important}')
      && home.includes('.punishscreen .wheelstage{width:min(300px,38vh,34vw)'),
@@ -1987,8 +1997,10 @@ async function api(path, body) {
   // ---- Two mini games E2E (Pazhamchollu/Reverse Paattu/Kallan Katha/Thallu Master/Emoji Padam deleted) ----
   ok(['Abhinaya Samrat','Kallan Kappalil Thanne','Dialogue Master','Malayali Whispers',
       'Peru Sthalam Sadhanam','Kannu Chimmi Kollam','Kooduthal Aano Kuravaano?',
-      'Thettaya Utharam Mathram','Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament','🐍 Keeriyum Paambum']
-     .every(n=>home.includes(n)), 'home/lobby game cards: 12 games total');
+      'Theliyikkadaa Theliyikku','Nna Thaan Enthelum Cheyy','🏆 Tournament','🐍 Keeriyum Paambum']
+     .every(n=>home.includes(n)), 'home/lobby game cards: 11 games total');
+  ok(!home.includes('Thettaya Utharam') && !home.includes("wrong:['") && !home.includes("'higher','wrong'"),
+     'Thettaya Utharam Mathram deleted from home/lobby (NEBIN)');
   ok(!home.includes('Oru Vakkil') && !home.includes('oruvakkil'),
      'Oru Vakkil deleted from home/lobby (NEBIN)');
   ok(!home.includes('Emoji Padam') && !home.includes("'emoji'"),
@@ -2048,10 +2060,7 @@ async function api(path, body) {
       pls.push({ name: nm, id: j.json.playerId });
     }
     await api('/api/host', { code, hostToken: host, action: 'settings', gameType: gt, miniRounds: 3 });
-    let st = (await api('/api/host', { code, hostToken: host, action: 'settings', wrongRounds: 3 })).json;
-    ok(st.wrong.roundsSetting === 3, 'wrong: lobby rounds choose 3');
-    st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    ok(st.wrong.roundsTotal === 3, 'wrong: roundsTotal from setting');
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
     ok(st.gameType === gt && st.mini && st.mini.round === 1, gt + ' started round 1 phase ' + st.phase);
     const totalRounds = st.mini.rounds;
     const prompts = [];
@@ -3199,118 +3208,34 @@ async function api(path, body) {
   }
 
 
-  // Thettaya Utharam Mathram (Wrong Answers Only): wrong survives +2,
-  // correct/blank/repeat/host-override lose a life, timer speeds up
-  // each chance 30s, lobby rounds 3/5/10, climax host accept/reject
-  // every answer before final scoring.
+  // Thettaya Utharam Mathram removed completely (NEBIN: kollilla):
+  // legacy create/settings/choose fall back safely, no public state,
+  // no icon, Tournament/Duel never deal the removed challenge type.
   {
-    const WRONG_Q = require('./wrong-questions');
-    ok(WRONG_Q.length >= 80 && new Set(WRONG_Q.map(x => x[0])).size === WRONG_Q.length,
-       'wrong: question pool 80+ unique (' + WRONG_Q.length + ')');
-    const correctFor = q => (WRONG_Q.find(x => x[0] === q) || [null, []])[1][0];
-    const small = await api('/api/create', { gameType: 'wrong' });
-    for (const n of ['W1','W2'])
-      await api('/api/join', { code: small.json.code, name: n });
-    const smallStart = await api('/api/host', { code: small.json.code, hostToken: small.json.hostToken, action: 'start' });
-    ok(smallStart.status === 400, 'wrong: minimum 3 players enforced');
-
     const created = await api('/api/create', { gameType: 'wrong' });
     const code = created.json.code, host = created.json.hostToken;
-    const ps = [];
-    for (const n of ['WA','WB','WC','WD']) {
-      const j = await api('/api/join', { code, name: n });
-      ps.push({ name: n, id: j.json.playerId });
-    }
-    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
-    ok(st.phase === 'wrong-play' && st.gameType === 'wrong', 'wrong: game started');
-    ok(!!correctFor(st.wrong.question), 'wrong: question from pool: ' + st.wrong.question);
-    ok(!JSON.stringify(st.wrong).includes('"answers"') && !('correctAnswer' in (st.wrong.lastResult || {})),
-       'wrong: correct answers hidden from public state');
-    ok(st.wrong.round === 1 && st.wrong.timerSec === 30, 'wrong: each chance 30s');
-    ok(ps.every(pl => st.wrong.lives[pl.id] === 3), 'wrong: everyone starts 3 lives');
-    const turnPlayer = () => ps.find(pl => pl.id === st.wrong.turnId);
-    // Non-turn answer ignored.
-    const other = ps.find(pl => pl.id !== st.wrong.turnId);
-    const qBefore = st.wrong.question;
-    st = (await api('/api/act', { code, playerId: other.id, action: 'wrongAnswer', answer: 'banana boat party' })).json;
-    ok(st.wrong.question === qBefore && st.wrong.turnId !== other.id, 'wrong: non-turn answer ignored');
-    // Wrong funny answer: +2, survive, turn rotates.
-    const p1 = turnPlayer();
-    st = (await api('/api/act', { code, playerId: p1.id, action: 'wrongAnswer', answer: 'banana boat party' })).json;
-    ok(st.wrong.lastResult.outcome === 'wrong' && st.wrong.lives[p1.id] === 3
-       && (st.wrong.scores.find(x => x.playerId === p1.id) || {}).score === 2
-       && st.wrong.turnId !== p1.id, 'wrong: funny wrong answer +2 and survive');
-    // Repeat previous answer: lose life.
-    const p2 = turnPlayer();
-    st = (await api('/api/act', { code, playerId: p2.id, action: 'wrongAnswer', answer: 'Banana Boat Party!' })).json;
-    ok(st.wrong.lastResult.outcome === 'repeat' && st.wrong.lives[p2.id] === 2,
-       'wrong: repeat previous answer loses life');
-    // Blank: lose life.
-    const p3 = turnPlayer();
-    st = (await api('/api/act', { code, playerId: p3.id, action: 'wrongAnswer', answer: '   ' })).json;
-    ok(st.wrong.lastResult.outcome === 'blank' && st.wrong.lives[p3.id] === 2,
-       'wrong: blank answer loses life');
-    // Correct answer (fuzzy, upper case): lose life.
-    const p4 = turnPlayer();
-    const corr = correctFor(st.wrong.question);
-    st = (await api('/api/act', { code, playerId: p4.id, action: 'wrongAnswer', answer: String(corr).toUpperCase() })).json;
-    ok(st.wrong.lastResult.outcome === 'correct' && st.wrong.lives[p4.id] === 2,
-       'wrong: correct answer loses life (was: ' + corr + ')');
-    // Round 2 after everyone had a turn: timer faster.
-    ok(st.wrong.round === 2 && st.wrong.timerSec === 30,
-       'wrong: round 2 timer still 30s');
-    // Host override: spoken correct answer.
-    const p5 = turnPlayer();
-    const livesBefore = st.wrong.lives[p5.id];
-    st = (await api('/api/host', { code, hostToken: host, action: 'wrongCorrect' })).json;
-    ok(st.wrong.lastResult.outcome === 'hostcorrect' && st.wrong.lives[p5.id] === livesBefore - 1,
-       'wrong: host correct-answer override loses life');
-    // Play to finish with correct answers (repeat also loses life).
-    let turns = 0, livesOk = true;
-    while (st.phase === 'wrong-play' && turns < 200) {
-      const tp = turnPlayer();
-      if (!tp || st.wrong.outIds.includes(tp.id)) { livesOk = false; break; }
-      st = (await api('/api/act', { code, playerId: tp.id, action: 'wrongAnswer',
-        answer: correctFor(st.wrong.question) })).json;
-      turns++;
-      if (!ps.every(pl => st.wrong.lives[pl.id] >= 0 && st.wrong.lives[pl.id] <= 3)) livesOk = false;
-    }
-    ok(turns > 0 && st.phase === 'wrong-review', 'wrong: climax review before final (' + turns + ' turns)');
-    ok(Array.isArray(st.wrong.history) && st.wrong.history.length >= 5
-       && st.wrong.history[0].accepted === true
-       && st.wrong.history.some(e => e.outcome === 'correct' && e.accepted === false),
-       'wrong climax: all answers shown, wrong pre-accepted, correct pre-rejected');
-    ok(!st.punishment, 'wrong climax: no punishment/final before host review');
-    // Host flips: reject the funny answer, accept one correct answer.
-    const corrIdx = st.wrong.history.findIndex(e => e.outcome === 'correct');
-    const corrPlayer = st.wrong.history[corrIdx].playerId;
-    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewToggle', index: 0 })).json;
-    ok(st.wrong.history[0].accepted === false, 'wrong climax: host can reject an answer');
-    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewToggle', index: corrIdx, accepted: true })).json;
-    ok(st.wrong.history[corrIdx].accepted === true, 'wrong climax: host can accept an answer');
-    st = (await api('/api/host', { code, hostToken: host, action: 'wrongReviewDone' })).json;
-    ok(st.phase === 'wrong-finished', 'wrong: final after host review done');
-    ok((st.wrong.scores.find(x => x.playerId === corrPlayer) || {}).score >= 2,
-       'wrong final: accepted answer scored +2 (recomputed)');
-    ok(livesOk, 'wrong: lives stay 0-3, turn never an out player');
-    ok(!!st.wrong.winnerId && !st.wrong.outIds.includes(st.wrong.winnerId),
-       'wrong: winner is last alive');
-    const winScore = (st.wrong.scores.find(x => x.playerId === st.wrong.winnerId) || {}).score;
-    ok(winScore >= 10, 'wrong: winner +10 bonus (score ' + winScore + ')');
-    ok(st.punishment && st.punishment.queue.length >= 1,
-       'wrong: punishment queue for lowest scorers');
-    const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('Thettaya Utharam Mathram') && home.includes('Kooduthal Aano Kuravaano')
-       && home.includes('wrongInput') && home.includes('wrongCorrectBtn')
-       && home.includes('data-wrongrounds') && home.includes('wrongReviewDoneBtn')
-       && home.includes('Climax! Ella utharamgalum')
-       && home.includes('Correct answer paranjhu'),
-       'wrong client: 9th card + answer/host-override UI present');
+    let st = (await api('/api/state', { code, hostToken: host })).json;
+    ok(st.gameType === 'keri' && st.phase === 'lobby' && !('wrong' in st),
+       'thettaya removed: legacy create falls back to keri lobby, no wrong state');
+    st = (await api('/api/host', { code, hostToken: host,
+      action: 'settings', gameType: 'wrong' })).json;
+    ok(st.gameType === 'keri', 'thettaya removed: legacy settings ignored');
+    const j = await api('/api/join', { code, name: 'LegacyTester' });
+    st = (await api('/api/act', { code, playerId: j.json.playerId,
+      action: 'chooseGame', gameType: 'wrong' })).json;
+    ok(st.gameType === 'keri', 'thettaya removed: legacy chooseGame ignored');
     const icon = await fetch(BASE + '/game-icons/wrong.webp');
-    ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
-       'wrong icon: /game-icons/wrong.webp serves webp');
+    ok(!(icon.headers.get('content-type') || '').includes('image/webp'),
+       'thettaya icon removed (no webp served)');
+    const fs = require('fs');
+    for (const f of ['worker.js', 'server.js']) {
+      const src = fs.readFileSync(__dirname + '/' + f, 'utf8');
+      ok(!src.includes('Thettaya') && !src.includes('wrong-questions')
+         && src.includes("const TOURNEY_TYPES=['dialogue','higher','peru','prove','para']")
+         && src.includes("const DUEL_TYPES=['reflex','dialogue','higher','bluff','peru','prove','para']"),
+         f + ': thettaya game + tourney/duel challenge type removed');
+    }
   }
-
 
   // Oru Vakkil removed completely: unknown gameType falls back to
   // Abhinaya lobby, never stuck (NEBIN).
@@ -3673,12 +3598,6 @@ async function api(path, body) {
           action: 'tourneyAnswer', value: 0 })).json;
         st = (await api('/api/act', { code, playerId: B,
           action: 'tourneyAnswer', value: 1 })).json;
-      } else if (c.type === 'wrong') {
-        ok(!('correctList' in c), 'tourney wrong: correct answers hidden');
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'tourneyAnswer', value: 'banana phone' })).json;
-        st = (await api('/api/act', { code, playerId: B,
-          action: 'tourneyAnswer', value: 'purple elephant' })).json;
       } else if (c.type === 'higher') {
         st = (await api('/api/act', { code, playerId: A,
           action: 'tourneyAnswer', value: 'higher' })).json;
@@ -3718,6 +3637,9 @@ async function api(path, body) {
        && (finalMatch.scoreA >= 2 || finalMatch.scoreB >= 2),
        'tourney: final winner is champion, best-of-3 score');
     console.log('tourney challenge types seen:', [...seenTypes].join(','));
+    ok(!seenTypes.has('wrong')
+       && [...seenTypes].every(t => ['dialogue','higher','peru','prove','para'].includes(t)),
+       'tourney: removed thettaya challenge never dealt');
     const home = await (await fetch(BASE + '/')).text();
     ok(home.includes('🏆 Tournament') && home.includes('tourneyStartMatchBtn')
        && home.includes('tourneyBracketHtml') && home.includes('data-tourneyjudge')
@@ -3851,13 +3773,6 @@ async function api(path, body) {
         if (st.phase === 'duel-play')
           st = (await api('/api/act', { code, playerId: B,
             action: 'duelAnswer', value: 1 })).json;
-      } else if (c.type === 'wrong') {
-        ok(!('correctList' in c), 'duel wrong: correct answers hidden');
-        st = (await api('/api/act', { code, playerId: A,
-          action: 'duelAnswer', value: 'banana phone' })).json;
-        if (st.phase === 'duel-play')
-          st = (await api('/api/act', { code, playerId: B,
-            action: 'duelAnswer', value: 'purple elephant' })).json;
       } else if (c.type === 'higher') {
         st = (await api('/api/act', { code, playerId: A,
           action: 'duelAnswer', value: 'higher' })).json;
@@ -3901,7 +3816,7 @@ async function api(path, body) {
     }
     ok(st.phase === 'duel-finished', 'duel: played 10 rounds to finished in ' + guard + ' steps');
     console.log('duel challenge types seen:', [...seenTypes].join(','));
-    ok(seenTypes.size === 8, 'duel: all 8 challenge types exercised');
+    ok(seenTypes.size === 7 && !seenTypes.has('wrong'), 'duel: all 7 challenge types exercised, thettaya removed');
     const counts = Object.values(st.duel.counts);
     ok(counts.reduce((a, b) => a + b, 0) === 20
        && Math.max(...counts) - Math.min(...counts) <= 1,
@@ -4057,8 +3972,8 @@ async function api(path, body) {
        && html.includes('Male / Female') && html.includes('Unknown / not shared')
        && html.includes('ownerLiveTimer') && html.includes('auto refresh every 3 seconds')
        && html.includes('pingVisit(); // every new visit')
-       && html.includes('TV home 12 games 6x2')
-       && html.includes('grid-template-columns:repeat(6,minmax(0,1fr))')
+       && html.includes('TV home 11 games 6+5')
+       && html.includes('grid-template-columns:repeat(12,minmax(0,1fr))')
        && html.includes('.wrap.phase-home .installbox'),
        'client: no public pill, total+today stats, live auto-refresh dashboard');
   }
