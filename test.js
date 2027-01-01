@@ -4042,6 +4042,14 @@ async function api(path, body) {
        'dashboard session date + start time + duration hrs/minutes');
   }
 
+  { // Para live drawing: silent send, no full re-render mid-stroke
+    const html = await (await fetch(BASE + '/')).text();
+    ok(html.includes('paraDrawSending') && html.includes("action:'paraDraw'")
+       && !html.includes("act('paraDraw'"), 'para draw silent send, render illa');
+    ok(html.includes('punishment kazhiyaan') && html.includes('same room, code veendum adikkanda'), 'vere game finished screen always, no code re-entry');
+    ok(html.includes('paraDrawSegment') && html.includes('syncParaDrawing')
+       && html.includes("k==='strokes'"), 'para incremental draw + viewer in-place sync');
+  }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
