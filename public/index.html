@@ -3402,10 +3402,18 @@ button.perucell{font:inherit;cursor:pointer;text-align:left;width:100%}
 .perutable.perumany .perucell{font-size:11px;padding:3px 5px}
 .perutable.perumany .peruaccbtn{min-height:24px;font-size:10.5px;padding:2px 1px}
 .perutable.perumany .perudup{font-size:9.5px}
+.peruaccbtn.on-split{background:#fef3c7;border-color:#f59e0b;color:#92400e}
 @media(min-width:900px) and (orientation:landscape){
-  .phase-peru-review .peruwrap,.phase-peru-reveal .peruwrap{width:min(1260px,100%);justify-content:flex-start;overflow:hidden}
-  .phase-peru-review .perutablewrap,.phase-peru-reveal .perutablewrap{margin:2px auto;overflow:hidden}
-  .phase-peru-review .perutable,.phase-peru-reveal .perutable{grid-template-columns:minmax(78px,.75fr) repeat(5,minmax(0,1fr)) 46px}
+  /* TV review full screen: width/height motham use, cheriya font */
+  .wrap.phase-peru-review,.wrap.phase-peru-reveal{width:100%;max-width:none;padding:4px 8px}
+  .phase-peru-review .peruwrap,.phase-peru-reveal .peruwrap{width:100%;height:100%;justify-content:flex-start;overflow:hidden}
+  .phase-peru-review .perutablewrap,.phase-peru-reveal .perutablewrap{margin:2px auto;overflow:hidden;flex:1;min-height:0;width:100%;display:flex}
+  .phase-peru-review .perutable,.phase-peru-reveal .perutable{grid-template-columns:minmax(78px,.7fr) repeat(5,minmax(0,1fr)) 44px;
+    grid-auto-rows:minmax(0,1fr);width:100%;height:100%}
+  .phase-peru-review .peruth,.phase-peru-reveal .peruth{align-self:end}
+  .phase-peru-review .perucell,.phase-peru-reveal .perucell{font-size:clamp(10.5px,1.55vh,13px);padding:3px 5px;overflow:hidden}
+  .phase-peru-review .peruaccbtn{font-size:10.5px;min-height:25px;padding:2px 0}
+  .phase-peru-review .peruname,.phase-peru-reveal .peruname{font-size:11.5px}
 }
 
 /* ===== Kannu Chimmi Kollam (Wink Murder) ===== */
@@ -6075,6 +6083,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
+const CLIENT_BUILD='2027-01-01-peru2';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -6084,11 +6093,12 @@ function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.r
 // autofill/dictation aayaalum), periodic safety flush-um undu,
 // review-ilekku maarumbol late rescue send-um. Oru send success
 // aayaal ella field-um save aavum, blank varilla.
-let peruSaveTimer=null, peruSaveInFlight=false, peruSavePending=false;
+let peruSaveTimer=null, peruSaveInFlight=false, peruSavePending=null;
 let peruLastSentJson='';
 function peruCollectDom(){
   const key=peruDraftKey(); if(!key) return null;
-  const inputs=document.querySelectorAll('[data-peruinput]');
+  const inputs=[...document.querySelectorAll('[data-peruinput]')]
+    .filter(inp=>!inp.dataset.perukey || inp.dataset.perukey===key);
   if(inputs.length){
     if(peruDraft.key!==key) peruDraft={key,answers:['','','','','']};
     inputs.forEach(inp=>{ peruDraft.answers[+inp.dataset.peruinput]=inp.value; });
@@ -6098,16 +6108,24 @@ function peruCollectDom(){
 function peruSendDraft(answers,round,letter){
   if(!me||me.role!=='player'||!answers) return;
   const json=JSON.stringify(answers);
-  if(peruSaveInFlight){ peruSavePending=true; return; }
-  peruSaveInFlight=true; peruSavePending=false;
+  if(peruSaveInFlight){ peruSavePending={answers,round,letter}; return; }
+  peruSaveInFlight=true;
+  const want=answers.filter(v=>String(v||'').trim()).length;
   fetch('/api/act',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
     body:JSON.stringify({code:me.code,playerId:me.playerId,action:'peruDraft',
       answers,round,letter})})
-    .then(r=>{ if(!r.ok) throw new Error('save'); peruLastSentJson=json; })
+    .then(async r=>{ if(!r.ok) throw new Error('save');
+      const j=await r.json().catch(()=>null);
+      const got=j&&j.peru?j.peru.mySavedCount:null;
+      // Server ignore cheythaal (round guard) sent ennu karuthanda:
+      // saved count kuravaanel retry safety net work cheyyum.
+      if(got!=null && got<want) throw new Error('notsaved');
+      peruLastSentJson=json; })
     .catch(()=>{ peruLastSentJson='';
       setTimeout(()=>{ if(state&&['peru-play','peru-review'].includes(state.phase)) peruFlushAll(); },1500); })
     .finally(()=>{ peruSaveInFlight=false;
-      if(peruSavePending) peruFlushAll(); });
+      if(peruSavePending){ const q=peruSavePending; peruSavePending=null;
+        peruSendDraft(q.answers,q.round,q.letter); } });
 }
 function peruFlushAll(){
   const answers=peruCollectDom(); if(!answers) return;
@@ -6170,7 +6188,7 @@ function peruHtml(isHost){
       const key=peruDraftKey();
       const vals=peruDraft.key===key?peruDraft.answers:(p.myAnswers||cats.map(()=>''));
       h+=`<div class="peruinputs">${cats.map((c,i)=>`<div><label for="peruInput${i}">${c.icon} ${esc(c.label)} (${esc(p.letter||'')}...)</label>
-        <input class="peruinput" id="peruInput${i}" data-peruinput="${i}" maxlength="40" autocomplete="off"
+        <input class="peruinput" id="peruInput${i}" data-peruinput="${i}" data-perukey="${esc(key)}" maxlength="40" autocomplete="off"
           placeholder="${esc(p.letter||'')}..." value="${esc(vals[i]||'')}"></div>`).join('')}</div>
         <button class="btn soft" id="peruSubmitBtn" style="max-width:420px;margin:8px auto">${p.mySubmitted?'Ready aayi ✅ Edit cheyyam ✏️':'Njan ready ✅'}</button>`;
     }
@@ -6194,7 +6212,7 @@ function peruHtml(isHost){
                 : cell.accepted&&cell.previewPoints
                   ? `<span class="perudup" style="color:#0d9488">+${cell.previewPoints} point</span>` : '';
               const btns=cell.text&&cell.text.trim().length>=2
-                ? `<span class="peruaccbtns"><button type="button" tabindex="0" aria-pressed="${!!cell.accepted}" class="peruaccbtn${cell.accepted?' on-acc':''}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="1">✅ Accept</button><button type="button" tabindex="0" aria-pressed="${!cell.accepted}" class="peruaccbtn${cell.accepted?'':' on-rej'}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="0">❌ Reject</button></span>`
+                ? `<span class="peruaccbtns"><button type="button" tabindex="0" aria-pressed="${!!cell.accepted}" class="peruaccbtn${cell.accepted?' on-acc':''}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="1">✅ Accept</button><button type="button" tabindex="0" aria-pressed="${!cell.accepted}" class="peruaccbtn${cell.accepted?'':' on-rej'}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="0">❌ Reject</button><button type="button" tabindex="0" aria-pressed="${!!cell.manualSplit}" class="peruaccbtn perusplitbtn${cell.manualSplit?' on-split':''}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-perusplit="1">🔀 Split</button></span>`
                 : '';
               return `<div class="${cls}">${esc(cell.text||'—')}${dup}${btns}</div>`;
             }).join('')
@@ -8062,7 +8080,16 @@ function bind(){
   const peruBtns=[...document.querySelectorAll('.peruaccbtn')];
   peruBtns.forEach(b=>b.onclick=()=>{
     sfx.voteTap();
-    const pid=b.dataset.perupid, cat=+b.dataset.perucat, acc=b.dataset.peruacc==='1';
+    const pid=b.dataset.perupid, cat=+b.dataset.perucat;
+    if(b.dataset.perusplit){
+      peruFocusKey=pid+'|'+cat+'|split';
+      const row=state.peru&&state.peru.review&&state.peru.review.rows.find(r=>r.playerId===pid);
+      if(row&&row.cells[cat]){ row.cells[cat].manualSplit=!row.cells[cat].manualSplit;
+        if(row.cells[cat].manualSplit) row.cells[cat].accepted=true; render(); }
+      hostAction('peruSplit',{playerId:pid,cat});
+      return;
+    }
+    const acc=b.dataset.peruacc==='1';
     peruFocusKey=pid+'|'+cat+'|'+(acc?'1':'0');
     const row=state.peru&&state.peru.review&&state.peru.review.rows.find(r=>r.playerId===pid);
     if(row&&row.cells[cat]){ row.cells[cat].accepted=acc; render(); }
@@ -8089,7 +8116,7 @@ function bind(){
     // Focus: last toggled button, allenkil review thudangumbol first.
     const reviewKey=state.code+'|'+(state.peru&&state.peru.round)+'|'+(state.peru&&state.peru.letter);
     const target=peruFocusKey
-      ? peruBtns.find(b=>(b.dataset.perupid+'|'+b.dataset.perucat+'|'+b.dataset.peruacc)===peruFocusKey)
+      ? peruBtns.find(b=>(b.dataset.perupid+'|'+b.dataset.perucat+'|'+(b.dataset.perusplit?'split':b.dataset.peruacc))===peruFocusKey)
       : (peruReviewFocusKey!==reviewKey ? peruBtns[0] : null);
     if(target){ peruReviewFocusKey=reviewKey;
       requestAnimationFrame(()=>{ if(document.body.contains(target)) target.focus({preventScroll:true}); }); }
@@ -8305,7 +8332,7 @@ function effects(){
 // second and animations (truth-card flip, wheel) blink/restart.
 function stateSig(st){
   return JSON.stringify(st,function(k,v){
-    if(['_fetchedAt','serverNow','lastSeen','hostLastSeen','connected','hostConnected'].includes(k))
+    if(['_fetchedAt','serverNow','build','lastSeen','hostLastSeen','connected','hostConnected'].includes(k))
       return undefined;
     // Live para strokes change every send; including them re-renders the
     // whole screen (canvas recreated mid-stroke = glitch). Viewers get
@@ -8386,6 +8413,14 @@ async function pollOnce(){
     roomMissingSince=0; bootFailSince=0; bootRecoveryShown=false;
     if(qrVerifyCode){ qrVerifyCode=''; // pazhaya party live: athil thanne
       try{ history.replaceState(null,'','/'); }catch(e){} }
+    if(fresh.build && fresh.build!==CLIENT_BUILD){
+      let seen=''; try{ seen=sessionStorage.getItem('kvmBuild')||''; }catch(e){}
+      if(seen!==fresh.build){
+        try{ sessionStorage.setItem('kvmBuild',fresh.build); }catch(e){}
+        if(state&&state.phase==='peru-play'&&sess.role==='player') peruFlushAll();
+        setTimeout(()=>location.reload(),350); return;
+      }
+    }
     const prevPhase=state&&state.phase;
     const prevPeru=state&&state.peru;
     if(prevPhase==='peru-play' && fresh.phase==='peru-review'
