@@ -3916,6 +3916,73 @@ input:focus{border-color:var(--gold)}
     min-height:clamp(48px,7.5vh,64px);font-size:clamp(20px,3.4vh,28px)}
   .wrap.phase-home .modelink{flex:none;font-size:14px;padding:4px}
 }
+
+/* ===== QR always visible in lobby (NEBIN TV: Qr varunnilla) =====
+   QR was host-only and buried under code/count/text in a clipped left
+   column. Now: QR renders for host AND player lobby, code+QR side by
+   side at the top of the left column, never clipped, big on TV. */
+.wrap.phase-lobby .codecard{display:block!important;flex:none!important;
+  overflow:visible!important;visibility:visible!important;opacity:1!important}
+.wrap.phase-lobby .qrjoin{display:flex!important;flex-wrap:nowrap!important;
+  align-items:center;justify-content:center;gap:16px;margin-top:8px;
+  visibility:visible!important;opacity:1!important}
+.wrap.phase-lobby .qrbox{display:block!important;flex:none!important;
+  visibility:visible!important;opacity:1!important;background:#ffffff!important;
+  padding:8px;border-radius:14px;line-height:0}
+.wrap.phase-lobby .qrbox svg{display:block!important;
+  width:clamp(118px,19vh,176px)!important;height:auto!important;
+  visibility:visible!important;opacity:1!important}
+.wrap.phase-lobby .qrjoin .qrtxt{display:block!important;min-width:0;text-align:left}
+.wrap.phase-lobby .qrjoin .qrtxt b{display:block!important}
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby .lobbygrid>div:first-child{overflow:visible!important;min-height:0}
+  .wrap.phase-lobby .lobbygrid>div:first-child>.card:not(.codecard){
+    flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .wrap.phase-lobby .codecard{padding:10px 16px!important}
+  .wrap.phase-lobby .codecard .code{font-size:clamp(34px,6.5vh,54px)!important;line-height:1.05}
+  .wrap.phase-lobby .qrbox svg{width:clamp(124px,20vh,188px)!important}
+  .wrap.phase-lobby .qrjoin .qrtxt b{font-size:clamp(19px,3vh,27px)!important}
+  .wrap.phase-lobby .qrjoin .qrtxt span{display:block!important;
+    font-size:clamp(14px,2.2vh,19px)!important}
+}
+@media (max-width:899px){
+  .wrap.phase-lobby .qrbox svg{width:clamp(104px,32vw,140px)!important}
+  .wrap.phase-lobby .qrjoin{gap:12px}
+}
+
+/* ===== Lobby TV one-screen full height (NEBIN photo PYY4 Peru lobby:
+   QR blank box, lobby top-half only, Start cropped, empty bottom) =====
+   Old TV WebView: 100dvh unsupported + svg height:auto collapses.
+   Explicit 100vh fallback, explicit QR height, Start in normal flow. */
+html,body{height:100%}
+.wrap.phase-lobby{height:100vh!important;height:100dvh!important;
+  max-height:100vh;max-height:100dvh;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+  padding:10px 18px 14px!important;box-sizing:border-box}
+.wrap.phase-lobby .topbar{flex:none!important}
+.wrap.phase-lobby .lobbygrid{flex:1 1 auto!important;min-height:0!important;
+  align-items:stretch!important}
+.wrap.phase-lobby .lobbygrid>div:first-child{min-height:0!important;
+  display:flex;flex-direction:column;gap:10px}
+.wrap.phase-lobby .lobbygrid>.card{min-height:0!important;height:auto!important;
+  display:flex!important;flex-direction:column!important;overflow-y:auto!important;
+  scrollbar-width:none}
+.wrap.phase-lobby .lobbyactions{position:static!important;transform:none!important;
+  flex:none!important;margin-top:auto!important;width:auto!important;
+  padding:10px 0 2px!important;background:none!important;border:none!important;
+  box-shadow:none!important}
+.wrap.phase-lobby .lobbyactions .btn{min-height:56px!important}
+.wrap.phase-lobby .qrbox svg{height:clamp(118px,19vh,176px)!important;
+  aspect-ratio:1/1!important}
+@media (orientation:landscape){
+  .wrap.phase-lobby .lobbygrid{grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr)!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(124px,20vh,188px)!important;
+    height:clamp(124px,20vh,188px)!important}
+}
+@media (orientation:portrait){
+  .wrap.phase-lobby .lobbygrid{overflow-y:auto!important;scrollbar-width:none}
+  .wrap.phase-lobby .qrbox svg{height:clamp(104px,32vw,140px)!important}
+}
 </style>
 
 </head>
@@ -4765,10 +4832,11 @@ function leave(notifyServer=true){
     sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
   deepJoinPending=false; codeLocked=false; joinError=''; homeAlt=false;
   hideOverlays();
-  // Hard navigate home (TV fix): soft render left the lobby on screen while
-  // the home song played. A fresh /?home=1 load ignores any stored session
-  // and always lands on the main page; opening clip/lofi may play there.
-  location.replace('/?home=1');
+  // Instant optimistic home (NEBIN: Kadakk Purathu delay): render home
+  // in place right now, no page reload, no server/poll wait. The leave
+  // fetch above is fire-and-forget keepalive only.
+  try{ history.replaceState({kvmBackGuard:true},'','/?home=1'); }catch(e){}
+  renderHome(); syncLofi(); armBackGuard();
 }
 // Delegated handlers (capture): survive every re-render. TV remotes send
 // Enter/Space on the focused button; some TV browsers deliver pointerup
@@ -5301,14 +5369,18 @@ function qrSvg(text){
       d+=`M${x} ${y}h${w}v1h-${w}z`; x+=w;
     }
   }
-  return `<svg viewBox="-4 -4 ${size+8} ${size+8}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to join the game" shape-rendering="crispEdges" style="color-scheme:light;forced-color-adjust:none;background:#ffffff"><rect x="-4" y="-4" width="${size+8}" height="${size+8}" fill="#ffffff" style="fill:#ffffff;forced-color-adjust:none"/><path d="${d}" fill="#000000" style="fill:#000000;forced-color-adjust:none"/></svg>`;
+  return `<svg viewBox="-4 -4 ${size+8} ${size+8}" width="176" height="176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to join the game" shape-rendering="crispEdges" style="color-scheme:light;forced-color-adjust:none;background:#ffffff"><rect x="-4" y="-4" width="${size+8}" height="${size+8}" fill="#ffffff" style="fill:#ffffff;forced-color-adjust:none"/><path d="${d}" fill="#000000" style="fill:#000000;forced-color-adjust:none"/></svg>`;
 }
 // QR-GEN-END
 const JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/';
 let qrCache = {code:'', svg:''};
 function qrSvgForCode(code){
-  if(qrCache.code!==code)
-    qrCache={code, svg:qrSvg(JOIN_URL_BASE+'?code='+encodeURIComponent(code))};
+  if(qrCache.code!==code){
+    let svg='';
+    try{ svg=qrSvg(JOIN_URL_BASE+'?code='+encodeURIComponent(code)); }
+    catch(e){ svg=`<div style="width:150px;padding:18px 8px;text-align:center;font-weight:900;color:#000;background:#fff">kerivaadamakkale.com<br>Room ${esc(code)}</div>`; }
+    qrCache={code, svg};
+  }
   return qrCache.svg;
 }
 
@@ -5433,8 +5505,8 @@ function render(){
         <div class="lbl">Room code</div>
         <div class="code">${state.code}</div>
         <div class="count">${state.players.length} kalikkar</div>
-        <p>${isHost?'Phone camera QR-il scan cheyyu — code type cheyyanda!':'Nee TV lobby-yil keri!'}</p>
-        ${isHost?`<div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal peru adikkanulla page direct varum. Join adichaal peru ivide varum.</span></div></div>`:''}
+        <p>Phone camera QR-il scan cheyyu — code type cheyyanda!</p>
+        <div class="qrjoin"><div class="qrbox">${qrSvgForCode(state.code)}</div><div class="qrtxt"><b>📷 Scan cheythu join cheyyu</b><span>Scan cheythaal peru adikkanulla page direct varum. Join adichaal peru ivide varum.</span></div></div>
       </div>
       ${state.gameType!=='keri'
         ? `<div class="card"><h3>🎮 Kalikkar (${state.players.length})</h3><div class="impplayers">${state.players.map(pl=>`<span class="impplayer" title="${esc(pl.name)}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></span>`).join('')||'<span class="muted">Aarum illa</span>'}</div></div>`
