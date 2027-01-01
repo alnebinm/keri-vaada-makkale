@@ -1405,6 +1405,12 @@ async function api(path, body) {
      && home.includes('aspect-ratio:1/1!important')
      && home.includes('width="176" height="176"'),
      'lobby full-height TV, Start in flow visible, QR explicit size not blank');
+  ok(home.includes('Lobby TV NO SCROLL single page')
+     && home.includes('.wrap.phase-lobby .lobbygrid>.card{')
+     && home.includes('overflow:hidden!important;min-height:0!important}')
+     && home.includes('.wrap.phase-lobby .howto li{font-size:12.5px!important')
+     && home.includes('.wrap.phase-lobby .lobbygrid .chip{font-size:13.5px!important'),
+     'lobby TV no scroll anywhere, compact font single page all games');
   ok(home.includes('Punishment separate screen')
      && home.includes("state.phase==='finished' && state.punishmentOpen")
      && home.includes('class="card punishscreen ${punishScreenClass()}"')
