@@ -2206,6 +2206,7 @@ function normalizeProve(room){
   if(!p.startQueue || typeof p.startQueue!=='object') p.startQueue={queue:[],acted:[]};
   if(!Number.isInteger(p.round) || p.round<0) p.round=0;
   if(!Number.isInteger(p.bid) || p.bid<0) p.bid=0;
+  if(!p.bids || typeof p.bids!=='object') p.bids={};
   return p;
 }
 function proveDrawCategory(room){
@@ -2232,7 +2233,7 @@ function proveSetupRound(room){
   p.startQueue=pickRes.state;
   p.starterId=pickRes.picked[0]||null;
   p.turnId=p.starterId;
-  p.bid=0; p.bidderId=null; p.challengerId=null; p.items=[];
+  p.bid=0; p.bidderId=null; p.challengerId=null; p.items=[]; p.bids={};
   p.category=proveDrawCategory(room);
   room.phase='prove-bid'; room.deadline=null;
   const starter=room.players.find(x=>x.id===p.starterId);
@@ -2257,17 +2258,25 @@ function proveBid(room, player, count){
   // After that, a raise must be any higher number up to 25.
   if(!Number.isInteger(n) || n<0 || n>25) return;
   if(p.bidderId && n<=p.bid) return;
-  p.bid=n; p.bidderId=player.id;
+  p.bid=n; p.bidderId=player.id; p.bids[player.id]=n;
   p.turnId=proveNextTurnId(room, player.id);
   const next=room.players.find(x=>x.id===p.turnId);
   room.commentary='💪 '+player.name+' bid: '+n+'! '+(next?next.name:'')
     +', kooduthal bid cheyyamo, allenkil Theliyikkadaa Theliyikku ennu challenge cheyyamo?';
   room.lastActivity=Date.now();
 }
-function proveChallenge(room, player){
+function proveChallenge(room, player, targetId){
   const p=normalizeProve(room);
-  if(room.phase!=='prove-bid' || !player || player.id!==p.turnId) return;
-  if(!p.bidderId || p.bid<0 || p.bidderId===player.id) return;
+  // Any player can challenge any chosen bidder from their phone at
+  // any time during bidding — no waiting for their turn / game end.
+  // Chosen bidder immediately proves their own bid.
+  if(room.phase!=='prove-bid' || !player) return;
+  const target=targetId||p.bidderId;
+  if(!target || target===player.id) return;
+  if(!room.players.some(x=>x.id===target)) return;
+  const targetBid=Number.isInteger(p.bids[target])?p.bids[target]:(target===p.bidderId?p.bid:null);
+  if(targetBid==null || targetBid<0) return;
+  p.bidderId=target; p.bid=targetBid;
   p.challengerId=player.id;
   p.items=[];
   room.phase='prove-list';
@@ -2358,6 +2367,7 @@ function proveRemovePlayer(room, playerId){
   if(!['prove-bid','prove-list','prove-review'].includes(room.phase)) return;
   if(room.players.length<2){ proveFinish(room); return; }
   if(room.phase==='prove-bid'){
+    delete p.bids[playerId];
     if(p.bidderId===playerId){ p.bid=0; p.bidderId=null; }
     if(p.turnId===playerId) p.turnId=proveNextTurnId(room, playerId);
     if(p.turnId===p.bidderId && p.bidderId) p.turnId=proveNextTurnId(room, p.bidderId);
@@ -2377,7 +2387,7 @@ function publicProve(room, viewer){
     category:['prove-bid','prove-list','prove-review'].includes(room.phase)?(p.category||null):null,
     round:p.round||0, rounds:p.rounds,
     bid:p.bid||0, bidderId:p.bidderId||null, challengerId:p.challengerId||null,
-    turnId:p.turnId||null, starterId:p.starterId||null,
+    turnId:p.turnId||null, starterId:p.starterId||null, bids:p.bids||{},
     items:(p.items||[]).map(x=>({text:x.text, accepted:!!x.accepted})),
     acceptedCount:(p.items||[]).filter(x=>x.accepted).length,
     lastResult:p.lastResult||null,
@@ -4915,7 +4925,7 @@ const api = {
     } else if (a === 'proveBid') {
         proveBid(room, player, body.count);
       } else if (a === 'proveChallenge') {
-        proveChallenge(room, player);
+        proveChallenge(room, player, body.targetId);
       } else if (a === 'proveAdd') {
         proveAdd(room, player, body.item);
       } else if (a === 'proveDone') {

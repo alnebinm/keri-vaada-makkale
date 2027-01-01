@@ -3414,7 +3414,7 @@ async function api(path, body) {
     ok(st.punishment && st.punishment.queue.length >= 1,
        'prove: punishment queue for lowest scorers');
     const home = await (await fetch(BASE + '/')).text();
-    ok(home.includes('Theliyikkadaa Theliyikku') && home.includes('proveChallengeBtn')
+    ok(home.includes('Theliyikkadaa Theliyikku') && home.includes('data-provechallenge') && home.includes('Aale challenge cheyyu')
        && home.includes('data-provebid') && home.includes('proveResultsBtn')
        && home.includes('provebidpicker')
        && home.includes('const proveBidMin=p.bidderId?p.bid+1:0')
@@ -3424,6 +3424,33 @@ async function api(path, body) {
     const icon = await fetch(BASE + '/game-icons/prove.webp');
     ok(icon.status === 200 && (icon.headers.get('content-type') || '').includes('image/webp'),
        'prove icon: /game-icons/prove.webp serves webp');
+  }
+
+  // Theliyikkadaa: any player challenges a chosen bidder anytime.
+  {
+    const created = await api('/api/create', { gameType: 'prove' });
+    const code = created.json.code, host = created.json.hostToken;
+    const ps = [];
+    for (const n of ['C1','C2','C3','C4']) {
+      const j = await api('/api/join', { code, name: n });
+      ps.push({ name: n, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const first = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: first.id, action: 'proveBid', count: 2 })).json;
+    const second = ps.find(pl => pl.id === st.prove.turnId);
+    st = (await api('/api/act', { code, playerId: second.id, action: 'proveBid', count: 5 })).json;
+    const bystander = ps.find(pl => pl.id !== st.prove.turnId && pl.id !== first.id && pl.id !== second.id);
+    ok(st.prove.bids[first.id] === 2 && st.prove.bids[second.id] === 5,
+       'prove: all bids tracked for challenge picker');
+    // Self-challenge rejected, phase stays bidding.
+    st = (await api('/api/act', { code, playerId: first.id, action: 'proveChallenge', targetId: first.id })).json;
+    ok(st.phase === 'prove-bid', 'prove: self challenge rejected');
+    // Non-turn bystander chooses the earlier (lower) bidder: immediate prove at 2.
+    st = (await api('/api/act', { code, playerId: bystander.id, action: 'proveChallenge', targetId: first.id })).json;
+    ok(st.phase === 'prove-list' && st.prove.bidderId === first.id && st.prove.bid === 2
+       && st.prove.challengerId === bystander.id,
+       'prove: any player chooses aale, immediate prove, no waiting');
   }
 
   // Theliyikkadaa: a chosen 0 bid can be challenged and proved (+0).
