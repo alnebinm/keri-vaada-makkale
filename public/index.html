@@ -33,7 +33,7 @@
            ((s.role==='host'&&s.hostToken)||(s.role==='player'&&s.playerId))){
           s.code=String(s.code).toUpperCase();
           localStorage.setItem('kvm',JSON.stringify(s));
-          if(s.role==='player') localStorage.setItem('kvmReconnect',
+          if(s.playerId) localStorage.setItem('kvmReconnect',
             JSON.stringify({code:s.code,playerId:s.playerId}));
         }
       }catch(e){}
@@ -122,6 +122,16 @@ h1,h2,h3{font-weight:700;letter-spacing:-.01em}
 .modelink:hover{color:var(--text)}
 .modelink:focus-visible{outline:3px solid #ffd23f;outline-offset:2px;border-radius:8px}
 .phase-deepjoin .modelink{display:none}
+.phonehostbtn{margin:0 0 14px;background:linear-gradient(135deg,#7a1224,#c21847);color:#fff;
+  font-size:clamp(19px,5vw,23px);padding:16px 18px;box-shadow:0 8px 24px rgba(122,18,36,.28)}
+.phonehostbtn span{display:block;font-size:14px;font-weight:700;opacity:.9;margin-top:2px}
+.phase-deepjoin .phonehostbtn{display:none}
+.hostjoinstrip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;padding:12px 14px;
+  background:#fff8ec;border:2px solid #f0dfba;border-radius:16px}
+.hostjoinstrip b{font-size:17px}.hostjoinstrip span{color:var(--muted);font-weight:600}
+.hostjoinstrip input{flex:1 1 160px;min-width:140px;padding:12px 14px;font-size:16px}
+.hostjoinstrip .btn{width:auto;margin:0;padding:12px 18px}
+.topbar .viewtoggle{flex:none}
 @media(max-width:720px),(orientation:portrait){
   .choices{margin-top:20px}
   .choices .hostcard{display:none}
@@ -2225,9 +2235,12 @@ body[data-phase^="mini-"] .bgart{display:none!important}
 /* ===== Full UI audit v6 (NEBIN: check entire app) ===== */
 :root{color-scheme:only light}
 html{color-scheme:only light}
+/* Normal borders only; purple outline focus-il mathram (selector list
+   bug ella card/button/input-inum thick purple outline koduthirunnu). */
 .choice,.card,.team,.secretcard,.revealcard,.waiting,.winner,.punishscreen,.gamecard,
-.charbtn,.playingas,.avtab,.joincard input,.scorechip,.stickercard,.miniprompt,.miniopt,
-:focus-visible{outline:4px solid #7c3aed;outline-offset:3px}
+.charbtn,.playingas,.avtab,.joincard input,.scorechip,.stickercard,.miniprompt,.miniopt{
+  outline:none}
+:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}
 .stepcard:focus-visible,.tdcard:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
 .btn{background:linear-gradient(135deg,#e65100,#bf360c);color:#fff}
 .btn:disabled{color:#6d5c48}
@@ -3599,7 +3612,7 @@ body[data-phase^="prove-"] .bgart,body[data-phase^="para-"] .bgart{display:none!
 .wrap.phase-lobby .lobbyactions .btn{
   min-height:58px!important;font-size:clamp(17px,2.6vh,22px)!important;
   font-weight:900;padding:12px 14px!important;border-radius:15px;margin:0!important}
-.wrap.phase-lobby .lobbyactions #startBtn{outline:3px solid #ffd23f;outline-offset:1px}
+.wrap.phase-lobby .lobbyactions #startBtn:focus-visible{outline:3px solid #ffd23f;outline-offset:1px}
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-lobby{height:100dvh;overflow:hidden;
     padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
@@ -4237,8 +4250,12 @@ const app = $('#app');
 function validStoredSession(s){
   if(!s || typeof s.code!=='string' || !/^[A-Z0-9]{4}$/i.test(s.code)) return null;
   const code=s.code.toUpperCase();
-  if(s.role==='host' && s.hostToken) return {role:'host',code,hostToken:s.hostToken};
-  if(s.role==='player' && s.playerId) return {role:'player',code,playerId:s.playerId};
+  // Phone host: ore phone-il host controls + player join randum.
+  // role = ippo kaanikkunna view; hostToken/playerId randum nilkkum.
+  if(s.role==='host' && s.hostToken)
+    return {role:'host',code,hostToken:s.hostToken,...(s.playerId?{playerId:s.playerId}:{})};
+  if(s.role==='player' && s.playerId)
+    return {role:'player',code,playerId:s.playerId,...(s.hostToken?{hostToken:s.hostToken}:{})};
   return null;
 }
 const forceHome = new URLSearchParams(location.search).get('home')==='1';
@@ -4262,7 +4279,7 @@ const qrScanCode = (new URLSearchParams(location.search).get('code')||'').toUppe
 let qrVerifyCode = (!testPunishment && me && /^[A-Z0-9]{4}$/.test(qrScanCode)
   && me.code !== qrScanCode) ? qrScanCode : '';
 if(me){ try{ localStorage.setItem('kvm',JSON.stringify(me));
-  if(me.role==='player') localStorage.setItem('kvmReconnect',
+  if(me.playerId) localStorage.setItem('kvmReconnect',
     JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){}
   // Joined aal home/same-room QR-il vannalum same roomilekku thanne.
   if(forceHome || (new URLSearchParams(location.search).has('code') && !qrVerifyCode))
@@ -5004,7 +5021,7 @@ function renderOwner(data, err){
 }
 function save(){ localStorage.setItem('kvm', JSON.stringify(me));
   // Reconnect identity: same room code + playerId restores same team.
-  if(me && me.role==='player' && me.code && me.playerId)
+  if(me && me.code && me.playerId)
     try{ localStorage.setItem('kvmReconnect', JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){} }
 function storedReconnect(code){
   try{ const r=JSON.parse(localStorage.getItem('kvmReconnect')||'null');
@@ -5071,7 +5088,7 @@ function leave(notifyServer=true){
   releaseWakeLock(); // session over: let the screen sleep again
   me=null; state=null; lobbyView='game'; lastSig=''; prevPhase=''; lastPunishSpins=0; wheelDeg=0; lastTdRevealKey='';
   try{ localStorage.removeItem('kvm');
-    if(sess && sess.role==='player' && sess.code && sess.playerId)
+    if(sess && sess.code && sess.playerId)
       // Accidental Kadakk Purathu: identity keep, same code+peru rejoin restore.
       localStorage.setItem('kvmReconnect', JSON.stringify({code:sess.code,playerId:sess.playerId}));
     else localStorage.removeItem('kvmReconnect');
@@ -5262,6 +5279,7 @@ function renderHome(err, unlockCode=false){
   const nameLocked = false; // peru manually type cheyyanam
   const joinCard = `
       <div class="choice joincard">
+        ${deep ? '' : '<button type="button" class="btn phonehostbtn" id="hostToggle">📱 Phone-il Host cheyyu<span>TV venda — ee phone thanne host, nee join-um cheyyam</span></button>'}
         <div class="jointop">
           <div class="jointop-head">
             <h2>Party-yil keru!</h2>
@@ -5309,15 +5327,14 @@ function renderHome(err, unlockCode=false){
           : rejoinMode
           ? 'Wrong peru / wrong character aayaal rejoin pattilla bhai. Exited aal thanne kayaranam.'
           : 'Peru ulla avatar choose cheythaal aa peru fill aavum, edit-um cheyyam. Peru illathathinu nee thanne peru idu. Peru must aanu bhai; photo optional aanu.'}</div>
-        <button type="button" class="modelink" id="hostToggle">TV-il host cheyyano?</button>
       </div>`;
   const hostCard = `
       <div class="choice hostcard">
-        <h2>TV-yil host cheyyu</h2>
-        <p>Host cheythaal room code-um QR-um screen-il varum.<br>Ellavarum phone-il QR scan cheythu join cheyyatte!</p>
+        <button type="button" class="btn soft phonehostbtn" id="joinToggle">🎮 Party-yil keru<span>Room code undenkil join cheyyu</span></button>
+        <h2>📱 Host cheyyu</h2>
+        <p>TV aayalum phone aayalum host cheyyam — TV venda!<br>Room code-um QR-um varum, bakki ellavarum phone-il join cheyyatte. Host phone-il nee thanne join-um cheyyam.</p>
         ${gameCardsHtml(homeGame,'data-homegame')}
-        <button class="btn" id="hostBtn">📺 TV-il Host cheyyu</button>
-        <button type="button" class="modelink" id="joinToggle">Phone-il join cheyyano?</button>
+        <button class="btn" id="hostBtn">📱 Host cheyyu — TV venda</button>
       </div>`;
   app.innerHTML = `
     <div class="hero${deep ? ' compact' : ''}">
@@ -5756,8 +5773,9 @@ function render(){
   syncBackgroundMusic(); // host TV BGM ella game-ilum; phones silent
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
-  const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><button type="button" tabindex="0" class="btn soft shelfbtn topvere" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer roomcode">Room ${esc(state.code||'')}</span></div>`;
+  const isActor = !isHost && state.you && state.you.id===state.actorId; // host view-il secret illa
+  const dualPhone = !!(me.hostToken && me.playerId);
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><button type="button" tabindex="0" class="btn soft shelfbtn topvere" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>${dualPhone?`<button type="button" tabindex="0" class="btn soft shelfbtn viewtoggle" id="viewToggleBtn">${isHost?'📱 Ente phone view':'🎛️ Host controls'}</button>`:''}<span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer roomcode">Room ${esc(state.code||'')}</span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -5844,6 +5862,8 @@ function render(){
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
       </div>`;
     }
+    if(isHost && !me.playerId)
+      h += `<div class="hostjoinstrip"><b>📱 Njanum kalikkam</b><span>TV illathe ee phone-il thanne host + join:</span><input id="hostJoinName" placeholder="Ninte peru" maxlength="20" autocomplete="name" value="${esc(joinDraft.name||'')}"><button type="button" class="btn" id="hostSelfJoinBtn">Ee phone-il join cheyyu</button></div>`;
     h += `<div class="lobbygrid">${left}${right}</div>`;
   }
 
@@ -6103,7 +6123,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-01-nine-games';
+const CLIENT_BUILD='2027-01-01-phone-host';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -6934,6 +6954,7 @@ function impVoteStatus(im){
   return `<div class="impvotestatus"><div class="lbl">🗳️ Voting status · ${voted.size}/${state.players.length} vote cheythu</div><div class="impvotestatusrows">${rows}</div></div>`;
 }
 function impPowersHtml(im){
+  if(me && me.role==='host') return ''; // host view-il Kallan powers/secret illa
   const pw=im.myPowers;
   if(!pw) return '';
   const mine=!!(state.you && state.you.id===im.currentClueId);
@@ -6966,7 +6987,7 @@ function imposterHtml(isHost){
     h+=wordCard;
     h+=`<div class="impplayers impclueorder">${(im.order||[]).map((id,i)=>{const pl=impPlayer(id);return pl?`<span class="impplayer ${id===im.currentClueId?'now':(i<im.clueIndex?'done':'')}">${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span>${i<im.clueIndex?' ✓':''}</span>`:'';}).join('')}</div>`;
     h+=impPowersHtml(im);
-    if(state.you && state.you.id===im.currentClueId)
+    if(!isHost && state.you && state.you.id===im.currentClueId)
       h+=`<button class="btn" id="impClueBtn" style="max-width:420px;margin:0 auto">Clue paranjhu ✅ Adutha aal</button>`;
     else if(isHost)
       h+=`<button class="btn soft" id="impDiscussBtn" style="max-width:420px;margin:0 auto">${(im.clueRound||1)<(im.clueRounds||3)?'Ellarum clue paranjhu → Clue round '+((im.clueRound||1)+1)+'/'+(im.clueRounds||3):'Ellarum clue paranjhu → Vote thudangu 🗳️'}</button>`;
@@ -7019,7 +7040,7 @@ function imposterHtml(isHost){
     const guesser=impPlayer(im.guessBy);
     h+=`<p class="bigline">Imposter pidichu! 🎉 ${guesser?esc(guesser.name):''}</p>
         <p class="muted" style="font-weight:800">Sherikkulla word guess cheythaal +5 point ${remain!==null?'(<span id="timerNum">'+remain+'</span> sec)':''}</p>`;
-    if(im.guessOptions && state.you && state.you.id===im.guessBy)
+    if(!isHost && im.guessOptions && state.you && state.you.id===im.guessBy)
       h+=`<div class="impvote">${im.guessOptions.map(w=>`<button class="impvotebtn" data-impguess="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     else h+=`<p class="muted" style="font-weight:700">Imposter word guess cheyyunnu...</p>`;
     if(im.reveal&&im.reveal.funnyComment) h+=`<div class="impfunny">${esc(im.reveal.funnyComment)}</div>`;
@@ -7634,6 +7655,18 @@ async function act(action, extra={}){
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
   on('#leaveBtn',()=>leave());
+  on('#viewToggleBtn',()=>{ if(!me||!me.hostToken||!me.playerId) return;
+    me={...me,role:me.role==='host'?'player':'host'}; save(); lastSig=''; render(); });
+  on('#hostSelfJoinBtn',async()=>{
+    const inp=$('#hostJoinName'); const name=(inp?inp.value:'').trim();
+    if(!name){ if(inp) inp.focus(); alert('Aadyam ninte peru adikku bhai!'); return; }
+    joinDraft.name=name; try{localStorage.setItem('kvmName',name);}catch(e){}
+    const btn=$('#hostSelfJoinBtn'); if(btn){btn.disabled=true;btn.textContent='Join cheyyunnu…';}
+    try{
+      const r=await api('/api/join',{code:me.code,name,avatar:uploadedAvatar||undefined});
+      me={...me,role:'player',playerId:r.playerId}; save(); lastSig=''; poll();
+    }catch(e){ if(btn){btn.disabled=false;btn.textContent='Ee phone-il join cheyyu';} alert(friendlyJoinError(e)); }
+  });
   on('#shuffleBtn',()=>{ shuffleAnimUntil=Date.now()+900;
     document.querySelectorAll('.teams').forEach(t=>t.classList.add('shuffling'));
     let tk=0; const tiv=setInterval(()=>{ sfx.tick(); if(++tk>5) clearInterval(tiv); },110);
