@@ -4145,6 +4145,22 @@ html,body{height:100%}
 try{ var bc=(new URLSearchParams(location.search).get('code')||'').toUpperCase().trim();
   if(/^[A-Z0-9]{4}$/.test(bc)) document.getElementById('bootLoadTxt').textContent=
     'Room '+bc+'-ilekku kerunnu… ⏳'; }catch(e){}
+setTimeout(function(){
+  var b=document.getElementById('bootLoad'); if(!b) return;
+  var t=document.getElementById('bootLoadTxt');
+  if(t) t.textContent='Load aavan samayam edukkunnu bhai 😅';
+  var d=document.createElement('div');
+  d.style.cssText='margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+  d.innerHTML='<button id="bootRetry" style="font-size:16px;font-weight:800;padding:14px 20px;border-radius:14px;border:0;background:#7a1224;color:#fff">🔄 Veendum try cheyyu</button>'
+    +'<button id="bootJoin" style="font-size:16px;font-weight:800;padding:14px 20px;border-radius:14px;border:2px solid #7a1224;background:#fff;color:#7a1224">🎮 Join page</button>';
+  b.appendChild(d);
+  document.getElementById('bootRetry').onclick=function(){ location.reload(); };
+  document.getElementById('bootJoin').onclick=function(){
+    try{ localStorage.removeItem('kvm'); }catch(e){}
+    var c=''; try{ c=(new URLSearchParams(location.search).get('code')||'').toUpperCase().trim(); }catch(e){}
+    location.replace(/^[A-Z0-9]{4}$/.test(c)?'/?code='+c:'/?home=1');
+  };
+},7000);
 </script>
 
 <script>
@@ -4187,7 +4203,7 @@ if(me){ try{ localStorage.setItem('kvm',JSON.stringify(me));
   if(forceHome || (new URLSearchParams(location.search).has('code') && !qrVerifyCode))
     try{ history.replaceState(null,'','/'); }catch(e){}
 }
-let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = localStorage.getItem('kvmMute')==='1';
+let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = (()=>{ try{ return localStorage.getItem('kvmMute')==='1'; }catch(e){ return false; } })();
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
 
@@ -4254,7 +4270,7 @@ const charById = id => CHARACTERS.find(c=>c.id===id);
 /* Join = nickname (required) + optional selfie/photo upload.
    No character set right now; any avatar saved by an older version
    is ignored and cleared. */
-sessionStorage.removeItem('kvmAvatarSession');
+try{ sessionStorage.removeItem('kvmAvatarSession'); }catch(e){}
 let uploadedAvatar = null; // never auto-selected in join grid
 let savedCharAvatar = null; // reconnect heal only
 try{ const savedChar = localStorage.getItem('kvmAvatar');
@@ -8194,6 +8210,26 @@ function syncParaDrawing(){
   box.innerHTML=whStrokesSvg(state.para.strokes||[]);
 }
 let reconnecting=false, pollInFlight=false, pollQueued=false, roomMissingSince=0;
+let renderedOnce=false, bootFailSince=0, bootRecoveryShown=false;
+function showBootRecovery(){
+  if(renderedOnce || bootRecoveryShown || !me) return;
+  bootRecoveryShown=true;
+  app.className='wrap phase-home'; document.body.dataset.phase='home';
+  app.innerHTML='<div style="text-align:center;padding:14vh 16px">'
+    +'<div style="font-size:26px;font-weight:900">🥤 Keri Vaada Makkale</div>'
+    +'<div style="margin-top:12px;font-size:17px;font-weight:700;color:#75665a">Party load aayilla bhai 😅 Network/session issue aavam.</div>'
+    +'<div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+    +'<button id="bootRetry2" class="btn" style="padding:14px 20px">🔄 Veendum try cheyyu</button>'
+    +'<button id="bootJoin2" class="btn" style="padding:14px 20px">🎮 Join page</button></div></div>';
+  const r=$('#bootRetry2'), j=$('#bootJoin2');
+  if(r) r.onclick=()=>{ bootFailSince=0; bootRecoveryShown=false; poll(); };
+  if(j) j.onclick=()=>leave(false);
+}
+function noteBootFailure(){
+  if(renderedOnce) return;
+  if(!bootFailSince) bootFailSince=Date.now();
+  if(Date.now()-bootFailSince>6000) showBootRecovery();
+}
 // Pazhaya session room poyi/kicked + puthiya QR scan: scanned room-inte
 // join screen immediate, code auto-entered+locked, lookup auto.
 function switchToQrJoin(){
@@ -8218,16 +8254,17 @@ async function pollOnce(){
       // Session restore (screen off / app switch never exits a player):
       // reconnect same code+playerId -> same player, same team.
       reconnecting=true;
-      try{ await api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined});
+      try{ await api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined},4000);
         reconnecting=false; return pollOnce(); }
       catch(e){ reconnecting=false;
         if(switchToQrJoin()) return; // puthiya QR room join screen
         // Kicked/truly exited: 10 sec retry kazhinjaal strict rejoin screen.
         if(!roomMissingSince) roomMissingSince=Date.now();
-        if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
+        noteBootFailure();
+        if(renderedOnce && Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
         return; }
     }
-    roomMissingSince=0;
+    roomMissingSince=0; bootFailSince=0; bootRecoveryShown=false;
     if(qrVerifyCode){ qrVerifyCode=''; // pazhaya party live: athil thanne
       try{ history.replaceState(null,'','/'); }catch(e){} }
     const prevPhase=state&&state.phase;
@@ -8242,14 +8279,15 @@ async function pollOnce(){
     }
     else if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; lastParaStrokesSig=JSON.stringify((state.para&&state.para.strokes)||[]); }
     else syncParaDrawing();
-    showReactions(); effects();
+    renderedOnce=true; showReactions(); effects();
   }catch(e){
+    noteBootFailure();
     // Room error transient aavam (deploy/network): session clear cheyyanda.
     // Host room close cheythathaanenkil 10 sec kazhinju home pokum.
     if(gen===sessionGen && me===sess && String(e.message).includes('Room')){
       if(switchToQrJoin()) return; // scanned room join, 10s wait venda
       if(!roomMissingSince) roomMissingSince=Date.now();
-      if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
+      if(renderedOnce && Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
     }
   }
 }
