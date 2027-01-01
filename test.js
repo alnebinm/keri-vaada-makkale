@@ -3117,6 +3117,82 @@ async function api(path, body) {
     ok(home2.includes('REJECTED'), 'peru client: rejected answers marked clearly');
   }
 
+  // Peru real-time autosave: type cheyyumbo field save, submit venda.
+  {
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Nabz','Thankamma','Joppan']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const L = st.peru.letter, round = st.peru.round;
+    // Oro field-um separate peruDraft (client debounce send), submit illa.
+    const typed = [
+      [L+'name', L+'place', L+'thing', L+'aan', L+'song'],
+      [L+'name2', L+'place2', '', L+'aan', ''],
+      [L+'name3', '', '', '', ''],
+    ];
+    for (let i = 0; i < 3; i++)
+      for (let cat = 0; cat < 5; cat++)
+        if (typed[i][cat])
+          st = (await api('/api/act', { code, playerId: ps[i].id, action: 'peruDraft',
+            cat, value: typed[i][cat], round, letter: L })).json;
+    ok(st.phase === 'peru-play' && st.peru.submittedIds.length === 0,
+       'peru autosave: draft save submitted alla, auto-review illa');
+    ok(st.peru.savedCounts[ps[0].id] === 5 && st.peru.savedCounts[ps[1].id] === 3
+       && st.peru.savedCounts[ps[2].id] === 1
+       && st.peru.savedIds.length === 3,
+       'peru autosave: saved counts 5/3/1 TV status-inu');
+    const ownView = (await api('/api/state', { code, playerId: ps[1].id })).json;
+    const hostView2 = (await api('/api/state', { code, hostToken: host })).json;
+    ok(JSON.stringify(ownView.peru.myAnswers) === JSON.stringify(typed[1])
+       && ownView.peru.mySavedCount === 3
+       && !JSON.stringify(hostView2).includes(L+'name2')
+       && !JSON.stringify(ownView).includes(L+'name3'),
+       'peru autosave: own typed answers restore, others/host leak illa');
+    // Edit one field: latest value, bakki fields nilkkum.
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruDraft',
+      cat: 0, value: L+'newname', round, letter: L });
+    // Stale round draft ignore (debounce pazhaya round overwrite venda).
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruDraft',
+      cat: 1, value: L+'staleword', round: round + 9, letter: L });
+    const edited = (await api('/api/state', { code, playerId: ps[0].id })).json;
+    ok(edited.peru.myAnswers[0] === L+'newname'
+       && edited.peru.myAnswers[1] === L+'place'
+       && edited.peru.myAnswers[3] === L+'aan',
+       'peru autosave: field edit latest, bakki nilkkum, stale round ignore');
+    // Host review (submit aarum cheythilla): autosaved answers varanam.
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
+    const rowsA = st.peru.review.rows;
+    const rowOf = i => rowsA.find(r => r.playerId === ps[i].id);
+    ok(st.phase === 'peru-review'
+       && rowOf(0).cells[0].text === L+'newname'
+       && rowOf(1).cells[3].text === L+'aan'
+       && rowOf(2).cells[0].text === L+'name3'
+       && rowOf(2).cells[1].text === '',
+       'peru autosave: host review unsubmitted typed answers kaanikkum');
+    ok(rowOf(0).cells[3].duplicate && rowOf(0).cells[3].previewPoints === 5,
+       'peru autosave: same word split preview autosaved answers-ilum');
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
+    ok(st.peru.reveal.points[ps[0].id] === 45
+       && st.peru.reveal.points[ps[1].id] === 25
+       && st.peru.reveal.points[ps[2].id] === 10,
+       'peru autosave: results points 45/25/10 got '
+       + ps.map(x => st.peru.reveal.points[x.id]).join('/'));
+    // Client wiring: debounce peruDraft + submit venda wording.
+    const home3 = await (await fetch(BASE + '/')).text();
+    ok(home3.includes("action:'peruDraft'") && home3.includes('peruQueueSave')
+       && home3.includes('Submit venda') && home3.includes('peruSaveStatus'),
+       'peru client: per-field debounce autosave + submit venda');
+    const srvSrc = require('fs').readFileSync(__dirname + '/server.js', 'utf8');
+    const wrkSrc = require('fs').readFileSync(__dirname + '/worker.js', 'utf8');
+    ok(srvSrc.includes('function peruDraft') && wrkSrc.includes('function peruDraft')
+       && srvSrc.includes('peruDeadline') && srvSrc.includes('peruStartReview(room); return true'),
+       'peru autosave: worker/server synced, timer deadline review same answers');
+  }
+
   // Kannu Chimmi Kollam (Wink Murder): detective public, murderer
   // secret, victim die tap, limited guesses, fair role rotation.
   {

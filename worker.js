@@ -1847,6 +1847,32 @@ function peruResults(room){
   room.commentary=dupCount?'Same answer vannu makkale! 😂 Point split cheythu!':'Results itha! Aarkku ettavum point? 🎉';
   room.lastActivity=Date.now();
 }
+// Real-time autosave (NEBIN): type cheyyumbo thanne oro field-um
+// server-il save aavum, submit venda. Timer theernnaalum host
+// review-ilekku poyaalum latest typed answers thanne review-il varum
+// (peruBuildReview p.answers-il ninnu aanu edukunnathu).
+function peruDraft(room, player, body){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-play' || !body || typeof body!=='object') return;
+  // Debounced send pazhaya round-inte aanel puthiya round overwrite
+  // cheyyaruthu: round/letter mismatch ignore.
+  if(body.round!=null && +body.round!==p.round) return;
+  if(body.letter && body.letter!==p.letter) return;
+  const cur=PERU_CATEGORIES.map((cat,i)=>{
+    const old=Array.isArray(p.answers[player.id])?p.answers[player.id][i]:'';
+    return String(old==null?'':old).trim().slice(0,40);
+  });
+  if(Array.isArray(body.answers)){
+    body.answers.forEach((v,i)=>{
+      if(i<PERU_CATEGORIES.length) cur[i]=String(v==null?'':v).trim().slice(0,40);
+    });
+  } else if(Number.isInteger(body.cat) && body.cat>=0 && body.cat<PERU_CATEGORIES.length){
+    cur[body.cat]=String(body.value==null?'':body.value).trim().slice(0,40);
+  } else return;
+  p.answers[player.id]=cur;
+  room.lastActivity=Date.now();
+  // Draft submitted alla: auto-review illa, timer/host review mathram.
+}
 function peruSubmit(room, player, answers){
   const p=normalizePeru(room);
   if(room.phase!=='peru-play') return;
@@ -1913,6 +1939,17 @@ function publicPeru(room, viewer){
     rounds:p.rounds, round:p.round||0, timerSec:p.timerSec,
     letter:inGame?p.letter:null,
     submittedIds:Object.keys(p.submitted).filter(id=>room.players.some(pl=>pl.id===id)),
+    // Autosave progress mathram (answers alla): TV-yil aaru ethra
+    // field type cheythu ennu kaanam, words leak aavilla.
+    savedCounts:Object.fromEntries(room.players.map(pl=>[pl.id,
+      (Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[])
+        .filter(v=>String(v||'').trim()).length])),
+    savedIds:room.players
+      .filter(pl=>(Array.isArray(p.answers[pl.id])?p.answers[pl.id]:[])
+        .some(v=>String(v||'').trim()))
+      .map(pl=>pl.id),
+    mySavedCount:meId && Array.isArray(p.answers[meId])
+      ?p.answers[meId].filter(v=>String(v||'').trim()).length:0,
     playerCount:room.players.length,
     // Own answers only, so a phone refresh restores them; others' stay
     // hidden until results. Review rows go to the host/TV only —
@@ -5007,6 +5044,8 @@ export class GameDO {
         winkDie(room, player);
       } else if (a === 'winkGuess') {
         winkGuess(room, player, body.targetId);
+      } else if (a === 'peruDraft') {
+        peruDraft(room, player, body);
       } else if (a === 'peruSubmit') {
         peruSubmit(room, player, body.answers);
       } else if (a === 'peruNext' && room.phase === 'peru-reveal') {
