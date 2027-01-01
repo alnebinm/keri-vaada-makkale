@@ -4085,17 +4085,37 @@ const forceHome = new URLSearchParams(location.search).get('home')==='1';
 // Dummy punishment screen for UI testing: /?test=punishment
 // Local only — no server room, real session/storage untouched.
 const testPunishment = new URLSearchParams(location.search).get('test')==='punishment';
-if(forceHome){ try{ localStorage.removeItem('kvm');
-  // kvmReconnect keep cheyyum: ariyathe Kadakk Purathu adichalum same
-  // code+peru vechu thirichu kayaran (auto-join illa, Join adikkanam).
-  sessionStorage.removeItem('kvmAvatarSession'); }catch(e){} }
+// Persistent party session (NEBIN): once joined/hosted, refresh, game
+// switch, finished/lobby, QR scan, ?home=1 — onnum session clear
+// cheyyilla. Only explicit Kadakk Purathu clears. Truly exited aal
+// mathram strict same code+peru+character rejoin.
+// Canonical domain migration: workers.dev/www localStorage vere aanu,
+// athaanu veendum code adikkendi vannathu. Session fragment vazhi
+// canonical kerivaadamakkale.com-ilekku kondu pokum, pinne clean.
+try{
+  const frag=new URLSearchParams(location.hash.replace(/^#/,''));
+  const migrated=validStoredSession(JSON.parse(frag.get('kvmSession')||'null'));
+  if(migrated && !testPunishment){
+    localStorage.setItem('kvm',JSON.stringify(migrated));
+    if(migrated.role==='player') localStorage.setItem('kvmReconnect',
+      JSON.stringify({code:migrated.code,playerId:migrated.playerId}));
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+}catch(e){}
 let me = null;
-if(!forceHome && !testPunishment) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
-// kvmReconnect auto-restore illa: exited aal same code manually adichu,
-// same peru type cheythu, same character choose cheythaal mathram rejoin.
+if(!testPunishment) try{ me = validStoredSession(JSON.parse(localStorage.getItem('kvm') || 'null')); }catch(e){}
+if(!testPunishment && /^(keri-vaada-makkale\.alnebin-4f2\.workers\.dev|www\.kerivaadamakkale\.com)$/.test(location.hostname)){
+  const dest=new URL(location.pathname+location.search,'https://kerivaadamakkale.com');
+  if(me) dest.hash='kvmSession='+encodeURIComponent(JSON.stringify(me));
+  location.replace(dest.href);
+}
 if(me){ try{ localStorage.setItem('kvm',JSON.stringify(me));
   if(me.role==='player') localStorage.setItem('kvmReconnect',
-    JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){} }
+    JSON.stringify({code:me.code,playerId:me.playerId})); }catch(e){}
+  // Joined aal home/deep-link-il vannalum same roomilekku thanne.
+  if(forceHome || new URLSearchParams(location.search).has('code'))
+    try{ history.replaceState(null,'','/'); }catch(e){}
+}
 let state = null, lastReactionId = 0, lastPhase = '', shuffleAnimUntil = 0, sessionGen = 0, muted = localStorage.getItem('kvmMute')==='1';
 const TEAM_NAMES = ['Team Chakka','Team Manga','Team Pazham','Team Thenga'];
 const STICKERS = ['Adipoli!','Pavanayi shavamayi!','Nee po mone Dinesha!','Sadhanam kayyilundo?','Ente ponno!','Kidu!','Poli sanam!','Ayyo paavam!','Mass da!','Chumma iru!','Veendum vaada!','Super machane!'];
@@ -4178,7 +4198,7 @@ const deepParams = new URLSearchParams(location.search);
 const deepJoin = deepParams.has('code');
 const deepJoinCode = (deepParams.get('code')||'').toUpperCase().trim();
 let codeLocked = false; // QR/deep code prefill illa, manually adikkanam
-let deepJoinPending = deepJoin && !testPunishment && !(me && me.role==='player' && me.code===deepJoinCode);
+let deepJoinPending = deepJoin && !testPunishment && !me; // joined aal QR scan cheythaalum same party
 let joinError = '';
 let deepFocusDone = false;
 let rejoinInfo = null; // {code,started,exited:[{avatar}]}
@@ -5054,6 +5074,11 @@ async function lookupRejoin(code, force=false){
 let homeAlt = false;
 let homeGame = 'keri'; // phone: reveal host; small desktop: reveal join
 function renderHome(err, unlockCode=false){
+  if(me && !testPunishment){ // persistent party: home join screen venda
+    deepJoinPending=false;
+    if(state) render(); else poll();
+    return;
+  }
   if(err !== undefined) joinError = err;
   if(unlockCode) codeLocked = false;
   const deep = deepJoinPending;
@@ -5438,7 +5463,7 @@ function qrSvg(text){
   return `<svg viewBox="-4 -4 ${size+8} ${size+8}" width="176" height="176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to join the game" shape-rendering="crispEdges" style="color-scheme:light;forced-color-adjust:none;background:#ffffff"><rect x="-4" y="-4" width="${size+8}" height="${size+8}" fill="#ffffff" style="fill:#ffffff;forced-color-adjust:none"/><path d="${d}" fill="#000000" style="fill:#000000;forced-color-adjust:none"/></svg>`;
 }
 // QR-GEN-END
-const JOIN_URL_BASE = 'https://keri-vaada-makkale.alnebin-4f2.workers.dev/';
+const JOIN_URL_BASE = 'https://kerivaadamakkale.com/'; // canonical: session ore domain-il
 let qrCache = {code:'', svg:''};
 function qrSvgForCode(code){
   if(qrCache.code!==code){
@@ -5642,6 +5667,8 @@ function render(){
         <button class="btn" id="startBtn" ${state.players.length<teamCount()*2?'disabled':''}>${state.players.length<teamCount()*2?'Thudangaan '+(teamCount()*2)+' kalikkar venam ('+teamCount()+' team)':'Abhinaya Samrat thudangu 🎬'}</button></div>
         `}
       </div>`;
+    } else if(lobbyView==='shelf') {
+      right = shelfHtml(state); // phone-ilum Vere Game shelf
     } else {
       right = `<div class="card waiting keri">
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
@@ -5654,6 +5681,7 @@ function render(){
         ${howtoHtml(state.gameType||'keri',state.imposter&&state.imposter.variant)}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
+        <button type="button" class="btn soft shelfbtn" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>
       </div>`;
     }
     h += `<div class="lobbygrid">${left}${right}</div>`;
@@ -7132,8 +7160,8 @@ function punishmentDone(){
 }
 function punishScreenClass(){ return punishmentDone()?'punish-done':'punish-active'; }
 function endActionsHtml(isHost){
-  return isHost?'<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button><button type="button" class="btn soft" id="vereGameBtn">🎮 Vere Game Kalikkam</button></div>'
-    :'<p class="muted" style="font-weight:700">Host vere game choose cheyyum — same room, code veendum adikkanda 👍</p>';
+  // TV + phone randilum: same room/players, code veendum adikkanda.
+  return '<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button><button type="button" class="btn soft" id="vereGameBtn">🎮 Vere Game Kalikkam</button></div>';
 }
 function punishRestartHtml(isHost){
   // Vere Game / Veendum always on finished screen: punishment kazhiyaan
@@ -7745,7 +7773,7 @@ function bind(){
     hostAction('shuffle'); });
   on('#startBtn',()=>{ if(state.gameType==='keri') playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
-  on('#restartBtn',()=>{ lobbyView='game'; hostAction('restart'); });
+  on('#restartBtn',()=>{ lobbyView='game'; if(me&&me.role==='host') hostAction('restart'); else act('restartGame'); });
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
   const wn=$('#winnerNextBtn'); if(wn && lastWinnerFocusCode!==state.code+state.turnIndex){ lastWinnerFocusCode=state.code+state.turnIndex; requestAnimationFrame(()=>wn.focus({preventScroll:true})); }
   on('#punishBtn',()=>hostAction('punishmentSpin'));
@@ -7757,9 +7785,9 @@ function bind(){
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
   on('#gamesShelfBtn',()=>{ lobbyView='shelf'; render(); });
   bindBugBox('shelf');
-  on('#vereGameBtn',()=>{ lobbyView='shelf'; hostAction('restart'); });
+  on('#vereGameBtn',()=>{ lobbyView='shelf'; if(me&&me.role==='host') hostAction('restart'); else act('vereGame'); });
   on('#backToGameBtn',()=>{ lobbyView='game'; render(); });
-  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; hostAction('settings',{gameType:b.dataset.game}); });
+  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; if(me&&me.role==='host') hostAction('settings',{gameType:b.dataset.game}); else act('chooseGame',{gameType:b.dataset.game}); });
   document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
   document.querySelectorAll('[data-minianswer]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('miniAnswer',{choice:+b.dataset.minianswer}); });
   on('#miniNextBtn',()=>{ if(me && me.role==='host') hostAction('miniNext'); else act('miniNext'); });
@@ -8092,7 +8120,7 @@ function syncParaDrawing(){
   lastParaStrokesSig=sig;
   box.innerHTML=whStrokesSvg(state.para.strokes||[]);
 }
-let reconnecting=false, pollInFlight=false, pollQueued=false;
+let reconnecting=false, pollInFlight=false, pollQueued=false, roomMissingSince=0;
 async function pollOnce(){
   if(testPunishment || !me || deepJoinPending) return;
   const gen=sessionGen, sess=me;
@@ -8105,8 +8133,13 @@ async function pollOnce(){
       reconnecting=true;
       try{ await api('/api/join',{code:sess.code,playerId:sess.playerId,avatar:uploadedAvatar||savedCharAvatar||undefined});
         reconnecting=false; return pollOnce(); }
-      catch(e){ reconnecting=false; leave(false); return; }
+      catch(e){ reconnecting=false;
+        // Kicked/truly exited: 10 sec retry kazhinjaal strict rejoin screen.
+        if(!roomMissingSince) roomMissingSince=Date.now();
+        if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
+        return; }
     }
+    roomMissingSince=0;
     state = fresh;
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
@@ -8115,7 +8148,12 @@ async function pollOnce(){
     else syncParaDrawing();
     showReactions(); effects();
   }catch(e){
-    if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(false); }
+    // Room error transient aavam (deploy/network): session clear cheyyanda.
+    // Host room close cheythathaanenkil 10 sec kazhinju home pokum.
+    if(gen===sessionGen && me===sess && String(e.message).includes('Room')){
+      if(!roomMissingSince) roomMissingSince=Date.now();
+      if(Date.now()-roomMissingSince>10000){ roomMissingSince=0; leave(false); }
+    }
   }
 }
 // Heartbeat poll: never overlap requests; a wake/focus/online trigger
@@ -8154,7 +8192,7 @@ window.addEventListener('pageshow',ev=>{
     // no reload. A still-valid stored session resyncs as before.
     let stored=null;
     try{ stored=validStoredSession(JSON.parse(localStorage.getItem('kvm')||'null')); }catch(e){}
-    const leftHome=new URLSearchParams(location.search).get('home')==='1';
+    const leftHome=false; // ?home=1 session clear cheyyilla, Kadakk mathram
     const sameSession=!!(me && stored && stored.code===me.code
       && stored.role===me.role && stored.hostToken===me.hostToken
       && stored.playerId===me.playerId);
