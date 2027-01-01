@@ -1440,7 +1440,7 @@ async function api(path, body) {
      && home.includes('.punishscreen .tdcard{aspect-ratio:auto;min-height:150px'),
      'punishment full separate screen, restart below cards no overlap');
   ok(home.includes('function stateSig(st)')
-     && home.includes("'_fetchedAt','serverNow','lastSeen'")
+     && home.includes("'_fetchedAt','serverNow','build','lastSeen'")
      && home.includes('const sig = stateSig(state);')
      && home.includes('lastTdRevealKey')
      && home.includes("const tdFlip = mode==='truthdare' && tdKey!==lastTdRevealKey;"),
@@ -3175,6 +3175,19 @@ async function api(path, body) {
        && edited.peru.myAnswers[1] === L+'place'
        && edited.peru.myAnswers[3] === L+'aan',
        'peru autosave: field edit latest, bakki nilkkum, stale round ignore');
+    // Pazhaya page / vere tab blank autosave+submit save aaya
+    // answers kalayilla (NEBIN: thoppil joppan blank vannu).
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruDraft',
+      answers: ['','','','',''], round, letter: L });
+    await api('/api/act', { code, playerId: ps[1].id, action: 'peruSubmit',
+      answers: ['','','','',''] });
+    const kept = (await api('/api/state', { code, playerId: ps[0].id })).json;
+    const kept1 = (await api('/api/state', { code, playerId: ps[1].id })).json;
+    ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
+       && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
+       'peru autosave: blank overwrite illa, save aaya answers nilkkum');
+    ok(kept.build === '2027-01-01-peru2',
+       'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
     const rowsA = st.peru.review.rows;
@@ -3205,6 +3218,10 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
+    ok(home3.includes("CLIENT_BUILD='2027-01-01-peru2'") && home3.includes('fresh.build!==CLIENT_BUILD')
+       && home3.includes('data-perukey') && home3.includes('mySavedCount')
+       && home3.includes('peruSavePending={answers,round,letter}'),
+       'peru client: old page auto-reload, stale DOM guard, saved-count verify');
     ok(home3.includes('const peruTyping') && home3.includes('syncPeruStatusInPlace()')
        && home3.includes('const focusSelStart=ae && ae.selectionStart!=null')
        && home3.indexOf('const focusSelStart') < home3.indexOf('app.innerHTML = h;')
@@ -3303,6 +3320,10 @@ async function api(path, body) {
        && ai('Earattupetta','E','sthalam').accepted && ai('Eerattupetta','E','sthalam').accepted
        && ai('Mavelikkara','M','sthalam').accepted && ai('Edappally','E','sthalam').accepted,
        'kerala sthalam AI: real places + spelling variants accept');
+    ok(ai('Ayilakkad','A','sthalam').accepted && ai('Ayiroorpara','A','sthalam').accepted
+       && ai('Ayiroorpaara','A','sthalam').accepted && ai('Arambram','A','sthalam').accepted
+       && ai('Attakulangara','A','sthalam').accepted && ai('Angadipuram','A','sthalam').accepted,
+       'kerala sthalam AI: cheriya localities Ayilakkad/Ayiroorpara/Arambram accept');
     ok(!ai('London','L','sthalam').accepted && !ai('Mumbai','M','sthalam').accepted
        && !ai('Haripadpuram','H','sthalam').accepted && !ai('Fakeplace','F','sthalam').accepted
        && ai('London','L','sthalam').reason.includes('Kerala sthalam list-il illa'),
@@ -3343,6 +3364,19 @@ async function api(path, body) {
     ok(!cellOf(2).ai.accepted && cellOf(2).accepted === false
        && cellOf(2).ai.reason.includes('Kerala sthalam list-il illa'),
        'kerala sthalam E2E: fake place AI reject, host override mathram');
+    // Manual split: host randu different peru cells 🔀 mark cheythaal
+    // split group (5 veetham), results-ilum same.
+    await api('/api/host', { code, hostToken: host, action: 'peruSplit', playerId: ps[0].id, cat: 0 });
+    st = (await api('/api/host', { code, hostToken: host, action: 'peruSplit', playerId: ps[2].id, cat: 0 })).json;
+    const mrow = i => st.peru.review.rows.find(r => r.playerId === ps[i].id);
+    ok(mrow(0).cells[0].manualSplit && mrow(0).cells[0].duplicate
+       && mrow(0).cells[0].previewPoints === 5 && mrow(2).cells[0].previewPoints === 5
+       && mrow(1).cells[0].previewPoints === 10,
+       'peru manual split: host mark cheytha cells split 5 veetham');
+    const home4 = await (await fetch(BASE + '/')).text();
+    ok(home4.includes('data-perusplit') && home4.includes("hostAction('peruSplit'")
+       && home4.includes('.wrap.phase-peru-review') && home4.includes('grid-auto-rows:minmax(0,1fr)'),
+       'peru client: Split button + TV review full width/height');
   }
 
   // Kannu Chimmi Kollam (Wink Murder): detective public, murderer

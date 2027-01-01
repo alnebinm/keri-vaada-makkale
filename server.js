@@ -1621,6 +1621,26 @@ function peruAiVerdict(text, letter, catKey){
 // Duplicate split preview for the review screen: same fuzzy grouping
 // as results, so "Maan x2" shows split 5 point BEFORE host taps
 // Results, and toggling Accept/Reject re-splits instantly.
+// Manual split (host mark): same column-il host 🔀 mark cheytha
+// cells oru group aayi split aavum, fuzzy nokkanda. Baaki cells
+// auto fuzzy group thanne.
+function peruSplitGroups(eligible, catIndex){
+  const manual=eligible.filter(r=>r.cells[catIndex].manualSplit);
+  const rest=eligible.filter(r=>!(manual.length>=2 && r.cells[catIndex].manualSplit));
+  const groups=[];
+  if(manual.length>=2) groups.push(manual);
+  const parent=rest.map((_,k)=>k);
+  const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
+  for(let a=0;a<rest.length;a++)
+    for(let b=a+1;b<rest.length;b++)
+      if(peruFuzzyDuplicate(rest[a].cells[catIndex].text, rest[b].cells[catIndex].text)){
+        const ra=find(a), rb=find(b);
+        if(ra!==rb) parent[ra]=rb;
+      }
+  const byRoot={};
+  rest.forEach((r,k)=>{ const root=find(k); (byRoot[root]=byRoot[root]||[]).push(r); });
+  return groups.concat(Object.values(byRoot));
+}
 function peruAnnotateReview(review){
     if(!review || !Array.isArray(review.rows)) return review;
     // Live room review: refresh Kerala sthalam AI verdict from dataset
@@ -1634,16 +1654,8 @@ function peruAnnotateReview(review){
   PERU_CATEGORIES.forEach((cat,i)=>{
     const eligible=review.rows.filter(r=>r.cells[i] && r.cells[i].accepted
       && r.cells[i].text.trim().length>=2);
-    const parent=eligible.map((_,k)=>k);
-    const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
-    for(let a=0;a<eligible.length;a++)
-      for(let b=a+1;b<eligible.length;b++)
-        if(peruFuzzyDuplicate(eligible[a].cells[i].text, eligible[b].cells[i].text)){
-          const ra=find(a), rb=find(b);
-          if(ra!==rb) parent[ra]=rb;
-        }
     const groups={};
-    eligible.forEach((r,k)=>{ const root=find(k); (groups[root]=groups[root]||[]).push(r); });
+    peruSplitGroups(eligible,i).forEach((members,k)=>{ groups[k]=members; });
     for(const row of review.rows){
       const cell=row.cells[i]; if(!cell) continue;
       cell.duplicate=false; cell.dupSize=1; cell.previewPoints=0; cell.dupNames=[];
@@ -1705,6 +1717,17 @@ function peruAcceptAll(room){
   room.commentary='Ellam accept cheythu ✅ Results kaanikku!';
   room.lastActivity=Date.now();
 }
+function peruSplit(room, playerId, catIndex){
+  const p=normalizePeru(room);
+  if(room.phase!=='peru-review' || !p.review) return;
+  const row=p.review.rows.find(r=>r.playerId===playerId);
+  if(!row || !Number.isInteger(catIndex) || !row.cells[catIndex]) return;
+  const cell=row.cells[catIndex];
+  cell.manualSplit=!cell.manualSplit;
+  if(cell.manualSplit) cell.accepted=true;
+  peruAnnotateReview(p.review);
+  room.lastActivity=Date.now();
+}
 // Build results from the review: accepted words score, fuzzy-duplicate
 // groups split the 10 points equally (2 -> 5, 3 -> 3, 4 -> 3,
 // Math.round(10/n), minimum 1). Rejected/blank/cancelled = 0.
@@ -1716,6 +1739,7 @@ function peruBuildReveal(room, cancelledMap){
     cells:row.cells.map((cell,i)=>({
       text:cell.text, valid:!!cell.valid, accepted:!!cell.accepted,
       duplicate:false, dupSize:1, dupGroup:null, dupNames:[],
+      manualSplit:!!cell.manualSplit,
       points:0, awarded:0,
       cancelled:!!(cancelledMap && cancelledMap[row.playerId+'|'+i]),
     })),
@@ -1723,17 +1747,9 @@ function peruBuildReveal(room, cancelledMap){
   PERU_CATEGORIES.forEach((cat,i)=>{
     const eligible=rows.filter(r=>r.cells[i].accepted && !r.cells[i].cancelled
       && r.cells[i].text.trim().length>=2);
-    // Union-find fuzzy duplicate groups among accepted answers only.
-    const parent=eligible.map((_,k)=>k);
-    const find=k=>parent[k]===k?k:(parent[k]=find(parent[k]));
-    for(let a=0;a<eligible.length;a++)
-      for(let b=a+1;b<eligible.length;b++)
-        if(peruFuzzyDuplicate(eligible[a].cells[i].text, eligible[b].cells[i].text)){
-          const ra=find(a), rb=find(b);
-          if(ra!==rb) parent[ra]=rb;
-        }
+    // Manual host-marked split group + fuzzy duplicate groups.
     const groups={};
-    eligible.forEach((r,k)=>{ const root=find(k); (groups[root]=groups[root]||[]).push(r); });
+    peruSplitGroups(eligible,i).forEach((members,k)=>{ groups[k]=members; });
     let groupNo=0;
     for(const root of Object.keys(groups)){
       const members=groups[root], n=members.length;
@@ -1821,12 +1837,16 @@ function peruDraft(room, player, body){
     const old=Array.isArray(p.answers[player.id])?p.answers[player.id][i]:'';
     return String(old==null?'':old).trim().slice(0,40);
   });
+  // Blank overwrite illa: pazhaya page / vere tab blank autosave
+  // cheythaal save aaya answers pokilla (NEBIN: player blank vannu).
   if(Array.isArray(body.answers)){
     body.answers.forEach((v,i)=>{
-      if(i<PERU_CATEGORIES.length) cur[i]=String(v==null?'':v).trim().slice(0,40);
+      const t=String(v==null?'':v).trim().slice(0,40);
+      if(i<PERU_CATEGORIES.length && (t || !cur[i])) cur[i]=t;
     });
   } else if(Number.isInteger(body.cat) && body.cat>=0 && body.cat<PERU_CATEGORIES.length){
-    cur[body.cat]=String(body.value==null?'':body.value).trim().slice(0,40);
+    const t=String(body.value==null?'':body.value).trim().slice(0,40);
+    if(t || !cur[body.cat]) cur[body.cat]=t;
   } else return;
   p.answers[player.id]=cur;
   room.lastActivity=Date.now();
@@ -1837,8 +1857,11 @@ function peruSubmit(room, player, answers){
   if(room.phase==='peru-review'){ peruLateFill(room,player,answers); return; }
   if(room.phase!=='peru-play') return;
   const arr=Array.isArray(answers)?answers:[];
-  p.answers[player.id]=PERU_CATEGORIES.map((cat,i)=>
-    String(arr[i]==null?'':arr[i]).trim().slice(0,40));
+  const prev=Array.isArray(p.answers[player.id])?p.answers[player.id]:[];
+  p.answers[player.id]=PERU_CATEGORIES.map((cat,i)=>{
+    const t=String(arr[i]==null?'':arr[i]).trim().slice(0,40);
+    return t || String(prev[i]==null?'':prev[i]).trim().slice(0,40);
+  });
   p.submitted[player.id]=true;
   room.lastActivity=Date.now();
   if(room.players.length && room.players.every(pl=>p.submitted[pl.id])) peruStartReview(room);
@@ -4504,7 +4527,7 @@ function publicState(room, viewer) {
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
     superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
     actorId: room.actorId, actorName: actor?.name || null,
-    deadline: room.deadline, serverNow: Date.now(),
+    deadline: room.deadline, serverNow: Date.now(), build: '2027-01-01-peru2',
     commentary: room.commentary, lastReveal: room.lastReveal,
     hintUsed: room.hintUsed,
     // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
@@ -4892,6 +4915,8 @@ const api = {
         peruStartReview(room);
       } else if (a === 'peruAccept' && room.phase === 'peru-review') {
         peruAccept(room, body.playerId, body.cat, body.accepted);
+      } else if (a === 'peruSplit' && room.phase === 'peru-review') {
+        peruSplit(room, body.playerId, body.cat);
       } else if (a === 'peruAcceptAll' && room.phase === 'peru-review') {
         peruAcceptAll(room);
       } else if (a === 'peruResults' && room.phase === 'peru-review') {
