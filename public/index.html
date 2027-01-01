@@ -3088,6 +3088,29 @@ body[data-phase^="wh-"]{
 #whNextBtn{font-size:clamp(20px,3.6vh,30px)!important;padding:1.4vh 34px!important;
   border:4px solid #2b2118!important;border-radius:999px!important;
   box-shadow:6px 6px 0 rgba(43,33,24,.85);animation:whBounce 1.1s ease-in-out infinite}
+.whnavrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;
+  align-items:center;margin:1vh auto .4vh;width:fit-content;max-width:97%}
+.whnavbtn{font-size:clamp(17px,3vh,24px)!important;padding:1.2vh 26px!important;
+  border:4px solid #2b2118!important;border-radius:999px!important;
+  box-shadow:5px 5px 0 rgba(43,33,24,.85);width:auto!important}
+.whnavbtn:disabled{opacity:.35;box-shadow:none}
+.whnavpos{font-weight:900;color:#3b1d8f;font-size:clamp(14px,2.4vh,19px);
+  background:#fff;border:3px solid #2b2118;border-radius:999px;padding:5px 14px}
+button.whchainchip{font-family:inherit;cursor:pointer}
+button.whchainchip:disabled{opacity:.45;cursor:default}
+button.whchainchip:focus-visible,.whnavbtn:focus-visible,#whNextBtn:focus-visible{
+  outline:4px solid #e91e63;outline-offset:2px}
+.whpeoplebar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;
+  align-items:center;margin:.5vh auto;width:fit-content;max-width:97%}
+.whpeoplebar .whlink{font-weight:900;color:#3b1d8f}
+.whperson{display:inline-flex;align-items:center;gap:6px;font-family:inherit;
+  background:#fff;border:3px solid #2b2118;border-radius:999px;
+  padding:4px 12px 4px 5px;font-weight:900;cursor:pointer;
+  font-size:clamp(13px,2.2vh,17px);color:#3b1d8f;
+  box-shadow:3px 3px 0 rgba(43,33,24,.8)}
+.whperson.now{background:linear-gradient(135deg,#ffe66d,#ffd6e8);transform:scale(1.1)}
+.whperson:disabled{opacity:.45;cursor:default}
+.whperson:focus-visible{outline:4px solid #e91e63;outline-offset:2px}
 @keyframes whBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .whsimplescores h3{font-size:clamp(20px,3.4vh,29px)}
 .whsimplescore{border:3px solid #2b2118;border-radius:18px;padding:8px 16px;
@@ -6917,6 +6940,10 @@ const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7
 const WH_STICKERS=['😂','❤️','⭐','🔥','👑','🍌','🐘','🐱','☕','🌴','🎉','💩'];
 let whDraft={key:'',strokes:[],color:0,width:6,sticker:null};
 let whTextDraft={key:'',text:''};
+// Reveal browsing (NEBIN): munpathe aalude drawing/description thirichu
+// poyi kaanan previous/next. card=null aanel latest revealed card follow
+// cheyyum; browse cheyyumbo poll/host advance view-ne yank cheyyilla.
+let whRevealView={key:'',card:null,view:0,frontier:0};
 // Draft autosave (minimal): throttled silent save so disconnect/screen-off
 // doesn't blank the drawing/text. No UI, no re-render.
 let whDraftTimer=null, whDraftLast=0, whDraftSending=false, whDraftPending=false;
@@ -7028,18 +7055,28 @@ function whispersHtml(isHost){
   }
   if(state.phase==='wh-reveal'&&w.reveal){
     const r=w.reveal;
-    const latest=r.steps[r.steps.length-1]||null;
     // Chain progress: prompt -> draw/describe steps -> final guess cards.
+    // frontier = latest revealed card; viewCard = ippo kaanikkunnathu
+    // (previous/next vechu revealed cards-il thirichu pokaam).
     const totalCards=(r.totalSteps||r.steps.length)+2;
-    const nowCard=r.scored?totalCards-1:(r.revealStep||0);
+    const frontier=r.scored?totalCards-1:(r.revealStep||0);
+    const viewKey=(state.code||'')+':'+r.chainIndex;
+    if(whRevealView.key!==viewKey) whRevealView={key:viewKey,card:null,view:frontier,frontier};
+    const viewCard=whRevealView.card==null?frontier
+      :Math.max(0,Math.min(frontier,whRevealView.card));
+    whRevealView.view=viewCard; whRevealView.frontier=frontier;
+    const latest=viewCard>0&&viewCard<totalCards-1?r.steps[viewCard-1]||null:null;
     const cardIcon=i=>i===0?'🤫 Prompt':i===totalCards-1?'🎯 Guess':((i-1)%2===0?'🎨 Drawing':'💬 Description');
     const chainBar=`<div class="whchainbar">${Array.from({length:totalCards},(_,i)=>
-      `${i?'<span class="whlink">➜</span>':''}<span class="whchainchip ${i<nowCard?'done':i===nowCard?'now':''}">${i<nowCard?'✅ ':''}${cardIcon(i)}</span>`).join('')}</div>`;
+      `${i?'<span class="whlink">➜</span>':''}<button type="button" class="whchainchip ${i===viewCard?'now':i<=frontier?'done':''}" data-whcard="${i}" ${i>frontier?'disabled':''} aria-label="${cardIcon(i)} kaanikku">${i<frontier?'✅ ':''}${cardIcon(i)}</button>`).join('')}</div>`;
+    const peopleBar=(r.people&&r.people.length)?`<div class="whpeoplebar">${r.people.map(pp=>
+      `<button type="button" class="whperson ${pp.card===viewCard?'now':''}" data-whcard="${pp.card}" ${pp.card>frontier?'disabled':''} aria-label="${esc(pp.name)} card kaanikku">${avatarHtml({name:pp.name,avatar:pp.avatar})}<span>${esc(pp.name)}</span><small>${pp.kind==='prompt'?'🤫':pp.kind==='draw'?'🎨':pp.kind==='guess'?'🎯':'💬'}</small></button>`).join('<span class="whlink">➜</span>')}</div>`:'';
     h+=`<div class="turnline">🤫 Malayali Whispers · Chain ${r.chainIndex+1}/${r.chainCount}</div>
       ${chainBar}
+      ${peopleBar}
       ${r.funnyComment?`<div class="whfunny">${esc(r.funnyComment)}</div>`:''}`;
     const easel=inner=>`<div class="wheasel"><div class="whstage">${inner}</div><div class="whlegs" aria-hidden="true"><i></i><i></i></div></div>`;
-    if(r.scored){
+    if(viewCard===totalCards-1){
       h+=`<div class="whscored">${easel(`
         <div><span class="whsteplabel guess">🎯 Final guess vannu!</span></div>
         <div class="whpromptline">🤫 Sherikkulla prompt: <b>${esc(r.prompt)}</b></div>
@@ -7047,7 +7084,8 @@ function whispersHtml(isHost){
         <div class="whbig">“${esc(r.finalGuess||'(blank)')}”</div>
         <div><span class="whmatch${(r.similarity||0)<50?' low':''}">${r.similarity}% match</span></div>
         ${r.matched&&r.matched.length?`<div class="whmatched">Match aaya words: ${r.matched.map(esc).join(', ')}</div>`:''}
-        <div class="whpoints"><span>${esc(r.guesserName)} +${r.guesserPoints} point 🎯</span><span>${esc(r.ownerName)} +${r.ownerPoints} point 🤫</span></div>`)}
+        ${(r.matches&&r.matches.length)?`<div class="whmatched">🤝 Match aayavar: ${r.matches.map(m=>`${esc(m.aName)} + ${esc(m.bName)}${m.words&&m.words.length?' ('+m.words.map(esc).join(', ')+')':''} · +${m.points} veetham`).join(' · ')}</div>`:''}
+        <div class="whpoints"><span>${esc(r.guesserName)} +${r.guesserPoints} point 🎯</span><span>${esc(r.ownerName)} +${r.ownerPoints} point 🤫</span>${Object.entries(r.points||{}).filter(([id])=>id!==r.guesserId&&id!==r.ownerId).map(([id,p])=>{const pp=(r.people||[]).find(x=>x.playerId===id);return `<span>${esc(pp?pp.name:'?')} +${p} point 🤝</span>`;}).join('')}</div>`)}
         ${whScoreList(false,r.points||{},r.scores||null,
           '📊 Chain '+(r.chainIndex+1)+'/'+r.chainCount+' scoreboard')}</div>`;
     } else if(!latest){
@@ -7067,7 +7105,11 @@ function whispersHtml(isHost){
         <div class="whwho">${avatarHtml({name:latest.name,avatar:latest.avatar})} ${esc(latest.name)}-inte description 🤔</div>
         <div class="whbig">“${esc(latest.text||'(blank)')}”</div>`);
     }
-    h+=`<button class="btn impnextbtn" id="whNextBtn">${r.scored?(r.chainIndex+1>=r.chainCount?'🏆 Final result kaanikku!':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>`;
+    h+=`<div class="whnavrow">
+      <button type="button" class="btn soft whnavbtn" id="whPrevBtn" ${viewCard<=0?'disabled':''}>⬅️ Munpathethu</button>
+      <span class="whnavpos">${cardIcon(viewCard)} · ${viewCard+1}/${frontier+1}</span>
+      <button type="button" class="btn impnextbtn" id="whNextBtn">${viewCard<frontier?'Aduthathu ➡️':r.scored?(r.chainIndex+1>=r.chainCount?'🏆 Final result kaanikku!':'Adutha chain 👉'):'Aduthathu kaanikku 👉'}</button>
+    </div>`;
   }
   if(state.phase==='wh-finished'){
     h+=`<div class="card punishscreen ${punishScreenClass()}">
@@ -7984,7 +8026,20 @@ function bind(){
   on('#miniRevealBtn',()=>hostAction('miniReveal'));
   document.querySelectorAll('[data-whdraw]').forEach(b=>b.onclick=()=>hostAction('settings',{whDrawSec:+b.dataset.whdraw}));
   on('#whSkipBtn',()=>hostAction('whSkip'));
-  on('#whNextBtn',()=>{ if(me && me.role==='host') hostAction('whNext'); else act('whNext'); });
+  // Reveal previous/next: revealed cards-il local aayi thirichu pokaam
+  // (munpathe drawing/description kaanam); frontier-il ethiyaal next
+  // button server advance thanne (adutha step/chain).
+  on('#whPrevBtn',()=>{ if(whRevealView.view>0){
+    whRevealView.card=whRevealView.view-1; render(); } });
+  document.querySelectorAll('[data-whcard]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.whcard;
+    if(i>whRevealView.frontier) return;
+    whRevealView.card=i>=whRevealView.frontier?null:i; render(); });
+  on('#whNextBtn',()=>{
+    if(whRevealView.view<whRevealView.frontier){
+      const n=whRevealView.view+1;
+      whRevealView.card=n>=whRevealView.frontier?null:n; render(); return; }
+    if(me && me.role==='host') hostAction('whNext'); else act('whNext'); });
   document.querySelectorAll('[data-perurounds]').forEach(b=>b.onclick=()=>hostAction('settings',{peruRounds:+b.dataset.perurounds}));
   document.querySelectorAll('[data-perutimer]').forEach(b=>b.onclick=()=>hostAction('settings',{peruTimerSec:+b.dataset.perutimer}));
   document.querySelectorAll('[data-peruinput]').forEach(inp=>{
