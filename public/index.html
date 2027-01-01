@@ -6230,14 +6230,24 @@ function proveHtml(isHost){
 
 // ---- Nna Thaan Enthelum Cheyy client ----
 let paraDraft={key:'',strokes:[]};
-let paraDrawLastSend=0;
+let paraDrawLastSend=0, paraDrawSending=false, paraDrawPending=false, paraDrawTimer=null;
 function paraDraftKey(){ const p=state&&state.para;
   return p?(state.code+'|'+p.turnIndex+'|'+p.actorId):''; }
+// Silent send: act() re-renders the whole screen, recreating the canvas
+// mid-stroke (flicker/jump). Fire-and-forget, never render, coalesce.
 function paraSendDraw(force){
   const now=Date.now();
-  if(!force && now-paraDrawLastSend<700) return;
-  paraDrawLastSend=now;
-  act('paraDraw',{strokes:paraDraft.strokes});
+  if(!force && now-paraDrawLastSend<350){
+    clearTimeout(paraDrawTimer);
+    paraDrawTimer=setTimeout(()=>paraSendDraw(true),350-(now-paraDrawLastSend));
+    return;
+  }
+  if(paraDrawSending){ paraDrawPending=true; return; }
+  if(!me||me.role!=='player') return;
+  paraDrawSending=true; paraDrawLastSend=now;
+  api('/api/act',{code:me.code,playerId:me.playerId,action:'paraDraw',strokes:paraDraft.strokes})
+    .catch(()=>{}).finally(()=>{ paraDrawSending=false;
+      if(paraDrawPending){ paraDrawPending=false; paraSendDraw(true); } });
 }
 function paraTeamHtml(){
   const p=state.para||{};
@@ -6300,6 +6310,13 @@ function paraHtml(isHost){
   }
   return s+'</div>';
 }
+function paraDrawSegment(canvas,from,to){
+  const ctx=canvas.getContext('2d');
+  ctx.strokeStyle=WH_COLORS[0]; ctx.fillStyle=WH_COLORS[0];
+  ctx.lineWidth=8*2.2; ctx.lineCap='round'; ctx.lineJoin='round';
+  if(!from){ ctx.beginPath(); ctx.arc(to[0],to[1],ctx.lineWidth/2,0,7); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(from[0],from[1]); ctx.lineTo(to[0],to[1]); ctx.stroke();
+}
 function bindParaCanvas(){
   const canvas=$('#paraCanvas');
   if(!canvas) return;
@@ -6318,7 +6335,7 @@ function bindParaCanvas(){
     try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
     drawing={c:0,w:8,pts:[pos(ev)]};
     paraDraft.strokes.push(drawing);
-    whDrawStrokesOnCanvas(canvas,paraDraft.strokes);
+    paraDrawSegment(canvas,null,drawing.pts[0]);
     paraSendDraw(false);
   });
   canvas.addEventListener('pointermove',ev=>{
@@ -6328,16 +6345,17 @@ function bindParaCanvas(){
     const events=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
     for(const e of events){
       const pt=pos(e), last=drawing.pts[drawing.pts.length-1];
-      if(Math.abs(last[0]-pt[0])<6&&Math.abs(last[1]-pt[1])<6) continue;
+      if(Math.abs(last[0]-pt[0])<4&&Math.abs(last[1]-pt[1])<4) continue;
       if(Math.hypot(pt[0]-last[0],pt[1]-last[1])>WH_MAX_JUMP){
         drawing={c:0,w:8,pts:[pt]};
         paraDraft.strokes.push(drawing);
+        paraDrawSegment(canvas,null,pt);
         continue;
       }
       if(drawing.pts.length>=400) break;
       drawing.pts.push(pt);
+      paraDrawSegment(canvas,last,pt);
     }
-    whDrawStrokesOnCanvas(canvas,paraDraft.strokes);
     paraSendDraw(false);
   });
   const end=ev=>{
@@ -7104,10 +7122,11 @@ function punishmentDone(){
 function punishScreenClass(){ return punishmentDone()?'punish-done':'punish-active'; }
 function endActionsHtml(isHost){
   return isHost?'<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button><button type="button" class="btn soft" id="vereGameBtn">🎮 Vere Game Kalikkam</button></div>'
-    :'<p class="muted" style="font-weight:700">Host veendum thudangum...</p>';
+    :'<p class="muted" style="font-weight:700">Host vere game choose cheyyum — same room, code veendum adikkanda 👍</p>';
 }
 function punishRestartHtml(isHost){
-  if(!punishmentDone()) return '';
+  // Vere Game / Veendum always on finished screen: punishment kazhiyaan
+  // kaathirikkan venda, same room same players, code veendum adikkanda.
   return endActionsHtml(isHost);
 }
 function punishmentHtml(isHost){
@@ -8043,9 +8062,24 @@ function effects(){
 // (_fetchedAt/serverNow/presence) or the whole screen re-renders each
 // second and animations (truth-card flip, wheel) blink/restart.
 function stateSig(st){
-  return JSON.stringify(st,(k,v)=>
-    ['_fetchedAt','serverNow','lastSeen','hostLastSeen','connected','hostConnected'].includes(k)
-      ? undefined : v);
+  return JSON.stringify(st,function(k,v){
+    if(['_fetchedAt','serverNow','lastSeen','hostLastSeen','connected','hostConnected'].includes(k))
+      return undefined;
+    // Live para strokes change every send; including them re-renders the
+    // whole screen (canvas recreated mid-stroke = glitch). Viewers get
+    // an in-place SVG swap in pollOnce instead.
+    if(k==='strokes' && this && this.mode==='varaykku') return undefined;
+    return v;
+  });
+}
+let lastParaStrokesSig='';
+function syncParaDrawing(){
+  const box=document.querySelector('.paradrawtv');
+  if(!box||!state||!state.para) return;
+  const sig=JSON.stringify(state.para.strokes||[]);
+  if(sig===lastParaStrokesSig) return;
+  lastParaStrokesSig=sig;
+  box.innerHTML=whStrokesSvg(state.para.strokes||[]);
 }
 let reconnecting=false, pollInFlight=false, pollQueued=false;
 async function pollOnce(){
@@ -8066,7 +8100,8 @@ async function pollOnce(){
     state._fetchedAt=Date.now();
     syncWakeLock(); // finished phase releases the screen lock
     const sig = stateSig(state);
-    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; }
+    if(sig!==lastSig || ['acting','steal'].includes(state.phase)){ render(); lastSig=sig; lastParaStrokesSig=JSON.stringify((state.para&&state.para.strokes)||[]); }
+    else syncParaDrawing();
     showReactions(); effects();
   }catch(e){
     if(gen===sessionGen && me===sess && String(e.message).includes('Room')){ leave(false); }
