@@ -1170,10 +1170,12 @@ function impDrawSubmit(room, player, rawStrokes){
   room.lastActivity=Date.now();
   if(room.players.length && room.players.every(p=>im.drawings[p.id])) impDrawToVoting(room);
 }
-function impDrawDraft(room, player, rawStrokes){
+function impDrawDraft(room, player, rawStrokes, clear){
   const im=normalizeImposter(room);
   if(room.phase!=='imp-draw' || im.drawings[player.id]) return;
-  im.drawDrafts[player.id]=whSanitizeStrokes(rawStrokes);
+  const clean=whSanitizeStrokes(rawStrokes);
+  if(!clean.length && (im.drawDrafts[player.id]||[]).length && !clear) return;
+  im.drawDrafts[player.id]=clean;
 }
 function impDrawToVoting(room){
   const im=normalizeImposter(room);
@@ -2649,10 +2651,15 @@ function paraSetupTurn(room){
   const pickRes=fairPick(p.actorQueues[team], ids, 1);
   p.actorQueues[team]=pickRes.state;
   p.actorId=pickRes.picked[0]||ids[0]||null;
-  const entry=paraDrawWord(room);
-  p.word=entry?entry[0]:null;
+  let entry=paraDrawWord(room);
   p.mode=entry && entry[1]==='hum' ? 'moolu'
     : ['para','kaanikku','varaykku'][Math.floor(Math.random()*3)];
+  if(p.mode==='varaykku' && entry && entry[1]==='nodraw'){
+    // Varaykku: simple drawable word mathram (place/film/person venda).
+    const easy=PARA_WORDS.filter(w=>!w[1]);
+    entry=easy[Math.floor(Math.random()*easy.length)]||entry;
+  }
+  p.word=entry?entry[0]:null;
   p.strokes=[];
   p.lastWord=null;
   room.phase='para-ready'; room.deadline=null;
@@ -2729,11 +2736,14 @@ function paraMark(room, player, outcome, isHost){
   if(outcome==='correct' && room.phase!=='para-play') return;
   paraResolve(room, outcome);
 }
-function paraDraw(room, player, rawStrokes){
+function paraDraw(room, player, rawStrokes, clear){
   const p=normalizePara(room);
   if(room.phase!=='para-play' || p.mode!=='varaykku') return;
   if(!player || player.id!==p.actorId) return;
-  p.strokes=whSanitizeStrokes(rawStrokes);
+  const clean=whSanitizeStrokes(rawStrokes);
+  // Stale/empty send drawing blank aakkanda; Clear button mathram clear cheyyum.
+  if(!clean.length && (p.strokes||[]).length && !clear) return;
+  p.strokes=clean;
   room.lastActivity=Date.now();
 }
 function paraDeadline(room, now){
@@ -3917,7 +3927,7 @@ function whSanitizeStrokes(raw){
   for(const s of raw.slice(0,120)){
     if(!s||!Array.isArray(s.pts)) continue;
     const pts=[];
-    for(const pt of s.pts.slice(0,400)){
+    for(const pt of s.pts.slice(0,1200)){
       if(!Array.isArray(pt)||pt.length<2) continue;
       const x=Math.round(Number(pt[0])), y=Math.round(Number(pt[1]));
       if(!Number.isFinite(x)||!Number.isFinite(y)) continue;
@@ -3925,7 +3935,7 @@ function whSanitizeStrokes(raw){
       const last=pts[pts.length-1];
       if(last&&Math.abs(last[0]-cx)<4&&Math.abs(last[1]-cy)<4) continue;
       pts.push([cx,cy]);
-      if(++totalPts>=4000) break;
+      if(++totalPts>=8000) break;
     }
     if(pts.length&&'st' in s){
       if(Number.isInteger(s.st)&&s.st>=0&&s.st<WH_STICKERS.length)
@@ -3934,7 +3944,7 @@ function whSanitizeStrokes(raw){
       // Split on implausible jumps so a lift/second finger in old clients
       // never becomes a straight line joining separate drawing parts.
       const c=Number.isInteger(s.c)&&s.c>=0&&s.c<=11?s.c:0;
-      const w=[2,4,6,10,16].includes(s.w)?s.w:6;
+      const w=[2,4,6,8,10,16].includes(s.w)?s.w:6;
       let run=[pts[0]];
       for(let i=1;i<pts.length;i++){
         if(Math.hypot(pts[i][0]-run[run.length-1][0],
@@ -3946,7 +3956,7 @@ function whSanitizeStrokes(raw){
       }
       if(run.length&&out.length<120) out.push({c,w,pts:run});
     }
-    if(totalPts>=4000) break;
+    if(totalPts>=8000) break;
   }
   return out;
 }
@@ -5161,7 +5171,7 @@ export class GameDO {
       } else if (a === 'paraSkip') {
         paraMark(room, player, 'skip', false);
       } else if (a === 'paraDraw') {
-        paraDraw(room, player, body.strokes);
+        paraDraw(room, player, body.strokes, body.clear);
       } else if (a === 'wrongAnswer') {
         wrongAnswer(room, player, body.answer);
       } else if (a === 'higherGuess') {
@@ -5189,7 +5199,7 @@ export class GameDO {
       } else if (a === 'impDraw') {
         impDrawSubmit(room, player, body.strokes);
       } else if (a === 'impDrawDraft') {
-        impDrawDraft(room, player, body.strokes);
+        impDrawDraft(room, player, body.strokes, body.clear);
       } else if (a === 'impPower') {
         impPower(room, player, body.power);
       } else if (a === 'impVote' && room.phase === 'imp-vote') {

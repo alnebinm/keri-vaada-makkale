@@ -2317,7 +2317,7 @@ async function api(path, body) {
     ok(home.includes('activePointer') && home.includes('ev.isPrimary===false')
        && home.includes("canvas.addEventListener('pointerup',end)")
        && home.includes("canvas.addEventListener('pointercancel',end)")
-       && home.includes("canvas.addEventListener('pointerleave',end)")
+       && !home.includes("addEventListener('pointerleave'")
        && home.includes('WH_MAX_JUMP') && home.includes('whStrokeRuns')
        && home.includes('.whcanvasbox canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none;'),
        'Whispers client: single pointer, lift ends stroke, touch-action none');
@@ -4135,6 +4135,13 @@ async function api(path, body) {
     ok(html.includes('punishment kazhiyaan') && html.includes('same room/players, code veendum adikkanda'), 'vere game finished screen always, no code re-entry');
     ok(html.includes('paraDrawSegment') && html.includes('syncParaDrawing')
        && html.includes("k==='strokes'"), 'para incremental draw + viewer in-place sync');
+    ok(html.includes('drawingActive && state.phase===prevPhase')
+       && html.includes('Math.ceil(dist/14)')
+       && !html.includes("addEventListener('pointerleave'"),
+       'drawing solid: mid-stroke render defer + interpolation, no pointerleave break');
+    ok(html.includes('data-parawidth') && html.includes('data-paracolor')
+       && html.includes('paraUndoBtn') && html.includes('Pencil size'),
+       'para pencil size + colours + undo toolbar');
   }
 
   { // Persistent party session: phone game switch, no code/peru/avatar veendum

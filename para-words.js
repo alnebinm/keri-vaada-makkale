@@ -1,21 +1,22 @@
 // Nna Thaan Enthelum Cheyy — secret word pool.
 // Malayali + GK easy words. Entries: [word] = Para (explain, word
 // parayaathe) / Kaanikku (act) / Varaykku (draw) random mode.
-// [word, 'hum'] = Moolu (hum the song, lyrics parayaathe).
+// [word, 'hum'] = Moolu. [word, 'nodraw'] = Varaykku mode-il varilla
+// (place/film/person/abstract — varakaan budhimutt), Para/Kaanikku mathram.
 module.exports = [
   // ---- Kerala food ----
   ['Pazham Pori'], ['Parippu Vada'], ['Masala Dosa'], ['Puttu Kadala'],
-  ['Appam Mutta Curry'], ['Sadya'], ['Karimeen Pollichathu'], ['Biriyani'],
+  ['Appam Mutta Curry', 'nodraw'], ['Sadya', 'nodraw'], ['Karimeen Pollichathu', 'nodraw'], ['Biriyani'],
   ['Chaya'], ['Kattan Kaapi'], ['Unniyappam'], ['Ada Pradhaman'],
-  ['Mango'], ['Chakka'], ['Thenga'], ['Kappa Meen Curry'],
+  ['Mango'], ['Chakka'], ['Thenga'], ['Kappa Meen Curry', 'nodraw'],
   // ---- Kerala places ----
-  ['Munnar'], ['Alappuzha Houseboat'], ['Kochi Marine Drive'], ['Thrissur Pooram'],
-  ['Sabarimala'], ['Guruvayur'], ['Athirappilly Waterfalls'], ['Kovalam Beach'],
-  ['Varkala Cliff'], ['Wayanad'], ['Kumarakom'], ['Bekal Fort'],
+  ['Munnar', 'nodraw'], ['Alappuzha Houseboat'], ['Kochi Marine Drive', 'nodraw'], ['Thrissur Pooram', 'nodraw'],
+  ['Sabarimala', 'nodraw'], ['Guruvayur', 'nodraw'], ['Athirappilly Waterfalls'], ['Kovalam Beach'],
+  ['Varkala Cliff', 'nodraw'], ['Wayanad', 'nodraw'], ['Kumarakom', 'nodraw'], ['Bekal Fort'],
   // ---- Cinema / characters ----
-  ['Mohanlal'], ['Mammootty'], ['Manichithrathazhu'], ['Drishyam'],
-  ['Premam'], ['Kumbalangi Nights'], ['Kathakali'], ['Theyyam'],
-  ['Mohiniyattam'], ['Vallam Kali'], ['Pulikali'], ['Onam Pookkalam'],
+  ['Mohanlal', 'nodraw'], ['Mammootty', 'nodraw'], ['Manichithrathazhu', 'nodraw'], ['Drishyam', 'nodraw'],
+  ['Premam', 'nodraw'], ['Kumbalangi Nights', 'nodraw'], ['Kathakali', 'nodraw'], ['Theyyam', 'nodraw'],
+  ['Mohiniyattam', 'nodraw'], ['Vallam Kali', 'nodraw'], ['Pulikali', 'nodraw'], ['Onam Pookkalam'],
   // ---- Animals / nature ----
   ['Aana (Elephant)'], ['Kadal (Sea)'], ['Mazha (Rain)'], ['Kozhi'],
   ['Pashu'], ['Naaya'], ['Poochha'], ['Meen'],
@@ -28,7 +29,7 @@ module.exports = [
   // ---- GK easy ----
   ['Cricket Bat'], ['Football'], ['Chess'], ['Guitar'],
   ['Piano'], ['Camera'], ['Computer'], ['Rocket'],
-  ['Aeroplane'], ['Helicopter'], ['Submarine'], ['Bicycle Bell'],
+  ['Aeroplane'], ['Helicopter'], ['Submarine'], ['Bicycle Bell', 'nodraw'],
   ['Doctor'], ['Teacher'], ['Police'], ['Fireman'],
   ['School'], ['Hospital'], ['Cinema Theatre'], ['Airport'],
   ['Sun'], ['Moon'], ['Star'], ['Rainbow'],
