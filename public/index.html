@@ -4053,6 +4053,41 @@ html,body{height:100%}
   .wrap.phase-lobby .lobbygrid .gamecard .gc-title{font-size:14px!important}
   .wrap.phase-lobby .shelfnote{font-size:13px!important;margin:2px 0 6px!important}
 }
+
+/* ===== Topbar room code + Vere Game (NEBIN TV photo: Room RM2..
+   last character mute icon-inte adiyil maranju; Vere Game button
+   Kadakk Purathu-inte aduthu venam) =====
+   Room code fixed-width box-il overflow aayirunnu. Ippo code-inu
+   auto width, mute-inu reserve cheytha right padding, game name
+   mathram shrink/ellipsis aavum. Vere Game ella lobby/game
+   screen-ilum top-left, Kadakk Purathu-inte aduthu thanne. */
+.topbar{gap:8px!important;padding-right:58px!important;min-width:0!important}
+.topbar .leavebtn,.topbar .topvere{flex:none!important;margin:0!important;
+  white-space:nowrap!important}
+.topbar .topvere{padding:8px 14px!important;font-size:14px!important;
+  min-height:40px!important;border-radius:999px!important}
+.topbar .name{flex:1 1 auto!important;min-width:0!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:ellipsis!important}
+.topbar .roomcode{flex:none!important;width:auto!important;
+  min-width:max-content!important;white-space:nowrap!important;
+  overflow:visible!important;text-align:right!important;
+  font-weight:800;letter-spacing:.08em}
+@media (min-width:900px) and (orientation:landscape){
+  .topbar{padding-right:56px!important}
+  .topbar .topvere{font-size:13px!important;padding:6px 12px!important;
+    min-height:36px!important}
+  .topbar .roomcode{font-size:15px!important}
+}
+@media (max-width:899px){
+  .topbar{gap:6px!important;padding-right:54px!important}
+  .topbar .leavebtn{font-size:12px!important;padding:8px 9px!important}
+  .topbar .topvere{font-size:12px!important;padding:8px 9px!important;
+    min-height:44px!important}
+  .topbar .name{display:none!important}
+  .topbar .roomcode{display:block!important;margin-left:auto!important;
+    font-size:13px!important;letter-spacing:.04em!important}
+}
 </style>
 
 </head>
@@ -4303,8 +4338,7 @@ function howtoHtml(gameType,variant){
 let lobbyView='game'; // 'game' = selected game howto+settings, 'shelf' = ella games-um
 function lobbyHeadHtml(st){
   const gt=st.gameType||'keri';
-  return `<div class="lobbyhead"><button type="button" class="btn soft shelfbtn" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>`
-    +`<h3>${(GAME_META[gt]||GAME_META.keri)[0]}</h3></div>${howtoHtml(gt,state.imposter&&state.imposter.variant)}`;
+  return `<div class="lobbyhead"><h3>${(GAME_META[gt]||GAME_META.keri)[0]}</h3></div>${howtoHtml(gt,state.imposter&&state.imposter.variant)}`;
 }
 function shelfHtml(st){
   const gt=st.gameType||'keri';
@@ -5605,7 +5639,7 @@ function render(){
   syncWakeLock(); // lobby/game: hold screen on; finished: release
   const isHost = me.role==='host';
   const isActor = state.you && state.you.id===state.actorId;
-  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer" style="font-weight:800;letter-spacing:.15em">Room ${esc(state.code||'')}</span></div>`;
+  let h = `<div class="topbar"><button type="button" tabindex="0" class="btn small ghost leavebtn" id="leaveBtn">← Kadakk Purathu</button><button type="button" tabindex="0" class="btn soft shelfbtn topvere" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button><span class="name">${(GAME_META[state.gameType]||GAME_META.keri)[0].replace(/^[^A-Za-z]+/,'').toUpperCase()}</span><span class="topspacer roomcode">Room ${esc(state.code||'')}</span></div>`;
 
   if(state.phase==='lobby'){
     const left = `<div>
@@ -5701,7 +5735,6 @@ function render(){
         ${howtoHtml(state.gameType||'keri',state.imposter&&state.imposter.variant)}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
         <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
-        <button type="button" class="btn soft shelfbtn" id="gamesShelfBtn">🎮 Vere Game Kalikkam</button>
       </div>`;
     }
     h += `<div class="lobbygrid">${left}${right}</div>`;
@@ -7211,7 +7244,7 @@ function punishmentDone(){
 function punishScreenClass(){ return punishmentDone()?'punish-done':'punish-active'; }
 function endActionsHtml(isHost){
   // TV + phone randilum: same room/players, code veendum adikkanda.
-  return '<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button><button type="button" class="btn soft" id="vereGameBtn">🎮 Vere Game Kalikkam</button></div>';
+  return '<div class="restartwrap endactions"><button class="btn" id="restartBtn">🔁 Veendum kalikku</button></div>';
 }
 function punishRestartHtml(isHost){
   // Vere Game / Veendum always on finished screen: punishment kazhiyaan
@@ -7833,9 +7866,17 @@ function bind(){
   document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{mode:b.dataset.pmode}));
   document.querySelectorAll('[data-pgenre]').forEach(b=>b.onclick=()=>hostAction('punishmentSelect',{genre:b.dataset.pgenre}));
   document.querySelectorAll('[data-pkind]').forEach(b=>b.onclick=()=>hostAction('punishmentSpin',{kind:b.dataset.pkind}));
-  on('#gamesShelfBtn',()=>{ lobbyView='shelf'; render(); });
+  on('#gamesShelfBtn',()=>{
+    // Topbar Vere Game ella lobby/game screen-ilum: lobby-il shelf
+    // direct, game nadakkumbo confirm cheythu same room/players
+    // lobby shelf-ilekku, code veendum adikkanda.
+    if(!state || state.phase==='lobby'){ lobbyView='shelf'; render(); return; }
+    const finished=/finished$/.test(state.phase||'');
+    if(!finished && !confirm('Ippo nadakkunna kali nirthi vere game choose cheyyamo? Same room, same kalikkar.')) return;
+    lobbyView='shelf';
+    if(me&&me.role==='host') hostAction('restart'); else act('vereGame');
+  });
   bindBugBox('shelf');
-  on('#vereGameBtn',()=>{ lobbyView='shelf'; if(me&&me.role==='host') hostAction('restart'); else act('vereGame'); });
   on('#backToGameBtn',()=>{ lobbyView='game'; render(); });
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{ lobbyView='game'; if(me&&me.role==='host') hostAction('settings',{gameType:b.dataset.game}); else act('chooseGame',{gameType:b.dataset.game}); });
   document.querySelectorAll('[data-minirounds]').forEach(b=>b.onclick=()=>hostAction('settings',{miniRounds:+b.dataset.minirounds}));
