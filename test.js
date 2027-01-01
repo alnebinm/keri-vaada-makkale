@@ -2911,6 +2911,10 @@ async function api(path, body) {
     ok(cinuReview.cells[0].accepted === false && cinuReview.cells[1].accepted === false
        && cinuReview.cells[3].accepted === true,
        'peru: blank/wrong-letter pre-rejected, valid pre-accepted');
+    // Fake test sthalam words: AI Kerala list-il illa ennu reject cheyyum,
+    // host override accept cheythaal mathram point (real rule).
+    for (const pl of [ps[0], ps[1]])
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept', playerId: pl.id, cat: 1, accepted: true });
     st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
     ok(st.phase === 'peru-reveal', 'peru: host Results -> reveal');
     const pts = st.peru.reveal.points;
@@ -2941,6 +2945,8 @@ async function api(path, body) {
         st = (await api('/api/act', { code, playerId: ps[i].id, action: 'peruSubmit',
           answers: [l2+'name'+i, l2+'place'+i, l2+'thing'+i, l2+'animal'+i, l2+'song'+i] })).json;
       ok(st.phase === 'peru-review', 'peru: round ' + round + ' -> review');
+      for (const pl of ps)
+        await api('/api/host', { code, hostToken: host, action: 'peruAccept', playerId: pl.id, cat: 1, accepted: true });
       st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
       ok(st.phase === 'peru-reveal'
          && ps.every(pl => st.peru.reveal.points[pl.id] === 50),
@@ -3057,6 +3063,9 @@ async function api(path, body) {
     for (let i = 0; i < 3; i++)
       await api('/api/host', { code, hostToken: host, action: 'peruAccept',
         playerId: ps[i].id, cat: 4, accepted: true });
+    for (let i = 0; i < 4; i++)
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept',
+        playerId: ps[i].id, cat: 1, accepted: true });
     st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
     const rows2 = st.peru.reveal.rows;
     const cell2 = i => rows2.find(r => r.playerId === ps[i].id).cells[1];
@@ -3107,6 +3116,8 @@ async function api(path, body) {
     ok(nabz.cells[3].duplicate && nabz.cells[3].previewPoints === 5
        && nabz.cells[3].dupNames.includes('Thankamma'),
        'peru: Maan same word SPLITED 5 point, not +10');
+    for (const pl of [ps[0], ps[1]])
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept', playerId: pl.id, cat: 1, accepted: true });
     st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
     ok(st.peru.reveal.rows.length === 3
        && st.peru.scores.length === 3
@@ -3175,6 +3186,8 @@ async function api(path, body) {
        'peru autosave: host review unsubmitted typed answers kaanikkum');
     ok(rowOf(0).cells[3].duplicate && rowOf(0).cells[3].previewPoints === 5,
        'peru autosave: same word split preview autosaved answers-ilum');
+    for (const pl of [ps[0], ps[1]])
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept', playerId: pl.id, cat: 1, accepted: true });
     st = (await api('/api/host', { code, hostToken: host, action: 'peruResults' })).json;
     ok(st.peru.reveal.points[ps[0].id] === 45
        && st.peru.reveal.points[ps[1].id] === 25
@@ -3206,7 +3219,7 @@ async function api(path, body) {
     const wrk2 = fs2.readFileSync(__dirname + '/worker.js', 'utf8');
     const seg = wrk2.slice(wrk2.indexOf('function peruNormAnswer'),
       wrk2.indexOf('// AI auto-apply prefill'));
-    const peruFuzzyDuplicate = new Function(seg + '; return peruFuzzyDuplicate;')();
+    const peruFuzzyDuplicate = new Function('KERALA_PLACES', seg + '; return peruFuzzyDuplicate;')(require(__dirname + '/kerala-places.js'));
     ok(peruFuzzyDuplicate('Earattupetta','Eerattupetta')
        && peruFuzzyDuplicate('Earattu petta','Eerattupetta')
        && peruFuzzyDuplicate('Earattupetta','Irattupetta')
@@ -3248,6 +3261,8 @@ async function api(path, body) {
       answers: [L+'joppan', L+'place', L+'item', L+'eli', L+'paattu'], round, letter: L });
     st = (await api('/api/act', { code, playerId: ps[2].id, action: 'peruSubmit',
       answers: [L+'overwrite', L+'sthalam', L+'sadhanam', L+'animal', L+'song2'] })).json;
+    for (const pl of [ps[0], ps[1]])
+      await api('/api/host', { code, hostToken: host, action: 'peruAccept', playerId: pl.id, cat: 1, accepted: true });
     st = (await api('/api/state', { code, hostToken: host })).json;
     ok(rowOf(1).cells[0].text === L+'joppan' && rowOf(1).cells[4].text === L+'paattu'
        && rowOf(2).cells[0].text === L+'jeem' && rowOf(2).cells[1].text === L+'sthalam'
@@ -3256,6 +3271,69 @@ async function api(path, body) {
     ok(rowOf(0).cells[1].duplicate && rowOf(1).cells[1].duplicate
        && rowOf(0).cells[1].previewPoints === 5 && rowOf(1).cells[1].previewPoints === 5,
        'peru late: late-filled same word SPLITED 5 point veetham');
+  }
+
+  // Peru Kerala sthalam background search (NEBIN): local dataset-il
+  // ulla real Kerala place mathram AI accept, unknown reject/flag,
+  // same place spelling variants SPLIT.
+  {
+    const fs3 = require('fs');
+    const places = require(__dirname + '/kerala-places.js');
+    ok(Array.isArray(places) && new Set(places.map(x=>x.toLowerCase())).size >= 1500,
+       'kerala places: local dataset 1500+ unique sthalangal');
+    const wrk3 = fs3.readFileSync(__dirname + '/worker.js', 'utf8');
+    const srv3 = fs3.readFileSync(__dirname + '/server.js', 'utf8');
+    ok(wrk3.includes("from './kerala-places.js'") && srv3.includes("require('./kerala-places')")
+       && wrk3.includes('peruKeralaPlace') && srv3.includes('peruKeralaPlace'),
+       'kerala places: worker/server synced, no external runtime dependency');
+    const seg3 = wrk3.slice(wrk3.indexOf('function peruNormAnswer'),
+      wrk3.indexOf('// Duplicate split preview'));
+    const ai = new Function('KERALA_PLACES', seg3 + '; return peruAiVerdict;')(places);
+    ok(ai('Haripad','H','sthalam').accepted && ai('Haripaad','H','sthalam').accepted
+       && ai('Kochi','K','sthalam').accepted && ai('Munnar','M','sthalam').accepted
+       && ai('Earattupetta','E','sthalam').accepted && ai('Eerattupetta','E','sthalam').accepted
+       && ai('Mavelikkara','M','sthalam').accepted && ai('Edappally','E','sthalam').accepted,
+       'kerala sthalam AI: real places + spelling variants accept');
+    ok(!ai('London','L','sthalam').accepted && !ai('Mumbai','M','sthalam').accepted
+       && !ai('Haripadpuram','H','sthalam').accepted && !ai('Fakeplace','F','sthalam').accepted
+       && ai('London','L','sthalam').reason.includes('Kerala sthalam list-il illa'),
+       'kerala sthalam AI: unknown/non-Kerala reject + host check flag');
+    // E2E split: randu per same Kerala sthalam (letter E aanel
+    // Erattupetta variants, allenkil letter-inu cherunna real place
+    // randu perum same ezhuthum) -> SPLITED 5 veetham.
+    const byLetter = {A:'Alappuzha',B:'Bekal',C:'Cherthala',D:'Devikulam',E:'Erattupetta',
+      F:'Feroke',G:'Guruvayur',H:'Haripad',I:'Iritty',K:'Kochi',M:'Munnar',N:'Nedumangad',
+      O:'Ottappalam',P:'Palakkad',R:'Ranni',S:'Sultan Bathery',T:'Thrissur',U:'Udumbanchola',
+      V:'Varkala',W:'Wayanad'};
+    const c = await api('/api/create', { gameType: 'peru' });
+    const code = c.json.code, host = c.json.hostToken;
+    const ps = [];
+    for (const nm of ['Achu','Biju','Cinu']) {
+      const j = await api('/api/join', { code, name: nm });
+      ps.push({ name: nm, id: j.json.playerId });
+    }
+    let st = (await api('/api/host', { code, hostToken: host, action: 'start' })).json;
+    const L = st.peru.letter;
+    const place = byLetter[L] || (L + 'fakeplace');
+    const place2 = L === 'E' ? 'Earattupetta' : place;
+    await api('/api/act', { code, playerId: ps[0].id, action: 'peruSubmit',
+      answers: [L+'name0', place, L+'thing0', L+'animal0', L+'song0'] });
+    await api('/api/act', { code, playerId: ps[1].id, action: 'peruSubmit',
+      answers: [L+'name1', place2, L+'thing1', L+'animal1', L+'song1'] });
+    st = (await api('/api/act', { code, playerId: ps[2].id, action: 'peruSubmit',
+      answers: [L+'name2', L+'fakeplace', L+'thing2', L+'animal2', L+'song2'] })).json;
+    st = (await api('/api/state', { code, hostToken: host })).json;
+    const rows = st.peru.review.rows;
+    const cellOf = i => rows.find(r => r.playerId === ps[i].id).cells[1];
+    if (byLetter[L]) {
+      ok(cellOf(0).ai.accepted && cellOf(1).ai.accepted
+         && cellOf(0).duplicate && cellOf(0).previewPoints === 5
+         && cellOf(1).previewPoints === 5 && cellOf(0).dupNames.length === 2,
+         'kerala sthalam: same real place SPLITED 5 veetham (' + place + ')');
+    }
+    ok(!cellOf(2).ai.accepted && cellOf(2).accepted === false
+       && cellOf(2).ai.reason.includes('Kerala sthalam list-il illa'),
+       'kerala sthalam E2E: fake place AI reject, host override mathram');
   }
 
   // Kannu Chimmi Kollam (Wink Murder): detective public, murderer

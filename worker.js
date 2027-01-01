@@ -6,6 +6,8 @@ import IMPOSTER_WORDS_CJS from './imposter-words.js';
 import MINI_DATA_CJS from './mini-games.js';
 import PROVE_CJS from './prove-categories.js';
 import PARA_CJS from './para-words.js';
+import KERALA_PLACES_CJS from './kerala-places.js';
+const KERALA_PLACES = KERALA_PLACES_CJS.default || KERALA_PLACES_CJS;
 const PROVE_CATEGORIES = PROVE_CJS.default || PROVE_CJS;
 const PARA_WORDS = PARA_CJS.default || PARA_CJS;
 const MINI_DATA = MINI_DATA_CJS.default || MINI_DATA_CJS;
@@ -1690,7 +1692,44 @@ function peruFuzzyDuplicate(a,b){
   if(ta.length!==tb.length) return false;
   return ta.every((word,i)=>peruTokenFuzzy(word,tb[i]));
 }
-// AI auto-apply prefill: sensible local heuristics (no external AI
+// Kerala sthalam background search: local dataset (kerala-places.js,
+  // districts/taluks/towns/panchayats/villages + aliases). Only a real
+  // Kerala place found here is AI-accepted; spelling variants match
+  // fuzzy (Haripaad = Haripad, Eerattupetta = Erattupetta). Unknown
+  // names are flagged/rejected for host check (host can override).
+  const KERALA_PLACE_SET = new Set(KERALA_PLACES.map(x=>peruFuzzyNorm(x)));
+  function peruPlaceFuzzy(a,b){
+    // Strict: spelling variant mathram, vere sthalam merge aavilla.
+    const na=peruFuzzyNorm(a), nb=peruFuzzyNorm(b);
+    if(!na || !nb) return false;
+    if(na===nb) return true;
+    const ta=peruNormAnswer(a).split(' ').filter(Boolean);
+    const tb=peruNormAnswer(b).split(' ').filter(Boolean);
+    if(ta.length!==tb.length) return peruTokenFuzzy(a,b) && peruEditDistance(na,nb)<=1;
+    return ta.every((w,i)=>{
+      const x=peruFuzzyNorm(w), y=peruFuzzyNorm(tb[i]);
+      if(x===y) return true;
+      if(Math.min(x.length,y.length)>=7 && /^[aeiou]/.test(x) && /^[aeiou]/.test(y)){
+        const sx=x.replace(/^[aeiou]+/,''), sy=y.replace(/^[aeiou]+/,'');
+        return sx===sy || peruEditDistance(sx,sy)<=1;
+      }
+      return Math.min(x.length,y.length)>=5 && x[0]===y[0] && peruEditDistance(x,y)<=1;
+    });
+  }
+  function peruKeralaPlace(text){
+    const clean=String(text||'').trim();
+    if(clean.length<2) return null;
+    if(KERALA_PLACE_SET.has(peruFuzzyNorm(clean))) return clean;
+    // Strip common suffix words players add: "Kochi city", "Haripad town".
+    const stripped=clean.replace(/\s+(city|town|village|sthalam|place)$/i,'').trim();
+    if(stripped!==clean && KERALA_PLACE_SET.has(peruFuzzyNorm(stripped))) return stripped;
+    for(const place of KERALA_PLACES){
+      if(peruPlaceFuzzy(clean, place)) return place;
+      if(stripped!==clean && peruPlaceFuzzy(stripped, place)) return place;
+    }
+    return null;
+  }
+  // AI auto-apply prefill: sensible local heuristics (no external AI
 // call). Valid letter + pronounceable word = accept; blank, wrong
 // letter, gibberish (triple letters, trailing dots, no vowel, heavy
 // consonant clusters, keyboard mash) = reject. Host can override
@@ -1713,7 +1752,12 @@ function peruAiVerdict(text, letter, catKey){
       return {accepted:false, reason:'keyboard mash'};
   }
   if(clean.length>32) return {accepted:false, reason:'valare neelam'};
-  // Known category mismatches the AI catches outright.
+  if(catKey==='sthalam'){
+      const place=peruKeralaPlace(clean);
+      if(place) return {accepted:true, reason:'Kerala sthalam aanu ✓ '+place};
+      return {accepted:false, reason:'Kerala sthalam list-il illa — host check cheyyu'};
+    }
+    // Known category mismatches the AI catches outright.
   const knownAnimal=['maan','aana','puli','simham','kuthira','patti','poocha','kozhi','thaaravu','meen','paambu','kurangu','mouse','cat','dog','lion','tiger','elephant','monkey','rabbit','deer','horse','cow','goat','pig','hen','duck','fish','snake','frog','bear','wolf','fox','zebra','giraffe'];
   if(catKey==='animal' && words.length===1 && knownAnimal.includes(words[0]))
     return {accepted:true, reason:'animal aanu'};
@@ -1723,7 +1767,15 @@ function peruAiVerdict(text, letter, catKey){
 // as results, so "Maan x2" shows split 5 point BEFORE host taps
 // Results, and toggling Accept/Reject re-splits instantly.
 function peruAnnotateReview(review){
-  if(!review || !Array.isArray(review.rows)) return review;
+    if(!review || !Array.isArray(review.rows)) return review;
+    // Live room review: refresh Kerala sthalam AI verdict from dataset
+    // (host accept/reject toggle maattilla).
+    const stIdx=PERU_CATEGORIES.findIndex(c=>c.key==='sthalam');
+    if(stIdx>=0 && review.letter) for(const row of review.rows){
+      const cell=row.cells && row.cells[stIdx];
+      if(cell && cell.text && cell.text.trim().length>=2)
+        cell.ai=peruAiVerdict(cell.text, review.letter, 'sthalam');
+    }
   PERU_CATEGORIES.forEach((cat,i)=>{
     const eligible=review.rows.filter(r=>r.cells[i] && r.cells[i].accepted
       && r.cells[i].text.trim().length>=2);
