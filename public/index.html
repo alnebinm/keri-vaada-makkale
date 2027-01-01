@@ -4173,6 +4173,132 @@ html,body{height:100%}
   .wrap.phase-home .hostcard .gamecard:nth-child(11){grid-column:span 2}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 2}
 }
+
+/* ===== Abhinaya lobby TV FULL SCREEN (NEBIN photo MNEB: lobby
+   screen-inte naduvil cheruthayi, side-ilum thazheyum empty space) =====
+   Root cause: TV landscape .wrap max-width:1240px cap — 1920 TV-il
+   lobby ~65% width mathram. Ippo lobby wrap full viewport width +
+   height, columns stretch, QR/players/settings/Start ellaam oru
+   screen-il, scroll illa. Phone untouched. */
+@media (min-width:900px) and (orientation:landscape){
+  .wrap.phase-lobby{width:100vw!important;max-width:none!important;
+    margin:0!important;height:100vh!important;height:100dvh!important;
+    max-height:100vh!important;max-height:100dvh!important;
+    padding:1vh 1vw!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;box-sizing:border-box!important}
+  .wrap.phase-lobby .topbar{flex:none!important;width:100%!important;
+    margin:0 0 1vh!important}
+  .wrap.phase-lobby .lobbygrid{flex:1 1 auto!important;min-height:0!important;
+    width:100%!important;display:grid!important;
+    grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;
+    gap:1vw!important;align-items:stretch!important;overflow:hidden!important}
+  .wrap.phase-lobby .lobbygrid>div:first-child{display:flex!important;
+    flex-direction:column!important;gap:1vh!important;min-height:0!important;
+    height:100%!important;overflow:hidden!important}
+  .wrap.phase-lobby .lobbygrid>.card{display:flex!important;
+    flex-direction:column!important;gap:.7vh!important;min-height:0!important;
+    height:100%!important;overflow:hidden!important;
+    padding:1.4vh 1.2vw!important;margin:0!important}
+  /* Left: QR card + players/teams fill remaining height */
+  .wrap.phase-lobby .codecard{flex:none!important;padding:1.4vh 1.4vw!important}
+  .wrap.phase-lobby .codecard .lbl{font-size:clamp(13px,1.8vh,18px)!important}
+  .wrap.phase-lobby .codecard .code{font-size:clamp(42px,6.5vh,72px)!important;
+    line-height:1.02!important}
+  .wrap.phase-lobby .codecard .count{font-size:clamp(15px,2.2vh,22px)!important}
+  .wrap.phase-lobby .codecard p{font-size:clamp(13px,1.9vh,18px)!important;
+    margin:.4vh 0!important}
+  .wrap.phase-lobby .qrjoin{margin-top:.8vh!important;gap:1.2vw!important;
+    align-items:center!important}
+  .wrap.phase-lobby .qrbox{padding:.8vh!important;flex:none!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(140px,21vh,224px)!important;
+    height:clamp(140px,21vh,224px)!important;aspect-ratio:1/1!important;
+    display:block!important}
+  .wrap.phase-lobby .qrjoin .qrtxt b{font-size:clamp(18px,2.8vh,28px)!important;
+    line-height:1.2!important}
+  .wrap.phase-lobby .qrjoin .qrtxt span{display:block!important;
+    font-size:clamp(13px,2vh,19px)!important;line-height:1.35!important;
+    margin-top:.5vh!important}
+  .wrap.phase-lobby .lobbygrid>div:first-child>.card:not(.codecard){
+    flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;
+    padding:1.2vh 1.2vw!important;margin:0!important}
+  .wrap.phase-lobby .teams{flex:1 1 auto!important;min-height:0!important;
+    margin:0!important;gap:.8vw!important;align-items:stretch!important}
+  .wrap.phase-lobby .team{height:100%!important;min-height:0!important;
+    padding:1.2vh 1vw!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important}
+  .wrap.phase-lobby .team h2{font-size:clamp(17px,2.6vh,26px)!important;margin:0!important}
+  .wrap.phase-lobby .team .score{font-size:clamp(28px,4.5vh,48px)!important;
+    line-height:1.05!important}
+  .wrap.phase-lobby .team .players{flex:1 1 auto!important;min-height:0!important;
+    overflow:hidden!important;align-content:flex-start!important;
+    margin-top:.6vh!important;gap:.6vh .5vw!important}
+  .wrap.phase-lobby .player{font-size:clamp(14px,2.1vh,20px)!important;
+    padding:.5vh .8vw .5vh .4vw!important}
+  .wrap.phase-lobby .player .av-sm{width:clamp(28px,4vh,42px)!important;
+    height:clamp(28px,4vh,42px)!important}
+  .wrap.phase-lobby .impplayers{flex:1 1 auto!important;min-height:0!important;
+    overflow:hidden!important;align-content:flex-start!important;gap:.7vh .5vw!important}
+  .wrap.phase-lobby .impplayer{font-size:clamp(14px,2.1vh,20px)!important;
+    padding:.5vh .8vw .5vh .4vw!important}
+  /* Right: howto + settings stretch, Start always bottom visible */
+  .wrap.phase-lobby .lobbyhead{flex:none!important;margin:0!important}
+  .wrap.phase-lobby .lobbyhead h3{font-size:clamp(19px,3vh,30px)!important;margin:0!important}
+  .wrap.phase-lobby .howto{flex:none!important;padding:1vh 1vw!important;
+    margin:0!important;border-radius:16px!important}
+  .wrap.phase-lobby .howto-head b{font-size:clamp(15px,2.3vh,22px)!important}
+  .wrap.phase-lobby .howto li{font-size:clamp(13px,2vh,19px)!important;
+    line-height:1.32!important;margin:.2vh 0!important}
+  .wrap.phase-lobby .howto-score{font-size:clamp(12.5px,1.9vh,18px)!important;
+    margin-top:.6vh!important;padding:.5vh .8vw!important}
+  .wrap.phase-lobby .lobbygrid .card h3{flex:none!important;
+    font-size:clamp(15px,2.3vh,22px)!important;margin:.4vh 0 0!important}
+  .wrap.phase-lobby .lobbygrid .seg{flex:1 1 auto!important;min-height:0!important;
+    grid-auto-rows:minmax(40px,1fr)!important;padding:.5vh!important;
+    gap:.5vh!important;border-radius:16px!important}
+  .wrap.phase-lobby .lobbygrid .chip{height:100%!important;
+    min-height:40px!important;font-size:clamp(14px,2.2vh,21px)!important;
+    padding:.5vh .6vw!important;line-height:1.15!important}
+  .wrap.phase-lobby .shufflehint{flex:none!important;
+    font-size:clamp(13px,2vh,18px)!important;margin:0!important}
+  .wrap.phase-lobby .lobbyactions{flex:none!important;position:static!important;
+    transform:none!important;margin-top:auto!important;width:auto!important;
+    padding:.6vh 0 0!important;gap:.8vw!important;background:none!important;
+    border:none!important;box-shadow:none!important}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:clamp(48px,7vh,72px)!important;
+    font-size:clamp(16px,2.6vh,25px)!important;padding:1vh 1vw!important;
+    border-radius:16px!important}
+  .wrap.phase-lobby .waiting{flex:1 1 auto!important;min-height:0!important;
+    overflow:hidden!important}
+  .wrap.phase-lobby .lobbygrid .gamecards{flex:1 1 auto!important;
+    min-height:0!important}
+}
+/* Short TV viewport (720p scaled / 540p): compact, still full screen */
+@media (min-width:900px) and (orientation:landscape) and (max-height:700px){
+  .wrap.phase-lobby{padding:6px 10px!important}
+  .wrap.phase-lobby .topbar{margin-bottom:6px!important}
+  .wrap.phase-lobby .codecard{padding:8px 14px!important}
+  .wrap.phase-lobby .codecard .code{font-size:clamp(32px,6vh,44px)!important}
+  .wrap.phase-lobby .codecard p{display:none!important}
+  .wrap.phase-lobby .qrbox svg{width:clamp(96px,17vh,128px)!important;
+    height:clamp(96px,17vh,128px)!important}
+  .wrap.phase-lobby .qrjoin .qrtxt b{font-size:16px!important}
+  .wrap.phase-lobby .qrjoin .qrtxt span{font-size:12.5px!important}
+  .wrap.phase-lobby .howto{padding:6px 10px!important}
+  .wrap.phase-lobby .howto li{font-size:12px!important;line-height:1.25!important}
+  .wrap.phase-lobby .howto-score{font-size:11.5px!important;margin-top:4px!important}
+  .wrap.phase-lobby .lobbyhead h3{font-size:17px!important}
+  .wrap.phase-lobby .lobbygrid .card h3{font-size:13.5px!important;margin-top:2px!important}
+  .wrap.phase-lobby .lobbygrid .seg{grid-auto-rows:minmax(28px,1fr)!important;
+    padding:3px!important;gap:3px!important}
+  .wrap.phase-lobby .lobbygrid .chip{min-height:28px!important;
+    font-size:13px!important;padding:3px 6px!important}
+  .wrap.phase-lobby .shufflehint{display:none!important}
+  .wrap.phase-lobby .lobbyactions .btn{min-height:42px!important;
+    font-size:15px!important;padding:7px 8px!important}
+  .wrap.phase-lobby .team .score{font-size:24px!important}
+  .wrap.phase-lobby .player,.wrap.phase-lobby .impplayer{
+    font-size:13px!important;padding:3px 9px 3px 5px!important}
+}
 </style>
 
 </head>
@@ -6106,7 +6232,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-01-peru2';
+const CLIENT_BUILD='2027-01-01-lobbyfull';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
