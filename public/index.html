@@ -1287,28 +1287,6 @@ body[data-phase="home"] .hostcard{
 body[data-phase="home"] .joincard{
   background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,255,255,.79))}
 
-/* host award marking: floating panel, TV layout untouched */
-.awardfab{position:fixed;right:14px;bottom:14px;z-index:60;background:linear-gradient(135deg,#ffb300,#ff7a29);
-  color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:17px;font-weight:800;cursor:pointer;
-  box-shadow:0 8px 24px rgba(109,15,29,.35)}
-.awardfab:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
-.awardpanel{position:fixed;right:14px;bottom:70px;z-index:61;width:min(360px,92vw);max-height:78vh;overflow:auto;
-  background:#fff;border:2.5px solid #e8d3a8;border-radius:20px;padding:16px;text-align:left;
-  box-shadow:0 18px 48px rgba(43,33,24,.30)}
-.awardpanel h3{margin:10px 0 6px;color:#3b1d8f;font-size:16px}
-.awardpanel h3:first-child{margin-top:0}
-.awardplayers{display:flex;flex-wrap:wrap;gap:8px}
-.awardplayer{display:inline-flex;align-items:center;gap:7px;background:#ffffff;border:2px solid var(--border);
-  border-radius:999px;padding:5px 12px 5px 6px;font-weight:700;cursor:pointer;color:var(--text)}
-.awardplayer.on{background:#3b1d8f;color:#fff;border-color:#3b1d8f}
-.awardgive{width:100%;margin-top:14px}
-.scorebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.scorebtn{border:2px solid var(--border);background:#ffffff;color:var(--text);border-radius:14px;
-  padding:10px 4px;font-size:17px;font-weight:800;cursor:pointer}
-.scorebtn.plus{background:#e8f9ee;border-color:#86dcab;color:#137333}
-.scorebtn.minus{background:#fff0f6;border-color:#ffb3cd;color:#c2185b}
-.scorebtn:active{transform:scale(.96)}
-.scorediv{border-top:2px dashed var(--border);margin:16px 0 4px}
 .awardpop{position:fixed;left:50%;top:16vh;transform:translateX(-50%);z-index:70;pointer-events:none;
   background:linear-gradient(135deg,#3b1d8f,#c2185b);color:#fff;border-radius:24px;padding:20px 34px;
   text-align:center;box-shadow:0 22px 60px rgba(43,33,24,.45);animation:awardpop 4.2s ease forwards;max-width:92vw}
@@ -1544,7 +1522,7 @@ body[data-phase="home"] .joincard{
 /* ===== Phone + TV lobby UI fix (NEBIN iPhone 15 Pro / TV) =====
    Phone player: ONE compact waiting card (no duplicate room-code card),
    team pills never overflow. TV host: colourful cream cards, readable
-   segmented chips, Point-mark button reserved clear of Start. */
+   segmented chips. */
 .player,.impplayer{max-width:100%;min-width:0}
 .player .pname,.impplayer .pname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team{min-width:0;overflow:hidden}
@@ -1579,10 +1557,6 @@ body[data-phase="home"] .joincard{
   .phase-lobby .player{font-size:15px;padding:5px 12px 5px 7px;margin:0}
   .phase-lobby .impplayers{gap:8px}
   .phase-lobby .impplayer{font-size:15px;padding:5px 12px 5px 6px}
-  .awardfab{right:calc(12px + env(safe-area-inset-right,0px));
-    bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:15px;padding:11px 16px}
-  .awardpanel{right:calc(12px + env(safe-area-inset-right,0px));
-    bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
 @media (min-width:900px) and (orientation:landscape){
   /* colourful cream lobby, never dark purple cards */
@@ -1607,10 +1581,7 @@ body[data-phase="home"] .joincard{
   .phase-lobby .lobbygrid .gamecard .gc-title{font-size:16px}
   .phase-lobby .lobbygrid .gamecard .gc-sub{font-size:12px}
   .phase-lobby .lobbyactions .btn{min-height:48px}
-  /* reserve a bottom strip: Point mark sits left, Start stays clear */
   .wrap.phase-lobby{padding-bottom:calc(2.6vh + 58px)}
-  .awardfab{left:4vw;right:auto;bottom:14px;font-size:16px;padding:12px 20px}
-  .awardpanel{left:4vw;right:auto;bottom:70px}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .phase-lobby .chip{min-height:34px;font-size:14.5px;padding:6px 8px}
@@ -1620,7 +1591,6 @@ body[data-phase="home"] .joincard{
   .phase-lobby .lobbygrid .card h3{font-size:14.5px;margin:7px 0 4px}
   .phase-lobby .lobbygrid .gamecard .gc-art{height:38px}
   .wrap.phase-lobby{padding-bottom:calc(2vh + 52px)}
-  .awardfab{font-size:14.5px;padding:10px 16px;bottom:10px}
 }
 
 /* ===== Join page clean redesign (NEBIN screenshot structure, own colours) =====
@@ -1882,7 +1852,6 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
   .wrap.phase-lobby .team h2{font-size:17px}
   .wrap.phase-lobby .team .score{font-size:clamp(22px,4vh,32px)}
   .wrap.phase-lobby .player{font-size:14px;padding:4px 11px 4px 6px}
-  .wrap.phase-lobby .awardfab{left:3.5vw;bottom:10px;font-size:14px;padding:10px 16px}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .wrap.phase-lobby{padding:1.2vh 3.5vw calc(1.2vh + 40px)}
@@ -2010,9 +1979,6 @@ body[data-phase="lobby"] .wrap.phase-lobby .count{color:#e91e63!important}
   .clipnote{padding:7px 14px;font-size:14px}
   .restartwrap{margin-top:6px}
   #restartBtn{min-height:46px}
-  /* floating point-mark / awards panel never covers bottom actions */
-  .awardfab{left:3.2vw;bottom:10px;font-size:13.5px;padding:9px 15px}
-  .awardpanel{left:3.2vw;bottom:58px;max-height:72dvh;overflow-y:auto}
   .pop{font-size:15px;padding:10px 16px}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
@@ -2240,7 +2206,6 @@ body[data-phase^="mini-"] .bgart{display:none!important}
   .restartwrap{margin-top:auto;position:sticky;bottom:0;z-index:6;flex:none;padding-top:6px}
   #restartBtn{min-height:44px}
   .winnernextbtn{margin-top:auto;position:sticky;bottom:0;z-index:6}
-  .awardfab{bottom:8px;font-size:12.5px;padding:8px 13px}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .wrap.phase-home .hero h1{font-size:30px}
@@ -2262,15 +2227,12 @@ body[data-phase^="mini-"] .bgart{display:none!important}
 html{color-scheme:only light}
 .choice,.card,.team,.secretcard,.revealcard,.waiting,.winner,.punishscreen,.gamecard,
 .charbtn,.playingas,.avtab,.joincard input,.scorechip,.stickercard,.miniprompt,.miniopt,
-.impword,.impscorerow,.awardpanel,.mute,.topbar,.pqchip,.punishrow,.award,.tdcard,.stepcard{
-  forced-color-adjust:none}
 :focus-visible{outline:4px solid #7c3aed;outline-offset:3px}
 .stepcard:focus-visible,.tdcard:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
 .btn{background:linear-gradient(135deg,#e65100,#bf360c);color:#fff}
 .btn:disabled{color:#6d5c48}
 input::placeholder{color:#8a7458}
 .foot{color:#6d5c48}
-.awardfab{color:#20100a}
 .winnernextbtn{width:min(520px,calc(100% - 16px))}
 .pqchip,.loserspill,.stepsummary{max-width:100%;overflow-wrap:anywhere}
 .pqchip .pname,.impplayer .pname,.impvotebtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2303,7 +2265,6 @@ input::placeholder{color:#8a7458}
   .impvote{grid-template-columns:repeat(2,minmax(0,1fr))}
   .impvotebtn{padding:12px 8px}
   .impvotebtn .av-lg{width:56px;height:56px}
-  .awardfab{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 }
 /* short landscape phones/tablets: compact like TV */
 @media (orientation:landscape) and (max-height:560px) and (max-width:899px){
@@ -2342,7 +2303,6 @@ input::placeholder{color:#8a7458}
   .wheellabel span{font-size:3.1cqw;text-shadow:0 1px 3px rgba(0,0,0,.65)}
   .winner-eyebrow,.award .aval,.punishcard .plbl{font-size:13px}
   .punishqueue,.punishrespinbtn{font-size:14px}
-  .phase-finished .awardfab,.phase-imp-finished .awardfab,.phase-mini-finished .awardfab{display:none}
 }
 @media (min-width:900px) and (orientation:landscape) and (max-height:620px){
   .wrap.phase-lobby .seg{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))!important}
@@ -3638,50 +3598,23 @@ body[data-phase^="tourney-"] .bgart{display:none!important}
 @media(min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-tourney-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .wrap[class*="phase-tourney-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  /* 11 game cards: TV home 6 + 5, lobby 3/row compact, last card wide */
+  /* 10 game cards: TV home 5 + 5, lobby 3/row compact, last card wide */
   .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(48px,9.5vh,84px)}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 4}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 6}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:clamp(40px,6vh,54px)!important}
 }
 @media(min-width:900px) and (orientation:landscape) and (max-height:620px){
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:38px!important}
 }
 @media(max-width:899px){
-  .wrap.phase-home .hostcard .gamecard:nth-child(11){grid-column:span 2}
   .tourneybracket{justify-content:flex-start}
   .tourneyround{min-width:160px}
 }
 
-/* ===== Keeriyum Paambum: bet + 1v1 duel + chips ===== */
-body[data-phase^="duel-"]{background:linear-gradient(160deg,#ffffff,#ffe4e6 55%,#fef3c7)}
-body[data-phase^="duel-"] .bgart{display:none!important}
-.wrap[class*="phase-duel-"] .card{background:#ffffff!important;color:#2b2118!important}
-.wrap[class*="phase-duel-"] .topbar .name{color:#9f1239!important}
-.phase-duel-finished .commentary,.phase-duel-finished .turnline{display:none!important}
-.duelchips{font-weight:900;color:#b45309;font-size:clamp(15px,2.6vh,21px)}
-.duelbetsplit{font-weight:800;color:#9f1239;font-size:clamp(12.5px,2.1vh,16px)}
-.duelbetrow{display:flex;align-items:center;gap:8px;justify-content:center;
-  width:min(680px,100%);margin:.6vh auto;flex-wrap:wrap}
-.duelbetname{display:inline-flex;align-items:center;gap:7px;font-weight:900;
-  font-size:clamp(16px,2.8vh,22px);min-width:130px;justify-content:flex-end}
-.duelbetbtn{flex:0 1 110px;min-height:54px;font-size:clamp(16px,2.8vh,22px)!important}
-.duelbetbtn.on{outline:4px solid #f59e0b}
-.dueltapbtn{display:block;width:min(520px,94%);margin:2vh auto;
-  min-height:clamp(110px,24vh,190px);font-size:clamp(24px,5vh,40px)!important;
-  border-radius:32px!important}
-.dueltapbtn.go{background:#16a34a!important;color:#fff!important;
-  box-shadow:0 0 0 6px #bbf7d0,0 18px 40px rgba(22,163,74,.4)}
-.duelclaimrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
-  width:min(560px,100%);margin:1vh auto}
-.duelclaimbtn{flex:1 1 64px;min-height:58px;font-size:clamp(19px,3.4vh,27px)!important}
-.duelpenalty{font-weight:800;color:#9f1239;background:#fff1f2;border:2px solid #fda4af;
-  border-radius:14px;padding:6px 12px;margin:2px 0 8px;text-align:left}
+/* ===== 10 game cards layout ===== */
 @media(min-width:900px) and (orientation:landscape){
-  .wrap[class*="phase-duel-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .wrap[class*="phase-duel-"] .peruwrap{flex:1;min-height:0;justify-content:center;overflow-y:auto;scrollbar-width:none}
-  /* 11 game cards: TV home 6 + 5, lobby compact */
   .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
   .wrap.phase-home .hostcard .gamecard .gc-art{height:clamp(44px,8.5vh,76px)}
@@ -3692,16 +3625,15 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-auto-rows:36px!important}
 }
 @media(max-width:899px){
-  /* phone: 11 cards, 2 per row, last card wide */
+  /* phone: 10 cards, 2 per row */
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:auto}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(5){grid-column:auto}
-  .duelbetname{min-width:0;justify-content:center;width:100%}
 }
 
-/* ===== URGENT lobby Start always visible (room 9CYH, 11 cards) =====
+/* ===== URGENT lobby Start always visible (room 9CYH, 10 cards) =====
    Start (and Shuffle for Abhinaya) live in a fixed bottom bar on TV +
    phone; lobby cards/settings scroll in the area above it, so the
-   button can never be pushed off-screen by the 11 game cards. */
+   button can never be pushed off-screen by the 10 game cards. */
 .wrap.phase-lobby{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 .wrap.phase-lobby .lobbyactions{
   position:fixed!important;left:50%;transform:translateX(-50%);
@@ -3715,7 +3647,6 @@ body[data-phase^="duel-"] .bgart{display:none!important}
   min-height:58px!important;font-size:clamp(17px,2.6vh,22px)!important;
   font-weight:900;padding:12px 14px!important;border-radius:15px;margin:0!important}
 .wrap.phase-lobby .lobbyactions #startBtn{outline:3px solid #ffd23f;outline-offset:1px}
-.wrap.phase-lobby .awardfab{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-lobby{height:100dvh;overflow:hidden;
     padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
@@ -3968,7 +3899,7 @@ input:focus{border-color:var(--gold)}
   .jointop-fields{grid-template-columns:190px minmax(0,1fr)}
 }
 
-/* ===== TV home 11 games 6+5 (NEBIN TV photo: cards cropped behind
+/* ===== TV home 10 games 5+5 (NEBIN TV photo: cards cropped behind
    Host button, install/demographic boxes pushing home off-screen) ===== */
 @media (min-width:900px) and (orientation:landscape){
   .wrap.phase-home:not(.phase-deepjoin){height:100dvh;max-height:100dvh;overflow:hidden;
@@ -4158,20 +4089,17 @@ html,body{height:100%}
     font-size:13px!important;letter-spacing:.04em!important}
 }
 
-/* ===== 11 games layout ===== */
+/* ===== 10 games layout ===== */
 @media(min-width:900px) and (orientation:landscape){
-  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .wrap.phase-home .hostcard .gamecards{grid-template-columns:repeat(10,minmax(0,1fr))}
   .wrap.phase-home .hostcard .gamecard:nth-child(n){grid-column:span 2}
-  .wrap.phase-home .hostcard .gamecard:nth-child(7){grid-column:2/span 2}
   .wrap.phase-lobby .lobbygrid .gamecards{grid-template-columns:repeat(6,minmax(0,1fr));
     grid-template-rows:repeat(4,minmax(0,1fr))!important}
   .wrap.phase-lobby .lobbygrid .gamecard:nth-child(n){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10),
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 3}
+  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(10){grid-column:span 6}
 }
 @media(max-width:899px){
-  .wrap.phase-home .hostcard .gamecard:nth-child(11){grid-column:span 2}
-  .wrap.phase-lobby .lobbygrid .gamecard:nth-child(11){grid-column:span 2}
+  /* phone: 10 cards, 2 per row, no wide last card */
 }
 
 /* ===== Abhinaya lobby TV FULL SCREEN (NEBIN photo MNEB: lobby
@@ -4524,7 +4452,6 @@ const GAME_META={
  prove:['Theliyikkadaa Theliyikku','3+ kalikkar · bid cheyyu, theliyikku! 💪'],
  para:['Nna Thaan Enthelum Cheyy','4+ kalikkar · 2 team · explain/act/draw/hum 🎭'],
  tournament:['🏆 Tournament','4+ kalikkar · knockout bracket · 1v1 best of 3 ⚔️'],
- duel:['🐍 Keeriyum Paambum','4+ kalikkar · 1v1 duel · bet cheyyu, chips edukku 🪙'],
 };
 const MINI_GAME_TYPES=['dialogue'];
 /* How to Play per game (Manglish): lobby-il selected game-inte space-il
@@ -4540,7 +4467,6 @@ const GAME_HOWTO={
  prove:{min:'3+ kalikkar',steps:['Category varum — 0 muthal 25 vare ishtamulla number bid cheyyu, default bid illa.','Kooduthal bid, allenkil phone-il ninnu aale choose cheythu challenge — udane prove!','Bidder 30 sec-il phone-il list cheyyanam, host/mattullavar accept/reject.'],'score':'Success +bid point · Fail aayaal challenger +5, bidder -3 😱'},
  para:{min:'4+ kalikkar · 2 team',steps:['Actor phone-il secret word + mode: Para / Kaanikku / Varaykku / Moolu.','60 second-il team guess cheyyatte.','Varaykkumbol drawing TV-yil live kaanam.'],'score':'Correct +10 · Pass -2'},
  tournament:{min:'4+ kalikkar',steps:['Knockout bracket — seeding shuffle, bye-um kittam.','Oro match-um 1v1 best of 3 quick challenges.','Thottavan out, jayichavan Semi, Final, Champion!'],'score':'Challenge point +2 · Match win +10 · Champion +20 🏆'},
- duel:{min:'4+ kalikkar',steps:['Oro round-um 2 duelists random challenge-il muttum.','Bakki ellavarum phone-il bet cheyyu: 5 / 10 / ALL-IN chips.','Start 100 chips — ettavum chips ullavan champion!'],'score':'Duel win +15 · Correct bet wager kittum · Thappiya bet chips pokum + funny penalty 😈'},
 };
 /* Card priority strip: 2<3<...<10<J<Q<K<A, Ace ettavum valuthu.
    nowRank undenkil current card highlight cheyyum. */
@@ -4576,7 +4502,7 @@ function shelfHtml(st){
 }
 
 function gameCardsHtml(selected, attr){
-  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','prove','para','tournament','duel'];
+  const order=['keri','imposter','dialogue','whispers','peru','wink','higher','prove','para','tournament'];
   const card=val=>`<button type="button" class="gamecard ${val} ${selected===val?'on':''}" ${attr}="${val}" aria-pressed="${selected===val}">
     <span class="gc-check">✓</span><span class="gc-art"><img src="/game-icons/${val}.webp" alt="${GAME_META[val][0]} Malayalam cinema cartoon" loading="eager" decoding="async"></span>
     <span class="gc-body"><span class="gc-title">${GAME_META[val][0]}</span></span></button>`;
@@ -5917,10 +5843,6 @@ function render(){
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Nna Thaan Enthelum Cheyy thudangu 🎭'}</button></div>
         ` : state.gameType==='tournament' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Tournament thudangu 🏆'}</button></div>
-        ` : state.gameType==='duel' ? `
-        <h3>Ethra round?</h3><div class="seg">
-        ${[5,10].map(n=>`<button class="chip ${(state.duel&&state.duel.roundsSetting)===n?'on':''}" data-duelrounds="${n}">${n} round</button>`).join('')}</div>
-        <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<4?'disabled':''}>${state.players.length<4?'Thudangaan 4 kalikkar venam':'Keeriyum Paambum thudangu 🐍'}</button></div>
         ` : state.gameType==='higher' ? `
         <div class="lobbyactions"><button class="btn" id="startBtn" ${state.players.length<3?'disabled':''}>${state.players.length<3?'Thudangaan 3 kalikkar venam':'Kooduthal Aano Kuravaano thudangu 🃏'}</button></div>
         ` : state.gameType==='wink' ? `
@@ -5981,7 +5903,6 @@ function render(){
   if(state.phase && state.phase.startsWith('prove-')) h += proveHtml(isHost);
   if(state.phase && state.phase.startsWith('para-')) h += paraHtml(isHost);
   if(state.phase && state.phase.startsWith('tourney-')) h += tourneyHtml(isHost);
-  if(state.phase && state.phase.startsWith('duel-')) h += duelHtml(isHost);
   if(['ready','ready-start','acting','steal'].includes(state.phase)){
     const remain = state.deadline ? Math.max(0, Math.ceil((state.deadline - (Date.now() + (state.serverNow - state._fetchedAt))) / 1000)) : null;
     const stealTeamNow = (state.stealTeam!=null) ? state.stealTeam : (state.currentTeam+1)%teamCount();
@@ -6144,7 +6065,7 @@ function render(){
     'prove-bid','prove-list','prove-review','prove-finished',
     'para-ready','para-play','para-finished',
     'tourney-bracket','tourney-match','tourney-point','tourney-finished',
-    'duel-bet','duel-play','duel-result','duel-finished'];
+];
   if(!KNOWN_PHASES.includes(state.phase)){
     // Stale cached client meeting a newer game phase: never blank.
     h += `<div class="card waiting"><div class="kerititle">Puthiya game vannu! 🎉</div>
@@ -6157,7 +6078,6 @@ function render(){
       }
     }catch(e){}
   }
-  if(isHost && !testPunishment && state.gameType==='keri') h += awardPanelHtml();
   if(testPunishment) h += '<div class="testbadge">🧪 Punishment test · dummy players</div>';
   app.className = 'wrap phase-' + state.phase + (isHost ? ' is-host' : ' is-player');
   document.body.dataset.phase = state.phase;
@@ -6167,15 +6087,15 @@ function render(){
   const focusSelEnd=ae && ae.selectionEnd!=null ? ae.selectionEnd : focusSelStart;
   const focusVal=ae && 'value' in ae ? ae.value : null;
   const focusKey=ae && ae.dataset ? (ae.dataset.impvote||ae.dataset.impguess||ae.dataset.minianswer||ae.dataset.sticker||ae.dataset.pmode||ae.dataset.pgenre||ae.dataset.pkind||'') : '';
-  const clueEl=$('#proveInput')||$('#whTextInput')||$('#tourneyInput')||$('#duelInput');
+  const clueEl=$('#proveInput')||$('#whTextInput')||$('#tourneyInput');
   const clueVal=clueEl?clueEl.value:null, clueSel=clueEl?clueEl.selectionStart:null;
   app.innerHTML = h;
   bind();
-  const nclue=$('#proveInput')||$('#whTextInput')||$('#tourneyInput')||$('#duelInput');
+  const nclue=$('#proveInput')||$('#whTextInput')||$('#tourneyInput');
   if(nclue && clueVal){ nclue.value=clueVal;
-    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='tourneyInput'||focusId==='duelInput'){ nclue.focus({preventScroll:true});
+    if(focusId==='proveInput'||focusId==='whTextInput'||focusId==='tourneyInput'){ nclue.focus({preventScroll:true});
       try{ nclue.setSelectionRange(clueSel,clueSel); }catch(e){} } }
-  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='tourneyInput' && focusId!=='duelInput'){ const el=document.getElementById(focusId);
+  if(focusId && focusId!=='proveInput' && focusId!=='whTextInput' && focusId!=='tourneyInput' ){ const el=document.getElementById(focusId);
     if(el && document.activeElement!==el) el.focus({preventScroll:true});
     if(el && /^peruInput\d$/.test(focusId)){
       if(focusVal!=null && el.value!==focusVal) el.value=focusVal;
@@ -6232,7 +6152,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-01-lobbyfull';
+const CLIENT_BUILD='2027-01-01-ten-games';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -6887,180 +6807,6 @@ function tourneyHtml(isHost){
   return s+'</div>';
 }
 
-// ---- Keeriyum Paambum client: bet, duel, result, champion ----
-let duelDraft={key:'',text:''};
-function duelDraftKey(){ const d=state&&state.duel;
-  return d?(state.code+'|'+d.round+'|'+((d.challenge||{}).type||'')):''; }
-function duelPlayer(id){ return state.players.find(pl=>pl.id===id)||null; }
-function duelVsHtml(){
-  const d=state.duel||{};
-  const a=duelPlayer(d.aId), b=duelPlayer(d.bId);
-  const bal=id=>{ const r=(d.balances||[]).find(x=>x.playerId===id);
-    return r?r.score:100; };
-  const split=id=>(d.betSplit||[]).find(x=>x.playerId===id)||{bettors:0,chips:0};
-  const side=(pl,id)=>`<div class="tourneyside">${pl?avatarHtml(pl,'av-lg'):''}
-    <div class="tourneyname">${pl?esc(pl.name):''}</div>
-    <div class="duelchips">🪙 ${bal(id)} chips</div>
-    <div class="duelbetsplit">${split(id).bettors} bet · ${split(id).chips} chips</div></div>`;
-  return `<div class="tourneyvsrow">${side(a,d.aId)}
-    <div class="tourneybigvs">⚔️ VS<div class="tourneyscore">${esc((d.challenge||{}).label||'Duel')}</div>
-    <small>Round ${d.round||1}/${d.roundsSetting||5}</small></div>${side(b,d.bId)}</div>`;
-}
-function duelLeaderboardHtml(title){
-  const d=state.duel||{};
-  return playerScoreCardHtml((d.balances||[]).map(x=>({...x,
-    score:x.score})),title||'🪙 Chips leaderboard',false,null);
-}
-function duelHtml(isHost){
-  const d=state.duel||{};
-  const c=d.challenge||{};
-  const meId=state.you?state.you.id:null;
-  const inDuel=!!(meId && (meId===d.aId || meId===d.bId));
-  const remain=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-state._fetchedAt)))/1000)):null;
-  let s=`<div class="peruwrap"><div class="commentary">${esc(state.commentary)}</div>
-    <div class="turnline">🐍 Keeriyum Paambum · Round ${d.round||1}/${d.roundsSetting||5}${remain!==null&&['duel-bet','duel-play'].includes(state.phase)?' · <span id="timerNum">'+remain+'</span> sec':''}${meId?' · 🪙 Ninte chips: '+(d.myBalance==null?100:d.myBalance):''}</div>`;
-  if(state.phase==='duel-bet'){
-    s+=duelVsHtml();
-    s+=`<p class="bigline">🪙 Aaru jayikkum? Bet cheyyu makkale! Correct aayaal wager kittum, thappiyaal pokum + funny penalty 😈</p>
-      <p class="muted" style="font-weight:800">${d.betCount||0}/${d.bettorCount||0} bet cheythu</p>`;
-    if(inDuel)
-      s+=`<p class="bigline">Nee duel-il aanu ⚔️ Ready aayikko — mattullavar bet cheyyunnu!</p>`;
-    else if(!isHost && meId){
-      if(d.myBet){ const t=duelPlayer(d.myBet.targetId);
-        s+=`<p class="bigline">Ninte bet: <b>${esc(t?t.name:'')}</b> · ${d.myBet.amount} chips ✅ Maattanamenkil veendum tap cheyyu</p>`; }
-      s+=[d.aId,d.bId].map(id=>{ const pl=duelPlayer(id);
-        return `<div class="duelbetrow"><span class="duelbetname">${pl?avatarHtml(pl):''} ${esc(pl?pl.name:'')}</span>
-          ${[5,10].map(n=>`<button type="button" class="btn soft duelbetbtn ${d.myBet&&d.myBet.targetId===id&&d.myBet.amount===n?'on':''}" data-duelbet="${id}|${n}" ${(d.myBalance||0)<n?'disabled':''}>${n} 🪙</button>`).join('')}
-          <button type="button" class="btn duelbetbtn" data-duelbet="${id}|all">ALL-IN 🔥</button></div>`;}).join('');
-    }
-    if(isHost)
-      s+=`<div class="lobbyactions"><button type="button" class="btn" id="duelStartBtn">🐍 Keeriyum Paambum thudangu!</button></div>`;
-    s+=duelLeaderboardHtml();
-  }
-  if(state.phase==='duel-play'){
-    s+=duelVsHtml();
-    s+=`<div class="promptq">${esc(c.label||'')}</div>`;
-    if(c.type==='reflex'){
-      if(inDuel)
-        s+=c.go
-          ? `<button type="button" class="btn dueltapbtn go" data-duelanswer="tap">⚡ TAP!!!</button>`
-          : `<button type="button" class="btn soft dueltapbtn" data-duelanswer="tap">✋ Ready… GO varumbol tap cheyyu!</button>
-             <p class="muted" style="font-weight:800">Munpe tap cheythaal false start — duel pokum 😱</p>`;
-      else s+=`<p class="bigline">${c.go?'⚡ GO! Aaru vegam tap cheyyum?':'✋ Ready… GO varaan kaathirikkunnu…'}</p>`;
-    } else if(c.type==='dialogue'){
-      s+=`<p class="bigline">💬 Ee dialogue ethu movie? Vegam answer cheyyu!</p>
-        <div class="miniprompt">${esc(c.prompt||'')}</div>`;
-      if(inDuel && !c.myAnswered)
-        s+=`<div class="minioptions">${(c.options||[]).map((o,i)=>
-          `<button type="button" class="miniopt" data-duelanswer="${i}">${esc(o)}</button>`).join('')}</div>`;
-      else
-        s+=`<div class="minioptions">${(c.options||[]).map(o=>
-          `<div class="miniopt static">${esc(o)}</div>`).join('')}</div>`;
-    } else if(c.type==='higher'){
-      s+=`<p class="bigline">🃏 Card: <b>${esc((c.card||{}).label||'')}</b> — adutha card kooduthal aano kuravaano?</p>`;
-      if(inDuel && !c.myAnswered)
-        s+=`<div class="provebidrow">
-          <button type="button" class="btn provebidbtn" data-duelanswer="higher">⬆️ Kooduthal</button>
-          <button type="button" class="btn soft provebidbtn" data-duelanswer="lower">⬇️ Kuravu</button></div>`;
-    } else if(c.type==='peru'){
-      s+=`<p class="bigline">${esc(c.categoryIcon||'')} <b>${esc(c.letter||'')}</b> letter-il thudangunna ${esc(c.category||'')} ezhuthu — vegam!</p>`;
-    } else if(c.type==='prove'){
-      s+=`<p class="bigline">💪 Category: <b>${esc(c.category||'')}</b><br>
-        Ethra ennam list cheyyam? Comma ittu ezhuthu, kooduthal list cheythavan jayikkum!</p>`;
-    } else if(c.type==='bluff'){
-      const bluffer=duelPlayer(c.blufferId);
-      if(c.stage==='claim'){
-        if(meId===c.blufferId)
-          s+=`<div class="impword"><div class="lbl">Ninte secret number 🤫</div>
-            <div class="secret">${c.mySecret}</div></div>
-            <p class="bigline">🃏 Ethra aanennu claim cheyyu — sheri parayaam, bluff-um cheyyaam!</p>
-            <div class="duelclaimrow">${[1,2,3,4,5,6,7,8,9,10].map(n=>
-              `<button type="button" class="btn soft duelclaimbtn" data-duelanswer="${n}">${n}</button>`).join('')}</div>`;
-        else
-          s+=`<p class="bigline">🃏 ${esc(bluffer?bluffer.name:'')} claim cheyyunnu… bluff aano sheri aano ennu nee parayanam!</p>`;
-      } else {
-        s+=`<p class="bigline">🃏 ${esc(bluffer?bluffer.name:'')} parayunnu: <b>"Ente number ${c.claim} aanu!"</b></p>`;
-        if(inDuel && meId!==c.blufferId)
-          s+=`<div class="provebidrow">
-            <button type="button" class="btn provebidbtn" data-duelanswer="bluff">🤥 Bluff aanu!</button>
-            <button type="button" class="btn soft provebidbtn" data-duelanswer="truth">✅ Sheri aanu</button></div>`;
-        else if(meId===c.blufferId)
-          s+=`<p class="muted" style="font-weight:800">Opponent call cheyyunnu… mukham maattaathe nilkku 😎</p>`;
-      }
-    } else if(c.type==='para'){
-      s+=`<p class="bigline">${c.mode==='kaanikku'?'🎭 Kaanikku — abhinayichu kaanikku, samsaaram illa!':'🗣️ Para — word parayaathe explain cheyyu!'}</p>`;
-      if(inDuel)
-        s+=`<div class="impword"><div class="lbl">Ningal randu perkkum ulla secret word 🤫</div>
-          <div class="secret">${esc(c.myWord||'')}</div></div>
-          <p class="muted" style="font-weight:800">Randu perum perform cheyyu — host judge cheyyum! 🎭</p>`;
-      else if(isHost)
-        s+=`<p class="muted" style="font-weight:800">Randu perum perform cheyyatte, pinne nalla aale judge cheyyu 👇</p>
-          <div class="provebidrow">${[d.aId,d.bId].map(id=>{const pl=duelPlayer(id);
-            return `<button type="button" class="btn provebidbtn" data-dueljudge="${id}">🏆 ${esc(pl?pl.name:'')} jayichu</button>`;}).join('')}</div>`;
-      else
-        s+=`<p class="bigline">Randu perum perform cheyyunnu — guess cheyyu, host judge cheyyum! 🎭</p>`;
-    }
-    if(['peru','prove'].includes(c.type) && inDuel && !c.myAnswered){
-      const key=duelDraftKey();
-      const val=duelDraft.key===key?duelDraft.text:'';
-      s+=`<input class="answerinput" id="duelInput" maxlength="200" autocomplete="off"
-          placeholder="${c.type==='prove'?'Item1, Item2, Item3…':'Utharam type cheyyu'}" value="${esc(val)}">
-        <div class="lobbyactions"><button type="button" class="btn" id="duelSubmitBtn">Submit cheyyu ⚡</button></div>`;
-    }
-    if(inDuel && c.myAnswered && c.type!=='reflex')
-      s+=`<p class="bigline">Answer ayachu ✅ Opponent-inu kaathirikku…</p>`;
-    else if(!inDuel && !isHost)
-      s+=`<p class="muted" style="font-weight:800">👀 Nee bet cheythathu jayikkanam — duel nokku!</p>`;
-    if(!['reflex','bluff'].includes(c.type))
-      s+=`<p class="muted" style="font-weight:800">${(c.answeredIds||[]).length}/2 answer cheythu</p>`;
-  }
-  if(state.phase==='duel-result'){
-    s+=duelVsHtml();
-    const r=d.lastResult||{};
-    s+=`<div class="revealbox">${esc(r.label||'')}</div>
-      <p class="muted" style="font-weight:800">${esc(r.detail||'')}</p>`;
-    const ans=(r.answers||[]).filter(x=>x.value&&x.value!=='host-judged'&&x.value!=='tap');
-    if(ans.length)
-      s+=`<div class="proveitems">${ans.map(x=>{const pl=duelPlayer(x.playerId);
-        return `<span class="proveitem ${r.winnerId===x.playerId?'ok':''}">${esc(pl?pl.name:'')}: ${esc(x.value)}</span>`;}).join('')}</div>`;
-    if((r.betResults||[]).length)
-      s+=`<div class="card"><h3>🪙 Bet results</h3>${r.betResults.map(x=>{
-        const pl=duelPlayer(x.playerId), t=duelPlayer(x.targetId);
-        return `<div class="tourneymrow ${x.correct?'won':'lost'}">${pl?avatarHtml(pl):''}
-          <span class="pname">${esc(pl?pl.name:'')} → ${esc(t?t.name:'')} (${x.amount} chips)</span>
-          <b>${x.delta>0?'+':''}${x.delta} 🪙</b></div>
-          ${x.penalty?`<div class="duelpenalty">😈 ${esc(pl?pl.name:'')}: ${esc(x.penalty)}</div>`:''}`;}).join('')}</div>`;
-    s+=duelLeaderboardHtml();
-    if(isHost)
-      s+=`<div class="lobbyactions"><button type="button" class="btn" id="duelNextBtn">${(d.round>=d.roundsSetting)?'🏆 Final result':'⚔️ Adutha duel'}</button></div>`;
-    else
-      s+=`<p class="bigline">Host adutha duel thudangum…</p>`;
-  }
-  if(state.phase==='duel-finished'){
-    const medals=['🥇','🥈','🥉'];
-    const champs=d.winners||[];
-    s+=`<div class="card punishscreen ${punishScreenClass()}">
-      <div class="endhero"><div class="winner-confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>{
-        const colors=['#ff7a29','#e91e63','#ffd23f','#7c3aed','#0d9488','#0288d1'];
-        return `<i style="left:${(i*53)%100}%;background:${colors[i%colors.length]};animation-duration:${2.6+(i%5)*.55}s;animation-delay:${(i%7)*.38}s"></i>`;}).join('')}</div>
-      <div><span class="winner-eyebrow">🐍 Keeriyum Paambum Champion</span></div>
-      <div><span class="endtrophy">🏆</span>
-      <span class="endwinner">${champs.map(x=>esc(x.name)).join(' + ')} champion!</span></div>
-      <div class="endavatars">${champs.map(x=>`<div class="endperson">${avatarHtml({name:x.name,avatar:x.avatar},'av-lg')}<span>${esc(x.name)} · 🪙 ${x.score}</span></div>`).join('')}</div>
-      <div class="endfunny">Keeriyum paambum-um bet-um jayichu chips motham eduthu — mass champion! 🔥</div></div>
-      <div class="card"><h3>🏁 Final chips leaderboard</h3>
-      ${(d.balances||[]).map((x,i)=>`<div class="tourneymrow ${champs.some(ch=>ch.playerId===x.playerId)?'won':''}">
-        <span>${medals[i]||'🎖️'}</span>${avatarHtml({name:x.name,avatar:x.avatar})}
-        <span class="pname">${esc(x.name)}${champs.some(ch=>ch.playerId===x.playerId)?' 🏆 Champion':''}</span>
-        <b>🪙 ${x.score} chips</b></div>`).join('')}</div>
-      ${punishmentHtml(isHost)}
-      ${punishRestartHtml(isHost)}
-      </div>`;
-  }
-  if(!isHost && state.phase!=='duel-finished') s+=stickerCard();
-  return s+'</div>';
-}
-
 // ---- Malayali Whispers client: finger canvas + describe + reveal ----
 const WH_COLORS=['#2b2118','#e11d48','#f97316','#eab308','#16a34a','#0284c7','#7c3aed','#ec4899','#92400e','#0d9488','#65a30d','#f8fafc'];
 const WH_STICKERS=['😂','❤️','⭐','🔥','👑','🍌','🐘','🐱','☕','🌴','🎉','💩'];
@@ -7675,41 +7421,6 @@ function punishmentHtml(isHost){
   return h + '</div>';
 }
 
-// Host award marking: anytime (lobby/game/winner), floating panel so
-// the TV layout never shifts. Selection survives 1s re-renders.
-const AWARD_PRESETS = ['Best Actor','Comedy King/Queen','Mass Entry','Super Guess','Sticker Star'];
-let awardPanelOpen = false;
-let awardSel = { playerId:null, award:'Best Actor', points:0 };
-let scoreSelTeam = 0;
-function awardPanelHtml(){
-  if(!state.players.length) return '';
-  if(!awardSel.playerId || !state.players.some(p=>p.id===awardSel.playerId))
-    awardSel.playerId = state.players[0].id;
-  if(scoreSelTeam>=teamCount()) scoreSelTeam = 0;
-  let h = `<button type="button" class="awardfab" id="awardFabBtn">✏️ Point mark cheyyu</button>`;
-  if(awardPanelOpen){
-    h += `<div class="awardpanel" id="awardPanel">
-      <h3>✏️ Point mark cheyyu</h3>
-      <p class="muted" style="font-weight:600;margin:0 0 6px">Point miss aayo? Team choose cheythu point add / kurakku.</p>
-      <div class="seg">${[...Array(teamCount()).keys()].map(t=>
-        `<button type="button" class="chip ${scoreSelTeam===t?'on':''}" data-scoreteam="${t}">${TEAM_NAMES[t]} · ${state.scores[t]}</button>`).join('')}</div>
-      <div class="scorebtns">${[10,5,2,-2,-5,-10].map(d=>
-        `<button type="button" class="scorebtn ${d>0?'plus':'minus'}" data-scoredelta="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
-      <div class="scorediv"></div>
-      <h3>🏆 Aarkku award?</h3>
-      <div class="awardplayers">${state.players.map(pl=>
-        `<button type="button" class="awardplayer${awardSel.playerId===pl.id?' on':''}" data-awardplayer="${pl.id}"><span class="livedot"></span>${avatarHtml(pl)}<span class="pname">${esc(pl.name)}</span></button>`).join('')}</div>
-      <h3>Enthu award?</h3>
-      <div class="seg">${AWARD_PRESETS.map(a=>
-        `<button type="button" class="chip ${awardSel.award===a?'on':''}" data-awardname="${esc(a)}">${esc(a)}</button>`).join('')}</div>
-      <h3>Bonus point?</h3>
-      <div class="seg">${[0,5,10].map(n=>
-        `<button type="button" class="chip ${awardSel.points===n?'on':''}" data-awardpoints="${n}">${n?('+'+n+' point'):'Point venda'}</button>`).join('')}</div>
-      <button type="button" class="btn awardgive" id="awardGiveBtn">🏆 Award kodukku</button>
-    </div>`;
-  }
-  return h;
-}
 let stickersOpen = false;
 function stickerCard(){
   return `<details class="card stickercard" id="stickerCard"${stickersOpen?' open':''}>
@@ -8232,26 +7943,6 @@ function bind(){
   }
   on('#tourneySubmitBtn',()=>{ const i=$('#tourneyInput'); if(!i||!i.value.trim()) return;
     sfx.voteTap(); act('tourneyAnswer',{value:i.value.trim()}); tourneyDraft={key:'',text:''}; });
-  document.querySelectorAll('[data-duelrounds]').forEach(b=>b.onclick=()=>hostAction('settings',{duelRounds:+b.dataset.duelrounds}));
-  on('#duelStartBtn',()=>{ sfx.drumroll(); hostAction('duelStart'); });
-  on('#duelNextBtn',()=>{ sfx.pop(); hostAction('duelNext'); });
-  document.querySelectorAll('[data-duelbet]').forEach(b=>b.onclick=()=>{
-    sfx.voteTap(); const [targetId,amount]=b.dataset.duelbet.split('|');
-    act('duelBet',{targetId,amount:amount==='all'?'all':+amount}); });
-  document.querySelectorAll('[data-duelanswer]').forEach(b=>b.onclick=()=>{
-    sfx.voteTap(); const v=b.dataset.duelanswer;
-    act('duelAnswer',{value:/^\d+$/.test(v)?+v:v}); });
-  document.querySelectorAll('[data-dueljudge]').forEach(b=>b.onclick=()=>{
-    sfx.cheer(); hostAction('duelJudge',{winnerId:b.dataset.dueljudge}); });
-  const duelInp=$('#duelInput');
-  if(duelInp){
-    duelInp.addEventListener('input',()=>{ duelDraft={key:duelDraftKey(),text:duelInp.value}; });
-    duelInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault();
-      const b=$('#duelSubmitBtn'); if(b) b.click(); } });
-    if(document.activeElement!==duelInp) duelInp.focus({preventScroll:true});
-  }
-  on('#duelSubmitBtn',()=>{ const i=$('#duelInput'); if(!i||!i.value.trim()) return;
-    sfx.voteTap(); act('duelAnswer',{value:i.value.trim()}); duelDraft={key:'',text:''}; });
   bindParaCanvas();
   document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
@@ -8354,15 +8045,6 @@ function bind(){
   document.querySelectorAll('[data-movies]').forEach(b=>b.onclick=()=>hostAction('settings',{moviesPerTeam:+b.dataset.movies}));
   document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>{ sfx.pop(); act('reaction',{text:b.dataset.sticker}); });
   const sc=$('#stickerCard'); if(sc) sc.addEventListener('toggle',()=>{ stickersOpen=sc.open; });
-  on('#awardFabBtn',()=>{ awardPanelOpen=!awardPanelOpen; render(); });
-  document.querySelectorAll('[data-scoreteam]').forEach(b=>b.onclick=()=>{ scoreSelTeam=+b.dataset.scoreteam; render(); });
-  document.querySelectorAll('[data-scoredelta]').forEach(b=>b.onclick=()=>{
-    hostAction('scoreAdjust',{team:scoreSelTeam,delta:+b.dataset.scoredelta}); });
-  document.querySelectorAll('[data-awardplayer]').forEach(b=>b.onclick=()=>{ awardSel.playerId=b.dataset.awardplayer; render(); });
-  document.querySelectorAll('[data-awardname]').forEach(b=>b.onclick=()=>{ awardSel.award=b.dataset.awardname; render(); });
-  document.querySelectorAll('[data-awardpoints]').forEach(b=>b.onclick=()=>{ awardSel.points=+b.dataset.awardpoints; render(); });
-  on('#awardGiveBtn',()=>{ awardPanelOpen=false;
-    hostAction('awardMark',{playerId:awardSel.playerId,award:awardSel.award,points:awardSel.points}); });
 }
 
 function showReactions(){
