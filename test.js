@@ -3948,11 +3948,14 @@ async function api(path, body) {
        && html.includes('ownerstat') && html.includes('total visits')
        && html.includes('today views') && html.includes('visitsToday')
        && html.includes('games played since 30 Dec') && html.includes('gamesPlayedByType')
-       && html.includes('demographicsBox') && html.includes('Optional aanu')
+       && !html.includes('demographicsBox') && !html.includes('Aara kalikkunnathu')
        && html.includes('Countries') && html.includes('Age group')
        && html.includes('Male / Female') && html.includes('Unknown / not shared')
        && html.includes('ownerLiveTimer') && html.includes('auto refresh every 3 seconds')
-       && html.includes('pingVisit(); // every new visit'),
+       && html.includes('pingVisit(); // every new visit')
+       && html.includes('TV home 12 games 6x2')
+       && html.includes('grid-template-columns:repeat(6,minmax(0,1fr))')
+       && html.includes('.wrap.phase-home .installbox'),
        'client: no public pill, total+today stats, live auto-refresh dashboard');
   }
 
