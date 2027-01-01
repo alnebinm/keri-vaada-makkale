@@ -3354,8 +3354,14 @@ body[data-phase^="peru-"] .bgart{display:none!important}
 .perucell.rejected .pts{color:#e11d48;text-decoration:none}
 .perucell.accepted{border-color:#16a34a}
 .peruaccbtns{display:flex;gap:5px;margin-top:6px}
-.peruaccbtn{flex:1;font:inherit;font-size:12.5px;font-weight:900;padding:7px 2px;border-radius:10px;
-  border:3px solid #e7dcc8;background:#fff;color:#8a7a63;cursor:pointer}
+.peruaccbtn{flex:1;font:inherit;font-size:13.5px;font-weight:900;padding:10px 2px;border-radius:10px;
+  min-height:46px;border:3px solid #e7dcc8;background:#fff;color:#8a7a63;cursor:pointer;
+  pointer-events:auto;touch-action:manipulation;position:relative;z-index:2}
+.peruaccbtn:focus,.peruaccbtn:focus-visible{outline:5px solid #e91e63;outline-offset:2px;
+  transform:scale(1.06);box-shadow:0 0 0 4px #fff,0 8px 22px rgba(233,30,99,.45);z-index:3}
+.perureviewbar .btn:focus,.perureviewbar .btn:focus-visible{outline:5px solid #e91e63;outline-offset:3px}
+.perudup{display:block;margin-top:5px;font-size:12.5px;font-weight:900;color:#b45309;background:#fef3c7;border:2px dashed #f59e0b;border-radius:10px;padding:4px 7px}
+.peruai{display:block;margin-top:3px;font-size:11.5px;font-weight:800;color:#7c3aed}
 .peruaccbtn.on-acc{background:#dcfce7;border-color:#16a34a;color:#14532d}
 .peruaccbtn.on-rej{background:#ffe4e6;border-color:#e11d48;color:#881337}
 .perureviewbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1vh auto}
@@ -3373,6 +3379,8 @@ button.perucell{font:inherit;cursor:pointer;text-align:left;width:100%}
 @media(min-width:900px) and (orientation:landscape){
   .wrap[class*="phase-peru-"]{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .peruwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
+  .perutablewrap{overflow:visible}
+  .perutable{min-width:0;width:100%}
   .peruletter{font-size:clamp(52px,11vh,96px)}
   .perucell{padding:5px 9px}
 }
@@ -6009,6 +6017,7 @@ function miniHtml(isHost){
 
 // ---- Peru Sthalam Sadhanam client ----
 let peruDraft={key:'',answers:['','','','','']};
+let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
 function peruScoreList(final=false,deltas=null){
   const p=state.peru||{};
@@ -6042,7 +6051,7 @@ function peruHtml(isHost){
     if(isHost && p.review){
       const r=p.review;
       h+=`<p class="bigline">Letter ${esc(r.letter)} — host check cheyyu 👀</p>
-        <p class="muted" style="font-weight:800">Oro word-um ✅ Accept / ❌ Reject cheyyu. Same answer aanel point split aavum 😂</p>
+        <p class="muted" style="font-weight:800">🤖 AI accept/reject auto apply cheythu — thettaanenkil maattam. Same answer aanel point split aavum 😂 Remote arrow + OK upayogikkaam.</p>
         <div class="perureviewbar">
           <button class="btn soft" id="peruAcceptAllBtn">Ellam accept cheyyu ✅</button>
           <button class="btn" id="peruResultsBtn">Results kaanikku 🏆</button>
@@ -6051,13 +6060,19 @@ function peruHtml(isHost){
         <div class="peruth">Kalikaran</div>${cats.map(c=>`<div class="peruth">${c.icon} ${esc(c.label)}</div>`).join('')}<div class="peruth"></div>
         ${r.rows.map(row=>`<div class="peruname">${avatarHtml({name:row.name,avatar:row.avatar})}<span>${esc(row.name)}</span></div>`
           + row.cells.map((cell,i)=>{
-              const cls='perucell '+(cell.accepted?'accepted':'rejected');
+              const cls='perucell '+(cell.accepted?'accepted':'rejected')+(cell.duplicate?' dup':'');
+              const dup=cell.duplicate
+                ? `<span class="perudup">🔀 SPLITED · ${(cell.dupNames||[]).map(esc).join(', ')} same ezhuthi · ${cell.previewPoints} point veetham</span>`
+                : cell.accepted&&cell.previewPoints
+                  ? `<span class="perudup" style="color:#0d9488">+${cell.previewPoints} point</span>` : '';
+              const ai=cell.ai?`<span class="peruai">🤖 AI: ${cell.ai.accepted?'✅ Accept':'❌ Reject'} · ${esc(cell.ai.reason||'')}</span>`:'';
+              const rej=!cell.accepted&&cell.text?'<span class="perudup" style="color:#881337;background:#ffe4e6;border-color:#e11d48">❌ REJECTED · 0 point</span>':'';
               const btns=cell.text&&cell.text.trim().length>=2
-                ? `<span class="peruaccbtns"><button type="button" class="peruaccbtn${cell.accepted?' on-acc':''}" data-peruaccept="${esc(row.playerId)}|${i}|1">✅ Accept</button><button type="button" class="peruaccbtn${cell.accepted?'':' on-rej'}" data-peruaccept="${esc(row.playerId)}|${i}|0">❌ Reject</button></span>`
+                ? `<span class="peruaccbtns"><button type="button" tabindex="0" aria-pressed="${!!cell.accepted}" class="peruaccbtn${cell.accepted?' on-acc':''}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="1">✅ Accept</button><button type="button" tabindex="0" aria-pressed="${!cell.accepted}" class="peruaccbtn${cell.accepted?'':' on-rej'}" data-perupid="${esc(row.playerId)}" data-perucat="${i}" data-peruacc="0">❌ Reject</button></span>`
                 : '';
-              return `<div class="${cls}">${esc(cell.text||'—')}${btns}</div>`;
+              return `<div class="${cls}">${esc(cell.text||'—')}${dup}${rej}${ai}${btns}</div>`;
             }).join('')
-          + `<div class="perutotal">${row.cells.filter(c=>c.accepted).length} ✅</div>`).join('')}
+          + `<div class="perutotal">+${row.previewTotal||0}<br><span style="font-size:.55em">${row.cells.filter(c=>c.accepted).length} ✅</span></div>`).join('')}
         </div></div>`;
     } else {
       const mine=p.myAnswers||cats.map(()=>'');
@@ -6075,7 +6090,7 @@ function peruHtml(isHost){
         + row.cells.map((cell,i)=>{
             const rejected=cell.accepted===false;
             const cls='perucell'+(cell.cancelled?' cancelled':rejected?' rejected':cell.duplicate?' dup':!cell.valid?' invalid':'');
-            const inner=`${esc(cell.text||'—')}<span class="pts">${cell.cancelled?'🚫 cancel':rejected?'❌ reject · 0':cell.awarded?('+'+cell.awarded+(cell.duplicate?' · same answer ×'+(cell.dupSize||2)+' · point split 😂':'')):'0'}</span>`;
+            const inner=`${esc(cell.text||'—')}<span class="pts">${cell.cancelled?'🚫 cancel':rejected?'❌ REJECTED · 0 point':cell.awarded?('+'+cell.awarded+' point'+(cell.duplicate?' · 🔀 SPLITED · '+(cell.dupNames||[]).map(esc).join(', ')+' same ezhuthi · '+cell.awarded+' point veetham 😂':'')):'0'}</span>`;
             return isHost&&(cell.points||cell.cancelled)
               ? `<button type="button" class="${cls}" data-perucancel="${esc(row.playerId)}|${i}" title="Tap cheythaal point cancel / thirichu">${inner}</button>`
               : `<div class="${cls}">${inner}</div>`;
@@ -7912,9 +7927,43 @@ function bind(){
   document.querySelectorAll('[data-winkguess]').forEach(b=>b.onclick=()=>{ sfx.voteTap(); act('winkGuess',{targetId:b.dataset.winkguess}); });
   on('#peruAcceptAllBtn',()=>hostAction('peruAcceptAll'));
   on('#peruResultsBtn',()=>hostAction('peruResults'));
-  document.querySelectorAll('[data-peruaccept]').forEach(b=>b.onclick=()=>{
-    const [pid,cat,acc]=b.dataset.peruaccept.split('|');
-    hostAction('peruAccept',{playerId:pid,cat:+cat,accepted:acc==='1'}); });
+  // Peru review TV buttons: optimistic toggle (udane colour maarum),
+  // focus restore after render, remote arrow-key spatial navigation.
+  const peruBtns=[...document.querySelectorAll('.peruaccbtn')];
+  peruBtns.forEach(b=>b.onclick=()=>{
+    sfx.voteTap();
+    const pid=b.dataset.perupid, cat=+b.dataset.perucat, acc=b.dataset.peruacc==='1';
+    peruFocusKey=pid+'|'+cat+'|'+(acc?'1':'0');
+    const row=state.peru&&state.peru.review&&state.peru.review.rows.find(r=>r.playerId===pid);
+    if(row&&row.cells[cat]){ row.cells[cat].accepted=acc; render(); }
+    hostAction('peruAccept',{playerId:pid,cat,accepted:acc});
+  });
+  if(peruBtns.length){
+    const navBtns=[...document.querySelectorAll('#peruAcceptAllBtn,#peruResultsBtn,.peruaccbtn')];
+    navBtns.forEach(b=>b.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      const r=b.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      let best=null,bestScore=1e18;
+      for(const o of navBtns){ if(o===b) continue;
+        const q=o.getBoundingClientRect(), ox=q.left+q.width/2, oy=q.top+q.height/2;
+        const dx=ox-cx, dy=oy-cy;
+        const okDir=e.key==='ArrowLeft'?dx<-4:e.key==='ArrowRight'?dx>4:e.key==='ArrowUp'?dy<-4:dy>4;
+        if(!okDir) continue;
+        const score=(e.key==='ArrowLeft'||e.key==='ArrowRight')
+          ? Math.abs(dx)+Math.abs(dy)*3 : Math.abs(dy)+Math.abs(dx)*3;
+        if(score<bestScore){ bestScore=score; best=o; }
+      }
+      if(best) best.focus({preventScroll:true});
+    });
+    // Focus: last toggled button, allenkil review thudangumbol first.
+    const reviewKey=state.code+'|'+(state.peru&&state.peru.round)+'|'+(state.peru&&state.peru.letter);
+    const target=peruFocusKey
+      ? peruBtns.find(b=>(b.dataset.perupid+'|'+b.dataset.perucat+'|'+b.dataset.peruacc)===peruFocusKey)
+      : (peruReviewFocusKey!==reviewKey ? peruBtns[0] : null);
+    if(target){ peruReviewFocusKey=reviewKey;
+      requestAnimationFrame(()=>{ if(document.body.contains(target)) target.focus({preventScroll:true}); }); }
+  }
   document.querySelectorAll('[data-perucancel]').forEach(b=>b.onclick=()=>{
     const [pid,cat]=b.dataset.perucancel.split('|');
     hostAction('peruCancel',{playerId:pid,cat:+cat}); });
