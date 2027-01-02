@@ -1252,6 +1252,8 @@ async function api(path, body) {
      && home.includes("...(s.playerId?{playerId:s.playerId}:{})")
      && home.includes("...(s.hostToken?{hostToken:s.hostToken}:{})"),
      'phone host+join same phone: self-join lobby, host/player view toggle, dual session saved');
+  ok(home.includes('Phone topbar: room code always visible') && home.includes('.topbar .roomcode{order:3;flex:none!important') && home.includes('.topbar .viewtoggle{order:4;flex:1 1 100%!important'), 'phone topbar room code pill always visible, viewtoggle second row');
+  { const fsx=require('fs'); const wx=fsx.readFileSync(__dirname+'/worker.js','utf8'), sx=fsx.readFileSync(__dirname+'/server.js','utf8'); ok(home.includes('id="finishNowBtn"') && home.includes("hostAction('finishNow')") && wx.includes("a === 'finishNow'") && sx.includes("a === 'finishNow'"), 'Abhinaya host Finish cheyyu button + worker/server finishNow'); }
   ok(home.includes('Nee thanne host aanu!') && home.includes('▶️ Game Start cheyyu')
      && home.includes('class="dualstart"') && home.includes('data-viewtoggle')
      && home.includes('Host controls / settings') && home.includes('function lobbyMinPlayers()')
@@ -3240,7 +3242,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-02-phone-start',
+    ok(kept.build === '2027-01-02-code-finish',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3272,7 +3274,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-02-phone-start'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-02-code-finish'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -4274,7 +4276,7 @@ async function api(path, body) {
        'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
     const c=await api('/api/create',{gameType:'keri'});
     const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
-    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-02-phone-start',
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-02-code-finish',
        'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');

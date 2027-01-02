@@ -3970,7 +3970,7 @@ export class GameDO {
       turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
       superRound: this.isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : this.currentTeam(room),
       actorId: room.actorId, actorName: actor?.name || null,
-      deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-phone-start',
+      deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-code-finish',
       commentary: room.commentary, lastReveal: room.lastReveal,
       hintUsed: room.hintUsed,
       // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
@@ -4251,6 +4251,9 @@ export class GameDO {
         room.lobbyScoreAdjust = Array(tc).fill(0);
         this.setupTurn(room);
         this.countGamePlayed(room);
+      } else if (a === 'finishNow' && room.gameType === 'keri' && ['ready','ready-start','acting','steal','reveal'].includes(room.phase)) {
+        room.actorWaitUntil = null;
+        this.finishGame(room);
       } else if (a === 'next' && room.phase === 'reveal') {
         this.advance(room);
       } else if (a === 'restart' && room.phase !== 'lobby') {

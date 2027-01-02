@@ -3752,7 +3752,7 @@ function publicState(room, viewer) {
     turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
     superRound: isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : currentTeam(room),
     actorId: room.actorId, actorName: actor?.name || null,
-    deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-phone-start',
+    deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-code-finish',
     commentary: room.commentary, lastReveal: room.lastReveal,
     hintUsed: room.hintUsed,
     // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
@@ -4103,6 +4103,9 @@ const api = {
       room.lobbyScoreAdjust = Array(tc).fill(0);
       setupTurn(room);
       countGamePlayed(room);
+    } else if (a === 'finishNow' && room.gameType === 'keri' && ['ready','ready-start','acting','steal','reveal'].includes(room.phase)) {
+      room.actorWaitUntil = null;
+      finishGame(room);
     } else if (a === 'next' && room.phase === 'reveal') {
       advance(room);
     } else if (a === 'restart' && room.phase !== 'lobby') {
