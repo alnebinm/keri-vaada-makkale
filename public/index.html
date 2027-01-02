@@ -4199,6 +4199,18 @@ html,body{height:100%}
   .wrap.phase-lobby .player,.wrap.phase-lobby .impplayer{
     font-size:13px!important;padding:3px 9px 3px 5px!important}
 }
+
+/* Phone lobby Start: dual host prominent, player waiting clear */
+.topbar .viewtoggle{background:linear-gradient(135deg,#e91e63,#7c3aed)!important;color:#fff!important;border:2px solid #ffd23f!important;font-weight:900!important;box-shadow:0 4px 14px rgba(124,58,237,.35)}
+.dualstart{margin:10px 0 14px;padding:14px;border:3px solid #ffd23f;border-radius:18px;background:linear-gradient(160deg,#fff7d6,#ffe4ef);box-shadow:0 8px 24px rgba(233,30,99,.18)}
+.dualstart b{display:block;font-size:20px;color:#7c2d12;margin-bottom:4px}
+.dualstart span{display:block;font-weight:700;color:#5b21b6;margin-bottom:10px}
+.dualstart #startBtn{width:100%;min-height:62px;font-size:21px;font-weight:900;background:linear-gradient(135deg,#e91e63,#7c3aed);color:#fff;border-radius:16px}
+.dualstart #startBtn:disabled{opacity:.55}
+.dualstart .dualtoggle{width:100%;min-height:50px;margin-top:9px;font-size:17px;font-weight:900;border:2px solid #7c3aed;color:#5b21b6;background:#fff;border-radius:14px}
+.hostwaiting{margin:10px 0 14px;padding:14px;border:3px dashed #7c3aed;border-radius:18px;background:#f5f3ff}
+.hostwaiting b{display:block;font-size:21px;color:#5b21b6;margin-bottom:5px}
+.hostwaiting span{display:block;font-weight:700;color:#444;line-height:1.45}
 </style>
 
 </head>
@@ -5766,6 +5778,15 @@ function endFunHtml(list,label){
     <div class="endawards">${awards.join('')}</div>`;
 }
 // ---- end score card ----
+
+function lobbyMinPlayers(){
+  if(!state) return 4;
+  if(state.gameType==='keri') return teamCount()*2;
+  if(state.gameType==='wink') return 5;
+  if(['para','whispers','imposter'].includes(state.gameType))
+    return (state.gameType==='imposter' && state.imposter && state.imposter.imposterCount===2)?6:4;
+  return 3;
+}
 function render(){
   if(!state || !me) return;
   // Peru typing: DOM-il ulla latest value draft-ilekku munpu edukku
@@ -5853,15 +5874,16 @@ function render(){
     } else {
       right = `<div class="card waiting keri">
         <div>${state.you?avatarHtml(state.you,'av-lg'):''}</div>
-        <div class="kerititle">TV-yil nee keri! 🎉</div>
+        <div class="kerititle">Party-yil nee keri! 🎉</div>
         <div class="who">${state.you?esc(state.you.name):''}</div>
+        ${dualPhone?`<div class="dualstart"><b>👑 Nee thanne host aanu!</b><span>Start button ivide thanne undu 👇</span><button type="button" class="btn" id="startBtn" ${state.players.length<lobbyMinPlayers()?'disabled':''}>${state.players.length<lobbyMinPlayers()?'Thudangaan '+lobbyMinPlayers()+' kalikkar venam ('+state.players.length+'/'+lobbyMinPlayers()+')':'▶️ Game Start cheyyu'}</button><button type="button" class="btn dualtoggle" data-viewtoggle>🎛️ Host controls / settings</button></div>`:`<div class="hostwaiting"><b>⏳ Host Start adikkan kaathirikku</b><span>Start button host-inte screen-il aanu. Host thudangiyaal kali ivide automatic aayi thudangum.</span></div>`}
         ${state.gameType!=='keri'?`<p>${GAME_META[state.gameType][0]} kalikkam!</p>`:`<p>🎬 Abhinaya Samrat kalikkam!<br>Nee <span class="teamname">${state.you?TEAM_NAMES[state.you.team]:''}</span>-il aanu</p>`}
         ${state.gameType==='imposter'?`<h3>Ethu variant kalikkam?</h3><div class="seg" role="group" aria-label="Kallan variant choose cheyyu">
         ${[['clue','💬 Clue parayuka'],['draw','🎨 Padam varakkuka']].map(([v,l])=>`<button type="button" class="chip ${(state.imposter&&state.imposter.variant)===v?'on':''}" data-impvariantplayer="${v}" aria-pressed="${(state.imposter&&state.imposter.variant)===v}">${l}</button>`).join('')}</div>
         <p class="muted" style="font-weight:700;margin:2px 0 8px">Tap cheythaal ellarkkum ee variant aavum 👆</p>`:''}
         ${howtoHtml(state.gameType||'keri',state.imposter&&state.imposter.variant)}
         <p class="roomline">Room ${esc(state.code)} &nbsp;·&nbsp; ${state.players.length} kalikkar</p>
-        <p>Host kali thudangaan kaathirikku. TV-yil ninte peru kaanam!</p>
+        <p>${dualPhone?'Ellarum keriyaal mukalile Start adikku!':'Ninte peru host screen-il kaanam!'}</p>
       </div>`;
     }
     if(isHost && !me.playerId)
@@ -6125,7 +6147,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-02-www-load';
+const CLIENT_BUILD='2027-01-02-phone-start';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -7657,8 +7679,10 @@ async function act(action, extra={}){
 function bind(){
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
   on('#leaveBtn',()=>leave());
-  on('#viewToggleBtn',()=>{ if(!me||!me.hostToken||!me.playerId) return;
-    me={...me,role:me.role==='host'?'player':'host'}; save(); lastSig=''; render(); });
+  const toggleView=()=>{ if(!me||!me.hostToken||!me.playerId) return;
+    me={...me,role:me.role==='host'?'player':'host'}; save(); lastSig=''; render(); };
+  on('#viewToggleBtn',toggleView);
+  document.querySelectorAll('[data-viewtoggle]').forEach(b=>b.onclick=toggleView);
   on('#hostSelfJoinBtn',async()=>{
     const inp=$('#hostJoinName'); const name=(inp?inp.value:'').trim();
     if(!name){ if(inp) inp.focus(); alert('Aadyam ninte peru adikku bhai!'); return; }
