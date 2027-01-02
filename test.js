@@ -1387,7 +1387,8 @@ async function api(path, body) {
   // QR scan load: head bootstrap redirect/migration before CSS, boot
   // loading fallback (blank illa), stale vere-room session verify.
   ok(deepHome.indexOf('QR scan fast load') < deepHome.indexOf('<style>')
-     && deepHome.includes('window.stop()')
+     && !deepHome.includes('window.stop()')
+     && deepHome.includes('location.replace(dest.href)')
      && deepHome.includes("dest.hash='kvmSession='")
      && deepHome.includes('id="bootLoad"') && deepHome.includes('bootLoadTxt')
      && deepHome.includes('let qrVerifyCode')
@@ -3234,7 +3235,7 @@ async function api(path, body) {
     ok(kept.peru.myAnswers[0] === L+'newname' && kept.peru.mySavedCount === 5
        && kept1.peru.myAnswers[0] === L+'name2' && kept1.peru.mySavedCount === 3,
        'peru autosave: blank overwrite illa, save aaya answers nilkkum');
-    ok(kept.build === '2027-01-01-phone-host',
+    ok(kept.build === '2027-01-02-www-load',
        'peru client: build version state-il, pazhaya page auto-refresh');
     // Host review (submit aarum cheythilla): autosaved answers varanam.
     st = (await api('/api/host', { code, hostToken: host, action: 'peruReview' })).json;
@@ -3266,7 +3267,7 @@ async function api(path, body) {
     ok(home3.includes("state.phase==='peru-play' && remain>0 && remain<=10")
        && home3.includes('sfx.countTick'),
        'peru client: last 10 sec timer sound TV + phones');
-    ok(home3.includes("CLIENT_BUILD='2027-01-01-phone-host'") && home3.includes('fresh.build!==CLIENT_BUILD')
+    ok(home3.includes("CLIENT_BUILD='2027-01-02-www-load'") && home3.includes('fresh.build!==CLIENT_BUILD')
        && home3.includes('data-perukey') && home3.includes('mySavedCount')
        && home3.includes('peruSavePending={answers,round,letter}'),
        'peru client: old page auto-reload, stale DOM guard, saved-count verify');
@@ -4268,7 +4269,7 @@ async function api(path, body) {
        'lobby TV full screen width+height, no scroll, QR/players/settings/Start visible');
     const c=await api('/api/create',{gameType:'keri'});
     const st=(await api('/api/state',{code:c.json.code,hostToken:c.json.hostToken})).json;
-    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-01-phone-host',
+    ok(st.phase==='lobby'&&st.gameType==='keri'&&st.build==='2027-01-02-www-load',
        'lobby full screen build marker, old TV auto-refresh');
   }
   console.log(failures ? `\n${failures} FAILURES` : '\nALL TESTS PASSED');
