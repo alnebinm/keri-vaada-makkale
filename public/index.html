@@ -4057,6 +4057,20 @@ html,body{height:100%}
     font-size:13px!important;letter-spacing:.04em!important}
 }
 
+
+/* Phone topbar: room code always visible (NEBIN screenshot: code
+   mute/Vere Game-inte adiyil maranju). Buttons shrink/ellipsis,
+   code pill flex:none order 3, mute-inu right reserve, dual
+   viewtoggle second row full width. */
+@media(max-width:899px){
+  .topbar{flex-wrap:wrap!important;row-gap:6px!important;padding-right:54px!important}
+  .topbar .leavebtn{order:1;flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  .topbar .topvere{order:2;flex:1 1 0!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  .topbar .roomcode{order:3;flex:none!important;margin-left:auto!important;background:#fff!important;border:2px solid #ffc4d6!important;border-radius:999px!important;padding:7px 10px!important;color:#c2185b!important}
+  .topbar .viewtoggle{order:4;flex:1 1 100%!important;min-height:40px!important}
+  .topbar .name{display:none!important}
+}
+
 /* ===== 9 games layout ===== */
 @media(min-width:900px) and (orientation:landscape){
   /* TV home 5 + 4, second row centred */
@@ -5907,6 +5921,7 @@ function render(){
       <div class="turnline">${state.suddenDeath?'<span class="hot">Avasaana avasaram</span>':state.superRound?'<span class="hot">Super round · Double point</span>' :'Scene '+(state.turnIndex+1)+' / '+state.totalTurns} &nbsp;·&nbsp; ${state.phase==='steal' ? TEAM_NAMES[stealTeamNow]+' chance' : TEAM_NAMES[state.currentTeam]+' abhinayikkunnu'}</div>
       <div class="actorwrap">${actorPlayer()?avatarHtml(actorPlayer(),'av-lg'):''}
       <div class="actorname">${esc(state.actorName||'')}</div></div>`;
+    if(isHost) h += `<button type="button" class="btn ghost" id="finishNowBtn" style="max-width:420px;margin:8px auto">🏁 Finish cheyyu</button>`;
     if(state.phase==='ready'){
       const thinkSec = state.thinkSec || 20;
       const thinkPct = remain!==null ? Math.max(0,Math.min(100, remain/thinkSec*100)) : 100;
@@ -5989,7 +6004,7 @@ function render(){
         <div class="secret">${esc(r.title)}</div>
         <div class="year">${r.year}</div>
         <p class="result">${r.result==='correct'?'Njangal kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='steal'?'Adutha team kandu pidichu 😍 <span class="pts">+'+r.points+' point</span>':r.result==='pass'?'Illa theernju 😭 <span class="pts">'+(r.points>0?'+':'')+r.points+' point</span>':'Aarkkum kittiyilla'}</p>
-        ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
+        ${isHost?'<button class="btn" id="nextBtn" style="max-width:420px;margin-left:auto;margin-right:auto">Aduthathu</button><button type="button" class="btn ghost" id="finishNowBtn" style="max-width:420px;margin:8px auto">🏁 Finish cheyyu</button>':'<p class="muted" style="font-weight:500">Adutha scene varunnu...</p>'}
       </div>`;
     if(!isHost) h += stickerCard();
   }
@@ -6147,7 +6162,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-02-phone-start';
+const CLIENT_BUILD='2027-01-02-code-finish';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
@@ -7699,6 +7714,7 @@ function bind(){
     hostAction('shuffle'); });
   on('#startBtn',()=>{ if(state.gameType==='keri') playStartLine(); hostAction('start'); });
   on('#nextBtn',()=>hostAction('next'));
+  on('#finishNowBtn',()=>{ if(confirm('Game ippo finish cheyyano? Final scoreboard varum.')) hostAction('finishNow'); });
   on('#restartBtn',()=>{ lobbyView='game'; if(me&&me.role==='host') hostAction('restart'); else act('restartGame'); });
   on('#winnerNextBtn',()=>hostAction('winnerNext'));
   const wn=$('#winnerNextBtn'); if(wn && lastWinnerFocusCode!==state.code+state.turnIndex){ lastWinnerFocusCode=state.code+state.turnIndex; requestAnimationFrame(()=>wn.focus({preventScroll:true})); }
