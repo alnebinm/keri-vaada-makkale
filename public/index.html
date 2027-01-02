@@ -49,7 +49,9 @@
           dest.hash='kvmSession='+encodeURIComponent(JSON.stringify(cur));
       }catch(e){}
       location.replace(dest.href);
-      if(window.stop) window.stop(); // old page parse/render nirthu, loop/blank illa
+      // Page stop cheyyanda: Google/iPhone in-app browser-il athu pending
+      // canonical navigation cancel cheythu blank page aakkum. Replace
+      // nadakkunnathu vare ee www page thanne fallback aayi load aavum.
     }
   }catch(e){}
 })();
@@ -6123,7 +6125,7 @@ function miniHtml(isHost){
 
 
 // ---- Peru Sthalam Sadhanam client ----
-const CLIENT_BUILD='2027-01-01-phone-host';
+const CLIENT_BUILD='2027-01-02-www-load';
 let peruDraft={key:'',answers:['','','','','']};
 let peruFocusKey='', peruReviewFocusKey='';
 function peruDraftKey(){ const p=state&&state.peru; return p?(state.code+'|'+p.round+'|'+p.letter):''; }
