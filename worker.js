@@ -3970,7 +3970,7 @@ export class GameDO {
       turnIndex: room.turnIndex, totalTurns: room.totalTurns, suddenDeath: room.suddenDeath,
       superRound: this.isSuperRound(room), currentTeam: room.phase === 'lobby' ? null : this.currentTeam(room),
       actorId: room.actorId, actorName: actor?.name || null,
-      deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-www-load',
+      deadline: room.deadline, serverNow: Date.now(), build: '2027-01-02-phone-start',
       commentary: room.commentary, lastReveal: room.lastReveal,
       hintUsed: room.hintUsed,
       // Secret film ONLY for the actor's own phone. Never for host/TV or other players.
